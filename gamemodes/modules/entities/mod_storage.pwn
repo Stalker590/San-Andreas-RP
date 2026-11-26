@@ -507,6 +507,32 @@ stock Storage_SetLocked(slot_id, bool:locked)
 }
 
 // ћировые координаты хранилища (дл€ поиска ближайшей казны и проверки дистанции)
+stock Storage_SetWorldPosition(slot_id, Float:x, Float:y, Float:z, interior, virtual_world)
+{
+    if (!Storage_IsValidSlot(slot_id))
+    {
+        return 0;
+    }
+
+    sStorages[slot_id][E_STORAGE_POS_X] = x;
+    sStorages[slot_id][E_STORAGE_POS_Y] = y;
+    sStorages[slot_id][E_STORAGE_POS_Z] = z;
+    sStorages[slot_id][E_STORAGE_INTERIOR] = interior;
+    sStorages[slot_id][E_STORAGE_VW] = virtual_world;
+    sStorages[slot_id][E_STORAGE_IS_DIRTY] = true;
+
+    if (DB_IsConnected() && sStorages[slot_id][E_STORAGE_DB_ID] > 0)
+    {
+        new query[224];
+        mysql_format(gMySQL, query, sizeof(query),
+            "UPDATE `storages` SET `pos_x` = %.3f, `pos_y` = %.3f, `pos_z` = %.3f, `interior` = %d, `virtual_world` = %d WHERE `id` = %d;",
+            x, y, z, interior, virtual_world,
+            sStorages[slot_id][E_STORAGE_DB_ID]);
+        mysql_tquery(gMySQL, query);
+    }
+    return 1;
+}
+
 stock bool:Storage_GetWorldPosition(slot_id, &Float:x, &Float:y, &Float:z, &interior, &virtual_world)
 {
     x = 0.0;

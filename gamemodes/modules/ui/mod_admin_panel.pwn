@@ -1406,6 +1406,8 @@ static stock AdminPanel_ShowHelp(playerid)
     if (Admin_HasPermission(playerid, ADMIN_PERM_INV_CLEAR)) strcat(body, "/clearinv [id]\n", sizeof(body));
     if (Admin_HasPermission(playerid, ADMIN_PERM_PROP_GIVE)) strcat(body, "/propgive [id] [property_id] - issue property\n", sizeof(body));
     if (Admin_HasPermission(playerid, ADMIN_PERM_PROP_REMOVE)) strcat(body, "/propclear [property_id] - withdraw property\n", sizeof(body));
+    if (Admin_HasPermission(playerid, ADMIN_PERM_PROP_CREATE)) strcat(body, "/createprop - in-game property constructor & interior presets\n", sizeof(body));
+    if (Admin_HasPermission(playerid, ADMIN_PERM_PROP_EDIT)) strcat(body, "/editprop [property_id?] | /delprop [property_id?] | /setpropgarage [property_id?]\n", sizeof(body));
     if (Admin_HasPermission(playerid, ADMIN_PERM_PROP_GIVE)) strcat(body, "/bizgive [id] [enterprise_id] - issue enterprise\n", sizeof(body));
     if (Admin_HasPermission(playerid, ADMIN_PERM_PROP_REMOVE)) strcat(body, "/bizclear [enterprise_id] - withdraw enterprise\n", sizeof(body));
     if (Admin_HasPermission(playerid, ADMIN_PERM_PROP_GIVE)) strcat(body, "/bizlist - list of enterprises\n", sizeof(body));

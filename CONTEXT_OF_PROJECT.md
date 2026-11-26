@@ -421,9 +421,15 @@ The player sets their RP name (`First_Last`) in the client launcher before conne
 
 * **Garages:** Secure stationary property interiors that despawn/protect stored vehicles from street theft.
 
-## 13. Real Estate, Rent, and Municipal Utilities
+## 13. Real Estate, Rent, Municipal Utilities, and In-Game Property Constructor (Phase 13)
 
-* **Property Types:** Trailers, apartments, houses, mansions, commercial storefronts, warehouses, and garages, each linked to a persistent `PROPERTY_STASH` storage.
+* **Property Types & Classic Green House Pickups:** Trailers (`TRAILER`), apartments (`APARTMENT`), houses (`HOUSE`), mansions (`MANSION`), commercial storefronts (`COMMERCIAL`), industrial warehouses (`WAREHOUSE`), garages (`GARAGE`), and organization headquarters (`ORG_HQ`), each linked to a persistent `PROPERTY_STASH` storage and an isolated virtual world (`10000 + property_db_id`). Every property entrance displays a classic GTA SA dynamic house pickup (`model 1273` green house when available for sale/rent; `model 1272` blue house when privately or organization-owned) and a 3D text label.
+
+* **Built-In GTA SA Interior Presets (`gInteriorPresets`):** A registry of 22+ pre-configured GTA SA interiors (trailers, houses, mansions, offices, warehouses, garages, and LSPD/SFPD/LVPD/FBI command interiors) with live preview functionality so administrators can construct properties in seconds without typing raw interior coordinates.
+
+* **In-Game Admin Property Constructor (`/createprop`, `/editprop`, `/delprop`, `/setpropgarage`):** Authorized administrators (`ADMIN_PERM_PROP_CREATE` / `ADMIN_PERM_PROP_EDIT`) can stand at any exterior door and create or edit properties on the fly — configuring property type, ownership (`STATE_FOR_SALE`, `STATE_FOR_RENT`, `PRIVATE` character, or `ORG_OWNED` faction), interior preset, price/rent, storage weight/volume limits, lock level (`0..5`), and garage capacity/spawn point with immediate MySQL persistence and `Admin_Audit` logging.
+
+* **Organization Vault & Armory Markers (`/orgsetpoint`, `/armory`):** Faction leaders and authorized officers (`ORG_PERM_MANAGE_POINTS`) can dynamically place or relocate their physical **Vault Safe Marker** and **Armory Equipment Marker** inside their headquarters or owned property (`/orgsetpoint [vault|armory]`). Interacting with the Armory Marker (`/armory` or `/act`) opens a **Zero-Faucet** equipment requisition menu that draws firearms (with loaded ammo), body armor, walkie-talkies, handcuffs, tasers/nightsticks, and medical kits directly from the organization's `vault_storage_id`.
 
 * **Locks and Breaching:** Mechanical and electronic door locks (`lock_level` 1..5) can be picked via `/lockpick` or kicked in by an *Ex-SWAT Breacher* (`/kickdoor`).
 

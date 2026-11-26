@@ -56,6 +56,9 @@ In Pawn, the entire gamemode compiles into a single binary file (`main.amx`). Co
                                       │
                                       ▼
 [Phase 12: Unified Interaction System (Command-First UX), Context Menu /act (Y), Inventory /inv (N), Main Menu /mm (H/LALT), Codex /help, GPS & Reports /report]
+                                      │
+                                      ▼
+[Phase 13: Universal Real Estate Constructor, Interior Presets, Green House Pickups & Organization Vault/Armory Points]
 ```
 
 ## Phase 0: Infrastructure, Build Environment, SQL Schema, and Seed Data
@@ -1035,6 +1038,78 @@ In Pawn, the entire gamemode compiles into a single binary file (`main.amx`). Co
     * Integrate the `Player Reports` section into `/apanel` (`ui/mod_admin_panel.pwn`) and the `/reports` command: viewing queued tickets, replying to the player via dialog or `/ans [id] [text]` (`/pm`), jumping directly into `/sp` spectate mode or `/goto` teleporting to the reporter, closing tickets, and recording every action in `Admin_Audit`.
 
   * **Definition of Done (DoD):** A player submits a ticket via `/report`, an administrator opens it in `/apanel` $\rightarrow$ `Player Reports` (or `/reports`), replies via dialog or `/ans`, and the entire lifecycle is logged in `audit_logs`.
+
+## Phase 13: Universal Real Estate Constructor, Interior Presets & Organization Vault/Armory Points
+
+**Phase Goal:** Upgrade the real estate and faction headquarters architecture with classic GTA SA green/blue house pickups (`model 1273` / `1272`), a built-in registry of 22+ GTA SA interior presets (`gInteriorPresets`) with isolated virtual worlds (`10000 + property_db_id`), an in-game admin property constructor (`/createprop`, `/editprop`, `/delprop`, `/setpropgarage`), and dynamic Organization Vault & Zero-Faucet Armory Requisition markers (`/orgsetpoint`, `/armory`).
+
+**Phase Dependencies:** Phase 1 (`mod_config`, `mod_database`, `mod_audit`), Phase 2 (`mod_items`, `mod_storage`), Phase 7 (`mod_organizations`), Phase 8 (`mod_properties`, `mod_vehicles`), Phase 10 (`mod_admin`, `mod_admin_panel`), Phase 12 (`mod_dialogs`).
+
+* \[x\] **13.1. SQL Migration for Extended Properties and Organization Vault/Armory Coordinates (`sql/005_properties_and_armory.sql`)**
+
+  * **Dependencies:** `0.3`, `10.1`.
+
+  * **Files:** `sql/005_properties_and_armory.sql`, `docker-compose.yml`.
+
+  * **DB Tables:** `properties`, `organizations`.
+
+  * **Tasks:**
+
+    * Create an idempotent SQL migration `sql/005_properties_and_armory.sql` extending `properties` with `name` (`VARCHAR(64)`), `preset_id` (`TINYINT UNSIGNED`), `garage_x`, `garage_y`, `garage_z`, `garage_a`, and expanding `prop_type` (`ORG_HQ`) and `ownership` (`ORG_OWNED`).
+
+    * Extend `organizations` with physical Vault Safe coordinates (`vault_x`, `vault_y`, `vault_z`, `vault_interior`, `vault_vw`) and Armory Equipment Marker coordinates (`armory_x`, `armory_y`, `armory_z`, `armory_interior`, `armory_vw`), initializing default coordinates from each organization's headquarters.
+
+  * **Definition of Done (DoD):** `sql/005_properties_and_armory.sql` executes cleanly on MariaDB 10.11 / MySQL 8.0+ without breaking existing rows.
+
+* \[x\] **13.2. Classic Green House Pickups, 22+ GTA SA Interior Presets, and Isolated Virtual Worlds (`entities/mod_properties.pwn`)**
+
+  * **Dependencies:** `13.1`, `8.3`.
+
+  * **Files:** `entities/mod_properties.pwn`.
+
+  * **Tasks:**
+
+    * Render a classic GTA SA dynamic house pickup at every property's exterior `(ext_x, ext_y, ext_z)` via `CreateDynamicPickup`: `model 1273` (green house) when `STATE_FOR_SALE` or `STATE_FOR_RENT`, and `model 1272` (blue house) when `PRIVATE` or `ORG_OWNED`, paired with an informative English 3D text label.
+
+    * Implement the constant table `gInteriorPresets` containing 22+ pre-configured GTA SA interiors (trailers, houses, mansions, 24/7 & office commercial interiors, warehouses, garages, and LSPD/SFPD/LVPD/FBI command interiors) with exact `(int_x, int_y, int_z, interior_id)` coordinates.
+
+    * Assign an isolated `virtual_world = 10000 + property_db_id` to every property instance so identical interior presets never collide.
+
+  * **Definition of Done (DoD):** Every property displays a green (`1273`) or blue (`1272`) house pickup that updates dynamically when purchased, rented, or assigned to an organization, and players entering two properties with the same interior preset are isolated in separate virtual worlds.
+
+* \[x\] **13.3. In-Game Admin Property Constructor (`/createprop`, `/editprop`, `/delprop`, `/setpropgarage`) (`systems/mod_admin.pwn`, `entities/mod_properties.pwn`, `ui/mod_admin_panel.pwn`)**
+
+  * **Dependencies:** `10.1`, `10.2`, `13.2`.
+
+  * **Files:** `systems/mod_admin.pwn`, `entities/mod_properties.pwn`, `ui/mod_admin_panel.pwn`.
+
+  * **Tasks:**
+
+    * Add `ADMIN_PERM_PROP_CREATE` and `ADMIN_PERM_PROP_EDIT` to `E_ADMIN_PERM` and `sAdminPermMeta` in `systems/mod_admin.pwn`.
+
+    * Implement `/createprop` with an interactive dialog builder allowing an authorized admin standing at any exterior door to configure: Property Name, Property Type (`TRAILER`, `APARTMENT`, `HOUSE`, `MANSION`, `COMMERCIAL`, `WAREHOUSE`, `GARAGE`, `ORG_HQ`), Ownership (`STATE_FOR_SALE`, `STATE_FOR_RENT`, `PRIVATE` character ID, or `ORG_OWNED` faction ID), Interior Preset (`1..22+` with a live preview teleport option), Purchase/Rent Price, Storage Weight/Volume limits, Lock Level (`0..5`), Garage Capacity, and Garage Spawn point (`/setpropgarage`).
+
+    * Implement `/editprop` and `/delprop` for live in-game modification or removal of properties with immediate MySQL persistence and `Admin_Audit` logging.
+
+  * **Definition of Done (DoD):** An admin with `ADMIN_PERM_PROP_CREATE` creates a new LSPD precinct or residential house via `/createprop`, previews its interior preset, saves it to MySQL, and modifies it via `/editprop` with full audit trail entries.
+
+* \[x\] **13.4. Organization Vault & Zero-Faucet Armory Requisition Markers (`/orgsetpoint`, `/armory`, `/act`) (`systems/mod_organizations.pwn`, `ui/mod_dialogs.pwn`)**
+
+  * **Dependencies:** `7.2`, `12.2`, `13.1`.
+
+  * **Files:** `systems/mod_organizations.pwn`, `ui/mod_dialogs.pwn`.
+
+  * **Tasks:**
+
+    * Add rank permission `ORG_PERM_MANAGE_POINTS` to `E_ORG_PERM` in `systems/mod_organizations.pwn` and expose it in the `/org` rank permissions matrix.
+
+    * Render dynamic streamer pickups and 3D text labels for each organization's physical **Vault Safe** (`vault_x/y/z`, `vault_interior`, `vault_vw`) and **Armory Equipment Marker** (`armory_x/y/z`, `armory_interior`, `armory_vw`).
+
+    * Implement `/orgsetpoint [vault|armory]` (and `/org` menu actions) allowing faction leaders/authorized officers to place or relocate their physical vault safe and armory locker inside their HQ or `ORG_OWNED` property, updating `storages` world coordinates and MySQL immediately.
+
+    * Implement `/armory` and integrate it into `/act`: interacting at the Armory Marker opens a Zero-Faucet equipment requisition dialog where faction members draw weapons (with loaded ammo), body armor, walkie-talkies, handcuffs, tasers/nightsticks, and medical kits **directly from the organization's `vault_storage_id`** via `Storage_TransferItem` with `gStorageMutex` safety and `Audit_Log` tracking.
+
+  * **Definition of Done (DoD):** A faction leader relocates their vault and armory inside their HQ using `/orgsetpoint`, and officers draw equipment at the armory marker via `/act` or `/armory` strictly from the faction's `vault_storage_id`.
 
 ## AI Assistant Workflow Protocol for This Roadmap
 

@@ -78,6 +78,7 @@ enum E_ACT_ENTRY_TYPE
     ACT_ENTRY_LAUNDER_MENU,
     ACT_ENTRY_ORG_VAULT,
     ACT_ENTRY_VAULT_BREACH,
+    ACT_ENTRY_ORG_ARMORY,
     ACT_ENTRY_FORENSICS,
     ACT_ENTRY_SELF_INV,
     ACT_ENTRY_SELF_MM
@@ -1250,7 +1251,7 @@ stock Dialogs_OpenActMenu(playerid)
         );
     }
 
-    // 8. Физический сейф организации (ORG_VAULT) в радиусе 3.5 м
+    // 8. Физический сейф организации (ORG_VAULT) и маркер арсенала (ARMORY) в радиусе 3.5 м
     new vaultOrgId = 0;
     if (Organizations_FindNearestVault(playerid, 3.5, vaultOrgId) >= 0 && vaultOrgId > 0)
     {
@@ -1269,6 +1270,20 @@ stock Dialogs_OpenActMenu(playerid)
             "{EF5350}[Vault Heist]",
             orgName,
             "Breach Vault Safe (/vaultbreak)"
+        );
+    }
+
+    new armoryOrgId = 0;
+    if (Organizations_FindNearestArmory(playerid, 3.5, armoryOrgId) >= 0 && armoryOrgId > 0)
+    {
+        new orgName[64];
+        Organizations_GetName(armoryOrgId, orgName, sizeof(orgName));
+        Internal_AddActRow(
+            playerid, body, sizeof(body),
+            ACT_ENTRY_ORG_ARMORY, armoryOrgId,
+            "{BA68C8}[Faction Armory]",
+            orgName,
+            "Requisition Equipment from Armory (/armory)"
         );
     }
 
@@ -1688,6 +1703,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 case ACT_ENTRY_LAUNDER_MENU:      pc_cmd_launder(playerid, sDialogEmptyCmdParams);
                 case ACT_ENTRY_ORG_VAULT:         pc_cmd_orgvault(playerid, sDialogEmptyCmdParams);
                 case ACT_ENTRY_VAULT_BREACH:      pc_cmd_vaultbreak(playerid, sDialogEmptyCmdParams);
+                case ACT_ENTRY_ORG_ARMORY:        pc_cmd_armory(playerid, sDialogEmptyCmdParams);
                 case ACT_ENTRY_FORENSICS:         pc_cmd_evidence(playerid, sDialogEmptyCmdParams);
                 case ACT_ENTRY_SELF_INV:          pc_cmd_inv(playerid, sDialogEmptyCmdParams);
                 case ACT_ENTRY_SELF_MM:           pc_cmd_mm(playerid, sDialogEmptyCmdParams);

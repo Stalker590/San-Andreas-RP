@@ -24,7 +24,8 @@
 #define MAX_ORG_RANKS                           (20)
 #define ORG_MAX_LIST_ROWS                       (32)
 #define ORG_MAX_MEMBER_ROWS                     (50)
-#define ORG_MAX_MENU_ACTIONS                    (10)
+#define ORG_MAX_MENU_ACTIONS                    (14)
+#define ORG_MAX_ARMORY_ROWS                     (48)
 #define ORG_DIALOG_BUFFER_LEN                   (4096)
 #define ORG_VAULT_UNLOCK_MS                     (45000)
 #define ORG_COMMAND_COOLDOWN_MS                 (500)
@@ -35,12 +36,19 @@
 #define ORG_CREATE_DISCOUNT_PERCENT             (25)
 #define ORG_VAULT_DEFAULT_WEIGHT_G              (5000000)
 #define ORG_VAULT_DEFAULT_VOLUME_ML             (5000000)
-#define ORG_PERM_FULL_MASK                      (63)
+#define ORG_PERM_FULL_MASK                      (127)
 #define ORG_GOVERNMENT_DB_ID                    (1)
 #define ORG_FBI_DB_ID                            (9)
 #define ORG_CIA_DB_ID                            (10)
 #define ITEM_ID_SATCHEL_CHARGE                  (29)
 #define ITEM_ID_SAFE_LOCKPICK_SET               (45)
+
+#define ORG_VAULT_PICKUP_MODEL                  (1274)
+#define ORG_ARMORY_PICKUP_MODEL                 (1242)
+#define ORG_MARKER_DRAW_DISTANCE                (16.0)
+#define ORG_MARKER_STREAM_DISTANCE              (75.0)
+#define ORG_ARMORY_INTERACT_RADIUS              (3.5)
+#define ORG_HQ_SETPOINT_RADIUS                  (50.0)
 
 #define DIALOG_ORG_MAIN                         (1500)
 #define DIALOG_ORG_LIST                         (1501)
@@ -59,6 +67,7 @@
 #define DIALOG_ORG_CREATE_STATUS                (1514)
 #define DIALOG_ORG_CREATE_NAME                  (1515)
 #define DIALOG_ORG_CREATE_TAG                   (1516)
+#define DIALOG_ORG_ARMORY                       (1517)
 
 // ћатрица прав RBAC организации (битова€ маска в organization_ranks.permissions_mask)
 enum E_ORG_PERM (<<= 1)
@@ -69,7 +78,8 @@ enum E_ORG_PERM (<<= 1)
     ORG_PERM_ARMORY,
     ORG_PERM_HIRE,
     ORG_PERM_BANK,
-    ORG_PERM_RANKS
+    ORG_PERM_RANKS,
+    ORG_PERM_MANAGE_POINTS
 };
 
 enum E_ORG_MENU_ACTION
@@ -80,6 +90,9 @@ enum E_ORG_MENU_ACTION
     ORG_MENU_RANK_BUILDER,
     ORG_MENU_MEMBERS,
     ORG_MENU_VAULT,
+    ORG_MENU_ARMORY,
+    ORG_MENU_SET_VAULT_POINT,
+    ORG_MENU_SET_ARMORY_POINT,
     ORG_MENU_BANK,
     ORG_MENU_RADIO,
     ORG_MENU_CHARTER,
@@ -127,6 +140,20 @@ enum E_ORG_DATA
     Float:E_ORG_HQ_X,
     Float:E_ORG_HQ_Y,
     Float:E_ORG_HQ_Z,
+    Float:E_ORG_VAULT_X,
+    Float:E_ORG_VAULT_Y,
+    Float:E_ORG_VAULT_Z,
+    E_ORG_VAULT_INTERIOR,
+    E_ORG_VAULT_VW,
+    Float:E_ORG_ARMORY_X,
+    Float:E_ORG_ARMORY_Y,
+    Float:E_ORG_ARMORY_Z,
+    E_ORG_ARMORY_INTERIOR,
+    E_ORG_ARMORY_VW,
+    STREAMER_TAG_PICKUP:E_ORG_VAULT_PICKUP,
+    STREAMER_TAG_3D_TEXT_LABEL:E_ORG_VAULT_LABEL,
+    STREAMER_TAG_PICKUP:E_ORG_ARMORY_PICKUP,
+    STREAMER_TAG_3D_TEXT_LABEL:E_ORG_ARMORY_LABEL,
     E_ORG_RANK_COUNT
 };
 
@@ -165,6 +192,7 @@ new Iterator:OrganizationIter<MAX_ORGANIZATIONS>;
 
 static stock sNextOrgDbId = 1;
 static stock sNextRankDbId = 1;
+static stock bool:sOrgExtendedMarkersSchema = false;
 
 static stock E_ORG_MENU_ACTION:sOrgMenuAction[MAX_PLAYERS][ORG_MAX_MENU_ACTIONS];
 static stock sOrgMenuActionCount[MAX_PLAYERS];
@@ -190,6 +218,8 @@ static stock sOrgLastCommandTick[MAX_PLAYERS];
 static stock sOrgLastHeistTick[MAX_PLAYERS];
 static stock sOrgVaultUnlockUntil[MAX_ORGANIZATIONS];
 static stock sOrgVaultUnlockedBy[MAX_ORGANIZATIONS];
+static stock sOrgArmoryItemSlotMap[MAX_PLAYERS][ORG_MAX_ARMORY_ROWS];
+static stock sOrgArmoryRowCount[MAX_PLAYERS];
 
 static stock const sBuiltinOrgs[21][E_BUILTIN_ORG] =
 {
@@ -307,8 +337,121 @@ static stock Internal_FindPlayerByCharId(char_db_id)
     return INVALID_PLAYER_ID;
 }
 
+static stock Internal_DestroyOrgMarkers(org_slot)
+{
+    if (org_slot < 0 || org_slot >= MAX_ORGANIZATIONS)
+    {
+        return 0;
+    }
+    if (sOrgs[org_slot][E_ORG_VAULT_PICKUP] != STREAMER_TAG_PICKUP:INVALID_STREAMER_ID)
+    {
+        DestroyDynamicPickup(sOrgs[org_slot][E_ORG_VAULT_PICKUP]);
+        sOrgs[org_slot][E_ORG_VAULT_PICKUP] = STREAMER_TAG_PICKUP:INVALID_STREAMER_ID;
+    }
+    if (sOrgs[org_slot][E_ORG_VAULT_LABEL] != STREAMER_TAG_3D_TEXT_LABEL:INVALID_STREAMER_ID)
+    {
+        DestroyDynamic3DTextLabel(sOrgs[org_slot][E_ORG_VAULT_LABEL]);
+        sOrgs[org_slot][E_ORG_VAULT_LABEL] = STREAMER_TAG_3D_TEXT_LABEL:INVALID_STREAMER_ID;
+    }
+    if (sOrgs[org_slot][E_ORG_ARMORY_PICKUP] != STREAMER_TAG_PICKUP:INVALID_STREAMER_ID)
+    {
+        DestroyDynamicPickup(sOrgs[org_slot][E_ORG_ARMORY_PICKUP]);
+        sOrgs[org_slot][E_ORG_ARMORY_PICKUP] = STREAMER_TAG_PICKUP:INVALID_STREAMER_ID;
+    }
+    if (sOrgs[org_slot][E_ORG_ARMORY_LABEL] != STREAMER_TAG_3D_TEXT_LABEL:INVALID_STREAMER_ID)
+    {
+        DestroyDynamic3DTextLabel(sOrgs[org_slot][E_ORG_ARMORY_LABEL]);
+        sOrgs[org_slot][E_ORG_ARMORY_LABEL] = STREAMER_TAG_3D_TEXT_LABEL:INVALID_STREAMER_ID;
+    }
+    return 1;
+}
+
+static stock Internal_RefreshOrgMarkers(org_slot)
+{
+    if (org_slot < 0 || org_slot >= MAX_ORGANIZATIONS || !sOrgs[org_slot][E_ORG_VALID])
+    {
+        return 0;
+    }
+
+    Internal_DestroyOrgMarkers(org_slot);
+
+    new const Float:vx = sOrgs[org_slot][E_ORG_VAULT_X];
+    new const Float:vy = sOrgs[org_slot][E_ORG_VAULT_Y];
+    new const Float:vz = sOrgs[org_slot][E_ORG_VAULT_Z];
+    new const vInt = sOrgs[org_slot][E_ORG_VAULT_INTERIOR];
+    new const vVw = sOrgs[org_slot][E_ORG_VAULT_VW];
+
+    if (vx != 0.0 || vy != 0.0 || vz != 0.0)
+    {
+        new vaultLabel[192];
+        format(vaultLabel, sizeof(vaultLabel),
+            "[%s] Organization Vault\n%s\nPress [Y] (/act) | /orgvault | /vaultbreak",
+            sOrgs[org_slot][E_ORG_TAG],
+            sOrgs[org_slot][E_ORG_NAME]);
+
+        sOrgs[org_slot][E_ORG_VAULT_PICKUP] = CreateDynamicPickup(
+            ORG_VAULT_PICKUP_MODEL,
+            1,
+            vx, vy, vz + 0.2,
+            vVw, vInt, -1,
+            ORG_MARKER_STREAM_DISTANCE);
+
+        sOrgs[org_slot][E_ORG_VAULT_LABEL] = CreateDynamic3DTextLabel(
+            vaultLabel,
+            COLOR_UI_INFO,
+            vx, vy, vz + 0.85,
+            ORG_MARKER_DRAW_DISTANCE,
+            INVALID_PLAYER_ID,
+            INVALID_VEHICLE_ID,
+            0,
+            vVw, vInt, -1,
+            ORG_MARKER_STREAM_DISTANCE);
+
+        new const vaultSlot = sOrgs[org_slot][E_ORG_VAULT_SLOT];
+        if (Storage_IsValidSlot(vaultSlot))
+        {
+            Storage_SetWorldPosition(vaultSlot, vx, vy, vz, vInt, vVw);
+        }
+    }
+
+    new const Float:ax = sOrgs[org_slot][E_ORG_ARMORY_X];
+    new const Float:ay = sOrgs[org_slot][E_ORG_ARMORY_Y];
+    new const Float:az = sOrgs[org_slot][E_ORG_ARMORY_Z];
+    new const aInt = sOrgs[org_slot][E_ORG_ARMORY_INTERIOR];
+    new const aVw = sOrgs[org_slot][E_ORG_ARMORY_VW];
+
+    if (ax != 0.0 || ay != 0.0 || az != 0.0)
+    {
+        new armoryLabel[192];
+        format(armoryLabel, sizeof(armoryLabel),
+            "[%s] Armory & Equipment Locker\n%s\nPress [Y] (/act) or /armory",
+            sOrgs[org_slot][E_ORG_TAG],
+            sOrgs[org_slot][E_ORG_NAME]);
+
+        sOrgs[org_slot][E_ORG_ARMORY_PICKUP] = CreateDynamicPickup(
+            ORG_ARMORY_PICKUP_MODEL,
+            1,
+            ax, ay, az + 0.2,
+            aVw, aInt, -1,
+            ORG_MARKER_STREAM_DISTANCE);
+
+        sOrgs[org_slot][E_ORG_ARMORY_LABEL] = CreateDynamic3DTextLabel(
+            armoryLabel,
+            COLOR_UI_INFO,
+            ax, ay, az + 0.85,
+            ORG_MARKER_DRAW_DISTANCE,
+            INVALID_PLAYER_ID,
+            INVALID_VEHICLE_ID,
+            0,
+            aVw, aInt, -1,
+            ORG_MARKER_STREAM_DISTANCE);
+    }
+    return 1;
+}
+
 static stock Internal_ResetOrganizationSlot(org_slot)
 {
+    Internal_DestroyOrgMarkers(org_slot);
     sOrgs[org_slot][E_ORG_VALID] = false;
     sOrgs[org_slot][E_ORG_DB_ID] = 0;
     sOrgs[org_slot][E_ORG_NAME][0] = EOS;
@@ -324,6 +467,20 @@ static stock Internal_ResetOrganizationSlot(org_slot)
     sOrgs[org_slot][E_ORG_HQ_X] = 0.0;
     sOrgs[org_slot][E_ORG_HQ_Y] = 0.0;
     sOrgs[org_slot][E_ORG_HQ_Z] = 0.0;
+    sOrgs[org_slot][E_ORG_VAULT_X] = 0.0;
+    sOrgs[org_slot][E_ORG_VAULT_Y] = 0.0;
+    sOrgs[org_slot][E_ORG_VAULT_Z] = 0.0;
+    sOrgs[org_slot][E_ORG_VAULT_INTERIOR] = 0;
+    sOrgs[org_slot][E_ORG_VAULT_VW] = 0;
+    sOrgs[org_slot][E_ORG_ARMORY_X] = 0.0;
+    sOrgs[org_slot][E_ORG_ARMORY_Y] = 0.0;
+    sOrgs[org_slot][E_ORG_ARMORY_Z] = 0.0;
+    sOrgs[org_slot][E_ORG_ARMORY_INTERIOR] = 0;
+    sOrgs[org_slot][E_ORG_ARMORY_VW] = 0;
+    sOrgs[org_slot][E_ORG_VAULT_PICKUP] = STREAMER_TAG_PICKUP:INVALID_STREAMER_ID;
+    sOrgs[org_slot][E_ORG_VAULT_LABEL] = STREAMER_TAG_3D_TEXT_LABEL:INVALID_STREAMER_ID;
+    sOrgs[org_slot][E_ORG_ARMORY_PICKUP] = STREAMER_TAG_PICKUP:INVALID_STREAMER_ID;
+    sOrgs[org_slot][E_ORG_ARMORY_LABEL] = STREAMER_TAG_3D_TEXT_LABEL:INVALID_STREAMER_ID;
     sOrgs[org_slot][E_ORG_RANK_COUNT] = 0;
 
     for (new r = 0; r < MAX_ORG_RANKS; r++)
@@ -351,7 +508,17 @@ static stock Internal_AddOrganization(
     radio_freq,
     Float:hq_x,
     Float:hq_y,
-    Float:hq_z)
+    Float:hq_z,
+    Float:vault_x = 0.0,
+    Float:vault_y = 0.0,
+    Float:vault_z = 0.0,
+    vault_interior = 0,
+    vault_vw = 0,
+    Float:armory_x = 0.0,
+    Float:armory_y = 0.0,
+    Float:armory_z = 0.0,
+    armory_interior = 0,
+    armory_vw = 0)
 {
     if (db_id <= 0)
     {
@@ -375,6 +542,22 @@ static stock Internal_AddOrganization(
     Iter_Add(OrganizationIter, slot);
     Internal_ResetOrganizationSlot(slot);
 
+    new Float:resVx = vault_x, Float:resVy = vault_y, Float:resVz = vault_z;
+    if (resVx == 0.0 && resVy == 0.0 && resVz == 0.0)
+    {
+        resVx = hq_x;
+        resVy = hq_y;
+        resVz = hq_z;
+    }
+
+    new Float:resAx = armory_x, Float:resAy = armory_y, Float:resAz = armory_z;
+    if (resAx == 0.0 && resAy == 0.0 && resAz == 0.0)
+    {
+        resAx = hq_x + 2.0;
+        resAy = hq_y;
+        resAz = hq_z;
+    }
+
     sOrgs[slot][E_ORG_VALID] = true;
     sOrgs[slot][E_ORG_DB_ID] = db_id;
     format(sOrgs[slot][E_ORG_NAME], ORG_NAME_LEN, "%s", name);
@@ -389,6 +572,16 @@ static stock Internal_AddOrganization(
     sOrgs[slot][E_ORG_HQ_X] = hq_x;
     sOrgs[slot][E_ORG_HQ_Y] = hq_y;
     sOrgs[slot][E_ORG_HQ_Z] = hq_z;
+    sOrgs[slot][E_ORG_VAULT_X] = resVx;
+    sOrgs[slot][E_ORG_VAULT_Y] = resVy;
+    sOrgs[slot][E_ORG_VAULT_Z] = resVz;
+    sOrgs[slot][E_ORG_VAULT_INTERIOR] = vault_interior;
+    sOrgs[slot][E_ORG_VAULT_VW] = vault_vw;
+    sOrgs[slot][E_ORG_ARMORY_X] = resAx;
+    sOrgs[slot][E_ORG_ARMORY_Y] = resAy;
+    sOrgs[slot][E_ORG_ARMORY_Z] = resAz;
+    sOrgs[slot][E_ORG_ARMORY_INTERIOR] = armory_interior;
+    sOrgs[slot][E_ORG_ARMORY_VW] = armory_vw;
 
     new vaultSlot = Storage_FindByDbId(vault_db_id);
     if (vaultSlot == INVALID_STORAGE_SLOT && vault_db_id > 0)
@@ -400,13 +593,14 @@ static stock Internal_AddOrganization(
             ORG_VAULT_DEFAULT_VOLUME_ML,
             true,
             3,
-            hq_x, hq_y, hq_z,
-            0,
-            0,
+            resVx, resVy, resVz,
+            vault_interior,
+            vault_vw,
             0,
             vault_db_id);
     }
     sOrgs[slot][E_ORG_VAULT_SLOT] = vaultSlot;
+    Internal_RefreshOrgMarkers(slot);
     return slot;
 }
 
@@ -466,7 +660,7 @@ static stock Internal_SeedDefaultRanks(org_slot)
     {
         "Rookie", "Soldier", "Enforcer", "Right Hand", "Leader"
     };
-    new const rankPerms[5] = { 3, 7, 15, 31, 63 };
+    new const rankPerms[5] = { 3, 7, 15, 31, 127 };
 
     for (new r = 0; r < 5; r++)
     {
@@ -535,6 +729,18 @@ static stock Internal_LoadOrganizationsSync()
         return 0;
     }
 
+    sOrgExtendedMarkersSchema = false;
+    new const Cache:colCache = mysql_query(gMySQL,
+        "SELECT COUNT(*) AS `cnt` FROM `information_schema`.`COLUMNS` WHERE `TABLE_SCHEMA` = DATABASE() AND `TABLE_NAME` = 'organizations' AND `COLUMN_NAME` = 'vault_x';",
+        true);
+    if (cache_is_valid(colCache))
+    {
+        new colCnt = 0;
+        cache_get_value_name_int(0, "cnt", colCnt);
+        sOrgExtendedMarkersSchema = (colCnt > 0);
+        cache_delete(colCache);
+    }
+
     new const Cache:maxCache = mysql_query(gMySQL,
         "SELECT (SELECT IFNULL(MAX(`id`), 0) FROM `organizations`) AS `max_org`, (SELECT IFNULL(MAX(`id`), 0) FROM `organization_ranks`) AS `max_rank`;",
         true);
@@ -548,9 +754,19 @@ static stock Internal_LoadOrganizationsSync()
         cache_delete(maxCache);
     }
 
-    new const Cache:orgCache = mysql_query(gMySQL,
-        "SELECT `id`, `name`, `tag`, `legal_status`, `is_permanent`, `charter_flags`, `vault_storage_id`, `bank_balance_usd`, `is_bank_frozen`, `radio_freq`, `hq_x`, `hq_y`, `hq_z` FROM `organizations` ORDER BY `id` ASC;",
-        true);
+    new Cache:orgCache;
+    if (sOrgExtendedMarkersSchema)
+    {
+        orgCache = mysql_query(gMySQL,
+            "SELECT `id`, `name`, `tag`, `legal_status`, `is_permanent`, `charter_flags`, `vault_storage_id`, `bank_balance_usd`, `is_bank_frozen`, `radio_freq`, `hq_x`, `hq_y`, `hq_z`, IFNULL(`vault_x`, 0.0) AS `vx`, IFNULL(`vault_y`, 0.0) AS `vy`, IFNULL(`vault_z`, 0.0) AS `vz`, IFNULL(`vault_interior`, 0) AS `vint`, IFNULL(`vault_vw`, 0) AS `vvw`, IFNULL(`armory_x`, 0.0) AS `ax`, IFNULL(`armory_y`, 0.0) AS `ay`, IFNULL(`armory_z`, 0.0) AS `az`, IFNULL(`armory_interior`, 0) AS `aint`, IFNULL(`armory_vw`, 0) AS `avw` FROM `organizations` ORDER BY `id` ASC;",
+            true);
+    }
+    else
+    {
+        orgCache = mysql_query(gMySQL,
+            "SELECT `id`, `name`, `tag`, `legal_status`, `is_permanent`, `charter_flags`, `vault_storage_id`, `bank_balance_usd`, `is_bank_frozen`, `radio_freq`, `hq_x`, `hq_y`, `hq_z` FROM `organizations` ORDER BY `id` ASC;",
+            true);
+    }
 
     if (cache_is_valid(orgCache))
     {
@@ -560,6 +776,8 @@ static stock Internal_LoadOrganizationsSync()
         {
             new orgId, isPermanentInt, flags, vaultDbId, bankBalance, frozenInt, radioFreq;
             new Float:hqX, Float:hqY, Float:hqZ;
+            new Float:vx = 0.0, Float:vy = 0.0, Float:vz = 0.0, vInt = 0, vVw = 0;
+            new Float:ax = 0.0, Float:ay = 0.0, Float:az = 0.0, aInt = 0, aVw = 0;
             new name[ORG_NAME_LEN], tag[ORG_TAG_LEN], statusStr[24];
 
             cache_get_value_name_int(r, "id", orgId);
@@ -576,6 +794,20 @@ static stock Internal_LoadOrganizationsSync()
             cache_get_value_name_float(r, "hq_y", hqY);
             cache_get_value_name_float(r, "hq_z", hqZ);
 
+            if (sOrgExtendedMarkersSchema)
+            {
+                cache_get_value_name_float(r, "vx", vx);
+                cache_get_value_name_float(r, "vy", vy);
+                cache_get_value_name_float(r, "vz", vz);
+                cache_get_value_name_int(r, "vint", vInt);
+                cache_get_value_name_int(r, "vvw", vVw);
+                cache_get_value_name_float(r, "ax", ax);
+                cache_get_value_name_float(r, "ay", ay);
+                cache_get_value_name_float(r, "az", az);
+                cache_get_value_name_int(r, "aint", aInt);
+                cache_get_value_name_int(r, "avw", aVw);
+            }
+
             Internal_AddOrganization(
                 orgId,
                 name,
@@ -587,7 +819,9 @@ static stock Internal_LoadOrganizationsSync()
                 bankBalance,
                 (frozenInt != 0),
                 radioFreq,
-                hqX, hqY, hqZ);
+                hqX, hqY, hqZ,
+                vx, vy, vz, vInt, vVw,
+                ax, ay, az, aInt, aVw);
         }
         cache_delete(orgCache);
     }
@@ -678,6 +912,11 @@ stock Organizations_IsValid(org_db_id)
     return (Organizations_FindByDbId(org_db_id) >= 0);
 }
 
+public bool:Organizations_IsValidId(org_db_id)
+{
+    return (Organizations_FindByDbId(org_db_id) >= 0);
+}
+
 stock Organizations_GetName(org_db_id, output[], len = sizeof(output))
 {
     output[0] = EOS;
@@ -688,6 +927,11 @@ stock Organizations_GetName(org_db_id, output[], len = sizeof(output))
     }
     format(output, len, "%s", sOrgs[slot][E_ORG_NAME]);
     return 1;
+}
+
+public Organizations_CopyName(org_db_id, output[], len)
+{
+    return Organizations_GetName(org_db_id, output, len);
 }
 
 stock Organizations_GetTag(org_db_id, output[], len = sizeof(output))
@@ -891,6 +1135,17 @@ stock bool:Organizations_HasPermission(char_id, org_id, E_ORG_PERM:perm)
 stock bool:Org_HasPermission(char_id, org_id, E_ORG_PERM:perm)
 {
     return Organizations_HasPermission(char_id, org_id, perm);
+}
+
+public bool:Organizations_CanUseOrgProperty(playerid, org_db_id)
+{
+    if (!Character_IsLoaded(playerid) || Character_GetOrgId(playerid) != org_db_id)
+    {
+        return false;
+    }
+    return (Organizations_PlayerHasPermission(playerid, ORG_PERM_ARMORY) ||
+            Organizations_PlayerHasPermission(playerid, ORG_PERM_MANAGE_POINTS) ||
+            Organizations_PlayerHasPermission(playerid, ORG_PERM_RANKS));
 }
 
 stock Organizations_GetPlayerRankOrder(playerid)
@@ -1351,7 +1606,7 @@ static stock Internal_ShowOrgInfo(playerid, org_db_id)
     Internal_FormatRadioFreq(sOrgs[slot][E_ORG_RADIO_FREQ], radioText, sizeof(radioText));
     Utils_FormatMoney(sOrgs[slot][E_ORG_BANK_BALANCE_USD], bankText);
 
-    new body[768];
+    new body[896];
     format(body, sizeof(body),
         "{FFC800}Name:{FFFFFF} %s\n" \
         "{FFC800}Tag:{FFFFFF} %s\n" \
@@ -1360,6 +1615,8 @@ static stock Internal_ShowOrgInfo(playerid, org_db_id)
         "{FFC800}Charter flags:{FFFFFF} %d\n" \
         "{FFC800}Radio Frequency:{FFFFFF} %s\n" \
         "{FFC800}Headquarters:{FFFFFF} %.1f, %.1f, %.1f\n" \
+        "{FFC800}Vault Safe Marker:{FFFFFF} %.1f, %.1f, %.1f (Int %d | VW %d)\n" \
+        "{FFC800}Armory Locker Marker:{FFFFFF} %.1f, %.1f, %.1f (Int %d | VW %d)\n" \
         "{FFC800}Non-cash account:{FFFFFF} %s (%s)\n" \
         "{FFC800}Positions in the hierarchy:{FFFFFF} %d",
         sOrgs[slot][E_ORG_NAME],
@@ -1369,6 +1626,10 @@ static stock Internal_ShowOrgInfo(playerid, org_db_id)
         sOrgs[slot][E_ORG_CHARTER_FLAGS],
         radioText,
         sOrgs[slot][E_ORG_HQ_X], sOrgs[slot][E_ORG_HQ_Y], sOrgs[slot][E_ORG_HQ_Z],
+        sOrgs[slot][E_ORG_VAULT_X], sOrgs[slot][E_ORG_VAULT_Y], sOrgs[slot][E_ORG_VAULT_Z],
+        sOrgs[slot][E_ORG_VAULT_INTERIOR], sOrgs[slot][E_ORG_VAULT_VW],
+        sOrgs[slot][E_ORG_ARMORY_X], sOrgs[slot][E_ORG_ARMORY_Y], sOrgs[slot][E_ORG_ARMORY_Z],
+        sOrgs[slot][E_ORG_ARMORY_INTERIOR], sOrgs[slot][E_ORG_ARMORY_VW],
         bankText,
         sOrgs[slot][E_ORG_BANK_FROZEN] ? ("frozen") : ("active"),
         sOrgs[slot][E_ORG_RANK_COUNT]);
@@ -1425,8 +1686,21 @@ static stock Internal_ShowOrgMenu(playerid)
 
     if (Organizations_PlayerHasPermission(playerid, ORG_PERM_ARMORY))
     {
-        strcat(sOrgDialogBuffer, "Open armored treasury-safe\n", sizeof(sOrgDialogBuffer));
+        strcat(sOrgDialogBuffer, "Open armored treasury-safe (/orgvault)\n", sizeof(sOrgDialogBuffer));
         sOrgMenuAction[playerid][count++] = ORG_MENU_VAULT;
+
+        strcat(sOrgDialogBuffer, "Armory equipment requisition (/armory)\n", sizeof(sOrgDialogBuffer));
+        sOrgMenuAction[playerid][count++] = ORG_MENU_ARMORY;
+    }
+
+    if (Organizations_PlayerHasPermission(playerid, ORG_PERM_MANAGE_POINTS) ||
+        Organizations_PlayerHasPermission(playerid, ORG_PERM_RANKS))
+    {
+        strcat(sOrgDialogBuffer, "Place Vault Safe Marker Here (/orgsetpoint vault)\n", sizeof(sOrgDialogBuffer));
+        sOrgMenuAction[playerid][count++] = ORG_MENU_SET_VAULT_POINT;
+
+        strcat(sOrgDialogBuffer, "Place Armory Locker Marker Here (/orgsetpoint armory)\n", sizeof(sOrgDialogBuffer));
+        sOrgMenuAction[playerid][count++] = ORG_MENU_SET_ARMORY_POINT;
     }
 
     if (Organizations_PlayerHasPermission(playerid, ORG_PERM_BANK))
@@ -1522,13 +1796,13 @@ static stock Internal_ShowRankEdit(playerid, rank_index)
 
     sOrgRankEditIndex[playerid] = rank_index;
 
-    new body[512];
+    new body[640];
     format(body, sizeof(body),
         "{FFC800}Position:{FFFFFF} %s\n" \
         "{FFC800}Order in hierarchy:{FFFFFF} %d\n" \
         "{FFC800}Salary:{FFFFFF} %d USD\n" \
         "{FFC800}Permission mask:{FFFFFF} %d\n\n" \
-        "1 - walkie-talkie, 2 - vehicle depot, 4 - armory and warehouse, 8 - hiring and firing, 16 - treasury and bank, 32 - rank management.",
+        "1 - walkie-talkie, 2 - vehicle depot, 4 - armory and warehouse, 8 - hiring and firing, 16 - treasury and bank, 32 - rank management, 64 - vault & armory marker placement.",
         sOrgRanks[slot][rank_index][E_ORG_RANK_TITLE],
         sOrgRanks[slot][rank_index][E_ORG_RANK_ORDER],
         sOrgRanks[slot][rank_index][E_ORG_RANK_SALARY_USD],
@@ -1560,20 +1834,22 @@ static stock Internal_ShowRankPermissions(playerid, rank_index)
     sOrgPermRankIndex[playerid] = rank_index;
     new const mask = sOrgRanks[slot][rank_index][E_ORG_RANK_PERMISSIONS];
 
-    new body[512];
+    new body[640];
     format(body, sizeof(body),
         "%s walkie-talkie and communication control\n" \
         "%s access to the vehicle fleet\n" \
         "%s access to armory and warehouse\n" \
         "%s hiring, firing and promotion\n" \
         "%s access to treasury and bank account\n" \
-        "%s management of positions and charter",
+        "%s management of positions and charter\n" \
+        "%s placement of vault & armory markers (/orgsetpoint)",
         (mask & _:ORG_PERM_RADIO) ? ("[X]") : ("[ ]"),
         (mask & _:ORG_PERM_FLEET) ? ("[X]") : ("[ ]"),
         (mask & _:ORG_PERM_ARMORY) ? ("[X]") : ("[ ]"),
         (mask & _:ORG_PERM_HIRE) ? ("[X]") : ("[ ]"),
         (mask & _:ORG_PERM_BANK) ? ("[X]") : ("[ ]"),
-        (mask & _:ORG_PERM_RANKS) ? ("[X]") : ("[ ]"));
+        (mask & _:ORG_PERM_RANKS) ? ("[X]") : ("[ ]"),
+        (mask & _:ORG_PERM_MANAGE_POINTS) ? ("[X]") : ("[ ]"));
 
     ShowPlayerDialog(
         playerid,
@@ -2488,7 +2764,7 @@ static stock Internal_OpenOrgVault(playerid)
     new const orgId = Character_GetOrgId(playerid);
     if (orgId <= 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "You are not a member of the organization.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "You are not a member of an organization.");
         return 0;
     }
     if (!Organizations_PlayerHasPermission(playerid, ORG_PERM_ARMORY))
@@ -2514,6 +2790,270 @@ static stock Internal_OpenOrgVault(playerid)
 
     sOrgVaultUnlockUntil[orgSlot] = GetTickCount() + ORG_VAULT_UNLOCK_MS;
     sOrgVaultUnlockedBy[orgSlot] = playerid;
+    return 1;
+}
+
+static stock Internal_FindNearestOrgArmory(playerid, Float:maxRadius, &orgDbId)
+{
+    orgDbId = 0;
+    if (!IsPlayerConnected(playerid))
+    {
+        return -1;
+    }
+
+    new Float:px, Float:py, Float:pz;
+    GetPlayerPos(playerid, px, py, pz);
+    new const vw = GetPlayerVirtualWorld(playerid);
+    new const interior = GetPlayerInterior(playerid);
+
+    new bestSlot = -1;
+    new Float:bestDist = maxRadius;
+
+    foreach (new orgSlot : OrganizationIter)
+    {
+        if (!sOrgs[orgSlot][E_ORG_VALID])
+        {
+            continue;
+        }
+        if (sOrgs[orgSlot][E_ORG_ARMORY_INTERIOR] != interior ||
+            sOrgs[orgSlot][E_ORG_ARMORY_VW] != vw)
+        {
+            continue;
+        }
+
+        new const Float:dist = Utils_GetDistance3D(px, py, pz,
+            sOrgs[orgSlot][E_ORG_ARMORY_X],
+            sOrgs[orgSlot][E_ORG_ARMORY_Y],
+            sOrgs[orgSlot][E_ORG_ARMORY_Z]);
+        if (dist <= bestDist)
+        {
+            bestDist = dist;
+            bestSlot = orgSlot;
+        }
+    }
+
+    if (bestSlot >= 0)
+    {
+        orgDbId = sOrgs[bestSlot][E_ORG_DB_ID];
+    }
+    return bestSlot;
+}
+
+static stock bool:Internal_IsArmoryEquipmentDef(defId)
+{
+    if (defId >= 1 && defId <= 40)
+    {
+        return true;
+    }
+    switch (defId)
+    {
+        case 43, 44, 53, 55, 56, 57, 58, 59, 60, 62:
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+static stock bool:Internal_IsHeavyArmoryEquipmentDef(defId)
+{
+    return (defId >= 22 && defId <= 39);
+}
+
+static stock Internal_OpenOrgArmory(playerid)
+{
+    new const orgId = Character_GetOrgId(playerid);
+    if (orgId <= 0)
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "You are not a member of an organization.");
+        return 0;
+    }
+    if (!Organizations_PlayerHasPermission(playerid, ORG_PERM_ARMORY))
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR,
+            "Your rank does not hold the Armory & Warehouse permission (ORG_PERM_ARMORY).");
+        return 0;
+    }
+
+    new const orgSlot = Organizations_FindByDbId(orgId);
+    if (orgSlot < 0)
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Organization not found.");
+        return 0;
+    }
+
+    new Float:px, Float:py, Float:pz;
+    GetPlayerPos(playerid, px, py, pz);
+    new const Float:dist = Utils_GetDistance3D(px, py, pz,
+        sOrgs[orgSlot][E_ORG_ARMORY_X],
+        sOrgs[orgSlot][E_ORG_ARMORY_Y],
+        sOrgs[orgSlot][E_ORG_ARMORY_Z]);
+
+    if (GetPlayerInterior(playerid) != sOrgs[orgSlot][E_ORG_ARMORY_INTERIOR] ||
+        GetPlayerVirtualWorld(playerid) != sOrgs[orgSlot][E_ORG_ARMORY_VW] ||
+        dist > ORG_ARMORY_INTERACT_RADIUS)
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR,
+            "Stand within 3.5m of your organization's Armory Locker marker to requisition equipment.");
+        return 0;
+    }
+
+    new const vaultSlot = Organizations_GetVaultStorage(orgId);
+    if (!Storage_IsValidSlot(vaultSlot))
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "The organization's vault storage is unavailable.");
+        return 0;
+    }
+
+    sOrgArmoryRowCount[playerid] = 0;
+    sOrgDialogBuffer[0] = '\0';
+    strcat(sOrgDialogBuffer, "Equipment Item\tVault Stock / Loaded Ammo\tCondition\tUnit Weight\n", sizeof(sOrgDialogBuffer));
+
+    sOrgArmoryItemSlotMap[playerid][0] = -1;
+    sOrgArmoryRowCount[playerid] = 1;
+    strcat(sOrgDialogBuffer, "{FFC800}>> Open Full Organization Vault (/orgvault)\tDeposit or inspect all items\t100%\t-\n", sizeof(sOrgDialogBuffer));
+
+    new itemSlot = Storage_GetFirstItemSlot(vaultSlot);
+    while (itemSlot != INVALID_STORAGE_ITEM_SLOT && sOrgArmoryRowCount[playerid] < ORG_MAX_ARMORY_ROWS)
+    {
+        new const defId = Storage_GetItemDefId(itemSlot);
+        new const qty = Storage_GetItemAmount(itemSlot);
+        if (qty > 0 && Internal_IsArmoryEquipmentDef(defId))
+        {
+            new itemName[64], stockInfo[48], row[192];
+            Item_GetName(defId, itemName, sizeof(itemName));
+            new const ammo = Storage_GetItemAmmo(itemSlot);
+            new const Float:dura = Storage_GetItemDurability(itemSlot);
+            new const unitWeightG = Item_GetBaseWeight(defId) + (ammo * Item_GetAmmoUnitWeight(defId));
+
+            if (Item_GetGtaWeaponId(defId) > 0)
+            {
+                format(stockInfo, sizeof(stockInfo), "%d unit(s) | %d rnds", qty, ammo);
+            }
+            else
+            {
+                format(stockInfo, sizeof(stockInfo), "%d unit(s)", qty);
+            }
+
+            format(row, sizeof(row), "%s\t%s\t%.0f%%\t%d g\n",
+                itemName, stockInfo, dura, unitWeightG);
+            if ((strlen(sOrgDialogBuffer) + strlen(row)) >= sizeof(sOrgDialogBuffer))
+            {
+                break;
+            }
+            strcat(sOrgDialogBuffer, row, sizeof(sOrgDialogBuffer));
+            sOrgArmoryItemSlotMap[playerid][sOrgArmoryRowCount[playerid]] = itemSlot;
+            sOrgArmoryRowCount[playerid]++;
+        }
+        itemSlot = Storage_GetNextItemSlot(itemSlot);
+    }
+
+    new title[144];
+    format(title, sizeof(title), "{FFC800}[%s] Armory Requisition {FFFFFF}| Zero-Faucet Vault Draw",
+        sOrgs[orgSlot][E_ORG_TAG]);
+    ShowPlayerDialog(playerid, DIALOG_ORG_ARMORY, DIALOG_STYLE_TABLIST_HEADERS,
+        title, sOrgDialogBuffer, "Requisition", "Close");
+    return 1;
+}
+
+static stock Internal_SetOrgPoint(playerid, bool:isVault)
+{
+    new const orgId = Character_GetOrgId(playerid);
+    if (orgId <= 0)
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "You are not a member of an organization.");
+        return 0;
+    }
+    if (!Organizations_PlayerHasPermission(playerid, ORG_PERM_MANAGE_POINTS) &&
+        !Organizations_PlayerHasPermission(playerid, ORG_PERM_RANKS))
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR,
+            "Insufficient permissions: your rank does not hold ORG_PERM_MANAGE_POINTS.");
+        return 0;
+    }
+
+    new const orgSlot = Organizations_FindByDbId(orgId);
+    if (orgSlot < 0)
+    {
+        return 0;
+    }
+
+    new Float:px, Float:py, Float:pz;
+    GetPlayerPos(playerid, px, py, pz);
+    new const interior = GetPlayerInterior(playerid);
+    new const vw = GetPlayerVirtualWorld(playerid);
+
+    new const Float:hqDist = Utils_GetDistance3D(px, py, pz,
+        sOrgs[orgSlot][E_ORG_HQ_X],
+        sOrgs[orgSlot][E_ORG_HQ_Y],
+        sOrgs[orgSlot][E_ORG_HQ_Z]);
+    new const bool:insideOrgProp = Properties_IsPlayerInsideOrgProperty(playerid, orgId);
+
+    if (hqDist > ORG_HQ_SETPOINT_RADIUS && !insideOrgProp)
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR,
+            "You can only place organization markers within 50m of your HQ or inside an ORG_OWNED property belonging to your faction.");
+        return 0;
+    }
+
+    if (isVault)
+    {
+        sOrgs[orgSlot][E_ORG_VAULT_X] = px;
+        sOrgs[orgSlot][E_ORG_VAULT_Y] = py;
+        sOrgs[orgSlot][E_ORG_VAULT_Z] = pz;
+        sOrgs[orgSlot][E_ORG_VAULT_INTERIOR] = interior;
+        sOrgs[orgSlot][E_ORG_VAULT_VW] = vw;
+
+        if (DB_IsConnected() && sOrgExtendedMarkersSchema)
+        {
+            new query[320];
+            mysql_format(gMySQL, query, sizeof(query),
+                "UPDATE `organizations` SET `vault_x` = %.3f, `vault_y` = %.3f, `vault_z` = %.3f, `vault_interior` = %d, `vault_vw` = %d WHERE `id` = %d;",
+                px, py, pz, interior, vw, orgId);
+            mysql_tquery(gMySQL, query);
+        }
+
+        Internal_RefreshOrgMarkers(orgSlot);
+
+        new msg[192], details[160];
+        format(msg, sizeof(msg),
+            "[%s] Organization Vault marker relocated to (%.1f, %.1f, %.1f | Int %d | VW %d).",
+            sOrgs[orgSlot][E_ORG_TAG], px, py, pz, interior, vw);
+        Organizations_NotifyMembers(orgId, msg);
+
+        format(details, sizeof(details), "Relocated organization #%d vault point to (%.1f, %.1f, %.1f, int %d, vw %d)",
+            orgId, px, py, pz, interior, vw);
+        Audit_Log(Character_GetId(playerid), "ORG_SET_VAULT_POINT", "CHARACTER", "ORG_VAULT", 0, orgId, details);
+    }
+    else
+    {
+        sOrgs[orgSlot][E_ORG_ARMORY_X] = px;
+        sOrgs[orgSlot][E_ORG_ARMORY_Y] = py;
+        sOrgs[orgSlot][E_ORG_ARMORY_Z] = pz;
+        sOrgs[orgSlot][E_ORG_ARMORY_INTERIOR] = interior;
+        sOrgs[orgSlot][E_ORG_ARMORY_VW] = vw;
+
+        if (DB_IsConnected() && sOrgExtendedMarkersSchema)
+        {
+            new query[320];
+            mysql_format(gMySQL, query, sizeof(query),
+                "UPDATE `organizations` SET `armory_x` = %.3f, `armory_y` = %.3f, `armory_z` = %.3f, `armory_interior` = %d, `armory_vw` = %d WHERE `id` = %d;",
+                px, py, pz, interior, vw, orgId);
+            mysql_tquery(gMySQL, query);
+        }
+
+        Internal_RefreshOrgMarkers(orgSlot);
+
+        new msg[192], details[160];
+        format(msg, sizeof(msg),
+            "[%s] Armory & Equipment Locker marker relocated to (%.1f, %.1f, %.1f | Int %d | VW %d).",
+            sOrgs[orgSlot][E_ORG_TAG], px, py, pz, interior, vw);
+        Organizations_NotifyMembers(orgId, msg);
+
+        format(details, sizeof(details), "Relocated organization #%d armory point to (%.1f, %.1f, %.1f, int %d, vw %d)",
+            orgId, px, py, pz, interior, vw);
+        Audit_Log(Character_GetId(playerid), "ORG_SET_ARMORY_POINT", "CHARACTER", "ORG_ARMORY", 0, orgId, details);
+    }
     return 1;
 }
 
@@ -2727,6 +3267,18 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 {
                     Internal_OpenOrgVault(playerid);
                 }
+                case ORG_MENU_ARMORY:
+                {
+                    Internal_OpenOrgArmory(playerid);
+                }
+                case ORG_MENU_SET_VAULT_POINT:
+                {
+                    Internal_SetOrgPoint(playerid, true);
+                }
+                case ORG_MENU_SET_ARMORY_POINT:
+                {
+                    Internal_SetOrgPoint(playerid, false);
+                }
                 case ORG_MENU_BANK:
                 {
                     Internal_ShowBankMenu(playerid);
@@ -2839,8 +3391,8 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 Internal_ShowRankEdit(playerid, sOrgPermRankIndex[playerid]);
                 return Y_HOOKS_BREAK_RETURN_1;
             }
-            new permissions[6] = { 1, 2, 4, 8, 16, 32 };
-            if (listitem < 0 || listitem >= 6)
+            new permissions[7] = { 1, 2, 4, 8, 16, 32, 64 };
+            if (listitem < 0 || listitem >= 7)
             {
                 return Y_HOOKS_BREAK_RETURN_1;
             }
@@ -3210,6 +3762,135 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             }
             format(sOrgCreateTag[playerid], ORG_TAG_LEN, "%s", inputtext);
             Internal_CreateOrganizationFlow(playerid);
+            return Y_HOOKS_BREAK_RETURN_1;
+        }
+
+        case DIALOG_ORG_ARMORY:
+        {
+            if (!response)
+            {
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+            if (listitem < 0 || listitem >= sOrgArmoryRowCount[playerid])
+            {
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+            if (!Character_IsLoaded(playerid) || Survival_IsCuffed(playerid))
+            {
+                SendClientMessage(playerid, COLOR_UI_ERROR, "You cannot requisition equipment right now.");
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+
+            if (listitem == 0 || sOrgArmoryItemSlotMap[playerid][listitem] == -1)
+            {
+                Internal_OpenOrgVault(playerid);
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+
+            new const orgId = Character_GetOrgId(playerid);
+            new const orgSlot = Organizations_FindByDbId(orgId);
+            if (orgSlot < 0 || !Organizations_PlayerHasPermission(playerid, ORG_PERM_ARMORY))
+            {
+                SendClientMessage(playerid, COLOR_UI_ERROR, "Your rank does not hold armory requisition permission.");
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+
+            new Float:px, Float:py, Float:pz;
+            GetPlayerPos(playerid, px, py, pz);
+            new const Float:dist = Utils_GetDistance3D(px, py, pz,
+                sOrgs[orgSlot][E_ORG_ARMORY_X],
+                sOrgs[orgSlot][E_ORG_ARMORY_Y],
+                sOrgs[orgSlot][E_ORG_ARMORY_Z]);
+            if (GetPlayerInterior(playerid) != sOrgs[orgSlot][E_ORG_ARMORY_INTERIOR] ||
+                GetPlayerVirtualWorld(playerid) != sOrgs[orgSlot][E_ORG_ARMORY_VW] ||
+                dist > ORG_ARMORY_INTERACT_RADIUS + 0.5)
+            {
+                SendClientMessage(playerid, COLOR_UI_ERROR, "You moved too far away from the Armory Locker marker.");
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+
+            new const vaultSlot = Organizations_GetVaultStorage(orgId);
+            new const layer1 = Character_GetLayer1Slot(playerid);
+            if (!Storage_IsValidSlot(vaultSlot) || !Storage_IsValidSlot(layer1))
+            {
+                SendClientMessage(playerid, COLOR_UI_ERROR, "Vault or character inventory container is unavailable.");
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+
+            new const targetItemSlot = sOrgArmoryItemSlotMap[playerid][listitem];
+            new bool:foundInVault = false;
+            new iter = Storage_GetFirstItemSlot(vaultSlot);
+            while (iter != INVALID_STORAGE_ITEM_SLOT)
+            {
+                if (iter == targetItemSlot)
+                {
+                    foundInVault = true;
+                    break;
+                }
+                iter = Storage_GetNextItemSlot(iter);
+            }
+            if (!foundInVault || Storage_GetItemAmount(targetItemSlot) <= 0)
+            {
+                SendClientMessage(playerid, COLOR_UI_WARNING,
+                    "That equipment item was already drawn from the organization vault.");
+                Internal_OpenOrgArmory(playerid);
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+
+            new const defId = Storage_GetItemDefId(targetItemSlot);
+            if (Internal_IsHeavyArmoryEquipmentDef(defId) &&
+                Organizations_GetPlayerRankOrder(playerid) < 2 &&
+                !Organizations_PlayerHasPermission(playerid, ORG_PERM_MANAGE_POINTS))
+            {
+                SendClientMessage(playerid, COLOR_UI_ERROR,
+                    "Rank Loadout Restriction: Heavy and tactical weapons require rank order 2 or higher.");
+                Internal_OpenOrgArmory(playerid);
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+
+            new const bool:wasLocked = Storage_GetIsLocked(vaultSlot);
+            if (wasLocked)
+            {
+                Storage_SetLocked(vaultSlot, false);
+            }
+
+            new const E_STORAGE_RESULT:res = Storage_TransferItem(
+                playerid,
+                vaultSlot,
+                targetItemSlot,
+                layer1,
+                1,
+                Character_GetId(playerid));
+
+            if (wasLocked && sOrgVaultUnlockUntil[orgSlot] == 0)
+            {
+                Storage_SetLocked(vaultSlot, true);
+            }
+
+            if (res != STORAGE_RES_OK)
+            {
+                SendClientMessage(playerid, COLOR_UI_ERROR,
+                    "Failed to draw item from the armory (check your Layer 1 inventory weight/volume capacity).");
+                Internal_OpenOrgArmory(playerid);
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+
+            Character_SyncLayer1Weapons(playerid);
+            Survival_RecalculateEncumbrance(playerid);
+
+            new itemName[64], msg[192], details[160];
+            Item_GetName(defId, itemName, sizeof(itemName));
+            format(msg, sizeof(msg),
+                "[%s Armory]: Requisitioned 1x %s from the organization vault.",
+                sOrgs[orgSlot][E_ORG_TAG], itemName);
+            SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
+
+            format(details, sizeof(details), "Requisitioned 1x %s (def %d) from org #%d armory",
+                itemName, defId, orgId);
+            Audit_Log(Character_GetId(playerid), "ORG_ARMORY_DRAW", "ORG_VAULT", "CHARACTER",
+                defId, 1, details);
+
+            Internal_OpenOrgArmory(playerid);
             return Y_HOOKS_BREAK_RETURN_1;
         }
     }
@@ -3622,4 +4303,62 @@ stock Organizations_FindNearestVault(playerid, Float:maxRadius, &orgDbId)
 {
     return Internal_FindNearestOrgVault(playerid, maxRadius, orgDbId);
 }
+
+stock Organizations_FindNearestArmory(playerid, Float:maxRadius, &orgDbId)
+{
+    return Internal_FindNearestOrgArmory(playerid, maxRadius, orgDbId);
+}
+
+CMD:orgsetpoint(playerid, params[])
+{
+    if (!Character_IsLoaded(playerid))
+    {
+        return 1;
+    }
+    if (!Internal_OrgCommandAllowed(playerid))
+    {
+        return 1;
+    }
+
+    new i = 0;
+    while (params[i] == ' ')
+    {
+        i++;
+    }
+    if (params[i] == EOS)
+    {
+        SendClientMessage(playerid, COLOR_UI_INFO, "Usage: /orgsetpoint [vault|armory]");
+        return 1;
+    }
+    if (!strcmp(params[i], "vault", true))
+    {
+        Internal_SetOrgPoint(playerid, true);
+        return 1;
+    }
+    if (!strcmp(params[i], "armory", true))
+    {
+        Internal_SetOrgPoint(playerid, false);
+        return 1;
+    }
+
+    SendClientMessage(playerid, COLOR_UI_INFO, "Usage: /orgsetpoint [vault|armory]");
+    return 1;
+}
+
+CMD:armory(playerid, params[])
+{
+    #pragma unused params
+    if (!Character_IsLoaded(playerid))
+    {
+        return 1;
+    }
+    if (!Internal_OrgCommandAllowed(playerid))
+    {
+        return 1;
+    }
+    Internal_OpenOrgArmory(playerid);
+    return 1;
+}
+alias:armory("orgarmory", "equip");
+
 

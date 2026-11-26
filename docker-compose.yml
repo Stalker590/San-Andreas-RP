@@ -26,6 +26,7 @@ services:
       - ./sql/002_seed_data.sql:/docker-entrypoint-initdb.d/002_seed_data.sql:ro
       - ./sql/003_admin_rbac.sql:/docker-entrypoint-initdb.d/003_admin_rbac.sql:ro
       - ./sql/004_english_localization_update.sql:/docker-entrypoint-initdb.d/004_english_localization_update.sql:ro
+      - ./sql/005_properties_and_armory.sql:/docker-entrypoint-initdb.d/005_properties_and_armory.sql:ro
       - ./backups:/backups
     networks:
       sar_network:

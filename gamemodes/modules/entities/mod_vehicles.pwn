@@ -74,6 +74,7 @@
 forward bool:Properties_TryLockpickNearest(playerid);
 forward bool:Properties_GetNearestOwnedGarage(playerid, &property_db_id, &capacity);
 forward bool:Properties_GetExteriorPos(property_db_id, &Float:x, &Float:y, &Float:z, &Float:a);
+forward bool:Properties_GetGarageSpawnPos(property_db_id, &Float:x, &Float:y, &Float:z, &Float:a);
 
 // Контракты с модулями, подключаемыми после entities/mod_vehicles.pwn
 forward bool:Vehicles_FindGasStation(playerid, &enterprise_slot, &warehouse_slot);
@@ -2395,12 +2396,12 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             new const slot = sVehicleUnparkRowMap[playerid][listitem];
             new const propertyDbId = sVehicleGarageProperty[playerid];
             new Float:x, Float:y, Float:z, Float:a;
-            if (!Properties_GetExteriorPos(propertyDbId, x, y, z, a))
+            if (!Properties_GetGarageSpawnPos(propertyDbId, x, y, z, a))
             {
                 SendClientMessage(playerid, COLOR_UI_ERROR, "The garage address could not be determined.");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
-            if (Vehicle_RetrieveFromGarage(slot, x + 3.0, y + 3.0, z, a))
+            if (Vehicle_RetrieveFromGarage(slot, x, y, z, a))
             {
                 SendClientMessage(playerid, COLOR_UI_SUCCESS, "The vehicle left the garage.");
             }

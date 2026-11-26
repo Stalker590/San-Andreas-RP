@@ -368,6 +368,16 @@ CREATE TABLE `organizations` (
     `hq_x` FLOAT NOT NULL DEFAULT 0.0,
     `hq_y` FLOAT NOT NULL DEFAULT 0.0,
     `hq_z` FLOAT NOT NULL DEFAULT 0.0,
+    `vault_x` FLOAT NOT NULL DEFAULT 0.0 COMMENT 'Physical vault safe pickup/object X (Phase 13)',
+    `vault_y` FLOAT NOT NULL DEFAULT 0.0 COMMENT 'Physical vault safe pickup/object Y (Phase 13)',
+    `vault_z` FLOAT NOT NULL DEFAULT 0.0 COMMENT 'Physical vault safe pickup/object Z (Phase 13)',
+    `vault_interior` INT NOT NULL DEFAULT 0,
+    `vault_vw` INT NOT NULL DEFAULT 0,
+    `armory_x` FLOAT NOT NULL DEFAULT 0.0 COMMENT 'Armory equipment requisition marker X (Phase 13)',
+    `armory_y` FLOAT NOT NULL DEFAULT 0.0 COMMENT 'Armory equipment requisition marker Y (Phase 13)',
+    `armory_z` FLOAT NOT NULL DEFAULT 0.0 COMMENT 'Armory equipment requisition marker Z (Phase 13)',
+    `armory_interior` INT NOT NULL DEFAULT 0,
+    `armory_vw` INT NOT NULL DEFAULT 0,
     `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (`id`),
     UNIQUE KEY `uk_org_name` (`name`),
@@ -489,10 +499,12 @@ CREATE TABLE `vehicles` (
 
 CREATE TABLE `properties` (
     `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
-    `prop_type` ENUM('TRAILER', 'APARTMENT', 'HOUSE', 'MANSION', 'COMMERCIAL', 'WAREHOUSE', 'GARAGE') NOT NULL,
-    `ownership` ENUM('STATE_FOR_SALE', 'STATE_FOR_RENT', 'PRIVATE') NOT NULL DEFAULT 'STATE_FOR_SALE',
+    `name` VARCHAR(64) NOT NULL DEFAULT 'Property' COMMENT 'Custom property title or address (Phase 13)',
+    `prop_type` ENUM('TRAILER', 'APARTMENT', 'HOUSE', 'MANSION', 'COMMERCIAL', 'WAREHOUSE', 'GARAGE', 'ORG_HQ') NOT NULL,
+    `ownership` ENUM('STATE_FOR_SALE', 'STATE_FOR_RENT', 'PRIVATE', 'ORG_OWNED') NOT NULL DEFAULT 'STATE_FOR_SALE',
     `owner_char_id` INT UNSIGNED DEFAULT NULL,
     `owner_org_id` INT UNSIGNED DEFAULT NULL,
+    `preset_id` TINYINT UNSIGNED NOT NULL DEFAULT 1 COMMENT '1..22+ index in gInteriorPresets (Phase 13)',
     `purchase_price_usd` BIGINT UNSIGNED NOT NULL,
     `rent_per_day_usd` INT UNSIGNED NOT NULL DEFAULT 0,
     `utility_debt_usd` INT UNSIGNED NOT NULL DEFAULT 0,
@@ -508,7 +520,11 @@ CREATE TABLE `properties` (
     `int_y` FLOAT NOT NULL,
     `int_z` FLOAT NOT NULL,
     `interior_id` INT NOT NULL DEFAULT 0,
-    `virtual_world` INT NOT NULL,
+    `virtual_world` INT NOT NULL COMMENT 'Isolated instance virtual world = 10000 + property_db_id',
+    `garage_x` FLOAT NOT NULL DEFAULT 0.0,
+    `garage_y` FLOAT NOT NULL DEFAULT 0.0,
+    `garage_z` FLOAT NOT NULL DEFAULT 0.0,
+    `garage_a` FLOAT NOT NULL DEFAULT 0.0,
     PRIMARY KEY (`id`),
     CONSTRAINT `fk_prop_storage` FOREIGN KEY (`storage_id`) REFERENCES `storages` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
@@ -736,7 +752,7 @@ The administrative subsystem is split across two modules: **`systems/mod_admin.p
   * `static stock sPlayerSpectateTarget[MAX_PLAYERS];`, `sPlayerApanelPage[MAX_PLAYERS];`, `sPlayerAdminDialogMap[MAX_PLAYERS][MAX_APANEL_ITEMS];` — UI state and `listitem` spoofing protection.
   * Because `permissions_mask` (`BIGINT UNSIGNED`) exceeds a 32-bit signed Pawn cell, it is read via `cache_get_value_name` as a string or split across two 32-bit halves. The authoritative source of truth remains the string keys in `admin_role_permissions`; the bitmask serves strictly as a fast cache.
 
-* **Permission Enumeration (`E_ADMIN_PERM`):** `ADMIN_PERM_PANEL_ACCESS`, `ADMIN_PERM_HELP_ACCESS`, `ADMIN_PERM_MANAGE_ADMINS`, `ADMIN_PERM_MANAGE_ROLES`, `ADMIN_PERM_VIEW_AUDIT`, `ADMIN_PERM_VIEW_ANTICHEAT`, `ADMIN_PERM_PLAYER_TELEPORT`, `ADMIN_PERM_PLAYER_GET_HERE`, `ADMIN_PERM_PLAYER_SPECTATE`, `ADMIN_PERM_PLAYER_FREEZE`, `ADMIN_PERM_PLAYER_SLAP`, `ADMIN_PERM_PLAYER_SET_STATS`, `ADMIN_PERM_PLAYER_SET_SKIN`, `ADMIN_PERM_PLAYER_KICK`, `ADMIN_PERM_PLAYER_BAN`, `ADMIN_PERM_PLAYER_UNBAN`, `ADMIN_PERM_PLAYER_MUTE`, `ADMIN_PERM_PLAYER_WARN`, `ADMIN_PERM_PLAYER_JAIL`, `ADMIN_PERM_PLAYER_SET_WANTED`, `ADMIN_PERM_ORG_SET_LEADER`, `ADMIN_PERM_ORG_SET_MEMBER`, `ADMIN_PERM_ORG_MANAGE_RANKS`, `ADMIN_PERM_CHAR_SET_LEVEL`, `ADMIN_PERM_CHAR_SET_EXP`, `ADMIN_PERM_CHAR_SET_SKILLS`, `ADMIN_PERM_CHAR_SET_LICENSES`, `ADMIN_PERM_CHAR_SET_STATUS`, `ADMIN_PERM_ECON_GIVE_CASH`, `ADMIN_PERM_ECON_SET_BANK`, `ADMIN_PERM_ECON_CLEAR_DEBT`, `ADMIN_PERM_ECON_ISSUE_DEBT`, `ADMIN_PERM_INV_VIEW`, `ADMIN_PERM_INV_GIVE_ITEM`, `ADMIN_PERM_INV_EDIT_ITEM`, `ADMIN_PERM_INV_CLEAR`, `ADMIN_PERM_PROP_GIVE`, `ADMIN_PERM_PROP_REMOVE`, `ADMIN_PERM_VEH_SPAWN`, `ADMIN_PERM_VEH_DELETE`, `ADMIN_PERM_VEH_KEYS`, `ADMIN_PERM_VEH_REFUEL`, `ADMIN_PERM_VEH_REPAIR`, `ADMIN_PERM_VEH_TELEPORT`, `ADMIN_PERM_WORLD_TELEPORT`, `ADMIN_PERM_WORLD_WEATHER`, `ADMIN_PERM_WORLD_TIME`, `ADMIN_PERM_WORLD_ANNOUNCE`, `ADMIN_PERM_SERVER_SAVE`, `ADMIN_PERM_SERVER_RESTART`.
+* **Permission Enumeration (`E_ADMIN_PERM`):** `ADMIN_PERM_PANEL_ACCESS`, `ADMIN_PERM_HELP_ACCESS`, `ADMIN_PERM_MANAGE_ADMINS`, `ADMIN_PERM_MANAGE_ROLES`, `ADMIN_PERM_VIEW_AUDIT`, `ADMIN_PERM_VIEW_ANTICHEAT`, `ADMIN_PERM_PLAYER_TELEPORT`, `ADMIN_PERM_PLAYER_GET_HERE`, `ADMIN_PERM_PLAYER_SPECTATE`, `ADMIN_PERM_PLAYER_FREEZE`, `ADMIN_PERM_PLAYER_SLAP`, `ADMIN_PERM_PLAYER_SET_STATS`, `ADMIN_PERM_PLAYER_SET_SKIN`, `ADMIN_PERM_PLAYER_KICK`, `ADMIN_PERM_PLAYER_BAN`, `ADMIN_PERM_PLAYER_UNBAN`, `ADMIN_PERM_PLAYER_MUTE`, `ADMIN_PERM_PLAYER_WARN`, `ADMIN_PERM_PLAYER_JAIL`, `ADMIN_PERM_PLAYER_SET_WANTED`, `ADMIN_PERM_ORG_SET_LEADER`, `ADMIN_PERM_ORG_SET_MEMBER`, `ADMIN_PERM_ORG_MANAGE_RANKS`, `ADMIN_PERM_CHAR_SET_LEVEL`, `ADMIN_PERM_CHAR_SET_EXP`, `ADMIN_PERM_CHAR_SET_SKILLS`, `ADMIN_PERM_CHAR_SET_LICENSES`, `ADMIN_PERM_CHAR_SET_STATUS`, `ADMIN_PERM_ECON_GIVE_CASH`, `ADMIN_PERM_ECON_SET_BANK`, `ADMIN_PERM_ECON_CLEAR_DEBT`, `ADMIN_PERM_ECON_ISSUE_DEBT`, `ADMIN_PERM_INV_VIEW`, `ADMIN_PERM_INV_GIVE_ITEM`, `ADMIN_PERM_INV_EDIT_ITEM`, `ADMIN_PERM_INV_CLEAR`, `ADMIN_PERM_PROP_GIVE`, `ADMIN_PERM_PROP_REMOVE`, `ADMIN_PERM_PROP_CREATE`, `ADMIN_PERM_PROP_EDIT`, `ADMIN_PERM_VEH_SPAWN`, `ADMIN_PERM_VEH_DELETE`, `ADMIN_PERM_VEH_KEYS`, `ADMIN_PERM_VEH_REFUEL`, `ADMIN_PERM_VEH_REPAIR`, `ADMIN_PERM_VEH_TELEPORT`, `ADMIN_PERM_WORLD_TELEPORT`, `ADMIN_PERM_WORLD_WEATHER`, `ADMIN_PERM_WORLD_TIME`, `ADMIN_PERM_WORLD_ANNOUNCE`, `ADMIN_PERM_SERVER_SAVE`, `ADMIN_PERM_SERVER_RESTART`.
 
 * **Public RBAC API:**
   * `Admin_LoadRoles()` — blocking load of `admin_roles` and `admin_role_permissions` into RAM **exclusively** inside `OnGameModeInit`.
@@ -763,6 +779,31 @@ The administrative subsystem is split across two modules: **`systems/mod_admin.p
 * **Spectator Mode `/sp`:** The server stores `sPlayerSpectateTarget[playerid]`, switches the camera (`TogglePlayerSpectating` / `PlayerSpectatePlayer`), and updates the spectator HUD every `Tick_Fast` with the target's name, ID, HP, armour, ping, current vehicle, coordinates, interior, and virtual world. Quick-action buttons in the HUD invoke the same RBAC-validated handlers as `/apanel`. Exiting spectator mode restores the administrator's camera and pre-spectate state.
 
 * **Invariants:** No admin module ever reads or writes `accounts.admin_level` for authorization; all UI strings are 100% English encoded in `Windows-1251`; every privileged operation goes through `Admin_HasPermission` + `Admin_Audit`.
+
+### 3.8. Universal Real Estate Constructor, Interior Presets, Classic House Pickups, and Organization Vault/Armory Points (Phase 13)
+
+* **Universal Property Entity & Classic GTA SA House Pickups (`entities/mod_properties.pwn`):**
+  * All residential, commercial, industrial, and faction headquarters buildings (`TRAILER`, `APARTMENT`, `HOUSE`, `MANSION`, `COMMERCIAL`, `WAREHOUSE`, `GARAGE`, `ORG_HQ`) are managed through the unified `properties` entity.
+  * Every property renders a classic GTA SA dynamic streamer house pickup at its exterior entrance `(ext_x, ext_y, ext_z)`:
+    * **`model 1273` (Green House Pickup):** Displayed when the property is available on the market (`STATE_FOR_SALE` or `STATE_FOR_RENT`).
+    * **`model 1272` (Blue/Owned House Pickup):** Displayed when the property is owned by a character (`PRIVATE`) or assigned to an organization (`ORG_OWNED`).
+  * Alongside the pickup, a dynamic 3D text label displays the property title, `#ID`, type, ownership status (or price/rent in whole USD), and interaction command (`/property` or `/act`).
+  * **Virtual World Isolation:** Every property instance is assigned an isolated `virtual_world = 10000 + property_db_id`, guaranteeing that two properties sharing the same GTA SA interior preset never collide.
+
+* **Built-In GTA SA Interior Presets Registry (`gInteriorPresets`):**
+  * `mod_properties.pwn` includes a constant registry of **22+ pre-configured GTA SA Interior Presets** (`gInteriorPresets[MAX_INTERIOR_PRESETS][E_INTERIOR_PRESET]`) storing the preset name, recommended property type, exact interior spawn coordinates `(int_x, int_y, int_z)`, and native `interior_id`:
+    * Residential trailers, cheap/medium/luxury apartments and houses, Madd Dogg's Mansion, Colonel Fuhrberger's house, Ryder's / Sweet's houses, commercial storefronts (24/7, office suites), industrial warehouses, 1-to-10 car garages, and dedicated law enforcement / government headquarters interiors (`LSPD Precinct Int 6`, `SFPD Headquarters Int 10`, `LVPD Precinct Int 3`, `FBI / Government Command Int 3`).
+  * Selecting a preset in the constructor automatically populates `(int_x, int_y, int_z, interior_id)` without requiring administrators to enter raw coordinates manually.
+
+* **In-Game Admin Property Constructor (`/createprop`, `/editprop`, `/delprop`, `/setpropgarage`):**
+  * Guarded by granular RBAC permissions `ADMIN_PERM_PROP_CREATE` and `ADMIN_PERM_PROP_EDIT` in `systems/mod_admin.pwn`.
+  * **`/createprop`:** Opens an interactive dialog configurator at the administrator's current exterior position to configure: Custom Name, Property Type (`TRAILER`..`ORG_HQ`), Ownership Mode (`STATE_FOR_SALE`, `STATE_FOR_RENT`, `PRIVATE` character ID, or `ORG_OWNED` organization ID such as `LSPD`), Interior Preset (`1..22+` with a **Live Interior Preview** teleport option), Purchase/Rent Price (USD), Storage Weight (`g`) and Volume (`mL`) limits, Lock Level (`0..5`), Garage Capacity (`0..10`), and Exterior Garage Spawn coordinates (`/setpropgarage`).
+  * **`/editprop [property_id?]` & `/delprop [property_id?]`:** Allow live modification of any property's preset, ownership, price, lock level, utilities status, entrance/exit position, or garage spawn point, or full deletion of a property with automatic vehicle release from its garage, immediate MySQL persistence (`sql/005_properties_and_armory.sql`), and mandatory `Admin_Audit` logging.
+
+* **Organization Physical Vault & Armory Requisition Markers (`systems/mod_organizations.pwn`):**
+  * Migration `sql/005_properties_and_armory.sql` extends `organizations` with dedicated coordinates and world/interior IDs for each faction's **Physical Vault Safe Pickup** (`vault_x`, `vault_y`, `vault_z`, `vault_interior`, `vault_vw`) and **Armory Equipment Marker** (`armory_x`, `armory_y`, `armory_z`, `armory_interior`, `armory_vw`).
+  * **`/orgsetpoint [vault|armory]` (and `/org` menu integration):** Restricted by the rank RBAC permission `ORG_PERM_MANAGE_POINTS` (or faction leader / admin override), allowing leadership to place or relocate their physical vault safe object/pickup (`model 2332` / `1274`) and armory locker pickup (`model 1242` / `355`) inside their headquarters or any `ORG_OWNED` property.
+  * **Zero-Faucet Armory Requisition (`/armory` or `/act` at Armory Marker):** Interacting with the Armory Marker opens a structured requisition dialog (`DIALOG_ORG_ARMORY_MAIN`) where members with `ORG_PERM_ARMORY` draw firearms (with loaded ammunition), heavy body armor (`ID 40`), walkie-talkies (`ID 53`), steel handcuffs (`ID 44`), pepper spray/tasers (`ID 34` / `ID 3`), first aid kits (`ID 56`), bandages (`ID 58`), and tourniquets (`ID 59`) **strictly out of the organization's physical `vault_storage_id`** via `Storage_TransferItem` (enforcing `gStorageMutex`, rank access checks, and `Audit_Log` recording with zero items conjured out of thin air).
 
 ---
 
