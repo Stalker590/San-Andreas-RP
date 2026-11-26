@@ -1,586 +1,573 @@
 # SAN ANDREAS RP — Core Specifications & Architecture
 
-## 1. Общий обзор и игровой мир
+## 1. General Overview and Game World
 
-* **Главная концепция:** Безбашенная англоязычная текстовая RP-песочница про «Американскую мечту» и выживание в условиях дикого свободного рынка на нативном **open.mp (v1.6.7+)**. Идеальный баланс между жестким физическим реализмом (экономика с нулевой суммой, вес, объем) и тотальной свободой действий с максимальным угаром и драйвом.
+* **Core Concept:** A high-octane, English-language text-first RP sandbox centered on the "American Dream" and survival in a ruthless free-market economy, running on native **open.mp (v1.6.7+)**. It strikes an uncompromising balance between hardcore physical realism (zero-sum / Zero-Faucet economy, mass in grams, volume in milliliters) and total player freedom with maximum emergent action and drive.
 
-* **Философия максимальной свободы и веселухи:** Никаких зеленых зон, невидимых стен и искусственных скриптовых запретов «тебе нельзя, ты не во фракции». Игроку доступен максимум возможных действий: от легального пути с вокзала в миллиардеры до подрыва конвоев, ограбления казны картеля или государственного переворота. Всё регулируется не душными правилами, а физическими последствиями, стволом в кобуре и внутриигровыми законами.
+* **Philosophy of Maximum Freedom and Emergent Chaos:** No artificial "green zones," no invisible walls, and no scripted restrictions like *"You cannot do that because you are not in a specific faction."* Players have access to the full spectrum of possibilities: from climbing legally from a bus terminal to billionaire industrialist, to ambushing freight convoys, blowing open a cartel treasury vault, or staging an armed coup d'état. Behavior is governed not by suffocating script blocks, but by physical consequences, the firearm in your holster, and in-game laws.
 
-* **Лор, «Американская мечта» и правовая база:** Штат Сан-Андреас, США, под федеральным руководством **Дональда Трампа**. Эпоха чистого капитализма, где любой — от бомжа до нелегала — может сорвать куш и стать королем штата или сгинуть в пустыне. Правовое поле строится на Конституции США и техасском либертарианстве (свободное ношение оружия, абсолютная самооборона, дерегулированный бизнес и суровые федеральные кары, если попался).
+* **World Lore, the "American Dream," and Legal Framework:** The State of San Andreas, USA, under the federal presidency of **Donald Trump**. An era of raw capitalism where anyone — from a gutter survivor to an undocumented immigrant — can hit the jackpot and rule the state or perish in the desert. The legal framework is built on the U.S. Constitution and Texas-style libertarianism (Second Amendment gun rights, absolute Castle Doctrine / self-defense, deregulated business, and crushing federal penalties if you get caught).
 
-* **Текстовый интерфейс (Text-First), схема управления Command-First и языковая политика:** Сервер является **англоязычным**: все диалоговые окна, HUD, системные уведомления, 3D-тексты, названия предметов, ролей, рангов и фракций, а также интерфейс `/mm`, `/help`, `/apanel` и `/ahelp` отображаются для игроков строго на грамотном, естественном RP-английском языке. **Официальным рабочим языком** государственных организаций, правительства, судов, полиции, армии, СМИ и всех правовых процедур является **английский**. При этом действует **свобода выбора языка общения в RP**: игрокам разрешено свободно общаться в IC/OOC-чатах на любом другом языке по собственному желанию, без искусственных скриптовых запретов. RP-имена персонажей задаются латиницей в формате `First_Last`. Исходники `.pwn` и соединение MySQL сохраняются в кодировке `Windows-1251 (CP1251)`, чтобы в чатах корректно отображались как английский интерфейс, так и сообщения игроков на других языках (включая кириллицу). Все взаимодействие построено по принципу **Command-First & Keybind-Wrapper** (100% доступность для ПК и мобильных клиентов Android/iOS):
-  * **Клавиша `Y` (`KEY_YES`) $\rightarrow$ `/act` (`/interact`):** контекстный сканер окружения в радиусе $3.0\text{ м}$ (ближайшие игроки, транспорт, трупы `CORPSE_LOOT`, предметы на земле `WORLD_DROP`, двери домов, верстаки, шахты, порты, банки, сейфы организаций и физические улики).
-  * **Клавиша `N` (`KEY_NO`) $\rightarrow$ `/inv` (`/i`):** двухслойный инвентарь персонажа (`Layer 1` — внешнее снаряжение, `Layer 2` — потайной карман и документы).
-  * **Клавиша `H` (`KEY_CTRL_BACK`) / `LALT` (`KEY_WALK` пешком) $\rightarrow$ `/mm` (`/menu`):** главное меню персонажа (`Character Statistics` `/stats`, `Skills & Role Perks` `/skills`, `Server Help & Command Codex` `/help`, `Contact Administration` `/report`, `Interface & Account Settings` `/settings`, `GPS & Key Locations` `/gps`).
+* **Text-First User Interface, Command-First Control Scheme, and Language Policy:** The server features a **100% English UI**: all dialog windows, HUD elements, system notifications, 3D text labels, item names, role titles, rank titles, faction names, and the `/mm`, `/help`, `/apanel`, and `/ahelp` interfaces are displayed strictly in natural, idiomatic RP English. The **official working language** of state agencies, government, courts, police departments, military branches, news media, and all legal proceedings is **English**. At the same time, the server upholds **full freedom of language in RP communication**: players are completely free to communicate in IC/OOC chats in any language of their choice, with zero artificial script filters or language bans. Character RP names use Latin characters in `First_Last` format. Source `.pwn` files and the MySQL connection use `Windows-1251 (CP1251)` encoding so that both the English UI and player chat messages in other languages (including Cyrillic) render cleanly in the client. All player interaction follows the **Command-First & Keybind-Wrapper** principle (100% feature parity across PC and Android/iOS mobile clients):
+  * **Key `Y` (`KEY_YES`) $\rightarrow$ `/act` (`/interact`):** Contextual environment scanner within a $3.0\text{ m}$ radius (nearby players, vehicles, `CORPSE_LOOT` corpses, `WORLD_DROP` ground items, property doors, workbenches, mines, ports, banks, organization vaults, and physical forensic evidence).
+  * **Key `N` (`KEY_NO`) $\rightarrow$ `/inv` (`/i`):** Two-layer character inventory (`Layer 1` — outer carried gear, `Layer 2` — concealed pocket, documents, and equipped clothing).
+  * **Key `H` (`KEY_CTRL_BACK`) / `LALT` (`KEY_WALK` on foot) $\rightarrow$ `/mm` (`/menu`):** Character main menu (`Character Statistics` `/stats`, `Skills & Role Perks` `/skills`, `Server Help & Command Codex` `/help`, `Contact Administration` `/report`, `Interface & Account Settings` `/settings`, `GPS & Key Locations` `/gps`).
 
-## 2. Персонаж игрока и механики выживания
+## 2. Player Character and Survival Mechanics
 
-* **Статус гражданства:**
+* **Citizenship Status:**
 
-  * *Гражданин США:* Полные юридические права, банковская система, владение недвижимостью, легальный бизнес и государственная служба.
+  * *U.S. Citizen (`CITIZEN`):* Full constitutional and legal rights, access to the banking system, real estate ownership, legal business registration, and civil/military state service.
 
-  * *Негражданин / Иммигрант:* Отсутствие номера социального страхования (SSN), пограничные проверки, лишение легальных привилегий; идеально подходит для нелегальной деятельности.
+  * *Non-Citizen / Immigrant (`IMMIGRANT`):* No Social Security Number (SSN), subject to border checkpoint inspections and deportation, excluded from legal banking privileges; ideally suited for off-the-grid and underground operations.
 
-* **Жизненные показатели и прогрессия:** Жестко ограниченный запас здоровья (HP), высокая летальность, шкалы голода и жажды, бонусы/штрафы предыстории, матрица навыков и **Уровень** (годы проживания в штате / репутация).
+* **Vital Stats and Progression:** Strictly bounded Health Points (HP), high combat lethality, hunger and thirst meters, starting background perks/debuffs, a 41-skill matrix, and **Level** (years of residence in the state / reputation).
 
-* **Свободное использование предметов:** Любой предмет (наручники, тайзеры, рации, бронежилеты, медикаменты) может использоваться кем угодно независимо от фракции; разница заключается лишь в способе получения (государственные арсеналы против черного рынка или кражи).
+* **Unrestricted Item Usage:** Any physical item (handcuffs, tasers, walkie-talkies, body armor, surgical kits) can be used by anyone regardless of faction affiliation; the only difference lies in how it is acquired (state armories vs. black-market crafting, smuggling, or theft).
 
-* **Доступ к транспорту и зажигание:**
+* **Vehicle Access and Ignition:**
 
-  * *Доступ:* Физические ключи, `/lockpick` или разбитие стекла и выдергивание внутренних ручек (оставляет физические улики).
+  * *Access:* Physical keys (`item_def_id = 72`), `/lockpick`, or smashing a window (`/breakwindow`) and pulling the interior handle (which leaves physical forensic evidence).
 
-  * *Зажигание:* Требует физического ключа в замке зажигания или ручной процедуры скрутки проводов (навык + инструменты). Ключи можно копировать, красть или изымать.
+  * *Ignition:* Requires a matching physical key in the ignition or a manual `/hotwire` procedure (skill + tools). Physical keys can be duplicated, stolen, or looted.
 
-## 3. Универсальная архитектура хранилищ и инвентаря
+## 3. Universal Storage and Inventory Architecture
 
-* **Универсальная предметизация:** Любой актив является физическим объектом с отслеживанием веса (кг) и объема (л): документы, оружие и патроны (с учетом износа и заклинивания), одежда/скины (можно стирать и продавать), пачки валюты, банковские карты, ключи, рации, телефоны и разрушаемые бронепластины.
+* **Universal Itemization (91+ Items):** Every asset in the game world is a physical object tracked by mass (grams / kg) and volume (milliliters / L): identity documents, firearms and loaded ammunition (with durability wear and jamming), clothing outfits/skins (`item_def_id = 91`, which can be equipped, traded, or looted), cash bundles, bank debit cards, physical keys, walkie-talkies, phones, and destructible body armor.
 
-  * *Эталонный вес:* 1 л сырой нефти = 1 кг; 1 патрон 5.56×45 мм = 0.012 кг (\~0.35 кг за снаряженный магазин на 30 патронов); 1 единица одежды (скин) = 3 кг.
+  * *Reference Weights:* 1 L of crude oil = 1 kg ($1000\text{ g}$); 1 round of 5.56×45mm ammunition = $0.012\text{ kg}$ ($12\text{ g}$, or $\sim 0.36\text{ kg}$ for 30 loaded rounds); 1 clothing outfit (skin, `ID 91`) = $3.0\text{ kg}$ ($3000\text{ g}$).
 
-* **Универсальная сущность `Storage` (Хранилище):** Карманы, бардачки, багажники, цистерны, сейфы, склады, трупы и закопанные тайники работают на базе единой сущности `Storage`, которая подчиняется строго двум параметрам — **максимальному весу (кг)** и **максимальному объему (л)** (масштабируется от пары килограммов в карманах до десятков и сотен тонн в цистернах).
+* **Universal `Storage` Entity:** Pockets, gloveboxes, trunks, fuel tankers, faction safes, factory warehouses, corpses, and buried forest stashes all run on a single polymorphic `Storage` entity governed strictly by two physical limits — **maximum weight (grams / kg)** and **maximum volume (milliliters / L)** (scaling from a few kilograms in pockets up to tens or hundreds of tons in industrial freight tankers).
 
-* **Классификация хранилищ:**
+* **Storage Classification:**
 
-  1. *Персональные (Двухслойная система):*
+  1. *Personal (Two-Layer Inventory System):*
 
-     * **Слой 1 (Внешний):** Руки, карманы, разгрузочные жилеты, рюкзаки (оружие, патроны, наркотики, наличные, ключи, инструменты). **Выпадают после смерти** в виде лутаемого контейнера-трупа.
+     * **Layer 1 (Outer / `PLAYER_LAYER1`):** Hands, pockets, tactical rigs, backpacks (firearms, drugs, cash bundles, keys, tools). **Drops 100% upon death** into a lootable `CORPSE_LOOT` container.
 
-     * **Слой 2 (Внутренний):** Потайные карманы (паспорта, ID, телефоны, банковские карты, документы на имущество/авто, надетая одежда). **Сохраняются при смерти/респавне**, могут быть изъяты правоохранительными органами или судом только по ордеру (`/frisk` показывает Слой 1, `/search` раскрывает оба слоя).
+     * **Layer 2 (Concealed Inner / `PLAYER_LAYER2`):** Hidden pockets and worn attire (passports/IDs, phones, bank cards, vehicle titles, equipped clothing outfit `ID 91`). **Retained upon regular death/respawn (PK)**; can only be seized by law enforcement or a court warrant (`/frisk` reveals Layer 1 only, whereas `/search` exposes both Layer 1 and Layer 2).
 
-  2. *Транспортные:* Бардачки (5–10 л, доступ из салона) и багажники/кузова/цистерны (от 300 л до 100+ тонн, внешний доступ при открытом замке).
+  2. *Vehicle Storages:* Gloveboxes ($5\text{–}10\text{ L}$, accessible from inside the cabin) and trunks/cargo beds/tankers (from $300\text{ L}$ up to $100+\text{ tons}$, accessible from outside when unlocked).
 
-  3. *Стационарные:* Шкафы в домах, полки магазинов, склады на заводах и бронированные сейфы организаций.
+  3. *Stationary Storages:* Residential closets (`PROPERTY_STASH`), retail shop shelves, factory warehouses (`ENTERPRISE_WAREHOUSE`), and armored organization vaults (`ORG_VAULT`).
 
-  4. *Полевые / Мировые объекты:* Закопанные в лесу ящики, брошенные сумки, сброшенные с самолетов контейнеры и трупы по точным координатам $(X, Y, Z)$.
+  4. *Field / World Objects:* Buried forest crates, dropped bags (`WORLD_DROP`), airdropped supply containers, and corpses (`CORPSE_LOOT`) spawned at exact $(X, Y, Z)$ coordinates.
 
-* **Вложенные контейнеры:** Переносные хранилища (рюкзаки, спортивные сумки, ящики с инструментами) сами являются предметами — их можно набить вещами, закрыть, положить в багажник или закопать в лесу; общий вес рассчитывается динамически вместе с содержимым.
+* **Nested Containers:** Portable storages (hiking backpacks, duffle bags, mechanic wrench kits) are items themselves — they can be packed with gear, zipped shut, placed inside a vehicle trunk, or buried in the woods; their total weight is calculated recursively in real time together with their contents (`MAX_NESTING_DEPTH = 2`).
 
-* **Перегруз (Encumbrance):** Избыточный вес ускоряет расход голода/жажды, замедляет передвижение и увеличивает отдачу оружия.
+* **Encumbrance:** Carrying weight above a character's physical limit blocks sprinting, accelerates hunger and thirst drain, and increases firearm recoil.
 
-## 4. Экономика, производство и логистика
+## 4. Economy, Manufacturing, and Logistics
 
-* **Цепочки поставок без «кранов» (Zero-Faucet):** Никакие предметы или ресурсы не появляются из воздуха. Всё создается трудом игроков на **Первичных добывающих предприятиях** (шахты, нефтяные вышки, лесопилки, карьеры).
+* **Zero-Faucet Supply Chains:** No items, commodities, or currency are generated out of thin air. Every physical product originates from player labor at **Primary Extraction Enterprises** (iron ore quarries, oil rigs, sawmills, and agricultural farms).
 
-* **Рыночное ценообразование снизу вверх:**
+* **Bottom-Up Market Pricing:**
 
-  1. *Добыча:* Рабочие получают зарплату за каждый килограмм добытого сырья, доставленного на склад предприятия, из резервов компании.
+  1. *Extraction:* Workers are paid a wage in whole USD for every kilogram of raw material extracted and delivered to the enterprise warehouse, funded strictly out of the company's working capital reserve (`reserve_usd`).
 
-  2. *Производство (Заводы):* Владельцы заводов закупают сырье у добытчиков (устанавливая закупочные цены исходя из портовых котировок и собственных издержек) для выпуска готовой продукции (металл, детали, подшипники).
+  2. *Manufacturing (Refineries & Factories):* Factory owners post buy orders (`BUY_RAW`) for raw materials from extractors (setting purchase prices based on port quotes and production costs) to refine and assemble finished goods (steel sheets, springs, bearings, fuel, firearms).
 
-  3. *Логистика (Дальнобойщики):* Перевозят сырье на заводы, а готовую продукцию — в порты; оплата рассчитывается исходя из веса груза и контрактов с владельцами.
+  3. *Logistics (Truckers):* Haul raw materials to factories and finished goods to retail shops or global trade ports; freight payouts scale with cargo weight and contract terms.
 
-* **Глобальные торговые хабы (порты LS, SF, LV):** Экспорт готовой продукции и импорт дефицитных товаров. В портах действует **спред покупки/продажи** (налоги, маржа, логистика) и **динамическое ценообразование от спроса и предложения** (перенасыщение рынка обрушивает цены, дефицит — резко взвинчивает).
+* **Global Trade Hubs (Ports of LS, SF, LV):** Export surplus domestic goods and import scarce commodities. Ports enforce a **buy/sell spread** ($12\%$ covering tariffs, margin, and handling) and **dynamic supply-and-demand pricing** (flooding a port with a commodity crashes its price, while scarcity drives prices up to $3\times$ the reference quote).
 
-* **Распределение экспортной выручки:** Выплаты при экспорте через порт автоматически делятся на **90%** прибыли предприятия (владелец/государство), **5%** оплаты логистики дальнобойщику и **5%** государственной экспортной пошлины (налог).
+* **Export Revenue Split (`90 / 5 / 5`):** Export proceeds at any port terminal are automatically split into **90%** enterprise revenue (paid to the private owner or state enterprise reserve), **5%** logistics payout to the trucker, and **5%** state export tariff deposited directly into the State Government treasury.
 
-* **Недвижимость и коммерция:** Пустые государственные коммерческие помещения (лачуги, подвалы, магазины, склады) можно покупать или арендовать под любой бизнес. Цены на полках устанавливаются владельцем либо масштабируются автоматически в зависимости от остатков на складе; при отсутствии поставок полки пустеют.
+* **Real Estate and Commerce:** Vacant state commercial properties (shacks, basements, retail storefronts, warehouses) can be purchased or rented for any business venture. Retail prices on shelves are set by the owner or scale dynamically with warehouse inventory; if supply deliveries stop, store shelves run empty.
 
-* **Формы собственности и стартовый капитал:** Предприятия бывают **государственными** (финансируются из казны на старте), **частными** (во владении игроков) или **бесхозными** (работают в базовом автоматическом режиме, периодически выставляются на аукционы). Административный **стартовый капитал (Seed Money)** в госказне запускает первичную ликвидность и госвыплаты.
+* **Ownership Models and Seed Money:** Enterprises operate as **State-Owned** (`STATE`, funded from the government treasury at launch), **Private** (`PRIVATE`, owned by players or organizations), or **Unowned** (`UNOWNED`, operating in baseline automated mode and periodically put up for public auction). Administrative **Seed Money** in the State Government treasury bootstraps initial liquidity and public wages.
 
-## 5. Валюта и финансовая система
+## 5. Currency and Financial System
 
-* **Мультивалютность и бартер:** Универсальный бартер «товар за товар» (например, патроны за еду, доллары за евро/юани). **USD** является обязательным законным платежным средством для уплаты налогов, госконтрактов, официальных зарплат и банковских счетов.
+* **Multi-Currency Cash and Barter:** Universal item-for-item barter (e.g., ammunition for food, US Dollars for Euros or Chinese Yuan). **USD** (stored in whole integer units) is the mandatory legal tender for paying taxes, government contracts, official salaries, and bank accounts.
 
-* **Отмывание денег:** Нелегальный кэш необходимо прогонять через легальные бизнесы с денежным потоком (автомойки, бары, заправки) с уплатой налогов, что несет риск финансовых проверок со стороны Минфина / ФБР.
+* **Money Laundering:** Illicit dirty cash (`DIRTY_FLAG`) cannot be deposited directly into ATMs; it must be funneled through cash-intensive legal businesses (car washes, bars, gas stations, casinos) with corporate tax withholding ($15\%\text{–}25\%$), carrying the risk of automated financial anomaly alerts to the Treasury Department and the FBI.
 
-## 6. Организации, правоохранительные органы и правосудие
+## 6. Organizations, Law Enforcement, and Justice
 
-* **Официальный язык госструктур:** Правительство штата, суды, полицейские департаменты, Национальная гвардия, EMS, ФБР, ЦРУ, СМИ и все правовые процедуры (ордера, аресты, судебные заседания, контракты, официальные объявления) ведут работу **строго на английском языке**. Это стандарт официального документооборота и RP-отыгровок госструктур; на повседневное общение игроков в IC/OOC-чатах на других языках ограничений не накладывается.
+* **Official Working Language of State Agencies:** The State Government, courts, police departments, National Guard branches, EMS, FBI, CIA, SAN News, and all legal procedures (warrants, arrests, court trials, public contracts, official broadcasts) operate **strictly in English**. This is the mandatory standard for official documentation and state agency roleplay; everyday player conversations in IC/OOC chats remain open to any language without restriction.
 
-* **Унифицированный движок `Organization`:** Уличные банды (Grove, Ballas), картели, ЧВК, профсоюзы, полиция (LSPD/SASD), ФБР и ЦРУ работают на единой системной сущности. Игроки и руководство штата могут динамически создавать новые группировки или специализированные подразделения (SWAT, DEA) прямо в игре.
+* **Unified `Organization` Engine:** Street gangs (Grove Street Families, Ballas), cartels, PMCs, labor unions, police departments (LSPD/SFPD/LVPD/SASD), the FBI, and the CIA all run on a single unified engine. Players and state leadership can dynamically register new organizations or specialized tactical sub-units (SWAT, DEA) directly in-game.
 
-* **Кастомная иерархия и RBAC:** Лидеры создают собственные должности и настраивают матрицу прав (доступ к конкретным сейфам/оружейкам, найм/увольнение, ключи от автопарка, зашифрованные радиочастоты, банковские счета).
+* **Custom Hierarchy and RBAC:** Organization leaders define custom rank titles (`1..20`) and configure a granular RBAC permission matrix (access to specific vaults/armories, hiring/firing, fleet vehicle keys, encrypted radio frequencies, corporate bank accounts).
 
-* **Юридический статус и лицензии (Charters & Flags):** Организации различаются только правовым статусом и выданными государством флагами:
+* **Legal Status and Statutory Charters (`legal_status` & `charter_flags`):** Organizations differ solely by their legal classification and state-issued charter flags:
 
-  * `UNREGISTERED`: Банды/картели; нет банковских счетов, тяжелое вооружение и применение силы являются уголовным преступлением.
+  * `UNREGISTERED`: Street gangs and cartels; no access to corporate bank accounts, and possession of heavy weaponry or use of force constitutes a felony.
 
-  * `PRIVATE_CORP`: Заводы, логистика, ЧВК, легальные прикрытия; имеют право на банковские счета, госконтракты и лицензии на оружие/охрану.
+  * `PRIVATE_CORP`: Factories, logistics firms, PMCs, and legal front companies; authorized to hold corporate bank accounts, bid on government contracts, and obtain firearms/security charters.
 
-  * `STATE_AGENCY`: Правительство, суды, полиция/шерифы, Нацгвардия, EMS, ФБР, ЦРУ; финансируются из госказны и обладают системными флагами полномочий (ордера, изъятие Слоя 2, прослушка, пограничный контроль).
+  * `STATE_AGENCY`: Government, courts, Police/Sheriffs, National Guard, EMS, FBI, CIA, and ICE; funded from the state treasury and granted statutory authority flags (judicial warrants, Layer 2 seizures, wiretapping, border control).
 
-* **Физическая казна организаций:** У организаций нет виртуального баланса денег. Казна состоит из **физических бронированных хранилищ**, где лежат пачки наличных (USD/EUR/CNY) или высоколиквидные товары (патроны 5.56/7.62, сигареты, топливо, слитки). Легальные структуры также могут иметь обеспеченные Центробанком безналичные счета (замораживаются по решению суда).
+* **Physical Organization Treasuries (`ORG_VAULT`):** Organizations do not rely on abstract virtual cash pools. Every organization's treasury is a **physical armored vault storage** holding physical bundles of cash (`USD` / `EUR` / `CNY`) or high-liquidity commodities (5.56/7.62 firearms, cigarettes, refined fuel, steel sheets). Registered corporations and state agencies may additionally hold Central Bank non-cash accounts (`bank_balance_usd`, which can be frozen by court or FBI order).
 
-* **Ограбления, рейды и аудиты:** Кража казны требует физического взлома сейфов и вывоза тяжелой добычи на транспорте. Безналичные счета можно заморозить дистанционно, тогда как физические тайники требуют поиска и силового рейда. Все взаимодействия с хранилищами логируются для отслеживания внутренних хищений.
+* **Heists, Raids, and Audits:** Robbing a faction treasury requires physically breaching the vault safe (`/vaultbreak` via explosives or `SAFE_CRACKING`) and hauling the heavy loot away in vehicles. Non-cash bank accounts can be frozen remotely, whereas physical vaults require reconnaissance and an armed raid. All storage transactions are recorded in `audit_logs` to track internal embezzlement.
 
-* **100-уровневая шкала розыска:** Заменяет 6-звездочную систему (`1 уровень розыска = 1 реальный час в тюрьме` онлайн; сокращается каторжным трудом):
+* **100-Level Wanted Scale:** Replaces the vanilla 6-star system (`1 wanted level = 1 real-time online hour in prison`, reducible through penal labor):
 
-  * *1–5:* Мелкие кражи, нарушения ПДД (штрафы / КПЗ).
+  * *1–5:* Petty theft, traffic offenses (fines / local holding cells `KPZ`).
 
-  * *6–25:* Тяжкие преступления, убийства (тюрьма, охота рейнджеров).
+  * *6–25:* Felonies, armed robbery, homicide (`STATE_PRISON`, pursuit by state rangers and detectives).
 
-  * *26–50:* Вооруженный мятеж, захват инфраструктуры (локдауны по всему штату).
+  * *26–50:* Armed insurrection, seizure of critical infrastructure (`FEDERAL_SUPERMAX`, statewide lockdowns).
 
-  * *51–100:* Госизмена, попытка переворота (федеральная мобилизация, почти пожизненное заключение).
+  * *51–100:* High treason, attempted coup d'état (full federal military mobilization, near-life sentence in `FEDERAL_SUPERMAX`).
 
-* **Естественное снижение розыска (Warrant Decay):** Каждый полный час активной игры на сервере (`online playtime` без учета AFK) автоматически снижает текущий уровень розыска на 1 пункт. Это стимулирует криминальных игроков находиться в открытом мире и взаимодействовать с экономикой, а не отсиживаться бесконечно в глухих схронах.
+* **Natural Wanted Level Reduction (`Warrant Decay`):** Every full hour of active online gameplay (`3600 seconds` of non-AFK playtime) automatically reduces a character's current wanted level by `1`. This incentivizes wanted criminals to remain active in the open world and engage with the economy rather than hiding indefinitely offline or AFK in safehouses.
 
-* **ФБР против ЦРУ:**
+* **FBI vs. CIA Jurisdiction:**
 
-  * **ФБР:** Внутренние правоохранительные органы, действующие строго в правовом поле (ордера, прослушка, рейды, федеральные суды).
+  * **FBI:** Domestic federal law enforcement operating strictly within constitutional and statutory boundaries (judicial warrants, court-authorized wiretaps, cartel raids, federal prosecutions).
 
-  * **ЦРУ:** Действует вне рамок внутреннего законодательства (транснациональные угрозы, отмывание иностранной валюты, политический шантаж, секретные ликвидации).
+  * **CIA:** Operates outside domestic statutory constraints (`FLAG_EXTRALEGAL_OPS`) to counter transnational threats, foreign currency laundering (`EUR`, `CNY`), political blackmail, and covert high-value eliminations.
 
-## 7. Расширенная матрица навыков и логика вооружения
+## 7. Extended Skill Matrix and Weapon Physics
 
-### 7.1. Оружейная логика SA-MP / open.mp (Без отдельных патронов)
+### 7.1. SA-MP / open.mp Weapon Logic (No Separate Ammo Items)
 
-* В игре **отсутствуют отдельные предметы «патроны»**. Единицей оружия является сам ствол с заряженным в него боезапасом (например: `150 AK-47`, `200 M4`, `60 Pistol 9mm`, `30 Tec-9`).
+* The game has **no separate "ammo box" or "magazine" items**. Every firearm is a single self-contained item instance storing its currently loaded cartridge count (`ammo_count`, e.g., `150 AK-47`, `200 M4`, `60 Pistol 9mm`, `30 Tec-9`).
 
-* **Физика веса оружия:** Ствол имеет фиксированный базовый вес (например, M4 — 3.4 кг), а каждый заряженный патрон добавляет микровес к этому предмету (например, `200 M4` = $3.4 + (200 \times 0.012) = 5.8\text{ кг}$).
+* **Weapon Weight Physics:** Each firearm has a fixed base unloaded weight (e.g., an M4 weighs $3.4\text{ kg}$ / $3400\text{ g}$), and every loaded cartridge adds its exact unit mass (`ammo_unit_weight_g`) to the item (e.g., `200 M4` = $3.4 + (200 \times 0.012) = 5.8\text{ kg}$ / $5800\text{ g}$). Firing rounds dynamically lightens the character's carried weight, and reaching `0` rounds leaves the empty weapon (`0 M4`) intact in the inventory.
 
-* **Разделение и объединение:** Игрок может разрядить/разделить боезапас между двумя одинаковыми стволами или передать часть зарядов другому игроку.
+* **Unloading and Combining (`/unload` & `/combine`):** Players can unload or split cartridges between two firearms of the same model or transfer rounds to another weapon of the same caliber.
 
-### 7.2. Полная матрица оружейных навыков (шкала 0–1000)
+### 7.2. Complete Weapon Skill Matrix (0–1000 Scale)
 
-Для каждого класса оружия в игре существует отдельный навык (сочетание нативных `WEAPONSKILL_*` движка GTA SA и серверных навыков для точного разделения типов стволов):
+Every weapon class in the game is governed by a dedicated skill (combining native GTA SA `WEAPONSKILL_*` levels with authoritative server-side skills for granular firearm differentiation):
 
-1. **Холодное и ударное оружие:** `MELEE_BLUNT`, `MELEE_BLADED`, `HEAVY_TOOLS`.
+1. **Melee and Blunt Weapons:** `MELEE_BLUNT`, `MELEE_BLADED`, `HEAVY_TOOLS`.
 
-2. **Пистолеты:** `PISTOL`, `PISTOL_SILENCED`, `DESERT_EAGLE`.
+2. **Pistols:** `PISTOL`, `PISTOL_SILENCED`, `DESERT_EAGLE`.
 
-3. **Дробовики:** `SHOTGUN`, `SAWNOFF_SHOTGUN`, `SPAS12_SHOTGUN`.
+3. **Shotguns:** `SHOTGUN`, `SAWNOFF_SHOTGUN`, `SPAS12_SHOTGUN`.
 
-4. **Пистолеты-пулеметы (ПП):** `MICRO_UZI`, `TEC9_SKILL` (серверный), `MP5`.
+4. **Submachine Guns (SMGs):** `MICRO_UZI`, `TEC9_SKILL` (server-side), `MP5`.
 
-5. **Штурмовые и снайперские винтовки:** `AK47`, `M4`, `COUNTRY_RIFLE` (серверный без оптики), `SNIPER_RIFLE`.
+5. **Assault and Sniper Rifles:** `AK47`, `M4`, `COUNTRY_RIFLE` (server-side unscoped rifle), `SNIPER_RIFLE`.
 
-6. **Тяжелое и метательное:** `HEAVY_ORDNANCE` (РПГ, миниган, огнемет), `THROWABLES` (гранаты, Молотов).
+6. **Heavy Ordnance and Throwables:** `HEAVY_ORDNANCE` (RPG-7, HS Rocket Launcher, Minigun, Flamethrower), `THROWABLES` (Frag Grenades, Tear Gas, Molotov Cocktails, Satchel Charges).
 
-### 7.3. Физические, транспортные и боевые навыки (шкала 0–1000)
+### 7.3. Physical, Vehicle, and Combat Skills (0–1000 Scale)
 
-* `STAMINA`, `MUSCLE`, `DRIVING_SKILL`, `BIKE_SKILL`, `CYCLING_SKILL`, `FLYING_SKILL`, `LUNG_CAPACITY`, `FIGHTING_STYLE` (Normal, Boxing, Kung-Fu, Kneehead, Grabkick, Elbow).
+* `STAMINA`, `MUSCLE`, `DRIVING_SKILL`, `BIKE_SKILL`, `CYCLING_SKILL`, `FLYING_SKILL`, `LUNG_CAPACITY`, and `FIGHTING_STYLE` (Normal, Boxing, Kung-Fu, Kneehead, Grabkick, Elbow).
 
-### 7.4. Серверные прикладные и ролевые навыки (шкала 0–1000)
+### 7.4. Server-Side Applied and Roleplay Skills (0–1000 Scale)
 
-* **Криминал:** `LOCKPICKING`, `HOTWIRING`, `SAFE_CRACKING`, `PICKPOCKETING`, `DEMOLITIONS`, `STEALTH`.
+* **Criminal:** `LOCKPICKING`, `HOTWIRING`, `SAFE_CRACKING`, `PICKPOCKETING`, `DEMOLITIONS`, `STEALTH`.
 
-* **Ремесло и техника:** `MECHANICS`, `GUNSMITHING`, `CHEMISTRY`, `MINING_LOGGING`, `METALLURGY`.
+* **Crafting and Industrial:** `MECHANICS`, `GUNSMITHING`, `CHEMISTRY`, `MINING_LOGGING`, `METALLURGY`.
 
-* **Медицина и выживание:** `FIRST_AID`, `SURGERY`, `SURVIVALISM`, `FORENSICS`, `CHARISMA_BARTER`.
+* **Medical and Survival:** `FIRST_AID`, `SURGERY`, `SURVIVALISM`, `FORENSICS`, `CHARISMA_BARTER`.
 
 ---
 
-### 8. Список предметов
+## 8. Complete Item Registry (91+ Items, `item_def_id` 1..91+)
 
-## 0. Базовое сырье (Raw Materials) — Нулевой уровень цепочки
+The database seeds **91+ item definitions** (`item_definitions` IDs `1..91+`), structured across raw materials (`ID 76..81`), factory intermediates (`ID 82..90`), the core master registry (`ID 1..75`), and the physical character wardrobe outfit item (`ID 91`).
 
-*Добывается игроками на шахтах, скважинах, лесопилках и фермах:*
+### 8.0. Tier 0 — Primary Raw Materials (`item_def_id` 76–81)
 
-* **Сырая нефть (Raw Oil):** 1.0 кг / 1.0 л (из нефтяных вышек).
-* **Железная руда (Iron Ore):** 1.0 кг / 1.0 л (из карьеров и шахт).
-* **Древесина-кругляк (Raw Log):** 1.0 кг / 1.0 л (с лесопилок).
-* **Вода (Water - сырая/техническая):** 1.0 кг / 1.0 л (из водоемов/скважин).
-* **Зерно / Мука (Grain & Flour):** 1.0 кг / 1.0 л (с ферм).
-* **Химические реактивы / Сера (Chemical Precursors):** 1.0 кг / 1.0 л (из спец. отходов/импорта).
+*Extracted directly by players at quarries, oil rigs, sawmills, and agricultural farms:*
 
----
-
-## 1. Промежуточные компоненты (Intermediates) — Первый уровень переработки
-
-*Создаются на заводах и фабриках из Базового сырья:*
-
-* **Стальной прокат / Лист (Steel Sheet):** 1.0 кг / 0.8 л *(Рецепт: 2 кг Железной руды + 0.5 л нефти)*.
-* **Металлические пружины и детали (Springs & Pins):** 0.5 кг / 0.3 л *(Рецепт: 1 кг Железной руды)*.
-* **Подшипники (Bearings):** 0.2 кг / 0.1 л *(Рецепт: 0.4 кг Железной руды)*.
-* **Гвозди и крепеж (Nails & Fasteners):** 0.1 кг / 0.05 л *(Рецепт: 0.2 кг Железной руды)*.
-* **Синтетический пластик (Plastic):** 1.0 кг / 1.2 л *(Рецепт: 1.5 л Сырой нефти)*.
-* **Оружейный порох и взрывчатые вещества (Gunpowder):** 0.5 кг / 0.5 л *(Рецепт: Химические реактивы + нефть)*.
-* **Обработанная древесина / Доски (Planks):** 1.0 кг / 1.0 л *(Рецепт: 1 кг Древесины)*.
-* **Текстиль / Ткань (Fabric):** 0.5 кг / 0.8 л *(Рецепт: переработка волокон/растений)*.
-* **Канистра топлива (Refined Fuel):** 1.0 кг / 1.0 л *(Рецепт: 1.2 л Сырой нефти)*.
+* **76. Crude Oil (`RAW_CRUDE_OIL`):** $1.0\text{ kg}$ ($1000\text{ g}$) / $1.0\text{ L}$ ($1000\text{ mL}$) — extracted at oil rigs.
+* **77. Iron Ore (`RAW_IRON_ORE`):** $1.0\text{ kg}$ ($1000\text{ g}$) / $1.0\text{ L}$ ($1000\text{ mL}$) — mined at open-pit quarries and mines.
+* **78. Raw Log (`RAW_WOOD_LOG`):** $1.0\text{ kg}$ ($1000\text{ g}$) / $1.0\text{ L}$ ($1000\text{ mL}$) — harvested at logging camps and sawmills.
+* **79. Raw Water (`RAW_TECH_WATER`):** $1.0\text{ kg}$ ($1000\text{ g}$) / $1.0\text{ L}$ ($1000\text{ mL}$) — pumped from reservoirs and wells.
+* **80. Grain and Flour (`RAW_GRAIN_FLOUR`):** $1.0\text{ kg}$ ($1000\text{ g}$) / $1.0\text{ L}$ ($1000\text{ mL}$) — harvested at agricultural farms.
+* **81. Chemical Precursors (`RAW_CHEM_PRECURSORS`):** $1.0\text{ kg}$ ($1000\text{ g}$) / $1.0\text{ L}$ ($1000\text{ mL}$) — sourced from industrial chemical plants and port imports.
 
 ---
 
-## 2. Конечный Мастер-реестр предметов с рецептами (Master Item Registry)
-
-### А. Ближний бой и инструменты (ID 1–15 GTA SA)
-
-1. **Кастет (Brass Knuckles)** — 0.3 кг / 0.2 л *(Рецепт: 0.5 кг Стального проката)*
-2. **Клюшка для гольфа (Golf Club)** — 0.9 кг / 1.5 л *(Рецепт: 1 кг Стального проката + 0.5 кг пластика)*
-3. **Полицейская дубинка (Nightstick)** — 0.7 кг / 0.8 л *(Рецепт: 0.8 кг пластика + 0.2 кг металла)*
-4. **Нож (Knife)** — 0.4 кг / 0.3 л *(Рецепт: 0.3 кг Стального проката + 0.1 кг пластика)*
-5. **Бейсбольная бита (Baseball Bat)** — 1.2 кг / 2.0 л *(Рецепт: 1.5 кг Обработанной древесины)*
-6. **Лопата (Shovel)** — 2.5 кг / 4.0 л *(Рецепт: 2 кг Стального проката + 1 кг Древесины)*
-7. **Бильярдный кий (Pool Cue)** — 0.6 кг / 1.5 л *(Рецепт: 0.8 кг Обработанной древесины)*
-8. **Катана (Katana)** — 1.8 кг / 2.5 л *(Рецепт: 1.5 кг Высокоуглеродистого стального проката)*
-9. **Бензопила (Chainsaw)** — 6.5 кг / 7.0 л *(Рецепт: Стальной прокат, пластик, подшипники, мотор)*
-10. **Трость (Cane)** — 0.8 кг / 1.2 л *(Рецепт: 0.6 кг Древесины или металла)*
-11. **Букет цветов (Flowers)** — 0.3 кг / 1.0 л *(Рецепт: сбор на клумбах / фермах)*
-12. **Игрушка из секс-шопа (Dildo / Vibrator)** — 0.5 кг / 0.5 л *(Рецепт: 0.5 кг пластика + резина)*
-
-### Б. Огнестрельное оружие (ID 22–34 GTA SA)
-
-*(Каждый ствол крафтится на оружейном верстаке из металла, пружин и подшипников)*
-13. **Пистолет 9mm (Colt 45)** — 1.1 кг / 1.0 л *(Рецепт: 1 кг Стального проката + пружины + подшипники)*
-14. **Пистолет с глушителем (Silenced 9mm)** — 1.3 кг / 1.5 л *(Рецепт: Пистолет 9mm + глушитель из пластика/металла)*
-15. **Desert Eagle** — 2.0 кг / 1.5 л *(Рецепт: 1.8 кг Усиленного стального проката + пружины)*
-16. **Дробовик (Pump Shotgun)** — 3.6 кг / 4.0 л *(Рецепт: 3 кг Стального проката + дерево + пружины)*
-17. **Обрез (Sawn-off Shotgun)** — 2.2 кг / 2.5 л *(Рецепт: пилка стандартного дробовика)*
-18. **Боевой дробовик (Combat Shotgun / SPAS-12)** — 4.4 кг / 4.5 л *(Рецепт: 4 кг Стального проката + пластик + пружины)*
-19. **Micro Uzi** — 1.5 кг / 1.5 л *(Рецепт: 1.2 кг Стального проката + штампованные детали)*
-20. **Tec-9** — 1.4 кг / 1.5 л *(Рецепт: 1.1 кг Стального проката + штампованные детали)*
-21. **MP5** — 2.9 кг / 3.0 л *(Рецепт: 2.5 кг Стального проката + пластик + подшипники)*
-22. **Автомат AK-47** — 4.3 кг / 4.5 л *(Рецепт: 3.8 кг Стального проката + дерево + пружины)*
-23. **Штурмовая винтовка M4** — 3.4 кг / 4.0 л *(Рецепт: 3 кг Стального проката + пластик + прецизионные детали)*
-24. **Охотничья винтовка (Country Rifle)** — 3.8 кг / 4.5 л *(Рецепт: 3.2 кг Стального проката + дерево)*
-25. **Снайперская винтовка (Sniper Rifle)** — 6.5 кг / 6.0 л *(Рецепт: 5.5 кг Стального проката + оптика + пружины)*
-
-### В. Тяжелое, метательное и спецсредства (ID 16–18, 35–46 GTA SA)
-
-26. **Граната осколочная (Grenade)** — 0.6 кг / 0.5 л *(Рецепт: Корпус из металла + порох + детонатор)*
-27. **Слезоточивый газ / Дым (Tear Gas)** — 0.5 кг / 0.5 л *(Рецепт: Металлический баллон + химические реактивы)*
-28. **Коктейль Молотова (Molotov Cocktail)** — 0.8 кг / 0.8 л *(Рецепт: Стеклянная бутылка + Вода/Спирт + Бензин + Ткань)*
-29. **Взрывпакет с детонатором (Satchel Charge + Detonator)** — 3.0 кг / 2.5 л *(Рецепт: Пластик + Взрывчатка + Радиодетали)*
-30. **РПГ-7 (Rocket Launcher)** — 7.0 кг / 12.0 л *(Рецепт: Труба из спецсплавов + ракета с порохом)*
-31. **ПЗРК с тепловым наведением (HS Rocket Launcher)** — 10.5 кг / 15.0 л *(Рецепт: Сложная электроника + пусковая труба)*
-32. **Огнемет (Flamethrower)** — 12.0 кг / 14.0 л *(Рецепт: Металлические баки + шланги + канистра топлива)*
-33. **Миниган (Minigun)** — 38.0 кг / 25.0 л *(Рецепт: Блоки стволов + электромотор + рама)*
-34. **Газовый баллончик (Spraycan)** — 0.5 кг / 0.5 л *(Рецепт: Металлический баллон + краска/газ)*
-35. **Огнетушитель (Fire Extinguisher)** — 6.0 кг / 5.0 л *(Рецепт: Тяжелый баллон + хладагент/пена)*
-36. **Фотоаппарат (Camera)** — 0.9 кг / 1.0 л *(Рецепт: Пластик + линзы + микросхемы)*
-37. **Прибор ночного видения (Night Vision Goggles)** — 0.8 кг / 1.0 л *(Рецепт: Пластик + оптика + электроника)*
-38. **Тепловизор (Thermal Goggles)** — 1.0 кг / 1.2 л *(Рецепт: Пластик + термодатчики + электроника)*
-39. **Парашют (Parachute)** — 11.0 кг / 15.0 л *(Рецепт: Ткань + стропы + ранец)*
-
-### Г. Снаряжение, инструменты и электроника
-
-40. **Бронежилет тяжелый (Body Armor)** — 6.5 кг / 8.0 л *(Рецепт: Ткань + Стальные пластины)*
-41. **Рюкзак туристический (Backpack)** — 1.5 кг / 2.0 л *(Рецепт: Ткань + молнии + пластиковые пряжки)*
-42. **Сумка спортивная (Duffle Bag)** — 1.2 кг / 2.5 л *(Рецепт: Ткань + ремни)*
-43. **Балаклава / Маска (Mask)** — 0.2 кг / 0.3 л *(Рецепт: Ткань)*
-44. **Наручники стальные (Handcuffs)** — 0.5 кг / 0.4 л *(Рецепт: Стальной прокат + замки + гвозди/клепки)*
-45. **Набор отмычек (Lockpick Set)** — 0.3 кг / 0.3 л *(Рецепт: Тонкие стальные пластины / гвозди)*
-46. **Набор гаечных ключей (Mechanic Wrench Kit)** — 4.5 кг / 3.5 л *(Рецепт: Стальной прокат + кейс)*
-47. **Набор оружейника (Gunsmith Repair Kit)** — 2.5 кг / 2.0 л *(Рецепт: Инструменты + масло + пружины + подшипники)*
-48. **Канистра с бензином 20 л (Fuel Canister)** — 16.0 кг / 20.0 л *(Рецепт: 3 кг Стального проката + 20 л очищенного топлива)*
-49. **Болторез / Перекусыватель проводов (Bolt Cutters)** — 3.2 кг / 2.5 л *(Рецепт: Усиленная сталь + ручки)*
-50. **Мобильный телефон (Mobile Phone)** — 0.2 кг / 0.2 л *(Рецепт: Пластик + микросхемы + стекло)*
-51. **Одноразовая трубка (Burner Phone)** — 0.15 кг / 0.1 л *(Рецепт: Дешевый пластик + простые чипы)*
-52. **SIM-карта (SIM Card)** — 0.01 кг / 0.01 л *(Рецепт: Пластик + чип)*
-53. **Портативная рация (Walkie-Talkie)** — 0.6 кг / 0.7 л *(Рецепт: Пластик + микросхемы + алюминий)*
-54. **Кирка шахтерская (Mining Pickaxe)** — 3.8 кг / 3.0 л *(Рецепт: 1.5 кг Стального проката + Деревянное топорище)*
-55. **Набор криминалиста (Forensics Kit)** — 2.0 кг / 2.5 л *(Рецепт: Химикаты + пластиковый кейс + кисточки)*
-
-### Д. Медицина, еда, напитки и нелегал
-
-56. **Аптечка первой помощи (First Aid Kit)** — 1.5 кг / 2.0 л *(Рецепт: Ткань + бинты + медикаменты)*
-57. **Хирургический набор (Surgical Kit)** — 2.2 кг / 2.5 л *(Рецепт: Хирургическая сталь + инструменты)*
-58. **Бинт стерильный (Bandage)** — 0.1 кг / 0.1 л *(Рецепт: Ткань / хлопок)*
-59. **Жгут кровоостанавливающий (Tourniquet)** — 0.2 кг / 0.2 л *(Рецепт: Резина + пластиковая застежка)*
-60. **Шприц с морфином (Morphine Syringe)** — 0.1 кг / 0.1 л *(Рецепт: Пластик + химический синтез морфина)*
-61. **Бутылка воды 1 л (Water Bottle)** — 1.0 кг / 1.0 л *(Рецепт: 1 л Воды + пластиковая бутылка)*
-62. **Сухпаек армейский MRE (Military Ration)** — 0.8 кг / 1.0 л *(Рецепт: Упаковка + консервированная еда)*
-63. **Бургер / Фастфуд (Fast Food Meal)** — 0.4 кг / 0.5 л *(Рецепт: Мука + мясо/овощи + вода)*
-64. **Бутылка виски / водки (Liquor Bottle)** — 1.2 кг / 1.0 л *(Рецепт: Зерно/мука + вода + брожение + стеклянная бутылка)*
-65. **Пачка сигарет (Cigarette Pack)** — 0.05 кг / 0.05 л *(Рецепт: Табак + бумага)*
-66. **Доза тяжелого наркотика (Hard Narcotic Dose)** — 0.05 кг / 0.05 л *(Рецепт: Химические прекурсоры + переработка)*
-67. **Пакет марихуаны / Прекурсоры (Weed / Precursors)** — 1.0 кг / 1.0 л *(Рецепт: Выращивание на фермах / химический синтез)*
-
-### Е. Документы, валюта и первичное сырье *(Не крафтятся игроками на верстаках, выдаются государством или системой)*
-
-68. **Паспорт гражданина США / Иммигранта (Passport / ID)** — 0.05 кг / 0.05 л *(Выдается Правительством / DMV)*
-69. **Лицензия на оружие (Weapon License)** — 0.02 кг / 0.02 л *(Выдается Полицией / Правительством)*
-70. **Техпаспорт транспорта (Vehicle Title / Pink Slip)** — 0.02 кг / 0.02 л *(Оформляется в DMV при покупке)*
-71. **Банковская карта (Bank Card)** — 0.01 кг / 0.01 л *(Выпускается Центробанком)*
-72. **Ключи от автомобиля / дома (Physical Keys)** — 0.1 кг / 0.05 л *(Создаются мастерами-ключниками или идут при покупке)*
-73. **Пачка наличных USD / EUR / CNY (Cash Bundle)** — 0.5 кг / 0.4 л *(Эмитируется Центробанком)*
-74. **Сырая нефть / Руда / Лес (Raw Commodity Unit)** — 1.0 кг / 1.0 л *(Добывается на шахтах, вышках и лесопилках)*
-75. **Стальной прокат / Детали (Processed Metal Unit)** — 1.0 кг / 0.8 л *(Выплавляется на металлургических заводах)*
-
-## 9. 25 стартовых сетапов и ролей
-
-*(Оружие указано в формате `кол-во выстрелов + ствол`, бонусы привязаны к матрице навыков)*
-
- 1. **Бомж-Выживальщик (The Gutter Rat):** \$10, вода, виски, сигареты, скин бездомного. *Бонусы:* `STAMINA` 700, `SURVIVALISM` 850, `STEALTH` 600. **-60% расхода еды/воды**, иммунитет к отравлениям, -50% шанс внимания копов. *Минус:* оружейные скиллы `0`.
-
- 2. **Наркоман (The Tweaker):** \$45, 3 дозы наркотиков, 2 пакета марихуаны, нож, рваный скин. *Бонусы:* `STAMINA` 800, `STEALTH` 500. Наркотики действуют **в 2.5 раза дольше и лечат +35 HP**, снимая шок. *Минус:* ломка каждые 40 минут.
-
- 3. **Уличная Проститутка (Streetwalker):** \$350, телефон, сигареты, **`15 Pistol 9mm`**, откровенный скин. *Бонусы:* `CHARISMA_BARTER` 750, `PICKPOCKETING` 500. Внутренний **Слой 2 увеличен в 2 раза** (`/frisk` не находит тайники). *Минус:* `MUSCLE` макс. 300.
-
- 4. **Конченый Психопат (The Unhinged Psycho):** \$150, лопата, кастет, балаклава, скин маньяка. *Бонусы:* `MUSCLE` 1000, `STEALTH` 700, стиль боя `KNEEHEAD`. Иммунитет к шоку и контузии. *Минус:* пожизненный запрет на лицензию на оружие.
-
- 5. **Обычный Гражданский (Average Joe):** \$1,500, телефон, карта, рюкзак, 2 бургера, вода, обычный скин. *Бонусы:* `CHARISMA_BARTER` 500, `DRIVING_SKILL` 500. **-20% на налоги/комиссии**, +20% к зарплате на госработах. *Минус:* `0` в криминале.
-
- 6. **Боевой Ветеран (The Shell-Shocked Veteran):** \$400, **`200 M4`**, лицензия, нож, сухпаек MRE, армейская форма. *Бонусы:* `M4` 900, `PISTOL` 700, `STAMINA` 850, `SURVIVALISM` 600. -30% износ винтовок. *Минус:* контузия от взрывов вдвое дольше.
-
- 7. **Джихадист-Подрывник (The Desert Radical):** \$100, **`150 AK-47` (БЕЗ лицензии)**, балаклава, IED, болторез, тактический скин. *Бонусы:* `AK47` 950, `DEMOLITIONS` 1000, `GUNSMITHING` 650. Быстрый взлом электроники и установка взрывчатки. *Минус:* старт с **Level 5** розыска.
-
- 8. **Подпольный Автомеханик (The Grease Monkey):** \$650, ключи, канистра 20 л, монтировка, комбинезон. *Бонусы:* `MECHANICS` 1000, `DRIVING_SKILL` 1000, `HOTWIRING` 800. **+10 км/ч к максимальной скорости любого транспорта**, ремонт в 2 раза быстрее и дешевле. *Минус:* `STAMINA` макс. 400.
-
- 9. **Уличный Хулиган (The Hoodlum):** \$120, бита, нож, отмычки, марихуана, скин гангстера. *Бонусы:* `LOCKPICKING` 750, `HOTWIRING` 650, `PISTOL` 450, бой `BOXING`. +35% шанс `/lockpick`. *Минус:* легкая наркозависимость.
-
-10. **Олигарх-Эмигрант (The Oligarch Exile):** \$20,000, деловой костюм, телефон, загранпаспорт, портфель. *Бонусы:* `CHARISMA_BARTER` 950. **На 25% дешевле регистрация корпораций** и покупка коммерции. *Минус:* статус негражданина, риск депортации.
-
-11. **Отставной Коп (The Burned Detective):** \$1,200, **`60 Pistol 9mm`** (с лицензией), наручники, рация, скин в пальто. *Бонусы:* `PISTOL` 850, `SHOTGUN` 700, `FORENSICS` 850. Лояльность копов, видит улики без приборов. *Минус:* наценка +30% на черном рынке.
-
-12. **Полевой Мясник-Хирург (The Disbarred Surgeon):** \$3,000, хирургический набор, 2 аптечки, бинты, жгуты, морфин, нож. *Бонусы:* `SURGERY` 1000, `FIRST_AID` 1000. Поднимает из PK в 2 раза быстрее и сразу с 50 HP. *Минус:* `MUSCLE` 150 (-10 кг к весу).
-
-13. **Грузчик-Контрабандист (The Dock Rat):** \$250, монтировка, вода, скин докера. *Бонусы:* `MUSCLE` 750, `STEALTH` 600, `LOCKPICKING` 500. **+20% выше шанс найти редкий товар/оружие в контейнерах**. *Минус:* частые досмотры таможни.
-
-14. **Король Трассы (The Long-Haul Trucker):** \$2,000, рация, канистра 20 л, сигареты, сухпаек, скин дальнобойщика. *Бонусы:* `DRIVING_SKILL` 950, `MECHANICS` 500. **+20% к оплате за грузоперевозки**, расход топлива ниже на 15%. *Минус:* `0` в оружейных скиллах.
-
-15. **Варщик-Амфетаминщик (The Trailer Park Chemist):** \$1,800, прекурсоры, 2 дозы наркотиков, **`14 Sawn-off Shotgun`**, скин в фартуке. *Бонусы:* `CHEMISTRY` 1000, `SAWNOFF_SHOTGUN` 500. **+40% выхода готовых наркотиков/медикаментов**. *Минус:* двойной урон при взрыве лаборатории.
-
-16. **Подпольный Оружейник (The Gunrunner):** \$3,500, **`45 Silenced 9mm`**, набор оружейника, балаклава, скин. *Бонусы:* `GUNSMITHING` 1000, `PISTOL_SILENCED` 800, `METALLURGY` 600. Ремонт оружия в поле без верстака, -25% металла при сборке. *Минус:* двойной срок в тюрьме за нелегал.
-
-17. **Однопроцентник на Харлее (The 1% Outlaw Biker):** \$350, **`20 Sawn-off Shotgun`**, виски, кастет, косуха. *Бонусы:* `BIKE_SKILL` 1000, `SAWNOFF_SHOTGUN` 750, `MECHANICS` 550, бой `GRABKICK`. Невозможно сбить с байка. *Минус:* `DRIVING_SKILL` макс. 400.
-
-18. **Опальный Пилот Картеля (The Smuggler Pilot):** \$1,500, парашют, рация, 2 пакета марихуаны, куртка пилота. *Бонусы:* `FLYING_SKILL` 1000, `SURVIVALISM` 650. Радары копов засекают его на 50% ближе. *Минус:* долг банку \$10,000 (автосписание 15% дохода).
-
-19. **Реднек-Браконьер (The Swamp Redneck):** \$600, **`30 Pump Shotgun`**, нож, канистра 20 л, комбинезон. *Бонусы:* `SHOTGUN` 850, `SNIPER_RIFLE` 650, `SURVIVALISM` 900, `STEALTH` 750. Бесшумный бег в лесу, -30% стамины вне городов. *Минус:* в мегаполисах накапливает стресс.
-
-20. **Шахтер-Стахановец (The Coal Miner):** \$400, кирка, лопата, сухпаек, скин шахтера. *Бонусы:* `MINING_LOGGING` 1000, `MUSCLE` 900, `METALLURGY` 500. **+35% к добыче руды/дерева**, +15 кг к лимиту веса. *Минус:* низкая скорострельность.
-
-21. **Качок-Вышибала (The Steroid Gym-Bro):** \$500, кастет, бита, 3 воды, скин качка. *Бонусы:* `MUSCLE` 1000, бои `BOXING` + `KUNG_FU`. **+25 кг к лимиту веса**, сбивает с ног 1 ударом. *Минус:* требует **в 1.5 раза больше еды и воды**.
-
-22. **Беспризорный Карманник (The Street Urchin):** \$80, отмычки, балончик, скин подростка. *Бонусы:* `PICKPOCKETING` 950, `LOCKPICKING` 800, `CYCLING_SKILL` 1000, `STAMINA` 950. Шанс незаметно вытащить предмет из Слоя 1. *Минус:* минимальный HP (умирает от 1–2 пуль).
-
-23. **Сектант-Фанатик (The Doomsday Cultist):** \$200, **`2 Molotov Cocktail`**, лопата, маска, балахон. *Бонусы:* `SURVIVALISM` 850, `DEMOLITIONS` 600. Иммунитет к панике при пожарах, -50% урона от огня, +30% площадь горения Молотова. *Минус:* запрет на использование банков.
-
-24. **Бывший Спецназовец SWAT (The Ex-SWAT Breacher):** \$900, **`120 MP5`**, бронежилет, балаклава, скин. *Бонусы:* `MP5` 950, `SPAS12_SHOTGUN` 800, `FIRST_AID` 600. +20% прочность бронежилета, выбивает двери с 1 удара. *Минус:* медленный бег в броне.
-
-25. **Сын Депутата (The Spoiled Trust-Fund Kid):** \$12,000 на карте, карта, телефон, сигареты, брендовый скин. *Бонусы:* `CHARISMA_BARTER` 900, `DRIVING_SKILL` 700. Штрафы и розыск до 10 уровня режутся вдвое, покупка лицензий без экзаменов. *Минус:* `MUSCLE` 100, отказ от грязной работы.
-
-## 10. Процесс создания персонажа и структура параметров
-
-### 10.1. Пошаговый пайплайн создания персонажа
-
-Никнейм задается заранее в лаунчере (`First_Last`). При первом подключении игрок проходит интерактивный процесс в диалогах:
-
-1. **Базовая анкета:** Выбор пола, расы и стартового казуального скина. **Возраст вручную не выбирается** — система фиксирует 1-й уровень и возраст 18 лет.
-
-2. **Выбор роли:** Выбор одной из 25 ролей. Автоматически определяется статус (*Гражданин США* или *Иммигрант*), выдается капитал, инвентарь и пожизненные бонусы.
-
-3. **Финальный спавн:** Сервер создает запись в БД (`characters`), распределяет стартовый шмот по слотам `Storage` и телепортирует персонажа на точку спавна.
-
-### 10.2. Ручная настройка vs. Автоматическое применение
-
-* **Вручную:** Имя/Фамилия (лаунчер), Пол, Скин, Выбор одной из 25 ролей.
-
-* **Автоматически:**
-
-  * **Возраст и Уровень:** Устанавливается **Уровень 1** и возраст **18 лет** (`Возраст = 17 + Level`). Растет автоматически вместе с годами в штате.
-
-  * **Гражданство:** Присваивается скриптом под роль (мигранты без SSN, остальные — граждане).
-
-  * **Стартовые скиллы и инвентарь:** Выставляются сервером по шаблону роли.
-
-  * **Точка спавна:** Жестко привязана к лору роли.
-
-### 10.3. Полная структура параметров персонажа в базе данных
-
-* **Категория А (Юридический статус):** `Character ID`, `RP Name`, `Account Level`, `Character Age` (`17 + Level`), `Citizenship Status`, `SSN`, `Criminal Record`, `Active Penal Sentence`.
-
-* **Категория Б (Физиология и выживание):** `Current HP`, `Hunger Level`, `Thirst Level`, `Stamina Pool`, `Stress Level`, `Body Condition`, `Carried Weight`, `Carried Volume`.
-
-* **Категория В (Финансы и имущество):** `Cash Balance USD`, `Foreign Cash Balances`, `Bank Account Balance USD`, `Property Deeds`, `Vehicle Keys`, `Organization Affiliation`, `Organization Custom Role / Rank`.
-
-* **Категория Г (Матрица навыков 0–1000):** Все 40+ нативных и серверных навыков (оружие, физика, транспорт, криминал, ремесло, медицина).
-
-## 11. Медицина, ранения и перманентная смерть (Medical & Trauma System)
-
-### 11.1. Зоны повреждений и физиологические травмы
-
-* **Голова:** Критический урон, мгновенный глубокий нокаут или летальный исход.
-
-* **Торс:** Основной урон, риск перелома ребер и повреждения легких.
-
-* **Конечности:** Попадания в руки ухудшают точность и выбивают оружие из рук; в ноги — вызывают кровотечения, переломы и хромоту.
-
-### 11.2. Кровотечения и болевой шок
-
-* **Кровотечения:** Венозные (лечатся `Bandage`) и артериальные (требуют наложения жгута `Tourniquet` и хирургии в течение 60–90 секунд).
-
-* **Болевой шок:** Снимается временно через `Morphine Syringe`.
-
-### 11.3. Мгновенная смерть тела и Перманентная смерть (CK)
-
-* **Мгновенная смерть (Instant Death):** При падении HP до 0 персонаж погибает сразу. Тело превращается в лутаемый контейнер (`Storage` — Слой 1), а игрок отправляется на респавн.
-
-* **Перманентная смерть (CK):** Полное стирание персонажа по решению суда, федеральному ордеру ФБР/ЦРУ или воле игрока.
-
-## 12. Транспорт, гаражи, угон и эксплуатация (Vehicles & Maintenance)
-
-* **Физические ключи и техпаспорт:** Ключи занимают инвентарь; техпаспорт подтверждает право владения.
-
-* **Топливо и АЗС:** Дифференциация горючего (Regular, Diesel, Jet Fuel). Заправка на АЗС, управляемых игроками.
-
-* **Износ и ремонт:** Износ двигателя, подвески, шин и кузова. Ремонт через `Mechanic Wrench Kit` или в мастерских.
-
-* **Угон и разборка:** Вскрытие отмычками или разбитие стекла с последующей скруткой проводов (`HOTWIRING`). Сдача авто на нелегальные шроты (Chop Shops) на запчасти.
-
-* **Гаражи:** Защищенные стационарные хранилища для авто.
-
-## 13. Недвижимость, аренда и коммунальные услуги
-
-* **Объекты:** Трейлеры, квартиры, особняки, склады со стационарным `Storage`.
-
-* **Замки и взлом:** Вскрытие механических и электронных замков отмычками (`LOCKPICKING`).
-
-* **Коммуналка:** Оплата счетов за свет и воду через банк; отключение при задолженности и конфискация при долгом игнорировании.
-
-## 14. Связь, телефония и радиоэлектроника
-
-* **Телефоны и SIM-карты:** Привязка SIM-карт к паспорту (SSN). Одноразовые трубки (`Burner Phones`) для анонимных криминальных переговоров.
-
-* **Радиосвязь:** Рации с настраиваемыми частотами и риск перехвата ФБР или хакерами.
-
-## 15. Точные рецепты крафта и заводского производства
-
-* **Нефтепереработка:** 1 000 л сырой нефти $\rightarrow$ 700 л топлива + 150 кг пластика.
-
-* **Металлургия:** 1 000 кг руды $\rightarrow$ 600 кг стальных листов.
-
-* **Производство:** Сборка оружия, бронепластин и медикаментов на основе навыков `GUNSMITHING` и `CHEMISTRY`.
-
-## 16. Античит, безопасность и серверный аудит
-
-* **Логирование транзакций (Audit Trail):** Фиксация каждого перемещения предметов в `Storage` и передачи денег для предотвращения дюпа.
-
-* **Серверный античит open.mp:** Валидация координат, скоростей и веса на стороне сервера.
+### 8.1. Tier 1 — Factory Intermediate Components (`item_def_id` 82–90)
+
+*Refined and manufactured at refineries, steel mills, and assembly plants from Tier 0 Raw Materials:*
+
+* **82. Steel Sheet (`INT_STEEL_SHEET`):** $1.0\text{ kg}$ ($1000\text{ g}$) / $0.8\text{ L}$ ($800\text{ mL}$) *(Recipe: 2 kg Iron Ore + 1 L Crude Oil)*.
+* **83. Springs and Pins (`INT_SPRINGS_PINS`):** $0.5\text{ kg}$ ($500\text{ g}$) / $0.3\text{ L}$ ($300\text{ mL}$) *(Recipe: 1 kg Iron Ore → 2 units)*.
+* **84. Bearings (`INT_BEARINGS`):** $0.2\text{ kg}$ ($200\text{ g}$) / $0.1\text{ L}$ ($100\text{ mL}$) *(Recipe: 1 kg Iron Ore → 2 units)*.
+* **85. Nails and Fasteners (`INT_NAILS_FASTENERS`):** $0.1\text{ kg}$ ($100\text{ g}$) / $0.05\text{ L}$ ($50\text{ mL}$) *(Recipe: 1 kg Iron Ore → 5 units)*.
+* **86. Synthetic Plastic (`INT_SYNTH_PLASTIC`):** $1.0\text{ kg}$ ($1000\text{ g}$) / $1.2\text{ L}$ ($1200\text{ mL}$) *(Recipe: 2 L Crude Oil)*.
+* **87. Smokeless Gunpowder (`INT_GUNPOWDER`):** $0.5\text{ kg}$ ($500\text{ g}$) / $0.5\text{ L}$ ($500\text{ mL}$) *(Recipe: 1 kg Chemical Precursors + 1 L Crude Oil → 2 units)*.
+* **88. Planks (`INT_WOOD_PLANKS`):** $1.0\text{ kg}$ ($1000\text{ g}$) / $1.0\text{ L}$ ($1000\text{ mL}$) *(Recipe: 1 kg Raw Log)*.
+* **89. Fabric (`INT_TEXTILE_FABRIC`):** $0.5\text{ kg}$ ($500\text{ g}$) / $0.8\text{ L}$ ($800\text{ mL}$) *(Recipe: 1 kg Grain/Fiber + 1 L Raw Water → 2 units)*.
+* **90. Refined Fuel (`INT_REFINED_FUEL`):** $1.0\text{ kg}$ ($1000\text{ g}$) / $1.0\text{ L}$ ($1000\text{ mL}$) *(Recipe: 6 L Crude Oil → 5 L Refined Fuel)*.
 
 ---
 
-## 17. Реестр системно-постоянных фракций (Core Permanent Factions)
+### 8.2. Tier 2 — Master Item Registry (`item_def_id` 1–75 & 91)
 
-Вот подробный реестр **системно-постоянных (Core) фракций** проекта. Это базовые государственные, силовые, легальные и криминальные структуры, которые зашиты в костяк сервера, имеют постоянные штаб-квартиры/базы и **не могут быть расформированы или удалены игровыми методами** (в отличие от динамических группировок, создаваемых игроками через движок `Organization`).
+#### A. Melee Weapons and Tools (`item_def_id` 1–12, GTA SA Weapon IDs 1–15)
 
-### Группа 1: Правительство и федеральные/региональные силовые ведомства (State Agencies)
+1. **Brass Knuckles (`MELEE_BRASS_KNUCKLES`)** — $0.3\text{ kg}$ / $0.2\text{ L}$, Layer 2 eligible *(Recipe: 1 Steel Sheet)*
+2. **Golf Club (`MELEE_GOLF_CLUB`)** — $0.9\text{ kg}$ / $1.5\text{ L}$ *(Recipe: 1 Steel Sheet + 1 Synthetic Plastic)*
+3. **Police Nightstick (`MELEE_NIGHTSTICK`)** — $0.7\text{ kg}$ / $0.8\text{ L}$ *(Recipe: 1 Synthetic Plastic + 1 Steel Sheet)*
+4. **Combat Knife (`MELEE_KNIFE`)** — $0.4\text{ kg}$ / $0.3\text{ L}$, Layer 2 eligible *(Recipe: 1 Steel Sheet + 1 Synthetic Plastic)*
+5. **Baseball Bat (`MELEE_BASEBALL_BAT`)** — $1.2\text{ kg}$ / $2.0\text{ L}$ *(Recipe: 2 Planks)*
+6. **Shovel (`MELEE_SHOVEL`)** — $2.5\text{ kg}$ / $4.0\text{ L}$ *(Recipe: 2 Steel Sheets + 1 Plank)*
+7. **Pool Cue (`MELEE_POOL_CUE`)** — $0.6\text{ kg}$ / $1.5\text{ L}$ *(Recipe: 1 Plank)*
+8. **Katana (`MELEE_KATANA`)** — $1.8\text{ kg}$ / $2.5\text{ L}$ *(Recipe: 2 High-Carbon Steel Sheets + 1 Fabric)*
+9. **Chainsaw (`MELEE_CHAINSAW`)** — $6.5\text{ kg}$ / $7.0\text{ L}$ *(Recipe: 3 Steel Sheets + 2 Synthetic Plastic + 2 Bearings)*
+10. **Cane (`MELEE_CANE`)** — $0.8\text{ kg}$ / $1.2\text{ L}$ *(Recipe: 1 Plank + 1 Nails and Fasteners)*
+11. **Bouquet of Flowers (`MELEE_FLOWERS`)** — $0.3\text{ kg}$ / $1.0\text{ L}$ *(Harvested from flowerbeds / farms)*
+12. **Adult Toy (`MELEE_DILDO`)** — $0.5\text{ kg}$ / $0.5\text{ L}$ *(Molded synthetic plastic / rubber)*
 
-1. **Правительство штата Сан-Андреас (Government):**
-* *База:* Мэрия Лос-Сантоса / Капитолий.
-* *Функции:* Законодательная власть, распределение государственного бюджета (Seed Money), назначение судей, управление налогами и контроль казны штата.
+#### B. Firearms (`item_def_id` 13–25, GTA SA Weapon IDs 22–34)
 
+*(Crafted at a `WORKBENCH_WEAPON` from steel sheets, springs, bearings, and smokeless gunpowder; each cartridge adds `ammo_unit_weight_g`)*
+13. **9mm Pistol (`WEAPON_PISTOL_9MM`, Colt 45)** — $1.1\text{ kg}$ / $1.0\text{ L}$, round weight $8\text{ g}$ *(Recipe: 1 Steel Sheet + 1 Springs & Pins + 1 Bearings + 1 Gunpowder)*
+14. **Silenced 9mm Pistol (`WEAPON_SILENCED_9MM`)** — $1.3\text{ kg}$ / $1.5\text{ L}$, round weight $8\text{ g}$ *(Recipe: 1 9mm Pistol + 1 Steel Sheet + 1 Synthetic Plastic)*
+15. **Desert Eagle (`WEAPON_DESERT_EAGLE`)** — $2.0\text{ kg}$ / $1.5\text{ L}$, round weight $20\text{ g}$ *(Recipe: 2 Steel Sheets + 2 Springs & Pins + 2 Gunpowder)*
+16. **Pump Shotgun (`WEAPON_PUMP_SHOTGUN`)** — $3.6\text{ kg}$ / $4.0\text{ L}$, shell weight $45\text{ g}$ *(Recipe: 3 Steel Sheets + 1 Plank + 1 Springs & Pins + 2 Gunpowder)*
+17. **Sawed-off Shotgun (`WEAPON_SAWNOFF`)** — $2.2\text{ kg}$ / $2.5\text{ L}$, shell weight $45\text{ g}$ *(Recipe: 1 Pump Shotgun + 1 Nails and Fasteners)*
+18. **Combat Shotgun SPAS-12 (`WEAPON_SPAS12`)** — $4.4\text{ kg}$ / $4.5\text{ L}$, shell weight $45\text{ g}$ *(Recipe: 4 Steel Sheets + 1 Synthetic Plastic + 2 Springs & Pins + 3 Gunpowder)*
+19. **Micro Uzi (`WEAPON_MICRO_UZI`)** — $1.5\text{ kg}$ / $1.5\text{ L}$, round weight $8\text{ g}$ *(Recipe: 2 Steel Sheets + 2 Springs & Pins + 1 Bearings + 2 Gunpowder)*
+20. **Tec-9 (`WEAPON_TEC9`)** — $1.4\text{ kg}$ / $1.5\text{ L}$, round weight $8\text{ g}$ *(Recipe: 2 Steel Sheets + 1 Springs & Pins + 1 Synthetic Plastic + 2 Gunpowder)*
+21. **MP5 (`WEAPON_MP5`)** — $2.9\text{ kg}$ / $3.0\text{ L}$, round weight $8\text{ g}$ *(Recipe: 3 Steel Sheets + 1 Synthetic Plastic + 2 Bearings + 2 Gunpowder)*
+22. **AK-47 Assault Rifle (`WEAPON_AK47`)** — $4.3\text{ kg}$ / $4.5\text{ L}$, round weight $16\text{ g}$ *(Recipe: 4 Steel Sheets + 1 Plank + 2 Springs & Pins + 3 Gunpowder)*
+23. **M4 Assault Rifle (`WEAPON_M4`)** — $3.4\text{ kg}$ / $4.0\text{ L}$, round weight $12\text{ g}$ *(Recipe: 3 Steel Sheets + 2 Synthetic Plastic + 2 Springs & Pins + 2 Bearings + 3 Gunpowder)*
+24. **Hunting Rifle (`WEAPON_COUNTRY_RIFLE`)** — $3.8\text{ kg}$ / $4.5\text{ L}$, round weight $24\text{ g}$ *(Recipe: 3 Steel Sheets + 2 Planks + 1 Springs & Pins + 2 Gunpowder)*
+25. **Sniper Rifle (`WEAPON_SNIPER_RIFLE`)** — $6.5\text{ kg}$ / $6.0\text{ L}$, round weight $26\text{ g}$ *(Recipe: 6 Steel Sheets + 2 Springs & Pins + 2 Bearings + 3 Gunpowder)*
 
-2. **Полицейский департамент Лос-Сантоса (LSPD):**
-* *База:* Центральный участок LSPD (Pershing Square).
-* *Функции:* Охрана правопорядка в мегаполисе, патрулирование, выписывание штрафов, оперативное реагирование на вызовы.
+#### C. Heavy Ordnance, Throwables, and Special Equipment (`item_def_id` 26–39, GTA SA Weapon IDs 16–18, 35–46)
 
+26. **Frag Grenade (`HEAVY_GRENADE`)** — $0.6\text{ kg}$ / $0.5\text{ L}$ *(Recipe: 1 Steel Sheet + 2 Gunpowder + 1 Springs & Pins)*
+27. **Tear Gas (`HEAVY_TEARGAS`)** — $0.5\text{ kg}$ / $0.5\text{ L}$ *(Recipe: 1 Steel Sheet + 1 Chemical Precursors)*
+28. **Molotov Cocktail (`HEAVY_MOLOTOV`)** — $0.8\text{ kg}$ / $0.8\text{ L}$ *(Recipe: 1 Whiskey Bottle + 1 Refined Fuel + 1 Fabric)*
+29. **Satchel Charge (`HEAVY_SATCHEL_CHARGE`)** — $3.0\text{ kg}$ / $2.5\text{ L}$ *(Recipe: 2 Synthetic Plastic + 4 Gunpowder + 2 Chemical Precursors)*
+30. **RPG-7 (`HEAVY_RPG7`)** — $7.0\text{ kg}$ / $12.0\text{ L}$, rocket weight $2200\text{ g}$ *(Recipe: 6 Steel Sheets + 5 Gunpowder + 2 Springs & Pins)*
+31. **Heat-seeking SAM Launcher (`HEAVY_HS_ROCKET`)** — $10.5\text{ kg}$ / $15.0\text{ L}$, missile weight $3000\text{ g}$ *(Recipe: 8 Steel Sheets + 6 Gunpowder + 3 Synthetic Plastic)*
+32. **Flamethrower (`HEAVY_FLAMETHROWER`)** — $12.0\text{ kg}$ / $14.0\text{ L}$, unit fuel weight $100\text{ g}$ *(Recipe: 6 Steel Sheets + 5 Refined Fuel + 2 Bearings)*
+33. **Minigun (`HEAVY_MINIGUN`)** — $38.0\text{ kg}$ / $25.0\text{ L}$, round weight $12\text{ g}$ *(Recipe: 15 Steel Sheets + 8 Bearings + 6 Springs & Pins + 8 Gunpowder)*
+34. **Pepper Spray (`SPEC_SPRAYCAN`)** — $0.5\text{ kg}$ / $0.5\text{ L}$ *(Recipe: 1 Steel Sheet + 1 Chemical Precursors)*
+35. **Fire Extinguisher (`SPEC_FIRE_EXT`)** — $6.0\text{ kg}$ / $5.0\text{ L}$ *(Recipe: 3 Steel Sheets + 2 Chemical Precursors + 2 Raw Water)*
+36. **Camera (`SPEC_CAMERA`)** — $0.9\text{ kg}$ / $1.0\text{ L}$ *(Optical/electronic assembly)*
+37. **Night Vision Goggles (`SPEC_NV_GOGGLES`)** — $0.8\text{ kg}$ / $1.0\text{ L}$ *(Recipe: 2 Synthetic Plastic + 1 Bearings)*
+38. **Thermal Goggles (`SPEC_THERMAL_GOGGLES`)** — $1.0\text{ kg}$ / $1.2\text{ L}$ *(Thermal sensor and optical assembly)*
+39. **Parachute (`SPEC_PARACHUTE`)** — $11.0\text{ kg}$ / $15.0\text{ L}$ *(Recipe: 6 Fabric + 2 Synthetic Plastic + 2 Nails & Fasteners)*
 
-3. **Полицейский департамент Сан-Фиерро (SFPD):**
-* *База:* Участок SFPD (Downtown SF).
-* *Функции:* Контроль порядка и портовой зоны в Сан-Фиерро, борьба с контрабандой.
+#### D. Gear, Tools, and Electronics (`item_def_id` 40–55)
 
+40. **Heavy Body Armor (`GEAR_BODY_ARMOR`)** — $6.5\text{ kg}$ / $8.0\text{ L}$ *(Recipe: 4 Fabric + 4 Steel Sheets)*
+41. **Hiking Backpack (`GEAR_BACKPACK`)** — $1.5\text{ kg}$ / $2.0\text{ L}$ (Nested Container capacity: $25\text{ kg}$ / $35\text{ L}$) *(Recipe: 3 Fabric + 1 Synthetic Plastic)*
+42. **Duffle Bag (`GEAR_DUFFLE_BAG`)** — $1.2\text{ kg}$ / $2.5\text{ L}$ (Nested Container capacity: $35\text{ kg}$ / $45\text{ L}$) *(Recipe: 3 Fabric + 1 Nails & Fasteners)*
+43. **Tactical Balaclava (`GEAR_BALACLAVA`)** — $0.2\text{ kg}$ / $0.3\text{ L}$, Layer 2 eligible *(Recipe: 1 Fabric)*
+44. **Steel Handcuffs (`GEAR_HANDCUFFS`)** — $0.5\text{ kg}$ / $0.4\text{ L}$ *(Recipe: 1 Steel Sheet + 1 Springs & Pins + 1 Nails & Fasteners)*
+45. **Lockpick Set (`TOOL_LOCKPICK_SET`)** — $0.3\text{ kg}$ / $0.3\text{ L}$, Layer 2 eligible *(Recipe: 1 Springs & Pins + 2 Nails & Fasteners → 2 sets)*
+46. **Mechanic's Wrench Kit (`TOOL_WRENCH_KIT`)** — $4.5\text{ kg}$ / $3.5\text{ L}$ (Nested Container capacity: $10\text{ kg}$ / $8\text{ L}$) *(Recipe: 3 Steel Sheets + 1 Synthetic Plastic)*
+47. **Gunsmith Kit (`TOOL_GUNSMITH_KIT`)** — $2.5\text{ kg}$ / $2.0\text{ L}$ *(Recipe: 2 Steel Sheets + 2 Springs & Pins + 2 Bearings)*
+48. **20L Fuel Canister (`TOOL_FUEL_CANISTER`)** — $16.0\text{ kg}$ / $20.0\text{ L}$ *(Recipe: 3 Steel Sheets + 20 L Refined Fuel)*
+49. **Bolt Cutters (`TOOL_BOLT_CUTTERS`)** — $3.2\text{ kg}$ / $2.5\text{ L}$ *(Recipe: 3 Steel Sheets + 1 Synthetic Plastic)*
+50. **Smartphone (`ELEC_MOBILE_PHONE`)** — $0.2\text{ kg}$ / $0.2\text{ L}$, Layer 2 eligible *(Electronic consumer device)*
+51. **Burner Phone (`ELEC_BURNER_PHONE`)** — $0.15\text{ kg}$ / $0.1\text{ L}$, Layer 2 eligible *(Untraceable disposable phone)*
+52. **SIM Card (`ELEC_SIM_CARD`)** — $0.01\text{ kg}$ / $0.01\text{ L}$, Layer 2 eligible *(Telecom subscriber module)*
+53. **Walkie-Talkie (`ELEC_WALKIE_TALKIE`)** — $0.6\text{ kg}$ / $0.7\text{ L}$ *(Recipe: 1 Synthetic Plastic + 2 Nails & Fasteners)*
+54. **Mining Pickaxe (`TOOL_MINING_PICKAXE`)** — $3.8\text{ kg}$ / $3.0\text{ L}$ *(Recipe: 2 Steel Sheets + 1 Plank)*
+55. **Forensics Kit (`TOOL_FORENSICS_KIT`)** — $2.0\text{ kg}$ / $2.5\text{ L}$ *(Recipe: 2 Synthetic Plastic + 2 Chemical Precursors)*
 
-4. **Полицейский департамент Лас-Вентураса (LVPD):**
-* *База:* Участок LVPD (Roca Escalante).
-* *Функции:* Патрулирование пустынной зоны, казино, игорного бизнеса и трасс.
+#### E. Medical Supplies, Food, Drinks, and Contraband (`item_def_id` 56–67)
 
+56. **First Aid Kit (`MED_FIRST_AID_KIT`)** — $1.5\text{ kg}$ / $2.0\text{ L}$ *(Recipe: 2 Fabric + 1 Chemical Precursors + 1 Raw Water)*
+57. **Surgical Kit (`MED_SURGICAL_KIT`)** — $2.2\text{ kg}$ / $2.5\text{ L}$ *(Recipe: 2 Steel Sheets + 2 Fabric + 1 Chemical Precursors)*
+58. **Sterile Bandage (`MED_BANDAGE`)** — $0.1\text{ kg}$ / $0.1\text{ L}$, Layer 2 eligible *(Recipe: 1 Fabric → 2 bandages)*
+59. **Tourniquet (`MED_TOURNIQUET`)** — $0.2\text{ kg}$ / $0.2\text{ L}$, Layer 2 eligible *(Recipe: 1 Fabric + 1 Synthetic Plastic)*
+60. **Morphine Syringe (`MED_MORPHINE_SYRINGE`)** — $0.1\text{ kg}$ / $0.1\text{ L}$, Layer 2 eligible *(Recipe: 1 Synthetic Plastic + 2 Chemical Precursors → 2 syringes)*
+61. **1L Water Bottle (`FOOD_WATER_BOTTLE`)** — $1.0\text{ kg}$ / $1.0\text{ L}$ *(Recipe: 2 Raw Water + 1 Synthetic Plastic → 2 bottles)*
+62. **Military MRE Ration (`FOOD_MRE_RATION`)** — $0.8\text{ kg}$ / $1.0\text{ L}$ *(Recipe: 2 Grain & Flour + 1 Raw Water + 1 Synthetic Plastic → 2 rations)*
+63. **Hot Burger (`FOOD_FASTFOOD_BURGER`)** — $0.4\text{ kg}$ / $0.5\text{ L}$ *(Recipe: 1 Grain & Flour + 1 Raw Water → 2 burgers)*
+64. **Whiskey Bottle (`FOOD_LIQUOR_BOTTLE`)** — $1.2\text{ kg}$ / $1.0\text{ L}$ *(Recipe: 2 Grain & Flour + 2 Raw Water)*
+65. **Cigarette Pack (`FOOD_CIGARETTE_PACK`)** — $0.05\text{ kg}$ / $0.05\text{ L}$, Layer 2 eligible *(Consumer tobacco pack)*
+66. **Methamphetamine Dose (`ILLEGAL_HARD_DRUG`)** — $0.05\text{ kg}$ / $0.05\text{ L}$ *(Recipe: 3 Chemical Precursors + 1 Raw Water → 3 doses)*
+67. **Marijuana Brick (`ILLEGAL_WEED_PACK`)** — $1.0\text{ kg}$ / $1.0\text{ L}$ *(Recipe: 1 Grain & Flour + 1 Chemical Precursors)*
 
-5. **Департамент Шерифа округа (SASD / County Sheriff):**
-* *База:* Офисы шерифа в округах (Red County, Flint County, Bone County).
-* *Функции:* Юрисдикция в сельской местности, фермах, лесах и пустынях, контроль за реднеками и трассами.
+#### F. Documents, Currency, and Bulk Industrial Lots (`item_def_id` 68–75)
 
+*(Issued by the State Government, Central Bank, DMV, or industrial enterprises)*
+68. **Passport / ID (`DOC_PASSPORT_ID`)** — $0.05\text{ kg}$ / $0.05\text{ L}$, Layer 2 eligible *(Issued by the State Government / DMV)*
+69. **Weapon License (`DOC_WEAPON_LICENSE`)** — $0.02\text{ kg}$ / $0.02\text{ L}$, Layer 2 eligible *(Issued by Police Departments / Government)*
+70. **Vehicle Title (`DOC_VEHICLE_TITLE`, Pink Slip)** — $0.02\text{ kg}$ / $0.02\text{ L}$, Layer 2 eligible *(Issued at purchase / DMV)*
+71. **Bank Debit Card (`DOC_BANK_CARD`)** — $0.01\text{ kg}$ / $0.01\text{ L}$, Layer 2 eligible *(Issued by the Central Bank)*
+72. **Set of Keys (`ITEM_PHYSICAL_KEYS`)** — $0.1\text{ kg}$ / $0.05\text{ L}$, Layer 2 eligible *(Bound to vehicle or property ID in `meta_int1`; can be duplicated or stolen)*
+73. **Cash Bundle (`CURR_CASH_BUNDLE`, USD / EUR / CNY)** — $0.5\text{ kg}$ / $0.4\text{ L}$ *(Issued by the Central Bank; currency code stored in `meta_int2`: `1=USD`, `2=EUR`, `3=CNY`; dirty flag in `meta_int1`)*
+74. **Raw Commodity Unit (`RAW_COMMODITY_UNIT`)** — $1.0\text{ kg}$ / $1.0\text{ L}$ *(Bulk extraction lot from mines, rigs, and sawmills)*
+75. **Processed Metal Unit (`INT_PROCESSED_METAL`)** — $1.0\text{ kg}$ / $0.8\text{ L}$ *(Smelted at metallurgical plants)*
 
-6. **Национальная Гвардия / Армия Лос-Сантоса (LSa):**
-* *База:* Форт Карсон / Военная база LS.
-* *Функции:* Охрана стратегических складов вооружения, логистика военных грузов, подавление вооруженных мятежей.
+#### G. Character Wardrobe and Clothing Outfits (`item_def_id` 91)
 
-
-7. **Национальная Гвардия / Армия Сан-Фиерро (SFA):**
-* *База:* Военно-морская база / авианосец SF.
-* *Функции:* Охрана морских рубежей, портовых терминалов и воздушного пространства.
-
-
-8. **Национальная Гвардия / Армия Лас-Вентураса (LV Army):**
-* *База:* Зона 69 / Секретный полигон.
-* *Функции:* Контроль тяжелого вооружения, ракетных шахт и секретных гос-объектов.
-
-
-9. **Федеральное бюро расследований (FBI):**
-* *База:* Полевой офис ФБР (San Fierro / Downtown).
-* *Функции:* Внутренние федеральные расследования, борьба с коррупцией, рейды на картели, выдача ордеров, работа со Слоем 2 инвентаря и прослушкой.
-
-
-10. **Центральное разведывательное управление (CIA):**
-* *База:* Секретный объект / офис-прикрытие.
-* *Функции:* Внешняя и транснациональная безопасность, борьба с отмыванием иностранной валюты (EUR, CNY), политический контроль, ликвидации угроз вне правового поля.
-
-
-11. **Иммиграционная и таможенная служба (ICE / Border Control):**
-* *База:* Пограничные пункты КПП между городами и портами.
-* *Функции:* Проверка паспортов, статуса гражданства (SSN) и досмотр багажников на въездах в мегаполисы.
-
-
+91. **Clothing Outfit (`GEAR_CLOTHING_OUTFIT`)** — $3.0\text{ kg}$ ($3000\text{ g}$) / $3.0\text{ L}$ ($3000\text{ mL}$), Layer 2 eligible *(Physical clothing outfit storing the GTA SA skin model ID `1..311` in `meta_int1` and equip state `0=In Bag` / `1=Equipped` in `meta_int2`; losing the equipped outfit reverts the character to the gender underwear skin `252` / `140`)*.
 
 ---
 
-### Группа 2: Экстренные службы и медицина (Emergency Services)
+## 9. 25 Starting Setups and Roles
 
-12. **Департамент здравоохранения и скорой помощи (EMS / All Saints Hospital):**
-* *База:* Центральные больницы в LS, SF, LV.
-* *Функции:* Полевой триаж, хирургические операции, реанимация, выдача медицинских справок и лицензий на лекарства/оружие, санитарный контроль.
+*(Firearms are listed in the format `loaded rounds + firearm`, and all bonuses map directly to the 41-skill matrix and role perk bitmask)*
 
+1. **The Gutter Rat (Gutter Survivor):** \$10, water bottle, whiskey bottle, cigarette pack, homeless outfit. *Bonuses:* `STAMINA` 700, `SURVIVALISM` 850, `STEALTH` 600. **-60% hunger/thirst drain**, immunity to food poisoning (`PERK_NO_POISON`), -50% police suspicion attention. *Drawback:* all weapon skills start at `0`.
 
+2. **The Tweaker (Street Addict):** \$45, 3 methamphetamine doses, 2 marijuana bricks, combat knife, tattered outfit. *Bonuses:* `STAMINA` 800, `STEALTH` 500. Narcotics last **2.5x longer and heal +35 HP**, clearing pain shock. *Drawback:* severe withdrawal symptoms every 40 minutes.
+
+3. **The Streetwalker:** \$350, smartphone, cigarette pack, **`15 Pistol 9mm`**, revealing outfit. *Bonuses:* `CHARISMA_BARTER` 750, `PICKPOCKETING` 500. Concealed **Layer 2 capacity is doubled** (`PERK_DOUBLE_LAYER2`; `/frisk` cannot detect hidden items). *Drawback:* `MUSCLE` permanently capped at 300.
+
+4. **The Unhinged Psycho:** \$150, shovel, brass knuckles, tactical balaclava, maniac outfit. *Bonuses:* `MUSCLE` 1000, `STEALTH` 700, `KNEEHEAD` fighting style. Complete immunity to pain shock and concussion. *Drawback:* lifetime ban on obtaining a legal Weapon License (`PERK_NO_WEAPON_LIC`).
+
+5. **The Average Joe (Law-Abiding Civilian):** \$1,500, smartphone, bank debit card, hiking backpack, 2 hot burgers, water bottle, casual outfit. *Bonuses:* `CHARISMA_BARTER` 500, `DRIVING_SKILL` 500. **-20% on taxes and banking fees**, +20% wage bonus on state jobs. *Drawback:* `0` in all criminal skills.
+
+6. **The Shell-Shocked Veteran (Combat Veteran):** \$400, **`200 M4`**, weapon license, combat knife, military MRE ration, military fatigues outfit. *Bonuses:* `M4` 900, `PISTOL` 700, `STAMINA` 850, `SURVIVALISM` 600. -30% rifle durability wear. *Drawback:* explosion concussions last twice as long.
+
+7. **The Desert Radical (Insurgent Demolitions Expert):** \$100, **`150 AK-47` (NO weapon license)**, tactical balaclava, satchel charge (IED), bolt cutters, tactical insurgent outfit. *Bonuses:* `AK47` 950, `DEMOLITIONS` 1000, `GUNSMITHING` 650. Rapid electronic lock breaching and explosive rigging. *Drawback:* spawns with an active **Wanted Level 5**.
+
+8. **The Grease Monkey (Underground Mechanic):** \$650, mechanic's wrench kit, 20L fuel canister, lockpick set, mechanic coveralls outfit. *Bonuses:* `MECHANICS` 1000, `DRIVING_SKILL` 1000, `HOTWIRING` 800. **+10 km/h top speed bonus on any vehicle driven** (`PERK_SPEED_BONUS_10`), vehicle repairs are 2x faster and require half the materials. *Drawback:* `STAMINA` capped at 400.
+
+9. **The Hoodlum (Street Thug):** \$120, baseball bat, combat knife, lockpick set, marijuana brick, street gangster outfit. *Bonuses:* `LOCKPICKING` 750, `HOTWIRING` 650, `PISTOL` 450, `BOXING` fighting style. +35% `/lockpick` success chance. *Drawback:* mild starting drug addiction.
+
+10. **The Oligarch Exile (Foreign Oligarch):** \$20,000, tailored business suit, smartphone, foreign passport, duffle bag. *Bonuses:* `CHARISMA_BARTER` 950. **25% discount on registering private corporations** and purchasing commercial real estate. *Drawback:* non-citizen status (`IMMIGRANT`), subject to ICE deportation.
+
+11. **The Burned Detective (Retired Cop):** \$1,200, **`60 Pistol 9mm`** (with weapon license), steel handcuffs, walkie-talkie, trenchcoat detective outfit. *Bonuses:* `PISTOL` 850, `SHOTGUN` 700, `FORENSICS` 850. Police leniency, **passively spots physical forensic evidence without a Forensics Kit** (`PERK_COP_SENSE`). *Drawback:* +30% markup at black-market dealers.
+
+12. **The Disbarred Surgeon (Back-Alley Butcher):** \$3,000, surgical kit, 2 first aid kits, sterile bandages, tourniquets, morphine syringes, combat knife. *Bonuses:* `SURGERY` 1000, `FIRST_AID` 1000. Stabilizes critically wounded patients 2x faster and restores them to 50 HP (`PERK_FAST_REVIVE`). *Drawback:* `MUSCLE` 150 ($-10\text{ kg}$ carry weight penalty).
+
+13. **The Dock Rat (Port Smuggler):** \$250, bolt cutters, water bottle, dockworker outfit. *Bonuses:* `MUSCLE` 750, `STEALTH` 600, `LOCKPICKING` 500. **+20% chance to uncover rare contraband/firearms in port containers**. *Drawback:* flagged for frequent border and customs searches.
+
+14. **The Long-Haul Trucker (King of the Road):** \$2,000, walkie-talkie, 20L fuel canister, cigarette pack, military MRE ration, trucker outfit. *Bonuses:* `DRIVING_SKILL` 950, `MECHANICS` 500. **+20% payout on all freight logistics contracts**, -15% vehicle fuel consumption. *Drawback:* `0` in all weapon skills.
+
+15. **The Trailer Park Chemist (Meth Cook):** \$1,800, chemical precursors, 2 methamphetamine doses, **`14 Sawed-off Shotgun`**, lab apron outfit. *Bonuses:* `CHEMISTRY` 1000, `SAWNOFF_SHOTGUN` 500. **+40% yield when synthesizing narcotics and pharmaceuticals**. *Drawback:* takes double damage from chemical lab explosions.
+
+16. **The Gunrunner (Underground Arms Dealer):** \$3,500, **`45 Silenced 9mm Pistol`**, gunsmith kit, tactical balaclava, arms dealer outfit. *Bonuses:* `GUNSMITHING` 1000, `PISTOL_SILENCED` 800, `METALLURGY` 600. Can repair firearms in the field without a workbench and uses **25% less steel when crafting weapons**. *Drawback:* double prison sentence for illegal firearms possession.
+
+17. **The 1% Outlaw Biker:** \$350, **`20 Sawed-off Shotgun`**, whiskey bottle, brass knuckles, leather biker vest outfit. *Bonuses:* `BIKE_SKILL` 1000, `SAWNOFF_SHOTGUN` 750, `MECHANICS` 550, `GRABKICK` fighting style. **Cannot be knocked off motorcycles** (`PERK_NO_BIKE_FALL`). *Drawback:* four-wheel `DRIVING_SKILL` capped at 400.
+
+18. **The Smuggler Pilot (Disgraced Cartel Pilot):** \$1,500, parachute, walkie-talkie, 2 marijuana bricks, aviator jacket outfit. *Bonuses:* `FLYING_SKILL` 1000, `SURVIVALISM` 650. Police and military air radar detection range is reduced by 50%. *Drawback:* starts with a **\$10,000 bank debt** (15% of legal income is automatically garnished until repaid).
+
+19. **The Swamp Redneck (Backwoods Poacher):** \$600, **`30 Pump Shotgun`**, combat knife, 20L fuel canister, overalls outfit. *Bonuses:* `SHOTGUN` 850, `SNIPER_RIFLE` 650, `SURVIVALISM` 900, `STEALTH` 750. Silent movement in forests and -30% stamina drain outside cities. *Drawback:* accumulates stress rapidly while inside metropolitan areas.
+
+20. **The Coal Miner (Stakhanovite Miner):** \$400, mining pickaxe, shovel, military MRE ration, hard-hat miner outfit. *Bonuses:* `MINING_LOGGING` 1000, `MUSCLE` 900, `METALLURGY` 500. **+35% yield when extracting ore and timber**, $+15\text{ kg}$ carry weight limit bonus. *Drawback:* reduced firearm rate of fire.
+
+21. **The Steroid Gym-Bro (Bouncer):** \$500, brass knuckles, baseball bat, 3 water bottles, bodybuilder outfit. *Bonuses:* `MUSCLE` 1000, `BOXING` + `KUNG_FU` fighting styles. **+$25\text{ kg}$ carry weight limit bonus**, heavy melee strikes knock opponents down in 1 hit. *Drawback:* high metabolism (`PERK_HIGH_METABOLISM`) requiring **1.5x more food and water**.
+
+22. **The Street Urchin (Runaway Pickpocket):** \$80, lockpick set, pepper spray, street youth outfit. *Bonuses:* `PICKPOCKETING` 950, `LOCKPICKING` 800, `CYCLING_SKILL` 1000, `STAMINA` 950. High chance to silently steal an item from a target's Layer 1 via `/pickpocket`. *Drawback:* fragile constitution (dies from 1–2 bullets).
+
+23. **The Doomsday Cultist (Pyromaniac Zealot):** \$200, **`2 Molotov Cocktails`**, shovel, tactical balaclava, cultist robes outfit. *Bonuses:* `SURVIVALISM` 850, `DEMOLITIONS` 600. Immune to fire panic, **-50% burn damage taken, +30% Molotov fire spread radius**. *Drawback:* strictly prohibited from opening or using bank accounts.
+
+24. **The Ex-SWAT Breacher:** \$900, **`120 MP5`**, heavy body armor, tactical balaclava, tactical breacher outfit. *Bonuses:* `MP5` 950, `SPAS12_SHOTGUN` 800, `FIRST_AID` 600. **+20% body armor durability, breaches locked property doors in 1 kick** (`/kickdoor`). *Drawback:* reduced movement speed while wearing heavy body armor.
+
+25. **The Spoiled Trust-Fund Kid (Politician's Scion):** \$12,000 on bank debit card, bank card, smartphone, cigarette pack, designer luxury outfit. *Bonuses:* `CHARISMA_BARTER` 900, `DRIVING_SKILL` 700. **Fines and wanted levels up to Level 10 are cut in half**, and licenses can be purchased without examinations. *Drawback:* `MUSCLE` 100, cannot perform manual extraction labor at mines or sawmills.
+
+## 10. Character Creation Process and Parameter Structure
+
+### 10.1. Step-by-Step Character Creation Pipeline
+
+The player sets their RP name (`First_Last`) in the client launcher before connecting. Upon first connection, the player completes an interactive English dialog wizard:
+
+1. **Base Profile:** Select gender, race, and initial casual clothing outfit. **Age is never entered manually** — the server locks new characters to Level 1 and Age 18.
+
+2. **Role Selection:** Choose one of the 25 starting roles. The server automatically assigns citizenship status (`CITIZEN` or `IMMIGRANT`), starting capital/debt, inventory items, and permanent role perks.
+
+3. **Final Spawn:** The server commits the character in an atomic SQL transaction (`characters`), populates the `PLAYER_LAYER1` and `PLAYER_LAYER2` storages, and spawns the character at their role's lore coordinates.
+
+### 10.2. Manual Configuration vs. Automated Application
+
+* **Manual Selection:** First_Last Name (launcher), Gender, Race, Initial Casual Outfit, Choice of 1 of the 25 Starting Roles.
+
+* **Automated by Server:**
+
+  * **Age and Level:** Initialized at **Level 1** and **18 years old** ($\text{Age} = 17 + \text{Level}$). Advances automatically by 1 year for every 10 hours of active online residence in the state.
+
+  * **Citizenship:** Assigned automatically by the role template (undocumented immigrant roles spawn without an SSN; citizen roles receive a generated `XXX-XX-XXXX` SSN).
+
+  * **Starting Skills and Inventory:** Populated strictly from the selected role template in `gRoleConfigs`.
+
+  * **Spawn Coordinates:** Hard-bound to the role's lore starting location.
+
+### 10.3. Complete Character Parameter Structure in the Database
+
+* **Category A (Legal Status):** `Character ID`, `RP Name`, `Account Level`, `Character Age` (`17 + Level`), `Citizenship Status`, `SSN`, `Criminal Record / Wanted Level (0..100)`, `Active Penal Sentence`.
+
+* **Category B (Physiology and Survival):** `Current HP`, `Hunger Level`, `Thirst Level`, `Stamina Pool`, `Stress Level`, `Addiction Level`, `Body Part Condition`, `Carried Weight (g)`, `Carried Volume (mL)`.
+
+* **Category C (Finances and Assets):** `Cash Balance USD`, `Foreign Cash Balances (EUR / CNY)`, `Bank Account Balance USD`, `Bank Debt USD`, `Property Deeds`, `Physical Vehicle Keys`, `Organization Affiliation`, `Organization Custom Rank`.
+
+* **Category D (Skill Matrix 0–1000):** All 41 native and server-side skills (weapons, physical, vehicles, criminal, crafting/industrial, medical/survival).
+
+## 11. Medical, Trauma, and Permanent Death System (PK & CK)
+
+### 11.1. Body Damage Zones and Physiological Trauma
+
+* **Head (`bodypart = 9`):** $\times 3.5$ critical damage multiplier; causes instant knockout or lethal trauma without ballistic head protection.
+
+* **Torso (`bodypart = 3, 4`):** Primary center-mass damage, risk of fractured ribs and internal bleeding.
+
+* **Limbs (`bodypart = 5..8`):** Arm fractures (`HP < 30%`) cause severe aim shake and force the player to drop their equipped weapon onto the ground (`WORLD_DROP`); leg fractures cause bleeding, limping animations, and block sprinting and jumping.
+
+### 11.2. Bleeding and Pain Shock
+
+* **Bleeding:** Venous bleeding ($-1\text{ HP}$ every 5 seconds, treated with a `Sterile Bandage`) and arterial bleeding ($-3\text{ HP}$ every 2 seconds, requiring a `Tourniquet` within 90 seconds followed by stabilization with a `Surgical Kit`).
+
+* **Pain Shock:** Temporarily suppressed using a `Morphine Syringe`.
+
+### 11.3. Instant Death (PK) and Permanent Death (CK)
+
+* **Instant Death (Player Kill / PK):** When HP drops to `0.0`, the character dies immediately. Their body spawns a lootable `CORPSE_LOOT` container holding 100% of their `PLAYER_LAYER1` inventory, while `PLAYER_LAYER2` is preserved and the character respawns at the hospital.
+
+* **Permanent Death (Character Kill / CK):** Complete and irreversible termination of a character (`is_ck_dead = 1`) executed by court judgment, federal FBI/CIA warrant, administrative ruling, or voluntary `/ck`.
+
+## 12. Vehicles, Garages, Grand Theft Auto, and Maintenance
+
+* **Physical Keys and Vehicle Title:** Physical keys (`item_def_id = 72`) occupy inventory space and are required to unlock doors and start the engine; the Vehicle Title (`item_def_id = 70`) proves legal ownership.
+
+* **Fuel Grades and Gas Stations:** Differentiation between `REGULAR`, `DIESEL`, and `JET_FUEL`. Refueling takes place at player-operated gas stations or via 20L Fuel Canisters. Pumping the wrong fuel grade damages the engine.
+
+* **Wear and Field Repair:** Persistent engine, bodywork, panel, and tire wear tracked alongside odometer mileage. Repaired in the field using a `Mechanic's Wrench Kit` (`MECHANICS` skill) or at repair shops.
+
+* **Vehicle Theft and Chop Shops:** Picking door locks (`/lockpick`) or smashing a window (`/breakwindow`, leaving glass and DNA evidence) followed by hotwiring the ignition (`/hotwire`). Stolen vehicles can be driven to underground `CHOP_SHOP` yards and dismantled into steel sheets, springs, and bearings.
+
+* **Garages:** Secure stationary property interiors that despawn/protect stored vehicles from street theft.
+
+## 13. Real Estate, Rent, and Municipal Utilities
+
+* **Property Types:** Trailers, apartments, houses, mansions, commercial storefronts, warehouses, and garages, each linked to a persistent `PROPERTY_STASH` storage.
+
+* **Locks and Breaching:** Mechanical and electronic door locks (`lock_level` 1..5) can be picked via `/lockpick` or kicked in by an *Ex-SWAT Breacher* (`/kickdoor`).
+
+* **Utilities:** Daily electricity and water bills payable via bank account (`/paybills`); unpaid debt shuts off utilities and eventually triggers state foreclosure.
+
+## 14. Telecommunications, Telephony, and Radio Electronics
+
+* **Smartphones and SIM Cards:** Standard SIM cards are registered to the buyer's `SSN` at purchase. Disposable `Burner Phones` operate with `registered_ssn = NULL` for untraceable criminal communications.
+
+* **Radio Communications:** Portable `Walkie-Talkie` transceivers with tunable frequencies (`100.0–999.9 MHz`), vulnerable to frequency scanning and court-ordered wiretaps (`FLAG_WIRETAP`) by the FBI and CIA.
+
+## 15. Industrial Refining and Manufacturing Ratios
+
+* **Oil Refining:** Bulk crude oil refining yields refined fuel (`INT_REFINED_FUEL`) and synthetic plastic (`INT_SYNTH_PLASTIC`) (e.g., $1\,000\text{ L}$ crude oil $\rightarrow 700\text{ L}$ fuel $+ 150\text{ kg}$ plastic at industrial scale).
+
+* **Metallurgy:** Industrial ore smelting converts iron ore (`RAW_IRON_ORE`) and crude oil into structural steel sheets (`INT_STEEL_SHEET`, e.g., $1\,000\text{ kg}$ ore $\rightarrow 600\text{ kg}$ steel sheets).
+
+* **Assembly:** Crafting firearms, heavy body armor, tools, and pharmaceuticals at specialized workbenches and factories gated by `GUNSMITHING`, `MECHANICS`, `METALLURGY`, and `CHEMISTRY` skills.
+
+## 16. Anti-Cheat, Security, and Server Auditing
+
+* **Transaction Audit Trail (`audit_logs`):** Every storage item transfer, cash handover, bank wire, money laundering operation, port export, and administrative action is logged with actor/target IDs and timestamps to prevent item or currency duplication.
+
+* **open.mp Network Anti-Cheat (`Pawn.RakNet`):** Server-authoritative validation of coordinates, movement vectors, equipped weapons, ammunition counts, health, armour, and carrying weight.
 
 ---
 
-### Группа 3: Легальные корпорации, ЧВК и инфраструктура (Private Corporations)
+## 17. Registry of Core Permanent Factions (21 System Factions)
 
-13. **Частная военная компания (PMC / SecureCorp / Blackwater):**
-* *База:* Штаб-квартира ЧВК.
-* *Функции:* Легальные вооруженные контракты на охрану банков, инкассацию, конвоев заводов и защиту VIP-лиц. Единственная частная структура с легальным правом на тяжелое штурмовое вооружение по госконтракту.
+Below is the complete registry of the **21 Core Permanent Factions** (`is_permanent = 1`). These foundational state agencies, emergency services, corporations, and criminal syndicates are built into the backbone of the server, possess permanent headquarters and armored `ORG_VAULT` safes, and **cannot be disbanded or deleted via in-game methods** (unlike dynamic player-created organizations).
 
+### Group 1: Government and Federal / Regional Law Enforcement & Military (`STATE_AGENCY`)
 
-14. **Управление портов и логистики (Port Authority):**
-* *База:* Терминалы портов LS, SF, LV.
-* *Функции:* Государственный контроль экспорта/импорта, регулирование экспортных пошлин (90/5/5).
+1. **State Government of San Andreas (`Government`):**
+   * *Headquarters:* Los Santos City Hall / State Capitol (Pershing Square).
+   * *Functions:* Executive and legislative authority, allocation of the state budget (`Seed Money`), judicial appointments, taxation policy, and oversight of the state treasury.
 
+2. **Los Santos Police Department (`LSPD`):**
+   * *Headquarters:* LSPD Central Precinct (Pershing Square, Los Santos).
+   * *Functions:* Metropolitan law enforcement, urban patrols, traffic citations, tactical response, and holding cell (`KPZ`) operations in Los Santos.
 
-15. **Государственная телерадиокомпания (San Andreas News):**
-* *База:* Редакция SAN News (Los Santos).
-* *Функции:* Публикация объявлений, расследований, экстренных сводок новостей по всему штату.
+3. **San Fierro Police Department (`SFPD`):**
+   * *Headquarters:* SFPD Headquarters (Downtown San Fierro).
+   * *Functions:* Law enforcement across San Fierro and its port district, counter-smuggling patrols, and municipal public safety.
 
+4. **Las Venturas Police Department (`LVPD`):**
+   * *Headquarters:* LVPD Headquarters (Roca Escalante, Las Venturas).
+   * *Functions:* Law enforcement across Las Venturas, the casino strip, gaming establishments, and surrounding desert highways.
 
+5. **San Andreas Sheriff's Department (`SASD` / County Sheriff):**
+   * *Headquarters:* County Sheriff Stations across Red County, Flint County, and Bone County (Dillimore HQ).
+   * *Functions:* Rural law enforcement across counties, farmlands, forests, quarries, and interstate highways; oversight of backwoods settlements.
+
+6. **Los Santos National Guard / Army (`LSa`):**
+   * *Headquarters:* Ocean Docks Military Depot / Fort Carson Garrison.
+   * *Functions:* Protection of strategic munitions depots, military convoy logistics, and suppression of armed insurrections in southern San Andreas.
+
+7. **San Fierro Naval & Air National Guard (`SFA`):**
+   * *Headquarters:* Easter Basin Naval Station & Aircraft Carrier (San Fierro).
+   * *Functions:* Maritime border defense, port terminal security, and sovereign airspace interception.
+
+8. **Las Venturas Army / Area 69 Garrison (`LV Army`):**
+   * *Headquarters:* Area 69 Restricted Military Range (Bone County).
+   * *Functions:* Custody of heavy ordnance, missile silos, classified military research facilities, and federal supermax security support.
+
+9. **Federal Bureau of Investigation (`FBI`):**
+   * *Headquarters:* FBI Field Office (Downtown San Fierro).
+   * *Functions:* Domestic federal investigations, anti-corruption probes, financial anomaly audits, cartel raids, issuance of judicial search warrants, Layer 2 inventory seizures, and court-ordered telecom wiretaps.
+
+10. **Central Intelligence Agency (`CIA`):**
+    * *Headquarters:* Classified Covert Facility (Mulholland / Restricted Site).
+    * *Functions:* Transnational and external threat neutralization, counter-laundering of foreign currencies (`EUR`, `CNY`), political intelligence, and covert extralegal operations (`FLAG_EXTRALEGAL_OPS`).
+
+11. **U.S. Immigration and Customs Enforcement (`ICE` / Border Control):**
+    * *Headquarters:* Interstate Border Checkpoints and Port Customs Terminals.
+    * *Functions:* Passport and citizenship (`SSN`) verification, vehicle trunk customs inspections at city/port entry checkpoints, and detention/deportation of undocumented immigrants (`FLAG_BORDER_CONTROL`).
 
 ---
 
-### Группа 4: Канонические уличные банды и картели (Permanent Criminal Factions)
+### Group 2: Emergency and Medical Services (`STATE_AGENCY`)
 
-*Эти банды имеют постоянные зоны влияния (худы), системные сейфы с оружием/наркотиками и защищены от системного удаления разработчиками.*
+12. **Emergency Medical Services (`EMS` / All Saints General Hospital):**
+    * *Headquarters:* All Saints General Hospital (Los Santos) & Regional Medical Centers in SF and LV.
+    * *Functions:* Field trauma triage, surgical operations, resuscitation, issuance of medical certificates and pharmaceutical clearances, and public health inspections.
 
-16. **Grove Street Families (Ganton, LS):**
-* *База:* Гантон (зеленый район).
-* *Спецификация:* Классическая уличная банда Лос-Сантоса; контроль оборота оружия ближнего боя, уличных точек и граффити.
+---
 
+### Group 3: Licensed Corporations, PMCs, and Infrastructure (`PRIVATE_CORP` / `STATE_AGENCY`)
 
-17. **Ballas Gang (East Los Santos):**
-* *База:* Айдлвуд / Восточный Лос-Сантос (фиолетовый район).
-* *Спецификация:* Крупнейший наркотрафик, контроль проституции, плотные связи с мелкими синдикатами.
+13. **Private Military Company (`PMC` / SecureCorp / Blackwater):**
+    * *Headquarters:* PMC Tactical Compound (Las Venturas Industrial Zone).
+    * *Functions:* Armed private security contracts for banks, cash-in-transit convoys, industrial complexes, and VIP protection. The only private corporation legally chartered to field heavy assault weaponry under government contract (`FLAG_LEGAL_HEAVY_WEAPONS`).
 
+14. **San Andreas Port Authority (`Port Authority`):**
+    * *Headquarters:* Port of Los Santos (Ocean Docks), Port of San Fierro, and Las Venturas Freight Hub.
+    * *Functions:* Administration of global import/export terminals, commodity stock regulation, and collection of the `90 / 5 / 5` export tariff split.
 
-18. **Los Santos Vagos (East Beach, LS):**
-* *База:* Ист-Бич.
-* *Спецификация:* Контроль нелегальных мигрантов, контрабанда оружия из Мексики, жесткая дисциплина.
+15. **San Andreas News Network (`SAN News`):**
+    * *Headquarters:* SAN News Broadcasting Center (Los Santos).
+    * *Functions:* Statewide commercial classifieds, investigative journalism, live radio broadcasts, and emergency public announcements.
 
+---
 
-19. **Varrios Los Aztecas (Little Mexico, LS):**
-* *База:* Маленькая Мексика.
-* *Спецификация:* Автомобильная мафия, уличные гонки, презирство к тяжелым наркотикам, холодное и огнестрельное оружие.
+### Group 4: Canonical Street Gangs and Crime Syndicates (Permanent `UNREGISTERED` Factions)
 
+*These 6 criminal organizations hold permanent territories (hoods) and armored `ORG_VAULT` safes stocked with firearms, cash, and contraband, and are protected from system deletion.*
 
-20. **Триады / Синдикат Сан-Фиерро (Chinatown, SF):**
-* *База:* Чайнатаун Сан-Фиерро.
-* *Спецификация:* Контроль игорного бизнеса, подпольных заводов электроники, отмывание денег через рестораны и импорт из Азии.
+16. **Grove Street Families (`Grove` — Ganton, Los Santos):**
+    * *Base:* Ganton Grove Street Cul-de-Sac (Green Hood).
+    * *Profile:* Classic Los Santos street gang controlling neighborhood turf, melee and small-arms distribution, and street-level hustles.
 
+17. **Ballas Gang (`Ballas` — Idlewood / East Los Santos):**
+    * *Base:* Idlewood & Jefferson (Purple Hood).
+    * *Profile:* Dominant street narcotics distribution network, vice racketeering, and close supply ties with major syndicates.
 
-21. **Мафия Лас-Вентураса (The Sindacco / Forelli / Leone Families - LV):**
-* *База:* Казино и отели Лас-Вентураса.
-* *Спецификация:* Крупный игорный бизнес, крышевание отелей, фальшивомонетчество, контроль крупных финансовых потоков и элитных сейфов.
+18. **Los Santos Vagos (`Vagos` — East Beach / Las Colinas, Los Santos):**
+    * *Base:* East Beach & Las Colinas (Yellow Hood).
+    * *Profile:* Cross-border human smuggling networks, Mexican arms trafficking, and ruthless territorial discipline.
 
+19. **Varrios Los Aztecas (`Aztecas` — El Corona / Little Mexico, Los Santos):**
+    * *Base:* El Corona & Little Mexico (Turquoise Hood).
+    * *Profile:* Grand theft auto rings, chop-shop logistics, illegal street racing, and gunrunning (strictly rejecting hard narcotics).
 
-## 18. Административная система, кастомные роли и Root-доступ
+20. **San Fierro Triads (`Triads` — Chinatown, San Fierro):**
+    * *Base:* San Fierro Chinatown.
+    * *Profile:* Underground electronics factories, high-stakes gambling dens, restaurant money-laundering fronts, and Asian maritime smuggling across San Fierro Bay.
 
-* **Модель одного базового уровня (Root-Admin) и кастомных ролей:**
-  * По умолчанию в системе существует только **1 системная роль в таблице `admin_roles`** — **`Root Administrator` (`level = 100` / `is_root = 1`)**, которой без каких-либо ограничений доступны абсолютно все функции админ-панели, включая создание и редактирование кастомных админ-ролей, настройку их прав доступа и назначение других администраторов. Роль привязывается к аккаунту через `accounts.admin_role_id`, а поле `accounts.admin_level` остается только legacy-совместимостью и не используется для проверки доступа.
-  * Все остальные уровни/должности администрации (например: *Младший модератор*, *Следящий за фракциями*, *Администратор экономики*, *Главный администратор*) **не захардкожены**, а создаются и настраиваются Root-администратором прямо в игре через конструктор админ-ролей.
+21. **Las Venturas Crime Syndicate (`LV Mafia` — The Sindacco / Forelli / Leone Families, Las Venturas):**
+    * *Base:* Las Venturas Strip Casinos & Luxury Hotels.
+    * *Profile:* High-roller casino operations, hotel protection rackets, currency counterfeiting, corporate extortion, and high-volume financial laundering.
 
-* **Гранулярная матрица прав (64-битная маска `permissions_mask` + строковые права `admin_role_permissions`):**
-  * Каждой созданной админ-роли назначается битовая маска (`permissions_mask`) и набор строковых ключей в `admin_role_permissions`, определяющих доступ к конкретным разделам админ-панели (`/apanel` / `/a`):
-    * *Управление игроками:* телепортация (`/goto`, `/gethere`, `/tp`), слежка (`/re` / `/recon`), заморозка, кик, временный/перманентный бан (по аккаунту, IP, HWID) и разбан, выдачи/снятие предупреждений (варнов) и мутов.
-    * *Модификация персонажа и статуса:* изменение HP, брони, сытости, жажды, выносливости, стресса, зависимости, уровня, гражданства (`CITIZEN`/`IMMIGRANT`), SSN, уровня розыска (`0..100`), освобождение из тюрьмы/КПЗ, проведение/снятие перманентной смерти (`CK`), редактирование любого из 41 навыка и смена стартовой роли/перков.
-    * *Инвентарь и предметизация:* просмотр и полное редактирование Слоя 1 и Слоя 2 любого игрока, спавн любого из 75+ предметов с настройкой количества, патронов и прочности, очистка инвентаря, открытие любого `Storage` (багажника, сейфа фракции, склада завода).
-    * *Фракции и должности:* мгновенное назначение себя или любого игрока в любую из 21+ организаций на любой ранг (включая временный обход ограничений для проверки фракций), создание/редактирование фракций и казны.
-    * *Транспорт и недвижимость:* спавн любого транспорта, выдача физических ключей от авто/дома (`item_def_id = 72`), телепорт в авто, ремонт, заправка, передача/конфискация недвижимости и предприятий.
-    * *Root-привилегии (только Root-админ):* конструктор админ-ролей (создание, удаление, настройка битовой маски прав), назначение и снятие администраторов, управление экономическими коэффициентами и просмотр полного лога действий администрации.
+---
+
+## 18. Administrative System, Custom RBAC Roles, and Root Access (Phase 10)
+
+* **Single System Root Role and Dynamic Custom Roles:**
+  * By default, the database seeds **only 1 system role in `admin_roles`** — **`Root Administrator` (`level = 100`, `is_root = 1`, `is_system = 1`)**, which enjoys unrestricted access to every administrative tool, including creating and editing custom admin roles, configuring their permission matrices, and appointing or removing administrators. Administrative privileges bind to an account via `accounts.admin_role_id` (while `accounts.admin_level` remains a legacy field never used for authorization).
+  * All other administrative positions (e.g., *Junior Moderator*, *Faction Curator*, *Economy Auditor*, *Lead Administrator*) are **never hardcoded in Pawn**; they are created and configured dynamically in-game by a Root Administrator through the `/apanel` role builder.
+
+* **Granular Permission Matrix (64-Bit `permissions_mask` + String Keys in `admin_role_permissions`):**
+  * Each custom admin role is assigned a fast bitmask cache (`permissions_mask`) backed by explicit string permission keys in `admin_role_permissions`, governing access to specific sections of `/apanel` and `/ahelp`:
+    * *Player Management:* Teleportation (`/goto`, `/gethere`, `/tp`), spectator mode (`/sp` with real-time HUD), freeze/unfreeze, slap, kick, quiet kick, temporary/permanent ban (by account, IP, HWID) and `/unban`, warnings (`/warn`), mutes (`/mute`), and admin jail (`/jail`).
+    * *Character & Status Modification:* Modifying HP, armour, hunger, thirst, stamina, stress, addiction, level, citizenship (`CITIZEN` / `IMMIGRANT`), SSN, wanted level (`0..100`), releasing from jail/prison, executing or reversing permanent death (`CK`), editing any of the 41 skills (`/skills`), and changing starting roles/perks.
+    * *Inventory & Itemization:* Inspecting and editing Layer 1 and Layer 2 of any player, spawning any of the **91+ items** (`item_def_id` `1..91+`) with custom quantity, loaded ammunition, durability, and metadata (`meta_int1`, `meta_int2`, `meta_str`), clearing inventories, and inspecting any world `Storage` (vehicle trunk, faction vault, factory warehouse).
+    * *Factions & Ranks:* Instantly assigning oneself or any player to any of the 21+ organizations at any rank (`/setleader`, `/setfrac`, including temporary faction inspection overrides), and managing organization ranks and treasuries.
+    * *Vehicles & Real Estate:* Spawning temporary or permanent vehicles, issuing physical vehicle/property keys (`item_def_id = 72`), teleporting to/into vehicles, repairing, refueling, and transferring or confiscating properties and enterprises.
+    * *Root Privileges (`is_root = 1` / `MANAGE_ROLES` / `MANAGE_ADMINS`):* In-game role builder (creating, renaming, deleting custom roles, toggling permission checkboxes), appointing and demoting administrators, emergency database flush (`/asave`), and browsing the complete administrative and anti-cheat audit logs (`audit_logs`).

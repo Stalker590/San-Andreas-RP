@@ -1,1057 +1,1051 @@
 # SAN ANDREAS RP — Master Engineering Roadmap (`ROADMAP.md`)
 
-**Версия плана:** 1.1.0
+**Plan Version:** 1.1.0
 
-**Целевая платформа:** open.mp Server v1.6.7+ (Linux x86/x64 Native)
+**Target Platform:** open.mp Server v1.6.7+ (Linux x86/x64 Native)
 
-**Язык реализации:** Pawn (`qawno` compiler, флаги `-O2 -d1`) + C++ SDK Components
+**Implementation Language:** Pawn (`qawno` compiler, flags `-O2 -d1`) + C++ SDK Components
 
-**Язык интерфейса:** Английский (`English UI`; кодировка `.pwn` и соединения БД — `Windows-1251 / CP1251`)
+**User Interface Language:** English (`100% English UI`; `.pwn` source files and DB connection encoding — `Windows-1251 / CP1251`)
 
-**Языковая политика:** Сервер является англоязычным. Весь игровой интерфейс (диалоги, HUD, системные уведомления, 3D-тексты, названия предметов, ролей, рангов, фракций, админ-панель `/apanel` и `/ahelp`) ведётся строго на грамотном RP-английском языке. Официальный рабочий язык государственных организаций, правительства, судов, полиции, армии, СМИ и правовых процедур — английский. При этом игрокам гарантируется свобода выбора языка общения в RP: IC/OOC-чаты на любом языке разрешены без искусственных скриптовых запретов. Исходники `.pwn` и соединение MySQL сохраняются в `Windows-1251 (CP1251)`, чтобы корректно отображались и английский интерфейс, и кириллица в сообщениях игроков.
+**Language Policy:** The server features a 100% English user interface. Every in-game UI element (dialogs, HUD, system notifications, 3D text labels, item names, role titles, rank titles, faction names, and the `/apanel` and `/ahelp` interfaces) is written strictly in natural, idiomatic RP English. The official working language of state agencies, government, courts, police departments, military branches, media, and legal proceedings is English. At the same time, players are guaranteed full freedom of language in RP communication: IC/OOC chats in any language are permitted without artificial script restrictions. Source `.pwn` files and the MySQL connection use `Windows-1251 (CP1251)` encoding so that both the English UI and Cyrillic characters in player chat messages render properly.
 
-**База данных:** MySQL 8.0+ / MariaDB 10.11+ (`InnoDB`, `utf8mb4_unicode_ci`)
+**Database:** MySQL 8.0+ / MariaDB 10.11+ (`InnoDB`, `utf8mb4_unicode_ci`)
 
-**Архитектурный паттерн:** Модульный монолит с событийно-ориентированной шиной (`y_hooks`), строгой инкапсуляцией (`static stock`), паттерном `Dirty-Flag` и моделью **Server-Authoritative**.
+**Architectural Pattern:** Modular monolith with an event-driven bus (`y_hooks`), strict state encapsulation (`static stock`), the `Dirty-Flag` persistence pattern, and a **Server-Authoritative** security model.
 
-## Обзор архитектуры зависимостей и порядок сборки
+## Dependency Architecture Overview and Build Order
 
-В Pawn весь игровой режим компилируется в единый бинарный файл `main.amx`. Поэтому разработка и подключение `#include` обязаны идти строго **снизу вверх** — от базового слоя ядра и БД к сущностям, затем к игровым системам и в последнюю очередь к пользовательскому интерфейсу:
+In Pawn, the entire gamemode compiles into a single binary file (`main.amx`). Consequently, development and `#include` ordering must proceed strictly **bottom-up** — from the foundational core and database layer up to domain entities, then gameplay systems, and finally the user interface layer:
 
+```text
+[Phase 0: Infrastructure, C++ Plugins, SQL Schema (22 Core Tables), and Seed Data]
+                                      │
+                                      ▼
+[Phase 1: Core Layer (mod_config, mod_utils, mod_database, mod_audit)]
+                                      │
+                                      ▼
+[Phase 2: Universal Itemization & Polymorphic Storage (mod_items, mod_storage)]
+                                      │
+                                      ▼
+[Phase 3: Accounts, 25 Starting Roles, Skills & Characters (mod_account, mod_roles, mod_skills, mod_character)]
+                                      │
+                                      ▼
+[Phase 4: Survival Physiology & Text-First UI (mod_survival, mod_hud, mod_dialogs, mod_commands)]
+                                      │
+                                      ▼
+[Phase 5: Weapon Physics, PK/CK Trauma Medicine & Forensics (mod_weapons, mod_medical, mod_forensics)]
+                                      │
+                                      ▼
+[Phase 6: Zero-Faucet Economy, Crafting, Ports & Logistics (mod_crafting, mod_economy, mod_ports, mod_logistics)]
+                                      │
+                                      ▼
+[Phase 7: Banking, Money Laundering, 21+ Organizations & Justice (mod_banking, mod_organizations, mod_justice)]
+                                      │
+                                      ▼
+[Phase 8: Vehicles, Real Estate & Telecommunications (mod_vehicles, mod_properties, mod_telecom)]
+                                      │
+                                      ▼
+[Phase 9: Packet Anti-Cheat (Pawn.RakNet), Stress Testing & Linux DevOps]
+                                      │
+                                      ▼
+[Phase 10: Dynamic Admin System, RBAC Ranks & Multi-Level Admin Panel (mod_admin, mod_admin_panel)]
+                                      │
+                                      ▼
+[Phase 11: Docker Containerization, Multi-Stage Build, .env Configuration & Docker Compose]
+                                      │
+                                      ▼
+[Phase 12: Unified Interaction System (Command-First UX), Context Menu /act (Y), Inventory /inv (N), Main Menu /mm (H/LALT), Codex /help, GPS & Reports /report]
 ```
-[Фаза 0: Инфраструктура, C++ плагины, SQL-схема (22 таблицы) и Seed-данные]
-                                      │
-                                      ▼
-[Фаза 1: Ядро (mod_config, mod_utils, mod_database, mod_audit)]
-                                      │
-                                      ▼
-[Фаза 2: Предметизация и Универсальное Хранилище (mod_items, mod_storage)]
-                                      │
-                                      ▼
-[Фаза 3: Аккаунты, 25 Ролей, Навыки и Персонажи (mod_account, mod_roles, mod_skills, mod_character)]
-                                      │
-                                      ▼
-[Фаза 4: Физиология выживания и Text-First UI (mod_survival, mod_hud, mod_dialogs, mod_commands)]
-                                      │
-                                      ▼
-[Фаза 5: Оружейная физика, Медицина PK/CK и Криминалистика (mod_weapons, mod_medical, mod_forensics)]
-                                      │
-                                      ▼
-[Фаза 6: Zero-Faucet Экономика, Крафт, Порты и Логистика (mod_crafting, mod_economy, mod_ports, mod_logistics)]
-                                      │
-                                      ▼
-[Фаза 7: Банки, Отмывание денег, 21+ Организаций и Правосудие (mod_banking, mod_organizations, mod_justice)]
-                                      │
-                                      ▼
-[Фаза 8: Транспорт, Недвижимость и Телекоммуникации (mod_vehicles, mod_properties, mod_telecom)]
-                                      │
-                                      ▼
-[Фаза 9: Пакетный Античит (Pawn.RakNet), Нагрузочные тесты и Linux DevOps]
-                                      │
-                                      ▼
-[Фаза 10: Динамическая админ-система, RBAC-ранги и многофункциональная админ-панель (mod_admin, mod_admin_panel)]
-                                      │
-                                      ▼
-[Фаза 11: Docker-контейнеризация, Multi-Stage сборка, .env конфигурация и Docker Compose]
-                                      │
-                                      ▼
-[Фаза 12: Единая система взаимодействия (Command-First UX), контекстное меню /act (Y), инвентарь /inv (N), главное меню /mm (H/LALT), кодекс /help, GPS и репорты /report]
 
-```
+## Phase 0: Infrastructure, Build Environment, SQL Schema, and Seed Data
 
-## Фаза 0: Инфраструктура, окружение сборки, SQL-схема и Seed-данные
+**Phase Goal:** Prepare the `open.mp` runtime environment, configure the Pawn compiler, deploy all 22 core relational database tables, and seed the static world reference registries.
 
-**Цель фазы:** Подготовить рабочее окружение `open.mp`, настроить компилятор, развернуть все 22 таблицы реляционной БД и загрузить статические справочники игрового мира.
+* \[x\] **0.1. `open.mp` Server Setup and `config.json` Configuration**
 
-* \[x\] **0.1. Настройка сервера `open.mp` и конфигурации `config.json`**
+  * **Files:** `Server/config.json`, directory tree `Server/gamemodes/modules/{core,entities,systems,ui}/`.
 
-  * **Файлы:** `Server/config.json`, структура директорий `Server/gamemodes/modules/{core,entities,systems,ui}/`.
+  * **Tasks:**
 
-  * **Задачи:**
+    * Configure `config.json` for `omp-server` v1.6.7+: define `max_players` limits, network ports, logging parameters, custom model paths (`models/`), and streaming parameters.
 
-    * Настроить `config.json` для `omp-server` v1.6.7+: задать лимиты `max_players`, сетевые порты, параметры логирования, пути к кастомным моделям (`models/`) и параметры стриминга.
+    * Configure the `qawno` compiler with optimization flags `-O2 -d1`, stack/heap allocation `#pragma dynamic 131072`, and `Windows-1251 (CP1251)` encoding for `.pwn` source files to ensure proper display of the English UI and Cyrillic player chat messages in the client.
 
-    * Настроить компилятор `qawno` с флагами оптимизации `-O2 -d1`, выделением стека/кучи `#pragma dynamic 131072` и сохранением исходных `.pwn` файлов в кодировке `Windows-1251 (CP1251)` для корректного отображения английского интерфейса и кириллицы в сообщениях игроков в клиенте.
+  * **Definition of Done (DoD):** `omp-server` starts cleanly on Linux with zero errors in `log.txt`, and a baseline `main.amx` compiles with zero warnings (`0 warnings`).
 
-  * **Критерий готовности (DoD):** Сервер `omp-server` запускается на Linux без ошибок в `log.txt`, пустой `main.amx` компилируется без предупреждений (`0 warnings`).
+* \[x\] **0.2. Integrating and Verifying C++ Components and YSI Libraries**
 
-* \[x\] **0.2. Подключение и проверка C++ компонентов и YSI-библиотек**
+  * **Files:** `Server/components/`, `Server/qawno/include/`, `Server/gamemodes/main.pwn`.
 
-  * **Файлы:** `Server/components/`, `Server/qawno/include/`, `Server/gamemodes/main.pwn`.
+  * **Tasks:**
 
-  * **Задачи:**
+    * Load plugins/components: `mysql` (BlueG R41-4+), `streamer` (Incognito v2.9.6+), `Pawn.CMD`, `Pawn.RakNet`, `Pawn.Regex`, `bcrypt`.
 
-    * Подключить плагины/компоненты: `mysql` (BlueG R41-4+), `streamer` (Incognito v2.9.6+), `Pawn.CMD`, `Pawn.RakNet`, `Pawn.Regex`, `bcrypt`.
+    * Include `YSI-Includes`: `y_hooks`, `y_iterate`, `y_timers`, `y_va`.
 
-    * Подключить инклуды `YSI-Includes`: `y_hooks`, `y_iterate`, `y_timers`, `y_va`.
+    * Write an initialization self-check in `OnGameModeInit` verifying all libraries (MySQL version check, `bcrypt` initialization with `cost = 12`).
 
-    * Написать тестовый пинг всех библиотек в `OnGameModeInit` (проверка версии MySQL, инициализация `bcrypt` с `cost = 12`).
+  * **Definition of Done (DoD):** Server startup console confirms all 6 components loaded and `YSI` timers are ticking properly.
 
-  * **Критерий готовности (DoD):** В консоли при старте подтверждена загрузка всех 6 компонентов и успешный запуск таймеров `YSI`.
+* \[x\] **0.3. Deploying the Full MySQL Database Schema (22 Core Tables)**
 
-* \[x\] **0.3. Развертывание полной схемы базы данных MySQL (22 таблицы)**
+  * **Files:** `sql/001_schema.sql`.
 
-  * **Файлы:** `sql/001_schema.sql`.
+  * **Tasks:**
 
-  * **Задачи:**
+    * Create the database using `utf8mb4_unicode_ci` collation and the `InnoDB` engine.
 
-    * Создать БД с кодировкой `utf8mb4_unicode_ci` и движком `InnoDB`.
+    * Implement the DDL script for all 6 table groups defined in Section 2 of `TECH_CONTEXT.MD`:
 
-    * Реализовать DDL-скрипт для всех 6 групп таблиц из раздела 2 `TECH_CONTEXT.MD`:
+      1. *Security:* `accounts`, `account_sessions`.
 
-      1. *Безопасность:* `accounts`, `account_sessions`.
+      2. *Characters:* `characters`, `character_skills` (41 skill columns), `character_injuries`.
 
-      2. *Персонажи:* `characters`, `character_skills` (41 колонка навыков), `character_injuries`.
+      3. *Items & Storages:* `item_definitions`, `storages`, `storage_items`, `craft_recipes`, `craft_recipe_inputs`.
 
-      3. *Предметы и хранилища:* `item_definitions`, `storages`, `storage_items`, `craft_recipes`, `craft_recipe_inputs`.
+      4. *Organizations:* `organizations`, `organization_ranks`.
 
-      4. *Организации:* `organizations`, `organization_ranks`.
+      5. *Economy:* `enterprises`, `enterprise_market_orders`, `port_market_quotes`, `logistics_contracts`.
 
-      5. *Экономика:* `enterprises`, `enterprise_market_orders`, `port_market_quotes`, `logistics_contracts`.
+      6. *Assets, Telecom & Forensics:* `vehicles`, `properties`, `bank_accounts`, `telecom_sims`, `forensic_evidence`, `audit_logs`.
 
-      6. *Имущество и следствие:* `vehicles`, `properties`, `bank_accounts`, `telecom_sims`, `forensic_evidence`, `audit_logs`.
+    * Verify all `FOREIGN KEY`, `ON DELETE CASCADE` / `SET NULL` constraints, and composite indexes (`idx_storage_owner`, `idx_sitems_storage`, `idx_evidence_expires`).
 
-    * Проверить все `FOREIGN KEY`, `ON DELETE CASCADE` / `SET NULL` и составные индексы (`idx_storage_owner`, `idx_sitems_storage`, `idx_evidence_expires`).
+  * **Definition of Done (DoD):** `001_schema.sql` applies cleanly from scratch on a fresh MariaDB/MySQL instance with zero foreign key errors.
 
-  * **Критерий готовности (DoD):** Скрипт `001_schema.sql` накатывается на чистую БД MariaDB/MySQL с нуля без единой ошибки внешних ключей.
+* \[x\] **0.4. Seeding World Reference Data (`sql/002_seed_data.sql`)**
 
-* \[x\] **0.4. Наполнение справочников мира (`sql/002_seed_data.sql`)**
+  * **Files:** `sql/002_seed_data.sql`.
 
-  * **Файлы:** `sql/002_seed_data.sql`.
+  * **Tasks:**
 
-  * **Задачи:**
+    * **91+ Items (`item_definitions`):** Seed all 91+ item definitions (`item_def_id` `1..91+`) from Section 8 of `CONTEXT_OF_PROJECT.md` with English `display_name` values (12 melee weapons/tools `ID 1..12`, 13 firearms `ID 13..25` with `gta_weapon_id` and cartridge weight `ammo_unit_weight_g`, 14 heavy ordnance/throwables/special items `ID 26..39`, 16 gear/tools/electronics items `ID 40..55` with `inner_max_weight_g` for nested backpacks/bags, 12 medical/food/contraband items `ID 56..67`, 8 documents/currency/industrial commodity items `ID 68..75` with `can_layer2`, 6 primary raw materials `ID 76..81`, 9 factory intermediate components `ID 82..90`, and the physical character clothing outfit item `ID 91`).
 
-    * **75+ предметов (`item_definitions`):** Внести все позиции из раздела 8 GDD с английскими названиями `display_name` (6 видов сырья, 9 промежуточных компонентов, 12 видов ближнего боя, 13 единиц огнестрела с `gta_weapon_id` и массой патрона `ammo_unit_weight_g`, 14 спецсредств/взрывчатки, 16 видов снаряжения/электроники с параметрами `inner_max_weight_g` для рюкзаков/сумок, 12 видов медицины/еды/наркотиков, 8 документов/валют/сырья с флагом `can_layer2`).
+    * **Recipes (`craft_recipes` + `craft_recipe_inputs`):** Populate all 69 refining and assembly recipes (crude oil $\rightarrow$ refined fuel + synthetic plastic; iron ore $\rightarrow$ steel sheets, springs, bearings, fasteners; weapon, tool, and medical assembly).
 
-    * **Рецепты (`craft_recipes` + `craft_recipe_inputs`):** Заполнить все рецепты переработки (нефть $\rightarrow$ топливо + пластик; руда $\rightarrow$ сталь, пружины, подшипники) и сборки предметов.
+    * **21 Permanent Factions (`organizations` + `organization_ranks`):** Seed system records with `is_permanent = 1` for all 11 state agencies (Government, LSPD, SFPD, LVPD, SASD, LSa, SFA, LV Army, FBI, CIA, ICE), EMS, 3 corporations/agencies (PMC, Port Authority, SAN News), and 6 crime syndicates (Grove Street Families, Ballas Gang, Los Santos Vagos, Varrios Los Aztecas, San Fierro Triads, Las Venturas Crime Syndicate), binding each to a physical armored treasury storage (`ORG_VAULT`).
 
-    * **21 постоянная фракция (`organizations` + `organization_ranks`):** Создать системные записи с `is_permanent = 1` для всех 11 госструктур (Government, LSPD, SFPD, LVPD, SASD, LSa, SFA, LV Army, FBI, CIA, ICE), EMS, 3 корпораций (PMC, Port Authority, SAN News) и 6 криминальных синдикатов (Grove, Ballas, Vagos, Aztecas, Triads, LV Mafia), привязав к каждой физическое хранилище-казну (`ORG_VAULT`).
+    * **Initial Economy:** Initialize `port_market_quotes` for the Ports of LS, SF, and LV, seed starting `enterprises` and market orders, and deposit initial `Seed Money` into the State Government treasury.
 
-    * **Стартовая экономика:** Инициализировать `port_market_quotes` для портов LS, SF, LV, первичные предприятия (`enterprises`) и стартовый капитал (`Seed Money`) в казне Правительства.
+  * **Definition of Done (DoD):** After executing `002_seed_data.sql`, the database contains all 91+ item definitions, 21 permanent organizations, and starting industrial enterprises.
 
-  * **Критерий готовности (DoD):** После выполнения `002_seed_data.sql` в БД присутствуют все 75+ предметов, 21 постоянная организация и стартовые предприятия.
+* \[x\] **0.5. Designing the Entry Point `gamemodes/main.pwn`**
 
-* \[x\] **0.5. Проектирование точки входа `gamemodes/main.pwn`**
+  * **Files:** `gamemodes/main.pwn`.
 
-  * **Файлы:** `gamemodes/main.pwn`.
+  * **Tasks:**
 
-  * **Задачи:**
+    * Define the strict module `#include` hierarchy (`core` $\rightarrow$ `entities` $\rightarrow$ `systems` $\rightarrow$ `ui`).
 
-    * Определить строгий порядок подключения модулей (`core` $\rightarrow$ `entities` $\rightarrow$ `systems` $\rightarrow$ `ui`).
+    * Configure global `OnGameModeInit` and `OnGameModeExit` handlers (guaranteeing a synchronous flush of all `is_dirty` entities to MySQL upon server shutdown).
 
-    * Настроить глобальные обработчики `OnGameModeInit` и `OnGameModeExit` (гарантированный сброс всех `is_dirty` сущностей в БД при выключении сервера).
+  * **Definition of Done (DoD):** The `main.pwn` entry point compiles cleanly and properly handles server initialization and graceful shutdown.
 
-  * **Критерий готовности (DoD):** Каркас `main.pwn` компилируется и корректно обрабатывает запуск и штатную остановку сервера.
+## Phase 1: Server Core, Audit Logging, and Asynchronous DB Layer (`core/`)
 
-## Фаза 1: Ядро сервера, логирование и асинхронный слой БД (`core/`)
+**Phase Goal:** Build the foundational layer for constants, cryptographic/string utilities, asynchronous MySQL persistence, and data-loss prevention.
 
-**Цель фазы:** Создать фундамент безопасности, математических утилит, асинхронной работы с MySQL и систему защиты от потери данных.
+* \[x\] **1.1. Constants and Configuration Module (`core/mod_config.pwn`)**
 
-* \[x\] **1.1. Модуль констант и конфигурации (`core/mod_config.pwn`)**
+  * **Dependencies:** Phase 0.
 
-  * **Зависимости:** Фаза 0.
+  * **Tasks:**
 
-  * **Задачи:**
+    * Define pool limit constants: `MAX_ACTIVE_STORAGES = 16384`, `MAX_STORAGE_ITEMS = 131072`, `MAX_ITEM_DEFS = 128`, `MAX_ORGANIZATIONS = 256`, `MAX_ENTERPRISES = 512`, `MAX_VEHICLES_SERVER = 4096`, `MAX_PROPERTIES = 4096`.
 
-    * Определить константы лимитов пулов: `MAX_ACTIVE_STORAGES = 16384`, `MAX_STORAGE_ITEMS = 131072`, `MAX_ITEM_DEFS = 128`, `MAX_ORGANIZATIONS = 256`, `MAX_ENTERPRISES = 512`, `MAX_VEHICLES_SERVER = 4096`, `MAX_PROPERTIES = 4096`.
+    * Define enumerations (`enum`) for storage types (`E_STORAGE_TYPE`), item categories (`E_ITEM_CATEGORY`), organization legal statuses (`E_ORG_LEGAL_STATUS`), charter bitmasks (`E_CHARTER_FLAGS`), body damage zones, and fuel grades.
 
-    * Определить перечисления (`enum`) для типов хранилищ (`E_STORAGE_TYPE`), категорий предметов (`E_ITEM_CATEGORY`), юридических статусов организаций (`E_ORG_LEGAL_STATUS`), битовых масок уставов (`E_CHARTER_FLAGS`), зон повреждений и типов топлива.
+    * Define unit conversion macros: `KG_TO_GRAMS(%0)`, `GRAMS_TO_KG(%0)`, `LITERS_TO_ML(%0)`, `ML_TO_LITERS(%0)`.
 
-    * Определить макросы конвертации единиц: `KG_TO_GRAMS(%0)`, `GRAMS_TO_KG(%0)`, `LITERS_TO_ML(%0)`, `ML_TO_LITERS(%0)`.
+  * **Definition of Done (DoD):** All limits and `enum` definitions are centralized in a single module with zero magic numbers scattered across the codebase.
 
-  * **Критерий готовности (DoD):** Все константы и `enum` вынесены в единый модуль без магических чисел в коде.
+* \[x\] **1.2. Utilities and Identifier Generators Module (`core/mod_utils.pwn`)**
 
-* \[x\] **1.2. Модуль утилит и генераторов (`core/mod_utils.pwn`)**
+  * **Dependencies:** `1.1`.
 
-  * **Зависимости:** `1.1`.
+  * **Tasks:**
 
-  * **Задачи:**
+    * Implement high-entropy unique identifier generators:
 
-    * Реализовать криптостойкие (на базе системной энтропии) генераторы уникальных идентификаторов:
+      * `Utils_GenerateSSN(output[], len)` — format `XXX-XX-XXXX`.
 
-      * `Utils_GenerateSSN(output[], len)` — формат `XXX-XX-XXXX`.
+      * `Utils_GenerateVIN(output[], len)` — 17-character unique vehicle identification number.
 
-      * `Utils_GenerateVIN(output[], len)` — 17-символьный уникальный код транспорта.
+      * `Utils_GenerateIBAN(output[], len)` — format `SA00XXXX00000000`.
 
-      * `Utils_GenerateIBAN(output[], len)` — формат `SA00XXXX00000000`.
+      * `Utils_GenerateWeaponSerial()` — unique 64-bit firearm serial number.
 
-      * `Utils_GenerateWeaponSerial()` — уникальный 64-битный серийный номер ствола.
+    * Implement 3D distance helpers (`Utils_IsPlayerNearPoint`, `Utils_GetDistanceBetweenPlayers`), whole-dollar currency formatting (`$1,250,000`), and coordinate parsers.
 
-    * Реализовать функции проверки 3D-дистанции (`Utils_IsPlayerNearPoint`, `Utils_GetDistanceBetweenPlayers`), форматирования денежных сумм (`$1,250,000`) и парсинга координат.
+  * **Definition of Done (DoD):** Unit tests confirm valid string formatting and collision-free identifier generation.
 
-  * **Критерий готовности (DoD):** Модульные тесты генераторов подтверждают корректный формат строк и отсутствие коллизий.
+* \[x\] **1.3. Asynchronous DB Layer and `Dirty-Flag` Pattern (`core/mod_database.pwn`)**
 
-* \[x\] **1.3. Асинхронный слой БД и паттерн `Dirty-Flag` (`core/mod_database.pwn`)**
+  * **Dependencies:** `1.1`, `1.2`.
 
-  * **Зависимости:** `1.1`, `1.2`.
+  * **Tasks:**
 
-  * **Задачи:**
+    * Configure the MySQL connection (`mysql_connect_file` or parsing from a secured config) with auto-reconnect, `mysql_set_charset(gMySQL, "cp1251")`, and `OnQueryError` diagnostics.
 
-    * Настроить подключение к MySQL (`mysql_connect_file` или парсинг из защищенного конфига) с автопереподключением, установкой `mysql_set_charset(gMySQL, "cp1251")` и обработкой `OnQueryError`.
+    * Implement the `Dirty-Flag` deferred persistence subsystem:
 
-    * Реализовать систему отложенного сохранения `Dirty-Flag`:
+      * Queue of modified in-memory entities (`Character`, `Vehicle`, `Enterprise`, `Storage`) flagged with `is_dirty = true`.
 
-      * Очередь сущностей (`Character`, `Vehicle`, `Enterprise`, `Storage`), помеченных флагом `is_dirty = true`.
+      * In the minute timer `Tick_Minute`, dispatch `UPDATE` queries in staggered batches (at most 20 queries per 100 ms) to prevent frame-time spikes.
 
-      * В минутном таймере `Tick_Minute` распределять `UPDATE`-запросы порциями (не более 20 запросов за 100 мс), чтобы исключить скачки времени кадра (`frame time spike`).
+    * Implement `DB_FlushAllDirtySync()` for emergency synchronous flushing prior to server restart/shutdown.
 
-    * Реализовать функцию `DB_FlushAllDirtySync()` для экстренного синхронного сохранения перед рестартом сервера.
+  * **Definition of Done (DoD):** Mutating character or vehicle state dispatches asynchronous DB updates without blocking the main thread; Cyrillic and English strings round-trip without corruption; server shutdown flushes all dirty records.
 
-  * **Критерий готовности (DoD):** При изменении параметров персонажа или авто запрос в БД уходит асинхронно без блокировки главного потока; кириллица сохраняется и читается без искажений; при выключении сервера все данные гарантированно сохраняются.
+* \[x\] **1.4. Transaction Audit Logger Module (`core/mod_audit.pwn`)**
 
-* \[x\] **1.4. Модуль аудита и логов транзакций (`core/mod_audit.pwn`)**
+  * **Dependencies:** `1.3`.
 
-  * **Зависимости:** `1.3`.
+  * **DB Tables:** `audit_logs`.
 
-  * **Таблицы БД:** `audit_logs`.
+  * **Tasks:**
 
-  * **Задачи:**
+    * Implement the public API `Audit_Log(actor_char_id, const action_type[], const source[], const target[], item_def_id, amount, const details[])`.
 
-    * Реализовать публичный API `Audit_Log(actor_char_id, const action_type[], const source[], const target[], item_def_id, amount, const details[])`.
+    * Implement a batched insert buffer (`INSERT INTO audit_logs VALUES ...` flushed every 5 seconds or upon reaching 50 entries) to minimize disk I/O overhead.
 
-    * Сформировать буфер пакетной вставки (`INSERT INTO audit_logs VALUES ...` каждые 5 секунд или при накоплении 50 записей) для снижения нагрузки на I/O диска.
+  * **Definition of Done (DoD):** Every audited event is persisted to `audit_logs` with accurate timestamps and actor/target identifiers.
 
-  * **Критерий готовности (DoD):** Любое тестовое событие записывается в `audit_logs` с точным таймстампом и идентификаторами актора.
+## Phase 2: Universal Itemization and Polymorphic Storages (`entities/mod_items.pwn` + `mod_storage.pwn`)
 
-## Фаза 2: Универсальная предметизация и полиморфные хранилища (`entities/mod_items.pwn` + `mod_storage.pwn`)
+**Phase Goal:** Build the physical core of the game world — a unified item and storage subsystem (pockets, backpacks, trunks, safes, warehouses, corpses) hardened against duplication exploits.
 
-**Цель фазы:** Построить ядро физического мира — единую систему предметов и хранилищ (карманы, рюкзаки, багажники, сейфы, склады, трупы), полностью защищенную от дюпа.
+* \[x\] **2.1. Item Definitions Registry (`entities/mod_items.pwn`)**
 
-* \[x\] **2.1. Реестр определений предметов (`entities/mod_items.pwn`)**
+  * **Dependencies:** Phase 1.
 
-  * **Зависимости:** Фаза 1.
+  * **DB Tables:** `item_definitions`.
 
-  * **Таблицы БД:** `item_definitions`.
+  * **Tasks:**
 
-  * **Задачи:**
+    * On server startup (`OnGameModeInit`), synchronously load the entire `item_definitions` table into the static RAM cache `gItemDefs[MAX_ITEM_DEFS][E_ITEM_DEF]`.
 
-    * При запуске сервера (`OnGameModeInit`) синхронно загрузить всю таблицу `item_definitions` в статический кеш `gItemDefs[MAX_ITEM_DEFS][E_ITEM_DEF]`.
+    * Implement public getters: `Item_IsValid(def_id)`, `Item_GetName(def_id)`, `Item_GetBaseWeight(def_id)`, `Item_GetBaseVolume(def_id)`, `Item_GetAmmoUnitWeight(def_id)`, `Item_IsContainer(def_id)`, `Item_CanStoreInLayer2(def_id)`, `Item_GetGtaWeaponId(def_id)`.
 
-    * Реализовать публичные геттеры: `Item_IsValid(def_id)`, `Item_GetName(def_id)`, `Item_GetBaseWeight(def_id)`, `Item_GetBaseVolume(def_id)`, `Item_GetAmmoUnitWeight(def_id)`, `Item_IsContainer(def_id)`, `Item_CanStoreInLayer2(def_id)`, `Item_GetGtaWeaponId(def_id)`.
-
-    * Реализовать функцию расчета массы одного экземпляра с учетом боезапаса:
+    * Implement the instance weight calculation function accounting for loaded ammunition:
       
-
       $$
       W_{\text{instance}} = N_{\text{amount}} \times W_{\text{base}} + N_{\text{ammo}} \times W_{\text{round}}
       $$
 
-  * **Критерий готовности (DoD):** Сервер загружает все 75+ предметов в RAM за $< 5\text{ мс}$ и корректно рассчитывает вес ствола с патронами (например, `200 M4` = $5800\text{ г}$).
+  * **Definition of Done (DoD):** The server loads all 91+ item definitions into RAM in $< 5\text{ ms}$ and accurately computes loaded firearm weights (e.g., `200 M4` = $5800\text{ g}$).
 
-* \[x\] **2.2. Ядро хранилищ, пулы и мьютексы (`entities/mod_storage.pwn` — Часть 1)**
+* \[x\] **2.2. Storage Core, Memory Pools, and Mutexes (`entities/mod_storage.pwn` — Part 1)**
 
-  * **Зависимости:** `2.1`.
+  * **Dependencies:** `2.1`.
 
-  * **Таблицы БД:** `storages`, `storage_items`.
+  * **DB Tables:** `storages`, `storage_items`.
 
-  * **Задачи:**
+  * **Tasks:**
 
-    * Создать пулы `gStorages[MAX_ACTIVE_STORAGES][E_STORAGE]` и `gStorageItems[MAX_STORAGE_ITEMS][E_STORAGE_ITEM]` под управлением итераторов `Iter_Init` (`StorageIter`, `StorageItemIter`).
+    * Allocate static pools `gStorages[MAX_ACTIVE_STORAGES][E_STORAGE]` and `gStorageItems[MAX_STORAGE_ITEMS][E_STORAGE_ITEM]` managed by `Iter_Init` iterators (`StorageIter`, `StorageItemIter`).
 
-    * Реализовать загрузку хранилища из БД в RAM (`Storage_Load(db_storage_id)`) и выгрузку неактивных хранилищ (`Storage_Unload(slot_id)`).
+    * Implement loading storages from MySQL into RAM (`Storage_Load(db_storage_id)`) and unloading inactive storages (`Storage_Unload(slot_id)`).
 
-    * Реализовать механизм блокировки транзакций `bool:gStorageMutex[MAX_ACTIVE_STORAGES]` с автоматическим таймаутом сброса (защита от зависших блокировок при краше игрока).
+    * Implement transaction mutex locks `bool:gStorageMutex[MAX_ACTIVE_STORAGES]` with an automatic timeout release (protecting against stale locks if a player crashes).
 
-  * **Критерий готовности (DoD):** Одновременный запрос на открытие одного `storage_id` двумя игроками корректно блокирует второго игрока.
+  * **Definition of Done (DoD):** Simultaneous requests by two players to access the same `storage_id` cleanly lock out the second requester until the first transaction completes.
 
-* \[x\] **2.3. Рекурсивная физика веса, вложенные контейнеры и трансферы (`entities/mod_storage.pwn` — Часть 2)**
+* \[x\] **2.3. Recursive Weight Physics, Nested Containers, and Atomic Transfers (`entities/mod_storage.pwn` — Part 2)**
 
-  * **Зависимости:** `2.2`.
+  * **Dependencies:** `2.2`.
 
-  * **Таблицы БД:** `storages`, `storage_items`, `audit_logs`.
+  * **DB Tables:** `storages`, `storage_items`, `audit_logs`.
 
-  * **Задачи:**
+  * **Tasks:**
 
-    * Реализовать рекурсивную функцию `Storage_GetCurrentWeight(slot_id, depth = 0)` и `Storage_GetCurrentVolume(slot_id)` с жестким ограничением глубины `MAX_NESTING_DEPTH = 2` (запрет класть рюкзак в рюкзак, который уже лежит в рюкзаке):
+    * Implement recursive weight and volume calculation `Storage_GetCurrentWeight(slot_id, depth = 0)` and `Storage_GetCurrentVolume(slot_id)` enforcing a strict nesting limit of `MAX_NESTING_DEPTH = 2` (preventing placing a backpack inside a backpack that is already inside another container):
       
-
       $$
       W_{\text{storage}}(S) = \sum_{i \in S} \left[ N_i \times W_{\text{base}}(i) + N_{\text{ammo}}(i) \times W_{\text{round}}(i) + W_{\text{nested}}(i) \right]
       $$
 
-    * Реализовать `Storage_Create(type, owner_id, max_weight_g, max_volume_ml, ...)`. Если создается предмет-контейнер (рюкзак, спортивная сумка), автоматически создавать для него дочернее хранилище `NESTED_BAG` и записывать его ID в `nested_storage_id`.
+    * Implement `Storage_Create(type, owner_id, max_weight_g, max_volume_ml, ...)`. When creating a container item (hiking backpack, duffle bag, wrench kit), automatically create its child `NESTED_BAG` storage and link its ID in `nested_storage_id`.
 
-    * Реализовать атомарный метод `Storage_TransferItem(playerid, src_slot, item_slot, dst_slot, amount)`:
+    * Implement the atomic transfer method `Storage_TransferItem(playerid, src_slot, item_slot, dst_slot, amount)`:
 
-      1. Проверка дистанции игрока до обоих хранилищ ($\le 3.5\text{ м}$).
+      1. Validate the player's distance to both storages ($\le 3.5\text{ m}$).
 
-      2. Захват `gStorageMutex` для `src` и `dst`.
+      2. Acquire `gStorageMutex` locks for both `src` and `dst`.
 
-      3. Проверка `can_layer2` при перемещении в `PLAYER_LAYER2`.
+      3. Validate `can_layer2` when transferring into `PLAYER_LAYER2`.
 
-      4. Проверка лимитов $W_{\text{max}}$ и $V_{\text{max}}$ целевого хранилища.
+      4. Verify $W_{\text{max}}$ and $V_{\text{max}}$ capacity limits on the destination storage.
 
-      5. Слияние стаков (если `is_stackable == 1` и совпадают `durability`/`meta`) или создание новой строки.
+      5. Merge item stacks (if `is_stackable == 1` and `durability`/`meta` match) or allocate a new item row.
 
-      6. Выполнение SQL-транзакции и запись в `Audit_Log`.
+      6. Execute the atomic SQL transaction and write an `Audit_Log` record.
 
-      7. Освобождение мьютексов.
+      7. Release both mutexes across all return paths.
 
-  * **Критерий готовности (DoD):** Рюкзак с вещами внутри динамически меняет свой вес в инвентаре игрока; переполнение багажника по массе или объему отклоняется сервером.
+  * **Definition of Done (DoD):** A backpack containing items dynamically updates its total weight inside the player's inventory; exceeding a trunk's mass or volume limit is rejected by the server.
 
-* \[x\] **2.4. Полевые хранилища и мировые объекты (`WORLD_DROP` и `CORPSE_LOOT`)**
+* \[x\] **2.4. Field Storages and World Drop Objects (`WORLD_DROP` and `CORPSE_LOOT`)**
 
-  * **Зависимости:** `2.3`.
+  * **Dependencies:** `2.3`.
 
-  * **Задачи:**
+  * **Tasks:**
 
-    * Интегрировать `streamer`: при выбрасывании предмета на землю или закапывании тайника в лесу создавать `WORLD_DROP` по координатам $(X, Y, Z)$, спавнить 3D-объект модели предмета/ящика и `DynamicArea` радиусом $2.0\text{ м}$.
+    * Integrate `streamer`: when dropping an item on the ground or burying a stash in the forest, create a `WORLD_DROP` storage at $(X, Y, Z)$, spawn a 3D world object model, and attach a $2.0\text{ m}$ `DynamicArea`.
 
-    * Реализовать фоновый сборщик мусора в `Tick_Minute`, который удаляет просроченные хранилища (`expires_at < NOW()`) и очищает объекты стримера.
+    * Implement a background garbage collector in `Tick_Minute` that purges expired temporary storages (`expires_at < NOW()`) and destroys their streamer objects.
 
-  * **Критерий готовности (DoD):** Выброшенный предмет появляется на земле, доступен для подбора другим игроком и автоматически удаляется по истечении TTL.
+  * **Definition of Done (DoD):** Dropped items appear physically on the ground, can be picked up by other players, and automatically despawn once their TTL expires.
 
-## Фаза 3: Аккаунты, 25 стартовых ролей, навыки и персонажи
+## Phase 3: Accounts, 25 Starting Roles, Skills, and Characters
 
-**Цель фазы:** Реализовать полный цикл регистрации, выбора из 25 уникальных ролей с их экономическими и физическими модификаторами, а также загрузку персонажа.
+**Phase Goal:** Implement the complete authentication lifecycle, selection from 25 unique starting roles with their economic and physical modifiers, and character persistence.
 
-* \[x\] **3.1. Модуль аккаунтов и безопасности (`entities/mod_account.pwn`)**
+* \[x\] **3.1. Account and Security Module (`entities/mod_account.pwn`)**
 
-  * **Зависимости:** Фаза 1.
+  * **Dependencies:** Phase 1.
 
-  * **Таблицы БД:** `accounts`, `account_sessions`.
+  * **DB Tables:** `accounts`, `account_sessions`.
 
-  * **Задачи:**
+  * **Tasks:**
 
-    * При `OnPlayerConnect` проверять бан по IP/HWID и выполнять асинхронный `SELECT` по нику игрока.
+    * On `OnPlayerConnect`, check for active IP/HWID bans and dispatch an asynchronous `SELECT` by player username.
 
-    * Валидировать формат RP-ника (`^[A-Z][a-z]+_[A-Z][a-z]+$`) через `Pawn.Regex`.
+    * Validate the RP name format (`^[A-Z][a-z]+_[A-Z][a-z]+$`) via `Pawn.Regex`.
 
-    * Реализовать регистрацию и вход через `bcrypt_hash` / `bcrypt_verify` (`cost = 12`) с англоязычными диалогами.
+    * Implement account registration and login using `bcrypt_hash` / `bcrypt_verify` (`cost = 12`) with 100% English dialogs.
 
-    * Записывать старт и завершение сессии в `account_sessions` (с кодом причины выхода).
+    * Record session start and disconnect events in `account_sessions` (including disconnect reason code).
 
-  * **Критерий готовности (DoD):** Игрок регистрируется, пароль хранится только в виде 60-байтного bcrypt-хеша, повторный вход проходит валидацию.
+  * **Definition of Done (DoD):** Players can register, passwords are stored exclusively as 60-character bcrypt hashes, and subsequent logins authenticate properly.
 
-* \[x\] **3.2. Матрица 40+ навыков (`entities/mod_skills.pwn`)**
+* \[x\] **3.2. 41-Skill Matrix (`entities/mod_skills.pwn`)**
 
-  * **Зависимости:** `3.1`.
+  * **Dependencies:** `3.1`.
 
-  * **Таблицы БД:** `character_skills`.
+  * **DB Tables:** `character_skills`.
 
-  * **Задачи:**
+  * **Tasks:**
 
-    * Описать массив `E_SKILL_TYPE` со всеми 41 навыками из раздела 7 GDD (18 оружейных, 7 физических/транспортных, 6 криминальных, 5 ремесленных, 5 медицинских/выживания).
+    * Define `E_SKILL_TYPE` covering all 41 skills from Section 7 of `CONTEXT_OF_PROJECT.md` (18 weapon skills, 7 physical/vehicle skills, 6 criminal skills, 5 crafting/industrial skills, 5 medical/survival skills).
 
-    * Реализовать `Skills_SyncNative(playerid)` — синхронизацию нативных скиллов GTA SA (`SetPlayerSkillLevel` для `WEAPONSKILL_PISTOL`, `AK47`, `M4`, `MP5`, `SHOTGUN`, `SAWNOFF`, `SPAS12`, `DESERT_EAGLE`, `SNIPER_RIFLE`, `MICRO_UZI` и т.д.) и стиля боя (`SetPlayerFightingStyle`).
+    * Implement `Skills_SyncNative(playerid)` to synchronize native GTA SA weapon skills (`SetPlayerSkillLevel` for `WEAPONSKILL_PISTOL`, `AK47`, `M4`, `MP5`, `SHOTGUN`, `SAWNOFF`, `SPAS12`, `DESERT_EAGLE`, `SNIPER_RIFLE`, `MICRO_UZI`, etc.) and fighting style (`SetPlayerFightingStyle`).
 
-    * Реализовать API `Skills_Get(playerid, E_SKILL_TYPE:skill)` и `Skills_Add(playerid, E_SKILL_TYPE:skill, delta)` с ограничением `0..1000` и автоматической прокачкой при успешных действиях (стрельба, взлом, крафт, лечение).
+    * Implement `Skills_Get(playerid, E_SKILL_TYPE:skill)` and `Skills_Add(playerid, E_SKILL_TYPE:skill, delta)` clamped to `0..1000` with automatic progression on successful actions (shooting, lockpicking, crafting, medical treatment).
 
-  * **Критерий готовности (DoD):** Значение навыка `AK47 = 950` дает игроку нативную стрельбу с двух рук/на ходу в клиенте GTA SA, а серверные навыки (например, `LOCKPICKING`) корректно считываются другими модулями.
+  * **Definition of Done (DoD):** An `AK47 = 950` skill level grants Hitman-level native movement/aiming in the GTA SA client, while server-side skills (such as `LOCKPICKING`) are accurately queried by other modules.
 
-* \[x\] **3.3. Конфигуратор 25 стартовых ролей (`entities/mod_roles.pwn`)**
+* \[x\] **3.3. 25 Starting Roles Configurator (`entities/mod_roles.pwn`)**
 
-  * **Зависимости:** `2.3`, `3.2`.
+  * **Dependencies:** `2.3`, `3.2`.
 
-  * **Задачи:**
+  * **Tasks:**
 
-    * Создать константную таблицу `gRoleConfigs[25][E_ROLE_TEMPLATE]`, полностью перенося все 25 ролей из раздела 9 GDD с английскими названиями и описаниями для UI (от №1 *The Gutter Survivor* до №25 *The Trust-Fund Kid*):
+    * Build the constant table `gRoleConfigs[25][E_ROLE_TEMPLATE]` implementing all 25 starting roles from Section 9 of `CONTEXT_OF_PROJECT.md` with English titles and UI descriptions (from Role #1 *The Gutter Rat* to Role #25 *The Spoiled Trust-Fund Kid*):
 
-      * Статус гражданства (`CITIZEN` / `IMMIGRANT`).
+      * Citizenship status (`CITIZEN` / `IMMIGRANT`).
 
-      * Стартовый кэш USD, банковский баланс, стартовый долг (например, `$10,000` для *Опального Пилота Картеля*), стартовый розыск (`Level 5` для *Джихадиста-Подрывника*).
+      * Starting cash in whole USD, bank balance, starting bank debt (e.g., `$10,000` for *The Smuggler Pilot*), and starting wanted level (`Level 5` for *The Desert Radical*).
 
-      * Стартовые значения навыков (`character_skills`) и ограничения максимума (например, `MUSCLE` макс. 300 для *Проститутки*, `STAMINA` макс. 400 для *Автомеханика*).
+      * Starting skill values (`character_skills`) and hard skill caps (e.g., `MUSCLE` capped at 300 for *The Streetwalker*, `STAMINA` capped at 400 for *The Grease Monkey*).
 
-      * Список стартовых предметов (оружие с точным количеством патронов: `200 M4`, `150 AK-47`, `15 Pistol 9mm`, `120 MP5`, лицензии, инструменты, наркотики, скины).
+      * Starting item loadout (firearms with exact loaded cartridge counts: `200 M4`, `150 AK-47`, `15 Pistol 9mm`, `120 MP5`, licenses, tools, narcotics, clothing outfits).
 
-      * Битовую маску уникальных перков/дебаффов (`PERK_NO_POISON`, `PERK_DOUBLE_LAYER2`, `PERK_NO_WEAPON_LIC`, `PERK_SPEED_BONUS_10`, `PERK_NO_BIKE_FALL`, `PERK_COP_SENSE`, `PERK_FAST_REVIVE`, `PERK_HIGH_METABOLISM` и др.).
+      * Unique perk/debuff bitmask (`PERK_NO_POISON`, `PERK_DOUBLE_LAYER2`, `PERK_NO_WEAPON_LIC`, `PERK_SPEED_BONUS_10`, `PERK_NO_BIKE_FALL`, `PERK_COP_SENSE`, `PERK_FAST_REVIVE`, `PERK_HIGH_METABOLISM`, etc.).
 
-      * Координаты лор-точки спавна для каждой роли.
+      * Lore spawn coordinates for each role.
 
-  * **Критерий готовности (DoD):** Все 25 ролей описаны без заглушек; функция `Roles_ApplyTemplate(playerid, role_id)` выдает точный набор имущества, навыков и перков.
+  * **Definition of Done (DoD):** All 25 roles are implemented with zero stubs; `Roles_ApplyTemplate(playerid, role_id)` grants the exact asset loadout, skill matrix, and perk bitmask.
 
-* \[x\] **3.4. Модуль персонажа и двухслойный инвентарь (`entities/mod_character.pwn`)**
+* \[x\] **3.4. Character Module and Two-Layer Inventory (`entities/mod_character.pwn`)**
 
-  * **Зависимости:** `3.1`, `3.2`, `3.3`.
+  * **Dependencies:** `3.1`, `3.2`, `3.3`.
 
-  * **Таблицы БД:** `characters`, `storages`, `storage_items`, `bank_accounts`.
+  * **DB Tables:** `characters`, `storages`, `storage_items`, `bank_accounts`.
 
-  * **Задачи:**
+  * **Tasks:**
 
-    * Реализовать пошаговый мастер создания персонажа на английском языке: выбор пола, расы, стартового скина и одной из 25 ролей.
+    * Implement the step-by-step character creation wizard in English: gender, race, initial casual skin, and selection of 1 of the 25 starting roles.
 
-    * Автоматически фиксировать при создании: `level = 1`, формулу возраста $\text{Age} = 17 + \text{Level}$ ($18\text{ лет}$), генерацию SSN (если `CITIZEN`), создание двух хранилищ (`PLAYER_LAYER1` и `PLAYER_LAYER2` — удвоенного объема для роли *Уличная Проститутка*), создание банковского счета (если `CITIZEN` и нет запрета как у *Сектанта*).
+    * Automatically enforce upon creation: `level = 1`, age formula $\text{Age} = 17 + \text{Level}$ ($18\text{ years old}$), SSN generation (if `CITIZEN`), creation of two personal storages (`PLAYER_LAYER1` and `PLAYER_LAYER2` — with doubled capacity for *The Streetwalker*), and bank account creation (if `CITIZEN` and not prohibited as for *The Doomsday Cultist*).
 
-    * Реализовать сохранение координат, состояния и таймера прогрессии уровня (10 часов активного онлайна = `+1 Level` / `+1 год возраста`).
+    * Implement position/state saving and the level progression timer (10 hours of active online gameplay = `+1 Level` / `+1 year of age`).
 
-    * Реализовать инвентарный гардероб: одежда (`ITEM_ID_CLOTHING_OUTFIT`) является предметом с состоянием «Надето» / «В сумке»; активным может быть только один комплект, а при его потере (дроп, передача, обыск) персонаж мгновенно переодевается в базовый скин нижнего белья (`252` / `140`).
+    * Implement the inventory wardrobe: clothing outfits (`ITEM_ID_CLOTHING_OUTFIT`, `item_def_id = 91`) are physical items with "Equipped" / "In Bag" states; at most one outfit can be equipped at a time, and losing the equipped outfit (via drop, transfer, or search seizure) immediately reverts the character to the base underwear skin (`252` / `140`).
 
-  * **Критерий готовности (DoD):** Новый персонаж создается в единой SQL-транзакции, спавнится в лор-точке своей роли с выданным снаряжением в Слоях 1 и 2; надетый скин сохраняется после смерти и перезахода.
+  * **Definition of Done (DoD):** New characters are created inside a single atomic SQL transaction and spawn at their role's lore coordinates with their gear populated in Layer 1 and Layer 2; equipped clothing outfits persist across death and reconnection.
 
-## Фаза 4: Физиология выживания и Text-First UI
+## Phase 4: Survival Physiology and Text-First UI
 
-**Цель фазы:** Реализовать механику голода, жажды, зависимости, физического перегруза и минималистичный англоязычный текстовый интерфейс управления.
+**Phase Goal:** Implement hunger, thirst, addiction, physical encumbrance, and a minimalist 100% English Text-First user interface.
 
-* \[x\] **4.1. Физиология выживания и перегруз (`systems/mod_survival.pwn`)**
+* \[x\] **4.1. Survival Physiology and Encumbrance (`systems/mod_survival.pwn`)**
 
-  * **Зависимости:** Фаза 3.
+  * **Dependencies:** Phase 3.
 
-  * **Задачи:**
+  * **Tasks:**
 
-    * В минутном таймере `Tick_Minute` обновлять `hunger`, `thirst` и `stress` с учетом модификаторов ролей ($-60\%$ расхода у *Бомжа*, $\times 1.5$ у *Качка-Вышибалы*, накопление стресса в мегаполисах у *Реднека*).
+    * In the minute timer `Tick_Minute`, update `hunger`, `thirst`, and `stress` accounting for role modifiers ($-60\%$ drain for *The Gutter Rat*, $\times 1.5$ drain for *The Steroid Gym-Bro*, metropolitan stress accumulation for *The Swamp Redneck*).
 
-    * Реализовать таймер наркозависимости и ломки (каждые 40 минут для ролей с зависимостью / при высоком `addiction_level`) с визуальными эффектами камеры и потерей HP.
+    * Implement drug addiction and withdrawal ticks (every 40 minutes for addicted characters / high `addiction_level`) with camera shake effects and HP loss.
 
-    * Реализовать формулу максимальной грузоподъемности:
+    * Implement the maximum carry weight formula:
       
-
       $$
       W_{\text{max}} = 25000 + (\text{Skill}_{\text{MUSCLE}} \times 35) + \Delta_{\text{role}}
       $$
 
-    * При превышении $W_{\text{layer1}} > W_{\text{max}}$: блокировать спринт (`KEY_SPRINT` в `OnPlayerKeyStateChange`), ускорять расход еды/воды и увеличивать отдачу.
+    * When $W_{\text{layer1}} > W_{\text{max}}$: block sprinting (`KEY_SPRINT` in `OnPlayerKeyStateChange`), accelerate food/water drain, and increase firearm recoil.
 
-  * **Критерий готовности (DoD):** При перегрузе персонаж не может бежать спринтом, а голод/жажда падают быстрее пропорционально перевесу.
+  * **Definition of Done (DoD):** Overencumbered characters cannot sprint, and their hunger/thirst drain accelerates proportionally to the excess weight.
 
-* \[x\] **4.2. Текстовый HUD (`ui/mod_hud.pwn`)**
+* \[x\] **4.2. Text-First Survival HUD (`ui/mod_hud.pwn`)**
 
-  * **Зависимости:** `4.1`.
+  * **Dependencies:** `4.1`.
 
-  * **Задачи:**
+  * **Tasks:**
 
-    * Создать лаконичный минималистичный англоязычный TextDraw в углу экрана (без перекрытия обзора): текущий вес/лимит (`Weight: 14.2 / 35.0 kg`), голод/жажда (`%`), активный статус кровотечения/перегруза, уровень розыска (`Wanted: 0..100`) и частота рации.
+    * Build a clean, unobtrusive English TextDraw HUD in the corner of the screen: current weight/limit (`Weight: 14.2 / 35.0 kg`), hunger/thirst (`%`), active bleeding/overweight alerts, wanted level (`Wanted: 0..100`), and active radio frequency.
 
-  * **Критерий готовности (DoD):** HUD обновляется по событиям (при изменении веса, получении урона или раз в минуту) без мигания и нагрузки на клиент.
+  * **Definition of Done (DoD):** The HUD updates reactively on state changes (weight change, damage taken, or once per minute) without flickering or client lag.
 
-* \[x\] **4.3. Единый диалоговый маршрутизатор и инвентарь (`ui/mod_dialogs.pwn`)**
+* \[x\] **4.3. Unified Dialog Router and Inventory UI (`ui/mod_dialogs.pwn`)**
 
-  * **Зависимости:** `2.3`, `3.4`, `4.1`.
+  * **Dependencies:** `2.3`, `3.4`, `4.1`.
 
-  * **Задачи:**
+  * **Tasks:**
 
-    * Реализовать табличный диалог (`DIALOG_STYLE_TABLIST_HEADERS`) на английском языке для команды `/inv` (`/i`):
+    * Implement an English `DIALOG_STYLE_TABLIST_HEADERS` dialog for `/inv` (`/i`):
 
-      * Переключение между **Слоем 1 (Внешний)** и **Слоем 2 (Потайной)**.
+      * Switching between **Layer 1 (Outer Gear)** and **Layer 2 (Concealed Pocket)**.
 
-      * Отображение каждого предмета: Название, Кол-во / Патроны, Состояние (`%`), Вес (`кг`), Объем (`л`).
+      * Displaying each item: Name, Qty / Loaded Ammo, Condition (`%`), Weight (`kg`), Volume (`L`).
 
-      * Контекстные действия по клику: *Использовать / Надеть*, *Открыть (для вложенного рюкзака)*, *Разрядить / Объединить*, *Переложить в Слой 2 / Слой 1*, *Выбросить на землю*.
+      * Context actions on click: *Use / Equip*, *Open (for nested backpacks/bags)*, *Unload / Combine Ammo*, *Move to Layer 2 / Layer 1*, *Drop on Ground*.
 
-    * Реализовать обработчик контекстной клавиши `KEY_YES` (`Y`): сканирование радиуса $2.5\text{ м}$ (багажник, труп, мировой дроп, верстак, склад, дверь, капот) и вывод списка доступных взаимодействий на английском языке.
+    * Implement the contextual interaction key `KEY_YES` (`Y`): scanning the surrounding radius (vehicle trunk, corpse, world drop, workbench, warehouse, property door, hood) and displaying available interactions in English.
 
-  * **Критерий готовности (DoD):** Игрок может полностью управлять инвентарем, открывать вложенные сумки, перекладывать вещи в багажник и лутать трупы через быстрые диалоги.
+  * **Definition of Done (DoD):** Players can manage their two-layer inventory, open nested backpacks, transfer items into vehicle trunks, and loot corpses seamlessly via tabular dialogs.
 
-* \[x\] **4.4. Базовые консольные и ролевые команды (`ui/mod_commands.pwn`)**
+* \[x\] **4.4. Core Console and Roleplay Commands (`ui/mod_commands.pwn`)**
 
-  * **Зависимости:** `4.3`.
+  * **Dependencies:** `4.3`.
 
-  * **Задачи:**
+  * **Tasks:**
 
-    * Реализовать через `Pawn.CMD`:
+    * Implement via `Pawn.CMD`:
 
-      * Ролевые чаты с автоформатированием и радиусом слышимости: `/me`, `/do`, `/try`, `/todo`, `/b`, `/s` (крик), `/w` (шепот).
+      * Proximity roleplay chats with auto-formatting: `/me`, `/do`, `/try`, `/todo`, `/b`, `/s` (shout), `/w` (whisper).
 
-      * Обыск и карманные кражи: `/frisk [id]` (просмотр Слоя 1), `/search [id]` (полный изымающий обыск Слоя 1 + Слоя 2 — доступен при наручниках или судебном ордере), `/pickpocket [id]` (на базе навыка `PICKPOCKETING`).
+      * Frisking, searching, and pickpocketing: `/frisk [id]` (inspects Layer 1 only), `/search [id]` (full confiscation-capable search of Layer 1 + Layer 2 — requires handcuffs or a judicial warrant), `/pickpocket [id]` (governed by the `PICKPOCKETING` skill).
 
-      * Передача предметов и наличных пачек: `/give [id]`, `/pay [id] [amount]`.
+      * Item and cash handover: `/give [id]`, `/pay [id] [amount]`.
 
-  * **Критерий готовности (DoD):** Команды `/frisk` и `/search` корректно разделяют доступ к Слою 1 и Слою 2 (включая учет перка *Уличной Проститутки*).
+  * **Definition of Done (DoD):** `/frisk` and `/search` properly enforce the boundary between Layer 1 and Layer 2 (including *The Streetwalker*'s doubled Layer 2 perk).
 
-## Фаза 5: Оружейная физика, Медицина PK/CK и Криминалистика
+## Phase 5: Weapon Physics, PK/CK Trauma Medicine, and Forensics
 
-**Цель фазы:** Реализовать хардкорную боевую систему без отдельных патронов, детальный медицинский триаж по частям тела и механику физических улик.
+**Phase Goal:** Implement hardcore combat physics without separate ammo items, zonal body-part trauma triage, and physical crime-scene evidence.
 
-* \[x\] **5.1. Оружейная логика без отдельных патронов (`systems/mod_weapons.pwn`)**
+* \[x\] **5.1. Ammunition-Less Weapon Physics (`systems/mod_weapons.pwn`)**
 
-  * **Зависимости:** Фаза 2, Фаза 3.
+  * **Dependencies:** Phase 2, Phase 3.
 
-  * **Задачи:**
+  * **Tasks:**
 
-    * Связать слоты оружия GTA SA с экземплярами предметов в `PLAYER_LAYER1`.
+    * Bind GTA SA weapon slots to firearm item instances in `PLAYER_LAYER1`.
 
-    * При выстреле (`OnPlayerWeaponShot`):
+    * On every shot (`OnPlayerWeaponShot`):
 
-      * Декрементировать `ammo_count` в предмете и серверном буфере.
+      * Decrement `ammo_count` on the item instance and in the authoritative server buffer.
 
-      * Пересчитывать вес инвентаря (каждый выстрел уменьшает массу на `ammo_unit_weight_g`, например, $-12\text{ г}$ для `5.56`).
+      * Recalculate inventory mass (each shot reduces weight by `ammo_unit_weight_g`, e.g., $-12\text{ g}$ for `5.56`).
 
-      * Уменьшать прочность `durability` с учетом навыка оружия и перков (например, $-30\%$ износа для *Ветерана*).
+      * Degrade `durability` scaled by the player's weapon skill and role perks (e.g., $-30\%$ wear for *The Shell-Shocked Veteran*).
 
-      * При `durability < 30.0` рассчитывать шанс заклинивания (блокировка стрельбы на 1.5 сек + автоматический `/me` на английском языке о заклинившем затворе).
+      * When `durability < 30.0`, evaluate weapon jamming probability (freezing firing for 1.5 seconds + automatic English `/me` message indicating a jammed bolt).
 
-    * Реализовать команды `/unload` (разрядить/разделить патроны между двумя одинаковыми стволами) и `/combine` (объединить боезапас).
+    * Implement `/unload` (unload or split ammunition between two identical firearms) and `/combine` (merge ammunition).
 
-  * **Критерий готовности (DoD):** Стрельба из M4 на 200 патронов физически облегчает персонажа на $2.4\text{ кг}$ к концу боезапаса; при нуле патронов ствол остается в инвентаре пустым (`0 M4`).
+  * **Definition of Done (DoD):** Firing all 200 rounds from an M4 physically lightens the character by $2.4\text{ kg}$; upon reaching zero rounds, the weapon remains in the inventory as an empty firearm (`0 M4`).
 
-* \[x\] **5.2. Зональные повреждения и медицина (`systems/mod_medical.pwn` — Часть 1)**
+* \[x\] **5.2. Zonal Body-Part Damage and Trauma Medicine (`systems/mod_medical.pwn` — Part 1)**
 
-  * **Зависимости:** `3.2`, `4.1`.
+  * **Dependencies:** `3.2`, `4.1`.
 
-  * **Таблицы БД:** `character_injuries`.
+  * **DB Tables:** `character_injuries`.
 
-  * **Задачи:**
+  * **Tasks:**
 
-    * Перехватить `OnPlayerTakeDamage` и полностью перенести расчет урона на сервер:
+    * Intercept `OnPlayerTakeDamage` and make all damage calculation 100% server-authoritative:
 
-      * `Head (9)`: множитель $\times 3.5$ (мгновенная смерть без шлема).
+      * `Head (9)`: $\times 3.5$ damage multiplier (instant lethality without head protection).
 
-      * `Arms (5, 6)`: при снижении HP руки $< 30\%$ накладывать перелом руки (принудительный сброс оружия из рук в `WORLD_DROP` и сильная тряска прицела).
+      * `Arms (5, 6)`: when arm HP drops $< 30\%$, apply an arm fracture (forcing the equipped weapon to drop into a `WORLD_DROP` container and applying aim shake).
 
-      * `Legs (7, 8)`: при снижении HP ноги $< 30\%$ накладывать перелом ноги (запрет прыжков и бега, анимация хромоты).
+      * `Legs (7, 8)`: when leg HP drops $< 30\%$, apply a leg fracture (blocking jumping and sprinting and triggering a limping animation).
 
-    * Реализовать систему кровотечений в секундном таймере `Tick_Second`:
+    * Implement bleeding ticks in `Tick_Second`:
 
-      * *Венозное:* $-1\text{ HP}$ каждые 5 сек (останавливается `Bandage`).
+      * *Venous:* $-1\text{ HP}$ every 5 seconds (stopped with a `Sterile Bandage`).
 
-      * *Артериальное:* $-3\text{ HP}$ каждые 2 сек + обратный отсчет 90 сек до летального исхода (требует наложения `Tourniquet`, затем стабилизации через `Surgical Kit`).
+      * *Arterial:* $-3\text{ HP}$ every 2 seconds + a 90-second lethal countdown (requires a `Tourniquet` followed by stabilization with a `Surgical Kit`).
 
-    * Реализовать снятие болевого шока через `Morphine Syringe` и команды `/triage [id]` / `/treat [id]` с проверкой навыков `FIRST_AID` и `SURGERY`.
+    * Implement pain shock suppression via `Morphine Syringe` and medical commands `/triage [id]` / `/treat [id]` gated by `FIRST_AID` and `SURGERY` skills.
 
-  * **Критерий готовности (DoD):** Попадание в руку выбивает ствол на землю, попадание в ногу вызывает хромоту, а артериальное кровотечение убивает игрока через 90 секунд без жгута.
+  * **Definition of Done (DoD):** A shot to the arm knocks the firearm onto the ground, a shot to the leg causes limping, and untreated arterial bleeding kills the character in 90 seconds.
 
-* \[x\] **5.3. Мгновенная смерть (PK) и Перманентная смерть (CK) (`systems/mod_medical.pwn` — Часть 2)**
+* \[x\] **5.3. Instant Death (PK) and Permanent Death (CK) (`systems/mod_medical.pwn` — Part 2)**
 
-  * **Зависимости:** `2.4`, `5.2`.
+  * **Dependencies:** `2.4`, `5.2`.
 
-  * **Задачи:**
+  * **Tasks:**
 
-    * При падении `HP <= 0.0`:
+    * When `HP <= 0.0`:
 
-      1. Создать контейнер `CORPSE_LOOT` в точке смерти $(X, Y, Z)$ (TTL = 20 минут) и заспавнить 3D-объект/актора тела.
+      1. Create a `CORPSE_LOOT` storage container at the death coordinates $(X, Y, Z)$ (TTL = 20 minutes) and spawn a corpse actor/object.
 
-      2. Перенести 100% содержимого `PLAYER_LAYER1` в `CORPSE_LOOT`.
+      2. Transfer 100% of `PLAYER_LAYER1` contents into `CORPSE_LOOT`.
 
-      3. Сохранить `PLAYER_LAYER2` нетронутым и отправить игрока на респавн в больницу с базовыми показателями.
+      3. Preserve `PLAYER_LAYER2` intact and respawn the player at the hospital with baseline vitals.
 
-    * Реализовать процедуру **Character Kill (CK)**: установка `is_ck_dead = 1`, аннулирование банковских счетов/лицензий и блокировка персонажа в меню выбора (доступно по решению суда, ордеру ФБР/ЦРУ или добровольному `/ck`).
+    * Implement **Character Kill (CK)**: setting `is_ck_dead = 1`, invalidating bank accounts and licenses, and permanently locking the character on the selection menu (triggered by court sentence, federal FBI/CIA order, or voluntary `/ck`).
 
-  * **Критерий готовности (DoD):** После смерти от пули все оружие, наличка и рюкзаки игрока остаются в его трупе на земле, а паспорт, телефон и банковская карта сохраняются при возрождении.
+  * **Definition of Done (DoD):** Upon dying in a shootout, all firearms, cash bundles, and backpacks remain in the corpse container on the ground, while the player's passport, phone, bank card, and equipped outfit in Layer 2 are retained at hospital respawn.
 
-* \[x\] **5.4. Система криминалистики и физических улик (`systems/mod_forensics.pwn`)**
+* \[x\] **5.4. Crime-Scene Forensics and Physical Evidence (`systems/mod_forensics.pwn`)**
 
-  * **Зависимости:** `5.1`, `5.2`.
+  * **Dependencies:** `5.1`, `5.2`.
 
-  * **Таблицы БД:** `forensic_evidence`.
+  * **DB Tables:** `forensic_evidence`.
 
-  * **Задачи:**
+  * **Tasks:**
 
-    * Автоматически создавать улики в БД и зоне стримера:
+    * Automatically spawn forensic evidence records in the database and streamer zones:
 
-      * `BULLET_CASING` — при выстреле без глушителя (записывает `weapon_serial`, TTL = 45 мин).
+      * `BULLET_CASING` — when firing without a suppressor (records `weapon_serial`, TTL = 45 minutes).
 
-      * `BLOOD_DNA` — при кровотечении или разбитии стекла без перчаток (записывает `suspect_char_id`, TTL = 30 мин).
+      * `BLOOD_DNA` — when bleeding or smashing a window without gloves (records `suspect_char_id`, TTL = 30 minutes).
 
-      * `BROKEN_GLASS` / `LOCKPICK_SCRATCH` — при взломе авто или дверей (TTL = 30 мин).
+      * `BROKEN_GLASS` / `LOCKPICK_SCRATCH` — when breaking into vehicles or doors (TTL = 30 minutes).
 
-    * Реализовать режим осмотра улик при использовании `Forensics Kit` или пассивного перка *Отставного Копа* (`FORENSICS >= 300`): подсветка улик 3D-текстом на английском языке и сбор в пакет вещдоков.
+    * Implement evidence inspection mode when using a `Forensics Kit` or via *The Burned Detective*'s passive perk (`FORENSICS >= 300`): highlighting evidence with English 3D text labels and bagging it for ballistic/DNA comparison.
 
-  * **Критерий готовности (DoD):** Детектив с набором криминалиста находит гильзы на месте перестрелки и сопоставляет их серийный номер с изъятым стволом.
+  * **Definition of Done (DoD):** A detective using a Forensics Kit recovers spent shell casings at a shootout scene and matches their serial number against a seized firearm.
 
-## Фаза 6: Zero-Faucet экономика, производство, порты и логистика
+## Phase 6: Zero-Faucet Economy, Manufacturing, Ports, and Logistics
 
-**Цель фазы:** Запустить замкнутую экономику без генерации ресурсов из воздуха: от кирки в шахте до заводских станков, дальнобойщиков и портовых бирж.
+**Phase Goal:** Launch a closed-loop economy where zero resources are conjured out of thin air: from swinging a pickaxe in a quarry to factory assembly lines, freight trucking, and global port exchanges.
 
-* \[x\] **6.1. Добыча сырья и система крафта (`systems/mod_crafting.pwn`)**
+* \[x\] **6.1. Raw Material Extraction and Crafting System (`systems/mod_crafting.pwn`)**
 
-  * **Зависимости:** Фаза 2, Фаза 3.
+  * **Dependencies:** Phase 2, Phase 3.
 
-  * **Таблицы БД:** `enterprises`, `craft_recipes`, `craft_recipe_inputs`.
+  * **DB Tables:** `enterprises`, `craft_recipes`, `craft_recipe_inputs`.
 
-  * **Задачи:**
+  * **Tasks:**
 
-    * Загрузить все рецепты `craft_recipes` в RAM при старте сервера.
+    * Load all `craft_recipes` into RAM on server startup.
 
-    * Реализовать добычу на первичных предприятиях (`MINE_ORE`, `OIL_RIG`, `SAWMILL`, `FARM`):
+    * Implement primary extraction at resource enterprises (`MINE_ORE`, `OIL_RIG`, `SAWMILL`, `FARM`):
 
-      * Проверка инструмента (`Mining Pickaxe`, канистра и т.д.) и навыка `MINING_LOGGING`.
+      * Verify required tools (`Mining Pickaxe`, container, etc.) and the `MINING_LOGGING` skill.
 
-      * Учет бонуса $+35\%$ к добыче для роли *Шахтер-Стахановец*.
+      * Apply the $+35\%$ extraction yield bonus for *The Coal Miner* role.
 
-      * При сдаче добытого сырья на склад предприятия (`warehouse_storage_id`) выплачивать рабочему `weight_kg * wage_per_kg_usd` **строго из `reserve_usd` предприятия** (если резерв пуст — выплата невозможна).
+      * When a worker delivers extracted raw materials to the enterprise warehouse (`warehouse_storage_id`), pay `weight_kg * wage_per_kg_usd` **strictly out of the enterprise's `reserve_usd`** (if the reserve is empty, the cash payout is blocked).
 
-    * Реализовать процесс переработки и крафта на верстаках (`WORKBENCH_WEAPON`, `WORKBENCH_CHEM`) и заводах (`FACTORY_REFINERY`, `FACTORY_METALLURGY`, `FACTORY_ASSEMBLY`): списание ингредиентов, таймер производства с учетом навыков (`GUNSMITHING`, `CHEMISTRY`, `METALLURGY`) и выдача готовой продукции.
+    * Implement refining and crafting at workbenches (`WORKBENCH_WEAPON`, `WORKBENCH_CHEM`) and industrial factories (`FACTORY_REFINERY`, `FACTORY_METALLURGY`, `FACTORY_ASSEMBLY`): consuming input ingredients, running skill-scaled production timers (`GUNSMITHING`, `CHEMISTRY`, `METALLURGY`), and outputting finished goods.
 
-  * **Критерий готовности (DoD):** Полная производственная цепочка (Руда $\rightarrow$ Стальной лист $\rightarrow$ M4) работает без генерации предметов из воздуха.
+  * **Definition of Done (DoD):** The full production chain (Iron Ore $\rightarrow$ Steel Sheet $\rightarrow$ M4 Assault Rifle) operates end-to-end without generating items out of thin air.
 
-* \[x\] **6.2. Управление предприятиями, магазинами и аукционами (`systems/mod_economy.pwn`)**
+* \[x\] **6.2. Enterprise Management, Retail Shops, and Auctions (`systems/mod_economy.pwn`)**
 
-  * **Зависимости:** `6.1`.
+  * **Dependencies:** `6.1`.
 
-  * **Таблицы БД:** `enterprises`, `enterprise_market_orders`.
+  * **DB Tables:** `enterprises`, `enterprise_market_orders`.
 
-  * **Задачи:**
+  * **Tasks:**
 
-    * Реализовать панель управления предприятием для владельца (игрока или организации):
+    * Implement the enterprise management panel for owners (players or organizations):
 
-      * Установка закупочных цен (`BUY_RAW`) на сырье и отпускных цен (`SELL_PRODUCT`) на продукцию.
+      * Posting raw material buy orders (`BUY_RAW`) and finished product sell orders (`SELL_PRODUCT`).
 
-      * Пополнение/снятие оборотного капитала `reserve_usd`, управление зарплатой за 1 кг добычи.
+      * Depositing/withdrawing working capital (`reserve_usd`) and configuring extraction wages per kilogram.
 
-    * Реализовать логику розничных магазинов и АЗС (`RETAIL_SHOP`, `GAS_STATION`): товары покупаются игроками непосредственно со склада `warehouse_storage_id`; если склад пуст — полки пустеют.
+    * Implement retail shop and gas station logic (`RETAIL_SHOP`, `GAS_STATION`): customers purchase goods directly from the enterprise's `warehouse_storage_id`; if the warehouse runs dry, store shelves are empty.
 
-    * Реализовать систему аукционов для бесхозных (`UNOWNED`) предприятий.
+    * Implement public auctions for unowned (`UNOWNED`) enterprises.
 
-  * **Критерий готовности (DoD):** Владелец завода может выставить ордер на покупку железной руды, а игрок-шахтер — продать ее заводу и получить деньги из кассы завода.
+  * **Definition of Done (DoD):** A factory owner can post a buy order for iron ore, and a miner can deliver ore to the factory warehouse and receive immediate payment from the factory's reserve.
 
-* \[x\] **6.3. Глобальные торговые хабы и порты (`systems/mod_ports.pwn`)**
+* \[x\] **6.3. Global Trade Hubs and Ports (`systems/mod_ports.pwn`)**
 
-  * **Зависимости:** `6.2`.
+  * **Dependencies:** `6.2`.
 
-  * **Таблицы БД:** `port_market_quotes`.
+  * **DB Tables:** `port_market_quotes`.
 
-  * **Задачи:**
+  * **Tasks:**
 
-    * Реализовать терминалы в портах LS, SF и LV.
+    * Implement trade terminals at the Ports of LS, SF, and LV.
 
-    * В минутном таймере `Tick_Minute` обновлять котировки по формуле спроса и предложения:
+    * In `Tick_Minute`, recalculate commodity quotes according to the supply-and-demand formula:
       
-
       $$
       P_{\text{mid}}(i) = P_{\text{ref}}(i) \times \text{clamp}\left(\frac{Q_{\text{target}}(i)}{Q_{\text{curr}}(i) + 1}, \; 0.35, \; 3.00\right)
       $$
 
-      
-      с расчетом цены импорта $P_{\text{buy}}$ и экспорта $P_{\text{sell}}$ со спредом $\delta = 12\%$.
+      computing the import price $P_{\text{buy}}$ and export price $P_{\text{sell}}$ with a spread of $\delta = 12\%$.
 
-    * Реализовать автоматический сплит экспортной выручки `90 / 5 / 5`:
+    * Implement the automatic `90 / 5 / 5` export revenue split:
 
-      * $90\%$ — на счет/резерв предприятия-экспортера.
+      * $90\%$ — credited to the exporting enterprise's reserve/account.
 
-      * $5\%$ — дальнобойщику (плюс $+20\%$ бонус для роли *Король Трассы*).
+      * $5\%$ — paid to the delivering trucker (plus a $+20\%$ bonus for *The Long-Haul Trucker* role).
 
-      * $5\%$ — экспортная пошлина в казну Правительства штата (`Government`).
+      * $5\%$ — state export tariff deposited into the State Government (`Government`) treasury.
 
-  * **Критерий готовности (DoD):** Массовый экспорт стали в порт LS снижает закупочную цену в LS, а выручка делится строго в пропорции 90% / 5% / 5%.
+  * **Definition of Done (DoD):** Mass-exporting steel to the Port of LS drives down the LS steel purchase quote, and export proceeds are distributed strictly in the 90% / 5% / 5% ratio.
 
-* \[x\] **6.4. Биржа логистики и грузоперевозок (`systems/mod_logistics.pwn`)**
+* \[x\] **6.4. Freight Logistics and Trucking Exchange (`systems/mod_logistics.pwn`)**
 
-  * **Зависимости:** `6.2`, `6.3`.
+  * **Dependencies:** `6.2`, `6.3`.
 
-  * **Таблицы БД:** `logistics_contracts`.
+  * **DB Tables:** `logistics_contracts`.
 
-  * **Задачи:**
+  * **Tasks:**
 
-    * Реализовать создание контрактов на перевозку грузов между добывающими точками, заводами и портами.
+    * Implement freight contract generation between extraction sites, factories, and ports.
 
-    * Привязать погрузку/разгрузку к реальному объему и грузоподъемности кузова/цистерны фуры (`VEHICLE_TRUNK`).
+    * Bind cargo loading and unloading directly to the physical mass and volume limits of the truck's cargo bed or tanker (`VEHICLE_TRUNK`).
 
-    * Реализовать перехват груза (`HIJACKED`): при угоне или взломе фуры криминальные игроки могут физически выгрузить товар из кузова и продать на черном рынке.
+    * Implement cargo hijacking (`HIJACKED`): if a freight truck is stolen or breached, criminals can physically unload the cargo from `VEHICLE_TRUNK` and fence it on the black market.
 
-  * **Критерий готовности (DoD):** Дальнобойщик берет контракт, загружает 10 тонн руды в кузов фуры (вес фуры физически растет), довозит до завода и получает оплату.
+  * **Definition of Done (DoD):** A trucker accepts a contract, loads 10 tons of iron ore into their truck's cargo storage (physically increasing the truck's weight), delivers it to a steel mill, and receives their freight payout.
 
-## Фаза 7: Финансовая система, унифицированные организации и правосудие
+## Phase 7: Financial System, Unified Organizations, and Justice
 
-**Цель фазы:** Реализовать банковскую систему, отмывание криминального кэша, единый движок для всех 21+ фракций с физическими сейфами и 100-уровневую систему розыска.
+**Phase Goal:** Implement the banking system, dirty-cash laundering, the unified engine for all 21+ factions with physical armored vaults, and the 100-level wanted system.
 
-* \[x\] **7.1. Банки, мультивалютность и отмывание денег (`systems/mod_banking.pwn`)**
+* \[x\] **7.1. Banking, Multi-Currency Cash, and Money Laundering (`systems/mod_banking.pwn`)**
 
-  * **Зависимости:** Фаза 2, Фаза 6.
+  * **Dependencies:** Phase 2, Phase 6.
 
-  * **Таблицы БД:** `bank_accounts`, `audit_logs`.
+  * **DB Tables:** `bank_accounts`, `audit_logs`.
 
-  * **Задачи:**
+  * **Tasks:**
 
-    * Реализовать банковские операции в USD: открытие счета (только при наличии паспорта с SSN и отсутствии запрета как у *Сектанта*), переводы по IBAN, снятие/внесение наличных пачек (`item_def_id = 73`).
+    * Implement whole-USD banking operations: opening an account (requires a valid SSN passport and no role prohibition such as *The Doomsday Cultist*), IBAN wire transfers, and withdrawing/depositing physical cash bundles (`item_def_id = 73`).
 
-    * Поддержать мультивалютные физические пачки (`USD`, `EUR`, `CNY`) для бартера и черного рынка.
+    * Support multi-currency physical cash bundles (`USD`, `EUR`, `CNY`) for barter and black-market trade.
 
-    * Реализовать пайплайн **отмывания денег**:
+    * Implement the **Money Laundering Pipeline**:
 
-      * Нелегальный кэш имеет флаг `meta_int1 = 1 (DIRTY)` и не принимается банкоматами напрямую.
+      * Illicit cash carries `meta_int1 = 1 (DIRTY)` and is rejected by standard ATMs.
 
-      * Владелец легального бизнеса (бар, автомойка, АЗС, казино) может провести грязный кэш через кассу предприятия с удержанием налога $15\% - 25\%$, превратив его в чистый безналичный баланс.
+      * The owner of a cash-intensive legal enterprise (bar, car wash, gas station, casino) can funnel dirty cash through the enterprise register with a $15\% - 25\%$ tax deduction, converting it into clean non-cash bank balance.
 
-      * При превышении суточного оборота бизнеса в $3\times$ от среднего по штату отправлять автоматическое уведомление аналитикам ФБР/Минфина.
+      * If an enterprise's daily laundering turnover exceeds $3\times$ the state average, dispatch an automatic financial anomaly alert to FBI/Treasury analysts.
 
-  * **Критерий готовности (DoD):** Грязные деньги нельзя положить в банкомат, но можно отмыть через кассу автомойки с уплатой налога и риском финансовой проверки ФБР.
+  * **Definition of Done (DoD):** Dirty cash bundles cannot be deposited at an ATM, but can be laundered through a car wash register with tax withholding and FBI financial audit alerts.
 
-* \[x\] **7.2. Унифицированный движок организаций и RBAC (`systems/mod_organizations.pwn`)**
+* \[x\] **7.2. Unified Organization Engine and RBAC (`systems/mod_organizations.pwn`)**
 
-  * **Зависимости:** `2.3`, `7.1`.
+  * **Dependencies:** `2.3`, `7.1`.
 
-  * **Таблицы БД:** `organizations`, `organization_ranks`.
+  * **DB Tables:** `organizations`, `organization_ranks`.
 
-  * **Задачи:**
+  * **Tasks:**
 
-    * Загрузить все 21 постоянные фракции и пользовательские организации в RAM.
+    * Load all 21 permanent factions and player-created organizations into RAM.
 
-    * Реализовать регистрацию новых группировок в игре (с учетом скидки $-25\%$ для роли *Олигарх-Эмигрант*) и создание внутренних подразделений (SWAT, DEA).
+    * Implement in-game registration of new organizations (applying the $-25\%$ registration discount for *The Oligarch Exile*) and creation of internal tactical sub-units (SWAT, DEA).
 
-    * Реализовать конструктор должностей (`organization_ranks`) с настройкой битовой маски прав RBAC (доступ к сейфу, оружейке, автопарку, найм/увольнение, управление рацией, доступ к банковскому счету).
+    * Implement the custom rank builder (`organization_ranks`) with configurable RBAC permission bitmasks (vault access, armory access, fleet access, hiring/firing, radio management, corporate bank account access).
 
-    * Реализовать систему физических казн-сейфов (`ORG_VAULT`): взлом сейфа взрывчаткой или отмычками (`SAFE_CRACKING`) позволяет вынести наличку и стволы из казны фракции.
+    * Implement physical armored treasury safes (`ORG_VAULT`): breaching a vault with explosives or lockpicks (`SAFE_CRACKING`) allows raiders to physically haul cash bundles and weapons out of a faction's treasury.
 
-    * Реализовать разграничение полномочий через `legal_status` и `charter_flags` (включая полномочия **FBI** в правовом поле и **CIA** вне правового поля).
+    * Enforce statutory jurisdiction via `legal_status` and `charter_flags` (including **FBI** domestic legal authority vs. **CIA** extralegal operations).
 
-  * **Критерий готовности (DoD):** Лидер любой организации может создать кастомный ранг, выдать ему права доступа к сейфу, а банда может физически ограбить казну картеля или банка.
+  * **Definition of Done (DoD):** Any organization leader can create a custom rank and grant it vault access, and a rival gang can physically breach and rob a cartel or corporate vault.
 
-* \[x\] **7.3. 100-уровневый розыск, тюрьмы и Warrant Decay (`systems/mod_justice.pwn`)**
+* \[x\] **7.3. 100-Level Wanted System, Prisons, and Warrant Decay (`systems/mod_justice.pwn`)**
 
-  * **Зависимости:** `7.2`.
+  * **Dependencies:** `7.2`.
 
-  * **Таблицы БД:** `characters`.
+  * **DB Tables:** `characters`.
 
-  * **Задачи:**
+  * **Tasks:**
 
-    * Реализовать шкалу розыска `0..100` с учетом модификаторов ролей (например, снижение вдвое до 10 уровня у *Сына Депутата*, двойной срок за нелегал у *Подпольного Оружейника*).
+    * Implement the `0..100` wanted scale accounting for role modifiers (e.g., 50% reduction up to Level 10 for *The Spoiled Trust-Fund Kid*, double sentence for illegal arms possession for *The Gunrunner*).
 
-    * Реализовать систему ареста и распределения по учреждениям: `KPZ` ($1-5$ ур.), `STATE_PRISON` ($6-25$ ур.), `FEDERAL_SUPERMAX` ($26-100$ ур.). Срок заключения = $\text{WantedLevel} \times 3600\text{ сек}$ активного онлайна.
+    * Implement arrest processing and penal facility routing: `KPZ` (Levels $1\text{–}5$), `STATE_PRISON` (Levels $6\text{–}25$), `FEDERAL_SUPERMAX` (Levels $26\text{–}100$). Sentence duration = $\text{WantedLevel} \times 3600\text{ sec}$ of active online playtime.
 
-    * Реализовать сокращение тюремного срока через каторжные работы (добыча руды/лесоповал в тюремной зоне).
+    * Implement sentence reduction through penal labor (mining ore / cutting timber inside the prison yard).
 
-    * Реализовать **Warrant Decay** в `Tick_Second`: проверка отсутствия AFK (`GetTickCount() - gLastPacketTick < 15000`); каждые $3600\text{ сек}$ чистого онлайна на свободе автоматически снижают `wanted_level` на `1`.
+    * Implement **Warrant Decay** in `Tick_Second`: verify non-AFK activity (`GetTickCount() - gLastPacketTick < 15000`); every $3600\text{ sec}$ of active online play while free automatically reduces `wanted_level` by `1`.
 
-  * **Критерий готовности (DoD):** Активный игрок в розыске теряет 1 уровень розыска каждый реальный час игры без AFK; при аресте садится на точное количество часов, равное уровню розыска.
+  * **Definition of Done (DoD):** An active wanted player loses 1 wanted level for every real-time hour of non-AFK gameplay; upon arrest, they are incarcerated for the exact number of hours matching their wanted level.
 
-## Фаза 8: Транспорт, Недвижимость и Телекоммуникации
+## Phase 8: Vehicles, Real Estate, and Telecommunications
 
-**Цель фазы:** Завершить окружение мира: физические ключи от авто, разные сорта топлива, угон, недвижимость с коммуналкой и прослушиваемую связь.
+**Phase Goal:** Complete the physical world environment: physical vehicle keys, multi-grade fuel, grand theft auto and chop shops, real estate with utility bills, and wiretappable telecommunications.
 
-* \[x\] **8.1. Транспорт, топливо и обслуживание (`entities/mod_vehicles.pwn` — Часть 1)**
+* \[x\] **8.1. Vehicles, Fuel Grades, and Maintenance (`entities/mod_vehicles.pwn` — Part 1)**
 
-  * **Зависимости:** Фаза 2, Фаза 6.
+  * **Dependencies:** Phase 2, Phase 6.
 
-  * **Таблицы БД:** `vehicles`.
+  * **DB Tables:** `vehicles`.
 
-  * **Задачи:**
+  * **Tasks:**
 
-    * Загружать и спавнить транспорт с привязкой двух хранилищ (`VEHICLE_GLOVEBOX` на 5–10 л и `VEHICLE_TRUNK` от 300 л до 100+ тонн для фур/цистерн).
+    * Load and spawn vehicles bound to two persistent storages (`VEHICLE_GLOVEBOX` at $5\text{–}10\text{ L}$ and `VEHICLE_TRUNK` scaling from $300\text{ L}$ up to $100+\text{ tons}$ for freight trucks and tankers).
 
-    * Реализовать проверку физического ключа (`item_def_id = 72`, `meta_int1 == vehicle_db_id`) для открытия дверей и запуска двигателя, а также изготовление дубликатов ключей.
+    * Enforce physical key verification (`item_def_id = 72`, `meta_int1 == vehicle_db_id`) for unlocking doors and starting the engine, plus key duplication.
 
-    * Реализовать расход и заправку 3 типов топлива (`REGULAR`, `DIESEL`, `JET_FUEL`) на АЗС с учетом бонуса $-15\%$ расхода для *Короля Трассы* и $+10\text{ км/ч}$ к максимальной скорости для *Подпольного Автомеханика*.
+    * Implement consumption and refueling across 3 fuel grades (`REGULAR`, `DIESEL`, `JET_FUEL`) at gas stations, accounting for *The Long-Haul Trucker*'s $-15\%$ fuel burn bonus and *The Grease Monkey*'s $+10\text{ km/h}$ top speed bonus.
 
-    * Реализовать износ двигателя/кузова и полевой ремонт через `Mechanic Wrench Kit`.
+    * Implement engine/body wear and field repairs using a `Mechanic's Wrench Kit`.
 
-  * **Критерий готовности (DoD):** Без физического ключа в инвентаре двигатель не заводится; заправка дизельного грузовика бензином `REGULAR` выводит двигатель из строя.
+  * **Definition of Done (DoD):** A vehicle engine cannot be started without its matching physical key in inventory; pumping `REGULAR` gasoline into a `DIESEL` truck stalls and damages the engine.
 
-* \[x\] **8.2. Угон транспорта и нелегальные шроты (`entities/mod_vehicles.pwn` — Часть 2)**
+* \[x\] **8.2. Vehicle Theft and Underground Chop Shops (`entities/mod_vehicles.pwn` — Part 2)**
 
-  * **Зависимости:** `5.4`, `8.1`.
+  * **Dependencies:** `5.4`, `8.1`.
 
-  * **Задачи:**
+  * **Tasks:**
 
-    * Реализовать команды `/lockpick` (взлом замка двери с проверкой навыка `LOCKPICKING` и перков) и `/breakwindow` (разбитие стекла с генерацией улик `BROKEN_GLASS` и `BLOOD_DNA`).
+    * Implement `/lockpick` (picking vehicle door locks checked against `LOCKPICKING` and role perks) and `/breakwindow` (smashing a window and spawning `BROKEN_GLASS` and `BLOOD_DNA` forensic evidence).
 
-    * Реализовать процедуру скрутки проводов `/hotwire` (мини-игра в текстовом диалоге на основе навыка `HOTWIRING`).
+    * Implement ignition hotwiring `/hotwire` (interactive text-dialog procedure governed by the `HOTWIRING` skill).
 
-    * Реализовать точки разборки угнанных авто (`CHOP_SHOP`): превращение угнанного транспорта в стальной прокат, пружины и подшипники на склад шрота.
+    * Implement underground chop shops (`CHOP_SHOP`): dismantling stolen vehicles into steel sheets, springs, and bearings deposited into the chop shop warehouse.
 
-  * **Критерий готовности (DoD):** Игрок без ключей может разбить стекло авто, скрутить провода зажигания, отогнать машину на шрот и разобрать ее на запчасти.
+  * **Definition of Done (DoD):** A player without keys can smash a vehicle window, hotwire the ignition, drive the stolen car to a chop shop, and strip it down into industrial parts.
 
-* \[x\] **8.3. Недвижимость, замки и коммунальные платежи (`entities/mod_properties.pwn`)**
+* \[x\] **8.3. Real Estate, Locks, and Municipal Utilities (`entities/mod_properties.pwn`)**
 
-  * **Зависимости:** Фаза 2, `7.1`.
+  * **Dependencies:** Phase 2, `7.1`.
 
-  * **Таблицы БД:** `properties`.
+  * **DB Tables:** `properties`.
 
-  * **Задачи:**
+  * **Tasks:**
 
-    * Реализовать покупку и аренду жилых и коммерческих объектов (`TRAILER`, `APARTMENT`, `HOUSE`, `MANSION`, `COMMERCIAL`, `WAREHOUSE`, `GARAGE`).
+    * Implement purchasing and renting residential and commercial properties (`TRAILER`, `APARTMENT`, `HOUSE`, `MANSION`, `COMMERCIAL`, `WAREHOUSE`, `GARAGE`).
 
-    * Привязать стационарные хранилища (`PROPERTY_STASH`), взлом дверных замков (`/lockpick`) и выбивание дверей с 1 удара для роли *Бывший Спецназовец SWAT*.
+    * Bind stationary storages (`PROPERTY_STASH`), door lockpicking (`/lockpick`), and single-kick door breaching (`/kickdoor`) for *The Ex-SWAT Breacher* role.
 
-    * Реализовать начисление счетов за электроэнергию и воду, отключение коммуникаций при задолженности и государственную конфискацию при длительной неуплате.
+    * Implement daily electricity and water utility billing, utility shutoff upon delinquency, and state foreclosure after prolonged non-payment.
 
-    * Реализовать гаражи для безопасного хранения личного транспорта.
+    * Implement vehicle garages for secure off-street parking.
 
-  * **Критерий готовности (DoD):** При неуплате коммунальных услуг в доме отключается свет, а при достижении лимита долга объект возвращается в госсобственность.
+  * **Definition of Done (DoD):** Failing to pay utility bills cuts off power in the house, and exceeding the debt threshold forecloses the property back to the state.
 
-* \[x\] **8.4. Телефония, Burner-трубки и радиоперехват (`systems/mod_telecom.pwn`)**
+* \[x\] **8.4. Telephony, Burner Phones, and Radio Interception (`systems/mod_telecom.pwn`)**
 
-  * **Зависимости:** `7.2`.
+  * **Dependencies:** `7.2`.
 
-  * **Таблицы БД:** `telecom_sims`.
+  * **DB Tables:** `telecom_sims`.
 
-  * **Задачи:**
+  * **Tasks:**
 
-    * Реализовать работу мобильных телефонов при наличии вставленной SIM-карты (`meta_str` = номер телефона).
+    * Implement mobile phone operation requiring an inserted SIM card (`meta_str` = phone number).
 
-    * Разделить легальные SIM-карты (привязаны к `SSN` владельца при покупке) и анонимные `Burner Phones` (`registered_ssn = NULL`, можно выбросить после звонка).
+    * Differentiate standard SIM cards (linked to the buyer's `SSN` at purchase) from anonymous `Burner Phones` (`registered_ssn = NULL`, disposable after a call).
 
-    * Реализовать портативные рации (`Walkie-Talkie`) с настройкой произвольной радиочастоты (`100.0 - 999.9 MHz`).
+    * Implement portable transceivers (`Walkie-Talkie`) with tunable frequencies (`100.0 - 999.9 MHz`).
 
-    * Реализовать систему прослушки для агентов **FBI** и **CIA** (`FLAG_WIRETAP`): постановка номера на прослушку по ордеру и сканер радиочастот.
+    * Implement wiretapping and radio interception for **FBI** and **CIA** agents (`FLAG_WIRETAP`): placing a target number under warrant wiretap and scanning active radio frequencies.
 
-  * **Критерий готовности (DoD):** Звонки и SMS по легальной SIM-карте отображают SSN владельца при биллинге ФБР, а одноразовая трубка остается полностью анонимной.
+  * **Definition of Done (DoD):** Calls and SMS sent from a registered SIM card reveal the owner's SSN on FBI billing records, whereas a Burner Phone remains completely anonymous.
 
-## Фаза 9: Пакетный Античит, Нагрузочное тестирование и Linux DevOps
+## Phase 9: Packet Anti-Cheat, Load Testing, and Linux DevOps
 
-**Цель фазы:** Обеспечить полную защиту от читеров на сетевом уровне `Pawn.RakNet`, протестировать экономический баланс и подготовить продакшн-инфраструктуру.
+**Phase Goal:** Secure the server at the `Pawn.RakNet` network packet layer, validate closed-loop economic invariants under load, and prepare production Linux deployment infrastructure.
 
-* \[x\] **9.1. Сетевой античит на базе `Pawn.RakNet` (`core/mod_anticheat.pwn`)**
+* \[x\] **9.1. Network Packet Anti-Cheat via `Pawn.RakNet` (`core/mod_anticheat.pwn`)**
 
-  * **Зависимости:** Все предыдущие фазы.
+  * **Dependencies:** All preceding phases.
 
-  * **Задачи:**
+  * **Tasks:**
 
-    * Реализовать перехват входящих синхронизационных пакетов (`OnPlayerUpdate`, `IPacket:207` OnFoot, `IPacket:200` InCar, `IPacket:203` Aim):
+    * Intercept incoming synchronization packets (`OnPlayerUpdate`, `IPacket:207` OnFoot, `IPacket:200` InCar, `IPacket:203` Aim):
 
-      * **Anti-Weapon / Anti-Ammo Hack:** Мгновенный кик/бан при обнаружении у клиента оружия или количества патронов, не совпадающего с `gPlayerEquippedWeapon` и `ammo_count` в Слою 1.
+      * **Anti-Weapon / Anti-Ammo Hack:** Immediate block/kick/ban upon detecting a client weapon or ammo count that does not match `gPlayerEquippedWeapon` and `ammo_count` in Layer 1.
 
-      * **Anti-Teleport / AirBreak / SpeedHack:** Валидация вектора скорости и дельты координат за $250\text{ мс}$ с учетом модели транспорта и серверных телепортов.
+      * **Anti-Teleport / AirBreak / SpeedHack:** Validate velocity vectors and coordinate deltas over $250\text{ ms}$ ticks accounting for vehicle model limits and server-authorized teleports.
 
-      * **Anti-GodMode / NOP Damage:** Проверка синхронизации серверного HP/Armour.
+      * **Anti-GodMode / NOP Damage:** Enforce server-authoritative HP and Armour synchronization.
 
-      * **Anti-Packet Flood:** Защита от флуда диалогами (`OnDialogResponse`) и командами.
+      * **Anti-Packet Flood:** Rate-limit `OnDialogResponse` and command execution packets.
 
-  * **Критерий готовности (DoD):** Попытка выдать оружие через собейт или телепортироваться по карте блокируется сервером за $< 250\text{ мс}$ с записью в `audit_logs`.
+  * **Definition of Done (DoD):** Any attempt to spawn a weapon via cheat tools or teleport across the map is intercepted and blocked within $< 250\text{ ms}$ and logged to `audit_logs`.
 
-* \[x\] **9.2. Интеграционное и балансовое тестирование**
+* \[x\] **9.2. Integration and Economic Balance Testing**
 
-  * **Задачи:**
+  * **Tasks:**
 
-    * Прогнать автоматизированные и ручные тест-кейсы для всех 25 стартовых ролей (проверка стартового капитала, лимитов веса, перков и дебаффов).
+    * Execute automated and manual test suites across all 25 starting roles (verifying starting capital, carry weight limits, perks, and drawbacks).
 
-    * Проверить замкнутость Zero-Faucet экономики (баланс между добычей сырья, расходом на крафт и экспортной выручкой в портах).
+    * Verify closed-loop Zero-Faucet economy conservation (balancing raw extraction wages, crafting consumption, and port export payouts).
 
-    * Проверить стресс-тестом конкурентный доступ 20+ игроков к одному хранилищу/трупу/багажнику (проверка мьютексов `gStorageMutex`).
+    * Run concurrency stress tests with 20+ players simultaneously accessing the same storage/corpse/trunk (verifying `gStorageMutex` locking).
 
-  * **Критерий готовности (DoD):** Отсутствие утечек памяти, нулевой дюп предметов при стресс-тесте, стабильный `server tickrate`.
+  * **Definition of Done (DoD):** Zero memory leaks, zero item duplication under concurrent stress testing, and a stable server tickrate.
 
-* \[x\] **9.3. Настройка продакшн-окружения Linux (DevOps)**
+* \[x\] **9.3. Production Linux Environment Setup (DevOps)**
 
-  * **Задачи:**
+  * **Tasks:**
 
-    * Настроить `systemd` юнит `omp-server.service` с автоматическим перезапуском при сбоях и лимитами файловых дескрипторов (`ulimit -n 65535`).
+    * Configure the `systemd` unit `omp-server.service` with automatic crash recovery and raised file descriptor limits (`ulimit -n 65535`).
 
-    * Настроить `cron`-задачу для резервного копирования БД каждые 6 часов (`mysqldump --single-transaction --quick | gzip`) с хранением архивов за последние 14 дней.
+    * Configure a `cron` job for automated database backups every 6 hours (`mysqldump --single-transaction --quick | gzip`) with a 14-day rolling retention policy.
 
-    * Настроить ротацию логов `log.txt` и `audit_logs`.
+    * Configure log rotation for `log.txt` and `audit_logs`.
 
-  * **Критерий готовности (DoD):** Сервер работает как системная служба Linux с автоматическим бэкапом базы данных.
+  * **Definition of Done (DoD):** The server runs as a managed Linux system service with automated periodic database backups.
 
-## Фаза 10: Динамическая админ-система, RBAC-ранги и многофункциональная админ-панель
+## Phase 10: Dynamic Admin System, RBAC Ranks, and Multi-Level Admin Panel
 
-**Цель фазы:** Заменить устаревший числовой `admin_level` полноценной динамической RBAC-системой в MySQL, добавить единственную системную Root-роль с абсолютными правами и реализовать многофункциональную англоязычную админ-панель `/apanel` / `/ahelp` для управления игроками, организациями, экономикой, инвентарём, транспортом и миром — с обязательным аудитом каждого действия.
+**Phase Goal:** Replace the legacy numeric `admin_level` with a dynamic MySQL-backed RBAC system, seed a single system Root role with unrestricted authority, and implement a comprehensive 100% English admin panel (`/apanel` / `/ahelp`) for managing players, organizations, economy, inventories, vehicles, and world state — with mandatory auditing of every action.
 
-**Зависимости фазы:** Фаза 1 (`mod_audit`, `mod_database`, `mod_config`), Фаза 2 (`mod_storage`, `mod_items`), Фаза 3 (`mod_account`, `mod_character`, `mod_roles`, `mod_skills`), Фаза 7 (`mod_organizations`, `mod_banking`), Фаза 8 (`mod_vehicles`, `mod_properties`), Фаза 9 (`mod_anticheat`), `0.3` (схема БД).
+**Phase Dependencies:** Phase 1 (`mod_audit`, `mod_database`, `mod_config`), Phase 2 (`mod_storage`, `mod_items`), Phase 3 (`mod_account`, `mod_character`, `mod_roles`, `mod_skills`), Phase 7 (`mod_organizations`, `mod_banking`), Phase 8 (`mod_vehicles`, `mod_properties`), Phase 9 (`mod_anticheat`), `0.3` (DB schema).
 
-* \[x] **10.1. БД и ядро RBAC, системная Root-роль (`sql/003_admin_rbac.sql`, `systems/mod_admin.pwn`)**
+* \[x\] **10.1. Database Schema, RBAC Core, and System Root Role (`sql/003_admin_rbac.sql`, `systems/mod_admin.pwn`)**
 
-  * **Зависимости:** `0.3`, `1.2`, `1.4`, Фаза 3.
+  * **Dependencies:** `0.3`, `1.2`, `1.4`, Phase 3.
 
-  * **Файлы:** `sql/003_admin_rbac.sql`, `systems/mod_admin.pwn`.
+  * **Files:** `sql/003_admin_rbac.sql`, `systems/mod_admin.pwn`.
 
-  * **Таблицы БД:** `admin_roles`, `admin_role_permissions`, `admin_punishments`, `accounts.admin_role_id`, расширенные `audit_logs` (`admin_account_id`, `target_account_id`, `target_char_id`).
+  * **DB Tables:** `admin_roles`, `admin_role_permissions`, `admin_punishments`, `accounts.admin_role_id`, extended `audit_logs` (`admin_account_id`, `target_account_id`, `target_char_id`).
 
-  * **Задачи:**
+  * **Tasks:**
 
-    * Добавить DDL административного контура из раздела 2.7 `TECH_CONTEXT.MD`: `admin_roles` (название, `level`, `is_root`, `is_system`, `permissions_mask`, `chat_color_hex`), `admin_role_permissions` (строковые `permission_key` + `is_allowed`) и `admin_punishments` (мут, варн, деморган, временный/постоянный бан).
+    * Implement the administrative DDL from Section 2.7 of `TECH_CONTEXT.MD`: `admin_roles` (`name`, `level`, `is_root`, `is_system`, `permissions_mask`, `chat_color_hex`), `admin_role_permissions` (string `permission_key` + `is_allowed`), and `admin_punishments` (mute, warn, demorgan / admin jail, temporary/permanent ban).
 
-    * В `sql/003_admin_rbac.sql` инициализировать **ровно одну** системную роль — `Root Administrator` (`level = 100`, `is_root = 1`, `is_system = 1`, полная битовая маска). Запретить создание дополнительных Root-ролей на уровне API и БД-валидации.
+    * In `sql/003_admin_rbac.sql`, seed **exactly one** system role — `Root Administrator` (`level = 100`, `is_root = 1`, `is_system = 1`, full permission bitmask). Prohibit creating additional Root roles at both the API and DB validation layers.
 
-    * Реализовать в `systems/mod_admin.pwn` пулы `sAdminRoles[MAX_ADMIN_ROLES]` и `sAdminRolePerms[MAX_ADMIN_ROLES][MAX_ADMIN_PERMISSIONS]`, кэш роли игрока и перечисление `E_ADMIN_PERM` со всеми категориями прав.
+    * Implement in `systems/mod_admin.pwn` the RAM pools `sAdminRoles[MAX_ADMIN_ROLES]` and `sAdminRolePerms[MAX_ADMIN_ROLES][MAX_ADMIN_PERMISSIONS]`, per-player role caches, and the `E_ADMIN_PERM` enumeration covering all permission categories.
 
-    * Реализовать публичный API: `Admin_LoadRoles`, `Admin_IsRoot`, `Admin_HasPermission`, `Admin_GetRoleName`, `Admin_GetRoleLevel`, `Admin_AssignRole`, `Admin_RemoveRole`, `Admin_CreateRole`, `Admin_DeleteRole`, `Admin_SetRolePermission`, `Admin_Punish`, `Admin_Audit`.
+    * Implement the public API: `Admin_LoadRoles`, `Admin_IsRoot`, `Admin_HasPermission`, `Admin_GetRoleName`, `Admin_GetRoleLevel`, `Admin_AssignRole`, `Admin_RemoveRole`, `Admin_CreateRole`, `Admin_DeleteRole`, `Admin_SetRolePermission`, `Admin_Punish`, `Admin_Audit`.
 
-    * Запретить в бизнес-логике проверки `admin_level >= X`; `accounts.admin_level` оставить только как legacy-поле без влияния на доступ. Единственный обход RBAC — `is_root = 1` внутри `Admin_HasPermission`.
+    * Ban `admin_level >= X` checks in business logic; keep `accounts.admin_level` strictly as a legacy column with zero impact on authorization. The only RBAC bypass is `is_root = 1` inside `Admin_HasPermission`.
 
-    * Реализовать загрузку ролей блокирующим `mysql_query` только в `OnGameModeInit`; все изменения состава и прав — асинхронно через `mysql_tquery` с проверкой `gPlayerSessionToken` и повторной валидацией цели.
+    * Load roles via blocking `mysql_query` exclusively in `OnGameModeInit`; execute all staff and permission mutations asynchronously via `mysql_tquery` with `gPlayerSessionToken` validation and target re-verification.
 
-  * **Критерий готовности (DoD):** В чистой БД существует только роль `Root Administrator`; аккаунт с `is_root = 1` проходит любую проверку прав, а аккаунт без роли получает отказ; создание кастомной роли, выдача ей одного права и назначение на оффлайн-аккаунт сохраняются в MySQL и переживают рестарт сервера.
+  * **Definition of Done (DoD):** A clean database contains only the `Root Administrator` role; an account with `is_root = 1` passes every permission check while an account without a role is denied; creating a custom role, granting it a single permission, and assigning it to an offline account persists in MySQL across server restarts.
 
-* \[x] **10.2. Диалоговая / TUI-подобная многоуровневая админ-панель `/apanel` (`ui/mod_admin_panel.pwn`)**
+* \[x\] **10.2. Multi-Level Dialog / TUI-Style Admin Panel `/apanel` (`ui/mod_admin_panel.pwn`)**
 
-  * **Зависимости:** `10.1`, Фаза 4 (`mod_dialogs`, `mod_commands`).
+  * **Dependencies:** `10.1`, Phase 4 (`mod_dialogs`, `mod_commands`).
 
-  * **Таблицы БД:** `admin_roles`, `admin_role_permissions`, `admin_punishments`, `audit_logs`.
+  * **DB Tables:** `admin_roles`, `admin_role_permissions`, `admin_punishments`, `audit_logs`.
 
-  * **Задачи:**
+  * **Tasks:**
 
-    * Реализовать команды `/apanel` (главное меню) и `/ahelp` (справка по командам и правам текущей роли) на `Pawn.CMD`; все заголовки, пункты, кнопки и уведомления — строго на грамотном английском языке в `Windows-1251`.
+    * Implement `/apanel` (main dashboard) and `/ahelp` (command and permission reference for the caller's current role) via `Pawn.CMD`; all titles, menu items, buttons, and notifications must be strictly in idiomatic English encoded in `Windows-1251`.
 
-    * Построить многоуровневую навигацию: главное меню → категории («Игроки», «Организации и статусы», «Экономика», «Инвентарь и имущество», «Транспорт», «Мир и сервер», «Роли и состав», «Аудит и античит») → списки целей → карточка действия → подтверждение. Для каждой страницы хранить серверный маппинг `sPlayerAdminDialogMap[playerid][listitem]`, не доверяя клиентскому `listitem`.
+    * Build multi-level navigation: Main Menu $\rightarrow$ Categories (*Players*, *Organizations & Statuses*, *Economy*, *Inventory & Assets*, *Vehicles*, *World & Server*, *Roles & Staff*, *Audit & Anti-Cheat*) $\rightarrow$ Target Lists $\rightarrow$ Action Card $\rightarrow$ Confirmation. Store a server-side mapping `sPlayerAdminDialogMap[playerid][listitem]` for every page, never trusting raw client `listitem` indices.
 
-    * Реализовать редактор ролей (только Root / `MANAGE_ADMINS` / `MANAGE_ROLES`): создание, переименование, изменение `level`, удаление кастомных ролей, матрица разрешений по категориям с переключением галочек, просмотр и изменение состава администраторов онлайн и оффлайн.
+    * Implement the in-game role editor (restricted to Root / `MANAGE_ADMINS` / `MANAGE_ROLES`): creating, renaming, changing `level`, and deleting custom roles, toggling category permissions via checkboxes, and viewing/modifying online and offline administrative staff.
 
-    * Реализовать поиск цели по ID, RP-нику, аккаунту и фракции, постраничный вывод списков (`sPlayerApanelPage`), защиту от флуда открытия диалогов (кулдаун 300–500 мс) и корректный возврат `Y_HOOKS_CONTINUE_RETURN_1` в `OnDialogResponse`, не ломая цепочку других модулей.
+    * Implement target search by ID, RP name, account username, and faction, paginated list views (`sPlayerApanelPage`), dialog anti-flood cooldowns (`300–500 ms`), and clean `Y_HOOKS_CONTINUE_RETURN_1` returns in `OnDialogResponse`.
 
-    * Обеспечить отображение текущей роли, ее `level` и доступных прав в шапке `/apanel`; скрывать или блокировать недоступные пункты с пояснением «Недостаточно прав».
+    * Display the caller's active role title, `level`, and granted permissions in the `/apanel` header; hide or lock unauthorized items with an `"Insufficient permissions"` notice.
 
-  * **Критерий готовности (DoD):** Игрок без админ-роли не может открыть `/apanel`; роль с `ADMIN_PANEL_ACCESS` видит только разрешенные категории; Root создает новую роль, настраивает матрицу прав и назначает администратора полностью через диалоги, без правки кода.
+  * **Definition of Done (DoD):** A player without an admin role cannot open `/apanel`; a role with `ADMIN_PANEL_ACCESS` accesses only its permitted categories; Root can create a new role, configure its permission matrix, and appoint an administrator entirely through in-game dialogs without editing code.
 
-* \[x] **10.3. Инструменты управления игроками, фракциями, инвентарём и транспортом**
+* \[x\] **10.3. Player, Faction, Inventory, and Vehicle Management Tools**
 
-  * **Зависимости:** `10.1`, `10.2`, Фаза 2, Фаза 3, Фаза 7, Фаза 8.
+  * **Dependencies:** `10.1`, `10.2`, Phase 2, Phase 3, Phase 7, Phase 8.
 
-  * **Таблицы БД:** `accounts`, `characters`, `character_skills`, `organizations`, `organization_ranks`, `storages`, `storage_items`, `vehicles`, `properties`, `bank_accounts`, `audit_logs`.
+  * **DB Tables:** `accounts`, `characters`, `character_skills`, `organizations`, `organization_ranks`, `storages`, `storage_items`, `vehicles`, `properties`, `bank_accounts`, `audit_logs`.
 
-  * **Задачи:**
+  * **Tasks:**
 
-    * **Игроки:** `/goto`, `/gethere`, `/freeze`, `/unfreeze`, `/slap`, `/setstat` (HP, Armour, сытость, жажда, стамина, стресс), `/setskin`, `/kick`, `/quietkick`, `/mute`, `/warn`, `/jail` (деморган), `/setwanted`, `/skills`, `/setlicenses`, `/setlevel`, `/setexp`, `/setstatus`, `/setcash`, `/setbank`, `/cleardebt`, `/setdebt`.
+    * **Players:** `/goto`, `/gethere`, `/freeze`, `/unfreeze`, `/slap`, `/setstat` (HP, Armour, hunger, thirst, stamina, stress), `/setskin`, `/kick`, `/quietkick`, `/mute`, `/warn`, `/jail` (admin jail / demorgan), `/setwanted`, `/skills`, `/setlicenses`, `/setlevel`, `/setexp`, `/setstatus`, `/setcash`, `/setbank`, `/cleardebt`, `/setdebt`.
 
-    * **Организации:** `/setleader` и `/setfrac` — назначение себя или любого игрока в любую из 21 постоянной фракции на любой ранг с проверкой `ORG_SET_LEADER` / `ORG_SET_MEMBER` и обновлением `characters.org_id` / `org_rank_id`; управление рангами организации через `ORG_MANAGE_RANKS`.
+    * **Organizations:** `/setleader` and `/setfrac` — assigning oneself or any player to any of the 21 permanent factions (or dynamic organizations) at any rank gated by `ORG_SET_LEADER` / `ORG_SET_MEMBER` and updating `characters.org_id` / `org_rank_id`; managing organization ranks via `ORG_MANAGE_RANKS`.
 
-    * **Инвентарь и имущество:** просмотр и редактирование инвентаря игрока, багажника, бардачка, сейфа и склада; `/giveitem` любого из 91+ предметов (`item_def_id`) с количеством, прочностью, патронами и `meta_int1` / `meta_int2` / `meta_str`; очистка инвентаря; выдача/удаление недвижимости и бизнесов. Все операции — только через `Storage_GiveItem` / `Storage_TransferItem` / `Storage_RemoveItem` с захватом `gStorageMutex`.
+    * **Inventory & Assets:** Inspecting and editing any player's inventory, vehicle trunk, glovebox, faction vault, or enterprise warehouse; `/giveitem` for any of the **91+ items** (`item_def_id` `1..91+`) with custom quantity, durability, loaded ammo, and `meta_int1` / `meta_int2` / `meta_str`; clearing inventories; granting/revoking properties and enterprises. All storage mutations must execute exclusively through `Storage_GiveItem` / `Storage_TransferItem` / `Storage_RemoveItem` while holding `gStorageMutex`.
 
-    * **Транспорт:** спавн временного или постоянного авто по модели/ID, выдача ключей (`item_def_id = 72`, `meta_int1 = vehicle_db_id`), заправка, починка, флип, телепорт авто к себе / себя в авто, удаление и респавн транспорта — с проверками `VEH_*` и записью в аудит.
+    * **Vehicles:** Spawning temporary or persistent vehicles by model/ID, issuing physical keys (`item_def_id = 72`, `meta_int1 = vehicle_db_id`), refueling, repairing, flipping, teleporting vehicles to oneself or oneself into a vehicle, deleting and respawning vehicles — all guarded by `VEH_*` permissions and logged to `audit_logs`.
 
-    * **Мир и сервер:** телепорт по координатам/метке/интерьеру/виртуальному миру, смена погоды и времени, глобальные объявления `/ao`, просмотр логов аудита и античита, экстренное сохранение БД (`/asave`).
+    * **World & Server:** Teleporting by coordinates/waypoint/interior/virtual world, changing weather and world time, broadcasting global announcements `/ao`, browsing audit and anti-cheat logs, and triggering an emergency synchronous DB save (`/asave`).
 
-    * Для каждой операции обязательно проверять конкретное право роли через `Admin_HasPermission` и вызывать `Admin_Audit` с `admin_id`, `target_id`, типом действия и параметрами (включая суммы, `item_def_id`, количество и результат).
+    * Every operation must verify its specific permission key via `Admin_HasPermission` and invoke `Admin_Audit` recording `admin_id`, `target_id`, action type, and parameters (amounts, `item_def_id`, quantity, and outcome).
 
-  * **Критерий готовности (DoD):** Администратор с правом `INV_GIVE_ITEM` выдает предмет в багажник и видит запись в `audit_logs`; администратор без права `ORG_SET_LEADER` получает отказ; выдача денег и предметов не создает дюпов и не обходит Zero-Faucet-инварианты без явного аудита.
+  * **Definition of Done (DoD):** An administrator with `INV_GIVE_ITEM` spawns an item into a trunk and sees the corresponding entry in `audit_logs`; an administrator lacking `ORG_SET_LEADER` is denied; granting cash or items never causes duplication bugs or bypasses audit logging.
 
-* \[x] **10.4. Система слежки `/sp`, наказаний/банов и полного аудита действий**
+* \[x\] **10.4. Spectator Mode `/sp`, Punishments/Bans, and Full Action Auditing**
 
-  * **Зависимости:** `10.1`, `10.2`, `10.3`, Фаза 9 (`mod_anticheat`).
+  * **Dependencies:** `10.1`, `10.2`, `10.3`, Phase 9 (`mod_anticheat`).
 
-  * **Таблицы БД:** `admin_punishments`, `accounts` (`is_banned`, `ban_reason`, `ban_expires_at`, `last_ip`, `last_hwid`), `characters` (`jail_seconds_left`, `jail_type`, `wanted_level`), `audit_logs`.
+  * **DB Tables:** `admin_punishments`, `accounts` (`is_banned`, `ban_reason`, `ban_expires_at`, `last_ip`, `last_hwid`), `characters` (`jail_seconds_left`, `jail_type`, `wanted_level`), `audit_logs`.
 
-  * **Задачи:**
+  * **Tasks:**
 
-    * Реализовать `/sp [id]` — слежку/спектейт с `PlayerSpectatePlayer`, запоминанием `sPlayerSpectateTarget`, безопасным выходом и HUD-панелью: имя, ID, HP, броня, пинг, транспорт, координаты, интерьер, виртуальный мир и кнопки быстрых действий (заморозка, слап, кик, бан, выдача HP).
+    * Implement `/sp [id]` — spectator mode using `PlayerSpectatePlayer`, tracking `sPlayerSpectateTarget`, safe camera restoration on exit, and a real-time spectator HUD displaying the target's name, ID, HP, armour, ping, vehicle, coordinates, interior, virtual world, and quick-action buttons (freeze, slap, kick, ban, heal).
 
-    * Реализовать временный и перманентный бан онлайн и оффлайн по нику, IP и HWID: запись в `accounts`, `admin_punishments` и `audit_logs`; разбан (`/unban`) с проверкой `PLAYER_UNBAN`; тихий кик без публичного уведомления.
+    * Implement temporary and permanent online and offline bans by username, IP, and HWID: writing to `accounts`, `admin_punishments`, and `audit_logs`; unbanning (`/unban`) guarded by `PLAYER_UNBAN`; silent kicking without public chat broadcasts.
 
-    * Реализовать мут, варн и админ-тюрьму (деморган) с TTL и автоматическим снятием по истечении срока в `Tick_Second`; все наказания видны в `/apanel` → «Аудит и античит» и доступны для отмены уполномоченной ролью.
+    * Implement mutes, warns, and admin jail (demorgan) with TTL countdowns and automatic expiration in `Tick_Second`; all active punishments appear under `/apanel` $\rightarrow$ *Audit & Anti-Cheat* and can be revoked by authorized roles.
 
-    * Реализовать просмотр логов аудита и античита с фильтрами по администратору, цели, типу действия и времени; пагинация и безопасный вывод `details` без SQL-инъекций.
+    * Implement in-game browsing of audit and anti-cheat logs filtered by administrator, target, action type, and timestamp, with pagination and SQL-injection-safe output.
 
-    * Гарантировать, что каждое привилегированное действие (включая отказ в доступе) оставляет запись в `audit_logs`; экстренное сохранение БД (`/asave`) доступно только роли с `SERVER_SAVE`.
+    * Guarantee that every privileged action (including access denials) writes an immutable record to `audit_logs`; restrict `/asave` exclusively to roles with `SERVER_SAVE`.
 
-  * **Критерий готовности (DoD):** `/sp` показывает актуальные HP, пинг и транспорт цели и корректно выходит без зависшей камеры; оффлайн-бан по HWID блокирует вход; мут автоматически снимается по TTL; по любому админ-действию можно найти запись в `audit_logs` с администратором, целью и параметрами.
+  * **Definition of Done (DoD):** `/sp` displays live HP, ping, and vehicle telemetry for the target and exits cleanly without camera lockups; offline HWID bans block connection attempts; mutes expire automatically on TTL; every admin action is traceable in `audit_logs`.
 
-## Фаза 11: Docker-контейнеризация, Multi-Stage сборка, `.env` конфигурация и Docker Compose
+## Phase 11: Docker Containerization, Multi-Stage Build, `.env` Configuration, and Docker Compose
 
-**Цель фазы:** Перевести сборку и развертывание сервера **SAN ANDREAS RP** в полностью воспроизводимый контейнеризированный контур с двухэтапной (`Multi-Stage`) сборкой `main.amx`, изолированной сетью `Docker Compose` (`open.mp` + `MariaDB 10.11`), динамическим управлением конфигурацией через `.env` без хардкода секретов и персистентными `Docker Volumes`.
+**Phase Goal:** Transition the build and deployment pipeline of **SAN ANDREAS RP** into a fully reproducible containerized workflow featuring a two-stage (`Multi-Stage`) `main.amx` build, an isolated `Docker Compose` network (`open.mp` + `MariaDB 10.11`), dynamic `.env` configuration with zero hardcoded secrets, and persistent `Docker Volumes`.
 
-**Зависимости фазы:** Фаза 0 (`config.json`, `build.sh`, `sql/001_schema.sql`, `sql/002_seed_data.sql`), Фаза 1 (`core/mod_database.pwn`), Фаза 9 (`deploy/`), Фаза 10 (`sql/003_admin_rbac.sql`).
+**Phase Dependencies:** Phase 0 (`config.json`, `build.sh`, `sql/001_schema.sql`, `sql/002_seed_data.sql`), Phase 1 (`core/mod_database.pwn`), Phase 9 (`deploy/`), Phase 10 (`sql/003_admin_rbac.sql`).
 
-* \[x] **11.1. Multi-Stage `Dockerfile`, `.dockerignore` и `docker-entrypoint.sh`**
+* \[x\] **11.1. Multi-Stage `Dockerfile`, `.dockerignore`, and `docker-entrypoint.sh`**
 
-  * **Зависимости:** `0.1`, `0.2`, `9.3`.
+  * **Dependencies:** `0.1`, `0.2`, `9.3`.
 
-  * **Файлы:** `Dockerfile`, `.dockerignore`, `docker-entrypoint.sh`.
+  * **Files:** `Dockerfile`, `.dockerignore`, `docker-entrypoint.sh`.
 
-  * **Задачи:**
+  * **Tasks:**
 
-    * Реализовать стадию **`builder`** (`debian:bookworm-slim` + `i386` runtime): копирование `qawno/`, `build.sh` и `gamemodes/`, проверка кодировки `Windows-1251 (CP1251)` без UTF-8 BOM и компиляция `gamemodes/main.pwn` $\rightarrow$ `gamemodes/main.amx` с флагами `-O2 -d1` (сборка образа падает при любом `warning` или `error`).
+    * Implement the **`builder`** stage (`debian:bookworm-slim` + `i386` runtime): copy `qawno/`, `build.sh`, and `gamemodes/`, verify `Windows-1251 (CP1251)` encoding without UTF-8 BOM, and compile `gamemodes/main.pwn` $\rightarrow$ `gamemodes/main.amx` with flags `-O2 -d1` (failing the image build on any compiler `warning` or `error`).
 
-    * Реализовать минимальную стадию **`runtime`** (`debian:bookworm-slim` с 32-битными библиотеками `libc6:i386`, `libstdc++6:i386`, `libgcc-s1:i386`, `libatomic1:i386`, `libmariadb3:i386`, `libssl3:i386`, а также `jq` и `mariadb-client`), куда копируются **только** `omp-server`, `log-core.so`, `components/`, `plugins/`, `models/`, `scriptfiles/`, `config.json` и скомпилированный `gamemodes/main.amx` — без `.pwn` исходников и компилятора.
+    * Implement the minimal **`runtime`** stage (`debian:bookworm-slim` with 32-bit libraries `libc6:i386`, `libstdc++6:i386`, `libgcc-s1:i386`, `libatomic1:i386`, `libmariadb3:i386`, `libssl3:i386`, plus `jq` and `mariadb-client`), copying **only** `omp-server`, `log-core.so`, `components/`, `plugins/`, `models/`, `scriptfiles/`, `config.json`, and the compiled `gamemodes/main.amx` — excluding all `.pwn` source files and the compiler.
 
-    * Настроить запуск процесса в `runtime`-контейнере от непривилегированного пользователя `ompuser` (`UID 1000`, `GID 1000`).
+    * Configure the `runtime` container to run as an unprivileged user `ompuser` (`UID 1000`, `GID 1000`).
 
-    * Реализовать `docker-entrypoint.sh` (`set -euo pipefail`): подстановка параметров `OMP_*` в `config.json` через `jq`, генерация `scriptfiles/mysql.ini` и `./mysql.ini` (`chmod 0600`), ожидание готовности БД (`mysqladmin ping` / `mariadb-admin ping`) и передача управления `exec ./omp-server` (PID 1).
+    * Implement `docker-entrypoint.sh` (`set -euo pipefail`): inject `OMP_*` environment variables into `config.json` via `jq`, generate `scriptfiles/mysql.ini` and `./mysql.ini` (`chmod 0600`), wait for database readiness (`mysqladmin ping` / `mariadb-admin ping`), and hand over execution via `exec ./omp-server` (PID 1).
 
-  * **Критерий готовности (DoD):** Образ собирается через `docker build`, в финальном слое отсутствуют `.pwn` файлы и `qawno/`, а `omp-server` стартует от `ompuser` с корректно сгенерированным `config.json` и `mysql.ini`.
+  * **Definition of Done (DoD):** The image builds cleanly via `docker build`, the final runtime layer contains zero `.pwn` files or `qawno/`, and `omp-server` launches under `ompuser` with dynamically generated `config.json` and `mysql.ini`.
 
-* \[x] **11.2. Оркестрация `docker-compose.yml`, MariaDB 10.11 и персистентные Volumes**
+* \[x\] **11.2. `docker-compose.yml` Orchestration, MariaDB 10.11, and Persistent Volumes**
 
-  * **Зависимости:** `0.3`, `0.4`, `10.1`, `11.1`.
+  * **Dependencies:** `0.3`, `0.4`, `10.1`, `11.1`.
 
-  * **Файлы:** `docker-compose.yml`.
+  * **Files:** `docker-compose.yml`.
 
-  * **Задачи:**
+  * **Tasks:**
 
-    * Описать сервисы `db` (`mariadb:10.11`, `--character-set-server=utf8mb4`, `--collation-server=utf8mb4_unicode_ci`) и `omp-server`, объединенные во внутреннюю изолированную bridge-сеть `sar_network` (`sar_net`) без публикации порта `3306` наружу хоста.
+    * Define the `db` (`mariadb:10.11`, `--character-set-server=utf8mb4`, `--collation-server=utf8mb4_unicode_ci`) and `omp-server` services connected over an internal isolated bridge network `sar_network` (`sar_net`) without exposing port `3306` to the host machine.
 
-    * Настроить `healthcheck` для `db` (`mariadb-admin ping`), `depends_on: db: condition: service_healthy` для `omp-server`, `restart: unless-stopped`, `ulimits` (`nofile: 65535`) и проброс портов `${OMP_PORT:-7777}:7777/udp` и `${OMP_PORT:-7777}:7777/tcp`.
+    * Configure a `healthcheck` on `db` (`mariadb-admin ping`), `depends_on: db: condition: service_healthy` on `omp-server`, `restart: unless-stopped`, `ulimits` (`nofile: 65535`), and port mappings `${OMP_PORT:-7777}:7777/udp` and `${OMP_PORT:-7777}:7777/tcp`.
 
-    * Подключить именованный том `sar_mysql_data:/var/lib/mysql`, автоинициализацию схемы и сидов в `/docker-entrypoint-initdb.d/` (`001_schema.sql`, `002_seed_data.sql`, `003_admin_rbac.sql`, `004_english_localization_update.sql` в режиме `:ro`) и персистентные bind-тома `./scriptfiles:/opt/omp-server/scriptfiles`, `./logs:/opt/omp-server/logs`, `./backups:/backups`.
+    * Mount the named volume `sar_mysql_data:/var/lib/mysql`, automatic schema and seed initialization scripts in `/docker-entrypoint-initdb.d/` (`001_schema.sql`, `002_seed_data.sql`, `003_admin_rbac.sql`, `004_english_localization_update.sql` in `:ro` mode), and persistent bind mounts `./scriptfiles:/opt/omp-server/scriptfiles`, `./logs:/opt/omp-server/logs`, and `./backups:/backups`.
 
-  * **Критерий готовности (DoD):** `docker compose config --quiet` проходит без ошибок; при первом старте чистой БД автоматически накатываются все 25 таблиц, 91 предмет, 21 фракция и роль `Root Administrator`.
+  * **Definition of Done (DoD):** `docker compose config --quiet` validates with zero errors; on first launch against an empty volume, MariaDB automatically initializes all 25 tables, 91+ item definitions, 21 permanent factions, and the `Root Administrator` role.
 
-* \[x] **11.3. Управление конфигурацией через `.env` и интеграция с `mod_database.pwn`**
+* \[x\] **11.3. Environment Configuration via `.env` and `mod_database.pwn` Integration**
 
-  * **Зависимости:** `1.3`, `11.1`, `11.2`.
+  * **Dependencies:** `1.3`, `11.1`, `11.2`.
 
-  * **Файлы:** `.env.example`, `.gitignore`, `gamemodes/modules/core/mod_database.pwn`.
+  * **Files:** `.env.example`, `.gitignore`, `gamemodes/modules/core/mod_database.pwn`.
 
-  * **Задачи:**
+  * **Tasks:**
 
-    * Создать полный шаблон `.env.example` со всеми параметрами СУБД (`MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_ROOT_PASSWORD`, `MYSQL_CHARSET=cp1251`, `MYSQL_POOL_SIZE=12`), сервера `open.mp` (`OMP_SERVER_NAME`, `OMP_LANGUAGE`, `OMP_MAX_PLAYERS`, `OMP_PORT`, `OMP_RCON_ENABLE`, `OMP_RCON_PASSWORD`) и бэкапов (`SARP_BACKUP_DIR`, `SARP_BACKUP_RETENTION_DAYS`).
+    * Create a comprehensive `.env.example` template documenting all DBMS variables (`MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_ROOT_PASSWORD`, `MYSQL_CHARSET=cp1251`, `MYSQL_POOL_SIZE=12`), `open.mp` server variables (`OMP_SERVER_NAME`, `OMP_LANGUAGE`, `OMP_MAX_PLAYERS`, `OMP_PORT`, `OMP_RCON_ENABLE`, `OMP_RCON_PASSWORD`), and backup settings (`SARP_BACKUP_DIR`, `SARP_BACKUP_RETENTION_DAYS`).
 
-    * Гарантировать исключение `.env`, `.env.*` (кроме `!.env.example`), `mysql.ini`, `scriptfiles/mysql.ini`, `*.amx`, `logs/` и `backups/` в `.gitignore`.
+    * Ensure `.env`, `.env.*` (except `!.env.example`), `mysql.ini`, `scriptfiles/mysql.ini`, `*.amx`, `logs/`, and `backups/` are excluded in `.gitignore`.
 
-    * Обновить `gamemodes/modules/core/mod_database.pwn`: обеспечить чтение `mysql.ini` через `mysql_connect_file("mysql.ini")` и парсер `Internal_LoadDbConfigFromIni` (включая `pool_size` / `MYSQL_POOL_SIZE`) с фолбэком на `mysql_connect`, сохранив обязательный вызов `mysql_set_charset("cp1251", gMySQL)` и асинхронный пул из 12 потоков.
+    * Update `gamemodes/modules/core/mod_database.pwn` to load `mysql.ini` via `mysql_connect_file("mysql.ini")` and the `Internal_LoadDbConfigFromIni` parser (including `pool_size` / `MYSQL_POOL_SIZE`) with a fallback to `mysql_connect`, preserving the mandatory `mysql_set_charset("cp1251", gMySQL)` call and 12-thread asynchronous pool.
 
-  * **Критерий готовности (DoD):** В репозитории нет захардкоженных продакшн-секретов; `mod_database.pwn` компилируется в `CP1251` с `0 errors, 0 warnings` и подключается к БД по параметрам из `.env` / `mysql.ini`.
+  * **Definition of Done (DoD):** Zero hardcoded production secrets exist in the repository; `mod_database.pwn` compiles in `CP1251` with `0 errors, 0 warnings` and connects to MySQL using parameters injected from `.env` / `mysql.ini`.
 
-* \[x] **11.4. CI/CD пайплайн проверки сборки и контейнеров (`.github/workflows/ci.yml`)**
+* \[x\] **11.4. CI/CD Build and Container Verification Pipeline (`.github/workflows/ci.yml`)**
 
-  * **Зависимости:** `11.1`, `11.2`, `11.3`.
+  * **Dependencies:** `11.1`, `11.2`, `11.3`.
 
-  * **Файлы:** `.github/workflows/ci.yml`.
+  * **Files:** `.github/workflows/ci.yml`.
 
-  * **Задачи:**
+  * **Tasks:**
 
-    * Настроить автоматический workflow GitHub Actions на `push` и `pull_request`: проверка кодировки `CP1251`, компиляция `./build.sh` (`0 warnings`), накатывание `sql/001..004_*.sql` на сервисный контейнер `mariadb:10.11`, валидация `docker compose config --quiet` и тестовая сборка стадий `builder` и `runtime`.
+    * Configure an automated GitHub Actions workflow triggered on `push` and `pull_request`: verify `CP1251` source encoding, compile via `./build.sh` (`0 warnings`), apply `sql/001..004_*.sql` against a `mariadb:10.11` service container, validate `docker compose config --quiet`, and test-build both `builder` and `runtime` Docker stages.
 
-  * **Критерий готовности (DoD):** Любое нарушение кодировки `CP1251`, ошибка SQL-схемы или поломка `Dockerfile` / `docker-compose.yml` автоматически блокируется на этапе CI.
+  * **Definition of Done (DoD):** Any `CP1251` encoding violation, SQL schema error, or broken `Dockerfile` / `docker-compose.yml` is automatically caught and blocked by CI.
 
-## Фаза 12: Единая система взаимодействия (Command-First UX), контекстное меню `/act` (`Y`), инвентарь `/inv` (`N`), главное меню `/mm`, кодекс команд `/help` и репорты `/report`
+## Phase 12: Unified Interaction System (Command-First UX), Context Menu `/act` (`Y`), Inventory `/inv` (`N`), Main Menu `/mm`, Command Codex `/help`, and Reports `/report`
 
-**Цель фазы:** Внедрить архитектуру **Command-First & Keybind-Wrapper** (100% паритет возможностей между ПК и мобильными клиентами Android/iOS), переназначить горячие клавиши (`Y` $\rightarrow$ `/act`, `N` $\rightarrow$ `/inv`, `H`/`LALT` $\rightarrow$ `/mm`), реализовать интеллектуальный контекстный сканер окружения `/act` в радиусе $3.0\text{ м}$, центральное меню персонажа `/mm`, полный многостраничный кодекс команд `/help`, GPS-навигатор `/gps`, настройки `/settings` со сменой пароля через `bcrypt` и систему репортов `/report` с интеграцией в `/apanel`.
+**Phase Goal:** Implement the **Command-First & Keybind-Wrapper** architecture (100% feature parity between PC and Android/iOS mobile clients), bind hardware shortcut keys (`Y` $\rightarrow$ `/act`, `N` $\rightarrow$ `/inv`, `H`/`LALT` $\rightarrow$ `/mm`), and build the intelligent $3.0\text{ m}$ contextual environment scanner `/act`, the character main menu `/mm`, the multi-page command codex `/help`, the `/gps` navigator, `/settings` with `bcrypt` password changing, and the `/report` ticket queue integrated into `/apanel`.
 
-**Зависимости фазы:** Фаза 1 (`mod_config`, `mod_utils`, `mod_audit`), Фаза 2 (`mod_items`, `mod_storage`), Фаза 3 (`mod_account`, `mod_character`, `mod_roles`, `mod_skills`), Фаза 4 (`mod_survival`, `mod_hud`, `mod_dialogs`, `mod_commands`), Фаза 5–8 (`mod_medical`, `mod_forensics`, `mod_crafting`, `mod_economy`, `mod_ports`, `mod_logistics`, `mod_banking`, `mod_organizations`, `mod_justice`, `mod_vehicles`, `mod_properties`, `mod_telecom`), Фаза 10 (`mod_admin`, `mod_admin_panel`).
+**Phase Dependencies:** Phase 1 (`mod_config`, `mod_utils`, `mod_audit`), Phase 2 (`mod_items`, `mod_storage`), Phase 3 (`mod_account`, `mod_character`, `mod_roles`, `mod_skills`), Phase 4 (`mod_survival`, `mod_hud`, `mod_dialogs`, `mod_commands`), Phases 5–8 (`mod_medical`, `mod_forensics`, `mod_crafting`, `mod_economy`, `mod_ports`, `mod_logistics`, `mod_banking`, `mod_organizations`, `mod_justice`, `mod_vehicles`, `mod_properties`, `mod_telecom`), Phase 10 (`mod_admin`, `mod_admin_panel`).
 
-* \[x] **12.1. Command-First аудит всех модулей и единый биндинг клавиш (`Y` / `N` / `H` / `LALT`)**
+* \[x\] **12.1. Command-First Audit Across All Modules and Unified Keybindings (`Y` / `N` / `H` / `LALT`)**
 
-  * **Зависимости:** Фазы 2–10.
+  * **Dependencies:** Phases 2–10.
 
-  * **Файлы:** `ui/mod_commands.pwn`, `ui/mod_dialogs.pwn`, `entities/mod_vehicles.pwn`, `entities/mod_properties.pwn`, `entities/mod_account.pwn`, `entities/mod_character.pwn`.
+  * **Files:** `ui/mod_commands.pwn`, `ui/mod_dialogs.pwn`, `entities/mod_vehicles.pwn`, `entities/mod_properties.pwn`, `entities/mod_account.pwn`, `entities/mod_character.pwn`.
 
-  * **Задачи:**
+  * **Tasks:**
 
-    * Провести ревизию всех модулей и гарантировать наличие консольных команд (`Pawn.CMD`) и удобных алиасов для каждого действия: `/give`, `/pay`, `/frisk`, `/search`, `/pickpocket`, `/triage`, `/treat`, `/cuff`, `/uncuff`, `/arrest`, `/showpass` (`/pass`), `/showlic` (`/lic`), `/engine` (`/vengine`, `/en`), `/lock` (`/vlock`), `/trunk`, `/glovebox`, `/refuel`, `/repair`, `/lockpick`, `/breakwindow`, `/hotwire`, `/chopshop` (`/chop`), `/house` (`/property`, `/prop`, `/rent`), `/paybills` (`/payutils`), `/garage` (`/vunpark`), `/vpark`, `/mine`, `/deliver`, `/craft`, `/biz`, `/market`, `/port`, `/contracts`, `/bank`, `/launder`, `/phone`, `/call`, `/sms`, `/radio`, `/sim`, `/evidence`.
+    * Audit all modules and guarantee dedicated console commands (`Pawn.CMD`) and short mobile-friendly aliases for every gameplay action: `/give`, `/pay`, `/frisk`, `/search`, `/pickpocket`, `/triage`, `/treat`, `/cuff`, `/uncuff`, `/arrest`, `/showpass` (`/pass`), `/showlic` (`/lic`), `/engine` (`/vengine`, `/en`), `/lock` (`/vlock`), `/trunk`, `/glovebox`, `/refuel`, `/repair`, `/lockpick`, `/breakwindow`, `/hotwire`, `/chopshop` (`/chop`), `/house` (`/property`, `/prop`, `/rent`), `/paybills` (`/payutils`), `/garage` (`/vunpark`), `/vpark`, `/mine`, `/deliver`, `/craft`, `/biz`, `/market`, `/port`, `/contracts`, `/bank`, `/launder`, `/phone`, `/call`, `/sms`, `/radio`, `/sim`, `/evidence`.
 
-    * Настроить в `OnPlayerKeyStateChange` (`ui/mod_dialogs.pwn`) тонкие обертки с антифлуд-кулдауном (`350 ms`): `KEY_YES` (`Y`) $\rightarrow$ `/act`, `KEY_NO` (`N`) $\rightarrow$ `/inv`, `KEY_CTRL_BACK` (`H`) / `KEY_WALK` (`LALT` пешком) $\rightarrow$ `/mm`.
+    * Configure thin keybind wrappers in `OnPlayerKeyStateChange` (`ui/mod_dialogs.pwn`) with an anti-flood cooldown (`350 ms`): `KEY_YES` (`Y`) $\rightarrow$ `/act`, `KEY_NO` (`N`) $\rightarrow$ `/inv`, `KEY_CTRL_BACK` (`H`) / `KEY_WALK` (`LALT` on foot) $\rightarrow$ `/mm`.
 
-  * **Критерий готовности (DoD):** Любое действие на сервере выполняется как через горячую клавишу/меню на ПК, так и прямой текстовой командой с мобильного клиента.
+  * **Definition of Done (DoD):** Every gameplay action on the server can be triggered both via hardware hotkeys/menus on PC and via direct text commands on mobile clients.
 
-* \[x] **12.2. Контекстный сканер окружения и взаимодействия с игроками `/act` (`ui/mod_dialogs.pwn`)**
+* \[x\] **12.2. Contextual Environment and Player Interaction Scanner `/act` (`ui/mod_dialogs.pwn`)**
 
-  * **Зависимости:** `12.1`.
+  * **Dependencies:** `12.1`.
 
-  * **Файлы:** `ui/mod_dialogs.pwn`.
+  * **Files:** `ui/mod_dialogs.pwn`.
 
-  * **Задачи:**
+  * **Tasks:**
 
-    * Реализовать команду `/act` (`/interact`, клавиша `Y`), сканирующую окружение игрока в радиусе $3.0\text{ м}$ и формирующую динамический диалог `DIALOG_STYLE_TABLIST_HEADERS` на английском языке.
+    * Implement `/act` (`/interact`, hotkey `Y`) scanning the player's surroundings within a $3.0\text{ m}$ radius and building a dynamic English `DIALOG_STYLE_TABLIST_HEADERS` menu.
 
-    * Включить в сканер: ближайших игроков (с переходом в карточку действий над игроком `DIALOG_ACT_PLAYER_CARD`), транспорт (внутри салона и снаружи), мировые контейнеры (`CORPSE_LOOT`, `WORLD_DROP`), двери и интерьеры недвижимости, гаражи, шахты/вышки/лесопилки/фермы, верстаки и заводы, портовые терминалы, отделения банков, сейфы фракций (`ORG_VAULT`) и физические улики (`forensic_evidence`).
+    * Include in the scanner: nearby players (opening the player interaction card `DIALOG_ACT_PLAYER_CARD`), vehicles (from inside the cabin or outside), world containers (`CORPSE_LOOT`, `WORLD_DROP`), property doors and interiors, garages, quarries/oil rigs/sawmills/farms, workbenches and factories, port terminals, bank branches, faction vaults (`ORG_VAULT`), and physical forensic evidence (`forensic_evidence`).
 
-    * Обеспечить строгий серверный маппинг строк `sPlayerActTypeMap[MAX_PLAYERS][MAX_ACT_MENU_ROWS]` и `sPlayerActTargetMap[MAX_PLAYERS][MAX_ACT_MENU_ROWS]` с повторной валидацией дистанции и состояния игрока в `OnDialogResponse`.
+    * Enforce strict server-side row mapping via `sPlayerActTypeMap[MAX_PLAYERS][MAX_ACT_MENU_ROWS]` and `sPlayerActTargetMap[MAX_PLAYERS][MAX_ACT_MENU_ROWS]` with distance and state re-validation inside `OnDialogResponse`.
 
-  * **Критерий готовности (DoD):** Нажатие `Y` или ввод `/act` показывает только реально доступные объекты в радиусе $3.0\text{ м}$ и вызывает те же серверные обработчики, что и профильные команды.
+  * **Definition of Done (DoD):** Pressing `Y` or typing `/act` lists only genuinely reachable targets within $3.0\text{ m}$ and dispatches the exact same authoritative handlers as the dedicated commands.
 
-* \[x] **12.3. Главное меню персонажа `/mm`, динамический Кодекс команд `/help`, настройки `/settings` и GPS `/gps` (`ui/mod_main_menu.pwn`)**
+* \[x\] **12.3. Character Main Menu `/mm`, Dynamic Command Codex `/help`, Settings `/settings`, and GPS `/gps` (`ui/mod_main_menu.pwn`)**
 
-  * **Зависимости:** `12.1`, `12.2`.
+  * **Dependencies:** `12.1`, `12.2`.
 
-  * **Файлы:** `ui/mod_main_menu.pwn`, `gamemodes/main.pwn`.
+  * **Files:** `ui/mod_main_menu.pwn`, `gamemodes/main.pwn`.
 
-  * **Задачи:**
+  * **Tasks:**
 
-    * Реализовать `/mm` (`/menu`) на английском языке с 8 пунктами: `Character Statistics` (`/stats`), `Skills & Role Perks` (`/skills`), `Server Help & Command Codex` (`/help`), `Contact Administration` (`/report`), `Interface & Account Settings` (`/settings`), `GPS & Key Locations` (`/gps`), а также быстрыми переходами в `/act` и `/inv`.
+    * Implement `/mm` (`/menu`) in English featuring 8 root entries: `Character Statistics` (`/stats`), `Skills & Role Perks` (`/skills`), `Server Help & Command Codex` (`/help`), `Contact Administration` (`/report`), `Interface & Account Settings` (`/settings`), `GPS & Key Locations` (`/gps`), plus quick shortcuts to `/act` and `/inv`.
 
-    * Реализовать многостраничный справочник `/help` (`/commands`, `/cmds`, `/codex`, `/faq`) по 7 категориям, включая динамический раздел команд текущей фракции игрока.
+    * Implement the multi-page command manual `/help` (`/commands`, `/cmds`, `/codex`, `/faq`) organized into 7 categories, including a dynamic section displaying commands specific to the player's current organization.
 
-    * Реализовать `/settings`: переключение текстового HUD (`/hud`), подсказок для новичков, настроек чата и двухэтапную смену пароля аккаунта через `bcrypt_verify` и `bcrypt_hash` (`cost = 12`).
+    * Implement `/settings`: toggling the survival TextDraw HUD (`/hud`), newcomer hints, chat display options, and a two-step account password change flow via `bcrypt_verify` and `bcrypt_hash` (`cost = 12`).
 
-    * Реализовать `/gps` (`/nav`): навигатор по 20 ключевым локациям штата (5 категорий + отключение чекпоинта) с автоматическим сбросом маршрута в `OnPlayerEnterCheckpoint`.
+    * Implement `/gps` (`/nav`): radar navigator covering 20 key state locations across 5 categories (plus a clear-checkpoint option) with automatic waypoint clearing in `OnPlayerEnterCheckpoint`.
 
-  * **Критерий готовности (DoD):** Игрок открывает `/mm` командой или клавишей `H`/`LALT`, просматривает статистику, 41 навык по категориям, справочник `/help`, ставит GPS-метку и меняет пароль аккаунта с сохранением нового bcrypt-хеша в БД.
+  * **Definition of Done (DoD):** Players open `/mm` via command or `H`/`LALT`, inspect full character stats and all 41 skills by category, browse `/help`, set GPS waypoints, and change their account password persisted as a new bcrypt hash in MySQL.
 
-* \[x] **12.4. Система обращений к администрации `/report` и интеграция с `/apanel` (`ui/mod_main_menu.pwn`, `ui/mod_admin_panel.pwn`)**
+* \[x\] **12.4. Player Report Queue `/report` and `/apanel` Integration (`ui/mod_main_menu.pwn`, `ui/mod_admin_panel.pwn`)**
 
-  * **Зависимости:** `10.2`, `12.3`.
+  * **Dependencies:** `10.2`, `12.3`.
 
-  * **Файлы:** `ui/mod_main_menu.pwn`, `ui/mod_admin_panel.pwn`.
+  * **Files:** `ui/mod_main_menu.pwn`, `ui/mod_admin_panel.pwn`.
 
-  * **Задачи:**
+  * **Tasks:**
 
-    * Реализовать команду `/report` (`/ask`, `/rep`) и диалог отправки обращения из `/mm` с защитой от спама (кулдаун `60 сек`) и валидацией длины текста (`4..130` символов).
+    * Implement `/report` (`/ask`, `/rep`) and the report submission dialog in `/mm` with anti-spam cooldown protection (`60 sec`) and message length validation (`4..130` characters).
 
-    * Создать очередь активных репортов `sAdminReports[MAX_ADMIN_REPORTS]` с мгновенным уведомлением онлайн-администраторов.
+    * Create the active report queue `sAdminReports[MAX_ADMIN_REPORTS]` with instant broadcasts to online administrators.
 
-    * Интегрировать раздел `Player Reports` в `/apanel` (`ui/mod_admin_panel.pwn`) и команду `/reports`: просмотр очереди тикетов, ответ игроку через диалог или команду `/ans [id] [text]` (`/pm`), быстрый переход в режим слежки `/sp` или телепорт `/goto` к автору репорта, закрытие тикета и запись каждого действия в `Admin_Audit`.
+    * Integrate the `Player Reports` section into `/apanel` (`ui/mod_admin_panel.pwn`) and the `/reports` command: viewing queued tickets, replying to the player via dialog or `/ans [id] [text]` (`/pm`), jumping directly into `/sp` spectate mode or `/goto` teleporting to the reporter, closing tickets, and recording every action in `Admin_Audit`.
 
-  * **Критерий готовности (DoD):** Игрок отправляет тикет через `/report`, администратор видит его в `/apanel` $\rightarrow$ `Player Reports` (и по `/reports`), отвечает через диалог или `/ans`, а событие фиксируется в `audit_logs`.
+  * **Definition of Done (DoD):** A player submits a ticket via `/report`, an administrator opens it in `/apanel` $\rightarrow$ `Player Reports` (or `/reports`), replies via dialog or `/ans`, and the entire lifecycle is logged in `audit_logs`.
 
-## Протокол работы с ИИ-ассистентом по данному Roadmap
+## AI Assistant Workflow Protocol for This Roadmap
 
-При генерации кода каждого пункта в среде разработки (Cursor / Windsurf / VS Code) используйте следующий стандартный цикл:
+When generating code for any roadmap item in your IDE (Cursor / Windsurf / VS Code / Antigravity), follow this standard execution loop:
 
-1. **Контекст:** Передайте ИИ файлы `CONTEXT_OF_PROJECT.md`, `TECH_CONTEXT.MD` и текущий `ROADMAP.md`.
+1. **Context:** Provide the AI with `AGENTS.md`, `CONTEXT_OF_PROJECT.md`, `TECH_CONTEXT.MD`, and this `ROADMAP.md`.
 
-2. **Точечный запрос (1 пункт за 1 сессию):**
+2. **Targeted Prompt (1 Item per Session):**
 
-   > *«Реализуй полностью без заглушек и `TODO` пункт **\[Номер пункта, например 2.3\]** из `ROADMAP.md` в файле **\[Путь к файлу\]**. Строго соблюдай имена таблиц и колонок из `TECH_CONTEXT.MD`, правила из `CONTEXT_OF_PROJECT.md`, используй `y_hooks`, `Pawn.CMD` и асинхронный `mysql_tquery`. Весь пользовательский интерфейс (диалоги, сообщения, HUD) должен быть строго на английском языке в кодировке Windows-1251; русские комментарии и чат игроков допускаются».*
+   > *"Implement item **\[Item number, e.g. 2.3\]** from `ROADMAP.md` in file **\[File path\]** 100% completely with zero stubs or `TODO`s. Strictly adhere to the table and column names in `TECH_CONTEXT.MD` and the domain rules in `CONTEXT_OF_PROJECT.md`, using `y_hooks`, `Pawn.CMD`, and asynchronous `mysql_tquery`. All user interface strings (dialogs, messages, HUD, 3D labels) must be written strictly in natural, idiomatic English encoded in `Windows-1251`."*
 
-3. **Верификация:** Скомпилируйте `main.pwn` через `qawno`. Если есть предупреждения компилятора — передайте их ИИ для исправления.
+3. **Verification:** Compile `main.pwn` via `./build.sh` (`qawno`). If any compiler warnings or errors appear, pass the log to the AI to fix the root cause.
 
-4. **Фиксация:** Отметьте пункт `[x]` в `ROADMAP.md`, сделайте коммит в Git и переходите к следующему пункту.
+4. **Commit:** Mark the completed item with `[x]` in `ROADMAP.md`, commit the changes to Git, and proceed to the next item.

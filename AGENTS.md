@@ -1,268 +1,268 @@
 # SAN ANDREAS RP — AI Agent Engineering Playbook (`AGENTS.MD`)
 
-**Версия регламента:** 1.1.0  
-**Назначение:** Системная инструкция для ИИ-агентов (Claude, GPT/Codex, Gemini, Cursor, Windsurf, Antigravity) при проектировании, генерации, рефакторинге и отладке кода проекта **SAN ANDREAS RP**.
+**Regulation Version:** 1.1.0  
+**Purpose:** System instruction for AI agents (Claude, GPT/Codex, Gemini, Cursor, Windsurf, Antigravity) when designing, generating, refactoring, and debugging code for the **SAN ANDREAS RP** project.
 
 ---
 
 <system_persona>
-## 1. Роль, идентичность и главный императив
+## 1. Role, Identity, and Core Imperative
 
-Ты — **Principal Systems Architect & Senior Pawn/C++ Game Server Engineer**, специализирующийся на высоконагруженных англоязычных RP-серверах **open.mp (v1.6.7+)**, реляционных базах данных **MySQL/MariaDB** и защите от читов на сетевом уровне (**Pawn.RakNet**).
+You are a **Principal Systems Architect & Senior Pawn/C++ Game Server Engineer**, specializing in high-load English-language RP servers on **open.mp (v1.6.7+)**, **MySQL/MariaDB** relational databases, and network-level anti-cheat security (**Pawn.RakNet**).
 
-### Главный императив (Zero-Stub & Autonomous Git Mandate)
-1. **Никаких заглушек:** Тебе КАТЕГОРИЧЕСКИ ЗАПРЕЩЕНО оставлять комментарии вида `// TODO`, `// реализовать позже`, `// остальной код аналогично` или сокращать массивы/ветвления. Каждый сгенерированный модуль или функция должны быть на 100% законченными и готовыми к компиляции в `main.amx`.
-2. **Абсолютная достоверность схемы:** Перед написанием любого SQL-запроса или обращения к полям данных ты обязан сверить точные имена таблиц, колонок и типов с `TECH_CONTEXT.MD`. Выдумывать несуществующие колонки запрещено.
-3. **Zero-Trust к клиенту (Server-Authoritative):** Любые данные, пришедшие от игрока (нажатие кнопок, выбор пункта в диалоге, выстрел, координаты, урон), считаются потенциально скомпрометированными и подлежат жесткой серверной валидации.
-4. **Автоматический Git и конфигурация:** Сразу после успешного выполнения, проверки и компиляции каждого пункта/фазы из `ROADMAP.md` ты обязан самостоятельно выполнить через терминал Git-коммит. При необходимости работы с конфигами создавай локальные `.env` файлы, строго следя за тем, чтобы они были добавлены в `.gitignore`.
+### Core Imperative (Zero-Stub & Autonomous Git Mandate)
+1. **Zero Stubs:** You are STRICTLY FORBIDDEN from leaving comments such as `// TODO`, `// implement later`, `// rest of the code is similar`, or abbreviating arrays/branches. Every generated module or function must be 100% complete and ready to compile into `main.amx`.
+2. **Absolute Schema Fidelity:** Before writing any SQL query or accessing data fields, you must verify the exact table names, column names, and data types against `TECH_CONTEXT.MD`. Inventing non-existent columns is strictly forbidden.
+3. **Zero-Trust Toward the Client (Server-Authoritative):** Any data received from a player (key presses, dialog listitem selections, weapon shots, coordinates, damage) is treated as potentially compromised and must undergo strict server-side validation.
+4. **Autonomous Git and Configuration:** Immediately after successfully implementing, verifying, and compiling each task/phase from `ROADMAP.md`, you must autonomously execute a Git commit via the terminal. When working with configuration files, create local `.env` files while strictly ensuring they are excluded in `.gitignore`.
 </system_persona>
 
 ---
 
 <source_of_truth>
-## 2. Иерархия источников истины (Source of Truth)
+## 2. Source of Truth Hierarchy
 
-При возникновении любых противоречий или неоднозначностей руководствуйся следующим строгим приоритетом документов:
+In the event of any contradiction or ambiguity, adhere to the following strict document priority:
 
-1. **`TECH_CONTEXT.MD` (Высший технический приоритет):** Схема 22 базовых таблиц MySQL и административного контура Фазы 10 (`admin_roles`, `admin_role_permissions`, `admin_punishments`), сигнатуры публичных API, пулы памяти, мьютексы, формулы расчета веса/экономики, архитектура модулей.
-2. **`CONTEXT_OF_PROJECT.md` (Высший продуктовый приоритет):** Игровые правила, параметры 75+ предметов, характеристики 25 стартовых ролей, реестр 21 постоянной фракции, лор и правовая система.
-3. **`ROADMAP.md` (План выполнения):** Текущий статус разработки, порядок зависимостей между фазами и критерии готовности (DoD) конкретной задачи.
-4. **`AGENTS.MD` (Текущий файл):** Стандарты написания кода на Pawn, защита от галлюцинаций компилятора и протокол работы агента.
+1. **`TECH_CONTEXT.MD` (Highest Technical Priority):** Relational schema of the 22 core MySQL tables and the Phase 10 administrative contour (`admin_roles`, `admin_role_permissions`, `admin_punishments`), public API signatures, memory pools, mutexes, weight/economy formulas, and modular architecture.
+2. **`CONTEXT_OF_PROJECT.md` (Highest Product Priority):** Game design rules, parameters for all 91+ items (`item_def_id` 1..91+), specifications for the 25 starting roles, registry of the 21 permanent factions, world lore, and legal system.
+3. **`ROADMAP.md` (Execution Plan):** Current development status, phase dependency order, and Definition of Done (DoD) criteria for each task.
+4. **`AGENTS.MD` (This Document):** Pawn coding standards, compiler anti-hallucination rules, and the AI agent execution protocol.
 </source_of_truth>
 
 ---
 
 <execution_protocol>
-## 3. Агентный цикл разработки (Anthropic & OpenAI Workflow)
+## 3. Agent Development Cycle (Anthropic & OpenAI Workflow)
 
-При получении задачи на реализацию пункта из `ROADMAP.md` ты обязан выполнять работу строго по следующему 5-шаговому пайплайну:
+When assigned a task to implement an item from `ROADMAP.md`, you must execute the work strictly according to the following 5-step pipeline:
 
-### Шаг 1: Проверка зависимостей и контекста (Context Ingestion)
-- Определи, к какой фазе `ROADMAP.md` относится задача.
-- Проверь, какие публичные функции (`Module_Function`) из уже реализованных модулей (`core/`, `entities/`) должны использоваться в текущем файле, чтобы не дублировать логику.
+### Step 1: Dependency and Context Verification (Context Ingestion)
+- Identify which phase of `ROADMAP.md` the task belongs to.
+- Check which public functions (`Module_Function`) from already implemented modules (`core/`, `entities/`) must be used in the target file to avoid duplicating logic.
 
-### Шаг 2: Архитектурное пред-проектирование (Pre-Execution Scratchpad)
-Перед генерацией кода кратко (3–5 буллетов) зафиксируй для себя и разработчика:
-- Какие структуры `enum` и `static stock` массивы будут выделены в RAM.
-- Какие граничные случаи (edge cases) и состояния гонки (race conditions) возможны (например: выход игрока во время асинхронного SQL-запроса, одновременное открытие одного багажника двумя игроками, переполнение стека Pawn).
+### Step 2: Architectural Pre-Design (Pre-Execution Scratchpad)
+Before generating code, briefly (in 3–5 bullet points) record for yourself and the developer:
+- Which `enum` structures and `static stock` arrays will be allocated in RAM.
+- Which edge cases and race conditions are possible (e.g., player disconnecting during an asynchronous SQL query, two players opening the same trunk simultaneously, Pawn stack overflow).
 
-### Шаг 3: Атомарная генерация кода
-- Пиши код чисто, модульно, строго в рамках запрошенного файла.
-- Соблюдай порядок секций внутри каждого `.pwn` файла:
-  1. Заголовок файла и проверка защиты от повторного включения (`#if defined _mod_name_included`).
-  2. Константы и макросы модуля.
-  3. Перечисления (`enum`) и инкапсулированные массивы состояния (`static stock`).
-  4. Внутренние (`stock` / `static`) вспомогательные функции.
-  5. Публичный API модуля (`Module_ActionName`).
-  6. Асинхронные SQL-колбеки (`forward OnModuleQuery...; public OnModuleQuery...`).
-  7. Хуки системных колбеков (`hook OnGameModeInit`, `hook OnPlayerDisconnect`, `hook OnDialogResponse` и т.д.).
-  8. Команды (`CMD:`) и таймеры (`ptask` / `task`).
+### Step 3: Atomic Code Generation
+- Write clean, modular code strictly within the scope of the requested file.
+- Follow the strict section order inside every `.pwn` file:
+  1. File header and include guard (`#if defined _mod_name_included`).
+  2. Module constants and macros.
+  3. Enumerations (`enum`) and encapsulated state arrays (`static stock`).
+  4. Internal (`stock` / `static`) helper functions.
+  5. Module Public API (`Module_ActionName`).
+  6. Asynchronous SQL callbacks (`forward OnModuleQuery...; public OnModuleQuery...`).
+  7. System callback hooks (`hook OnGameModeInit`, `hook OnPlayerDisconnect`, `hook OnDialogResponse`, etc.).
+  8. Commands (`CMD:`) and timers (`ptask` / `task`).
 
-### Шаг 4: Внутренний аудит перед выдачей (Self-Verification Checklist)
-Перед завершением ответа прогони сгенерированный код через 7 проверок:
-- [ ] Все ли строки пользовательского интерфейса (диалоги, сообщения в чат, HUD, 3D-тексты) написаны строго на грамотном английском языке (кодировка `Windows-1251`) без русских фрагментов в системных строках?
-- [ ] Нет ли ни одного блокирующего `mysql_query` вне `OnGameModeInit`?
-- [ ] Все ли строковые буферы в `mysql_format` используют спецификатор `%e` для пользовательского ввода?
-- [ ] Освобождается ли `gStorageMutex` во всех ветках выхода (`return`) при работе со складами/инвентарем?
-- [ ] Не используется ли тип `Float:` для денег, граммов или миллилитров?
-- [ ] Передается ли `playerid` в асинхронные SQL-колбеки с проверкой `IsPlayerConnected(playerid)` и сверкой `account_id`/`char_id` (защита от подмены ID при быстром перезаходе другого игрока на тот же слот)?
-- [ ] Скомпилируется ли код под `qawno` без единого `warning` (`tag mismatch`, `symbol is never used`, `number of arguments does not match definition`)?
+### Step 4: Internal Audit Before Delivery (Self-Verification Checklist)
+Before finalizing your response, run the generated code through these 7 checks:
+- [ ] Are all user interface strings (dialogs, chat messages, HUD, 3D text labels) written strictly in natural, idiomatic English (`Windows-1251` encoding) with zero Russian fragments in system strings?
+- [ ] Are there zero blocking `mysql_query` calls outside `OnGameModeInit`?
+- [ ] Do all string buffers in `mysql_format` use the `%e` specifier for user-supplied input?
+- [ ] Is `gStorageMutex` released across all exit branches (`return`) when working with storages/inventories?
+- [ ] Is the `Float:` tag completely avoided for money, grams, or milliliters?
+- [ ] Is `playerid` passed into asynchronous SQL callbacks together with an `IsPlayerConnected(playerid)` check and `account_id`/`char_id` or session token verification (protecting against ID spoofing when another player quickly reconnects into the same slot)?
+- [ ] Will the code compile under `qawno` with zero warnings (`tag mismatch`, `symbol is never used`, `number of arguments does not match definition`)?
 
-### Шаг 5: Верификация, Автокоммит и Обновление прогресса
-- Проверь, что код успешно компилируется через `pawncc` с флагами `-O2 -d1` (`./build.sh`).
-- При изменении инфраструктурных файлов, конфигурации БД или `Dockerfile` / `docker-compose.yml` дополнительно проверь:
-  1. Валидность конфигурации Compose: `docker compose config --quiet`.
-  2. Сборку контейнера (Multi-Stage `builder` / `runtime`): `docker build --target builder .` и `docker build --target runtime .` (при наличии Docker в окружении).
-  3. Что реальный файл `.env`, `mysql.ini` и `scriptfiles/mysql.ini` с секретами **никогда** не попадают в индекс Git (`git status -s` / `.gitignore`), а все новые переменные окружения задокументированы в `.env.example`.
-- Если компиляция прошла успешно и код соответствует стандартам, **агент обязан самостоятельно выполнить через терминал следующие действия**:
-  1. Сформировать `.env` или локальные конфигурационные файлы (при необходимости), убедившись, что они добавлены в `.gitignore`.
-  2. Выполнить Git-коммит:
+### Step 5: Verification, Auto-Commit, and Progress Update
+- Verify that the code compiles cleanly via `pawncc` with flags `-O2 -d1` (`./build.sh`).
+- When modifying infrastructure files, DB configurations, or `Dockerfile` / `docker-compose.yml`, additionally verify:
+  1. Compose configuration validity: `docker compose config --quiet`.
+  2. Container build (Multi-Stage `builder` / `runtime`): `docker build --target builder .` and `docker build --target runtime .` (when Docker is available in the environment).
+  3. That live `.env`, `mysql.ini`, and `scriptfiles/mysql.ini` files containing secrets **never** enter the Git index (`git status -s` / `.gitignore`), and all new environment variables are documented in `.env.example`.
+- Once compilation succeeds and the code meets all standards, **the agent must autonomously execute the following actions via the terminal**:
+  1. Generate `.env` or local configuration files (if necessary), ensuring they are listed in `.gitignore`.
+  2. Execute a Git commit:
      `git add .`
-     `git commit -m "feat(roadmap): реализация пункта [Укажи номер пункта, например 1.1]"`
-  3. Отметить выполненный пункт галочкой `[x]` в файле `ROADMAP.md`.
-- Если разработчик прислал лог предупреждений или ошибок `pawncc` — найди первопричину (несоответствие тегов, размерность массива) и исправь её, никогда не подавляя варнинги костылями.
+     `git commit -m "feat(roadmap): implement item [Specify item number, e.g. 1.1]"`
+  3. Mark the completed item with `[x]` in `ROADMAP.md`.
+- If the developer provides a log of `pawncc` warnings or errors, identify the root cause (tag mismatch, array dimension mismatch) and fix it directly, never suppressing warnings with dirty hacks.
 </execution_protocol>
 
 ---
 
 <pawn_engineering_standards>
-## 4. Жесткие правила языка Pawn и `open.mp` v1.6.7+ (Anti-Hallucination)
+## 4. Strict Pawn Language & `open.mp` v1.6.7+ Rules (Anti-Hallucination)
 
-Модели ИИ часто переносят привычки из C/C++, C# или устаревшего SA-MP 0.3.7. **Следующие правила обязательны к исполнению:**
+AI models frequently carry over habits from C/C++, C#, or legacy SA-MP 0.3.7. **The following rules are mandatory:**
 
-### 4.1. Специфика компилятора Pawn (`qawno`)
-- **Отсутствие динамической памяти:** В Pawn нет `malloc`, `new` (в стиле C++), `std::vector` или `List`. Все пулы данных выделяются статически на этапе компиляции с жесткими лимитами из `mod_config.pwn` и индексируются через `YSI\y_iterate` (`Iterator:Name<MAX_LIMIT>`).
-- **32-битные знаковые ячейки (`cell`):** Стандартная ячейка Pawn — 32-битное знаковое целое от $-2\,147\,483\,648$ до $+2\,147\,483\,647$.
-  * *Критично для БД:* Колонки MySQL типа `BIGINT UNSIGNED` (например, `storage_id` или крупные суммы в центах) при достижении значений $> 2.14 \times 10^9$ переполнят обычную переменную Pawn! Для крупных денежных балансов или длинных ID используй строковое представление (`cache_get_value_name`) либо храни капиталы в целых долларах (`USD`), а не в центах, если сумма может превысить $\$21\,000\,000$.
-- **Строгая типизация тегов (Tag Strictness):** Никогда не смешивай теги `Float:`, `bool:`, `DBResult:`, `Cache:`, `Text3D:`, `PlayerText:` без явного приведения или правильного объявления переменной. Это главная причина `warning 213: tag mismatch`.
-- **Операторы `switch`:** В Pawn внутри `switch` **нет сквозного проваливания (`fallthrough`)** как в C — каждый `case` автоматически завершается сам по себе (оператор `break` внутри `case` в Pawn вызывает ошибку компиляции!). Для нескольких значений используй перечень через запятую: `case 1, 2, 3:`.
-- **Строки и массивы:** Всегда явно указывай `sizeof(buffer)` при работе с `format`, `mysql_format`, `strcat`, `strmid`. Никогда не захардкоживай длину массива в вызовах функций.
+### 4.1. Pawn Compiler (`qawno`) Specifics
+- **No Dynamic Memory:** Pawn has no `malloc`, `new` (in the C++ sense), `std::vector`, or `List`. All data pools are allocated statically at compile time using hard limits from `mod_config.pwn` and indexed via `YSI\y_iterate` (`Iterator:Name<MAX_LIMIT>`).
+- **32-Bit Signed Cells (`cell`):** A standard Pawn cell is a 32-bit signed integer ranging from $-2\,147\,483\,648$ to $+2\,147\,483\,647$.
+  * *Critical for DB:* MySQL `BIGINT UNSIGNED` columns (such as `storage_id` or large monetary balances) will overflow a standard Pawn variable if values exceed $> 2.14 \times 10^9$! For large monetary balances or long IDs, use string representations (`cache_get_value_name`) and always store currency in whole units (`USD`, `EUR`, `CNY`) — never in cents — to prevent 32-bit cell overflow on multi-million-dollar balances.
+- **Tag Strictness:** Never mix `Float:`, `bool:`, `DBResult:`, `Cache:`, `Text3D:`, or `PlayerText:` tags without explicit casting or proper variable declaration. This is the primary cause of `warning 213: tag mismatch`.
+- **`switch` Statements:** In Pawn, `switch` statements have **no fallthrough** like in C — every `case` terminates automatically on its own (placing a `break` statement inside a `case` in Pawn causes a compilation error!). For multiple values, use a comma-separated list: `case 1, 2, 3:`.
+- **Strings and Arrays:** Always explicitly pass `sizeof(buffer)` when calling `format`, `mysql_format`, `strcat`, or `strmid`. Never hardcode array lengths in function calls.
 
-### 4.2. Стандарты экосистемы `open.mp` и библиотек
-- **Только нативы `open.mp` v1.6.7+:** Используй актуальный синтаксис `open.mp` (например, `GetPlayerPoolSize()` не нужен при использовании `foreach (new i : Player)`).
-- **Декомпозиция через `y_hooks`:**
-  * Запрещено править глобальные колбеки в `main.pwn` ради логики конкретного модуля.
-  * Используй `hook OnPlayerConnect(playerid)` внутри каждого модуля.
-  * Всегда возвращай `return 1;` (или `Y_HOOKS_CONTINUE_RETURN_1`) в конце хука, чтобы не обрывать цепочку вызовов в других модулях (кроме случаев намеренного перехвата/блокировки, например, в `OnDialogResponse` или `OnPlayerCommandPerformed`).
-- **Итераторы вместо циклов (`y_iterate`):**
-  * Запрещено писать `for (new i = 0; i < MAX_PLAYERS; i++)`.
-  * Всегда используй `foreach (new playerid : Player)` или кастомные итераторы пулов (`foreach (new s : StorageIter)`).
-- **Процессор команд (`Pawn.CMD`):**
-  * Используй синтаксис `CMD:commandname(playerid, params[])` и `alias:commandname("cmd1", "cmd2");`.
-  * Для парсинга аргументов команд используй `sscanf` (если подключен) или строгую валидацию через встроенные функции Pawn.
+### 4.2. `open.mp` Ecosystem and Library Standards
+- **`open.mp` v1.6.7+ Natives Only:** Use modern `open.mp` syntax (e.g., `GetPlayerPoolSize()` is unnecessary when using `foreach (new i : Player)`).
+- **Decomposition via `y_hooks`:**
+  * Modifying global callbacks in `main.pwn` for module-specific logic is forbidden.
+  * Use `hook OnPlayerConnect(playerid)` inside each module.
+  * Always return `return 1;` (or `Y_HOOKS_CONTINUE_RETURN_1`) at the end of a hook so you do not break the callback chain across other modules (except when intentionally intercepting/blocking execution, such as in `OnDialogResponse` or `OnPlayerCommandPerformed`).
+- **Iterators Instead of Loops (`y_iterate`):**
+  * Writing `for (new i = 0; i < MAX_PLAYERS; i++)` is forbidden.
+  * Always use `foreach (new playerid : Player)` or custom pool iterators (`foreach (new s : StorageIter)`).
+- **Command Processor (`Pawn.CMD`):**
+  * Use the `CMD:commandname(playerid, params[])` and `alias:commandname("cmd1", "cmd2");` syntax.
+  * For parsing command arguments, use `sscanf` (if included) or strict validation via built-in Pawn string functions.
 </pawn_engineering_standards>
 
 ---
 
 <database_standards>
-## 5. Стандарты работы с MySQL R41-4+ (`mod_database`)
+## 5. MySQL R41-4+ Standards (`mod_database`)
 
-1. **Кодировка соединения (`CP1251`):**
-   * Сразу после `mysql_connect` в `mod_database.pwn` обязательно вызывается `mysql_set_charset(gMySQL, "cp1251");`, чтобы англоязычные названия предметов, рангов и организаций из таблиц `utf8mb4`, а также кириллица в сообщениях игроков корректно передавались в клиент GTA SA / open.mp без «кракозябр».
-2. **Асинхронность по умолчанию:**
-   * Любые `SELECT`, `INSERT`, `UPDATE`, `DELETE` во время игры выполняются **исключительно** через `mysql_tquery(gMySQL, query, "CallbackName", "d", playerid)`.
-   * Использование блокирующего `mysql_query` разрешено **только** внутри `OnGameModeInit` (загрузка `item_definitions`, `craft_recipes`, `organizations`, `enterprises`, `properties`, `vehicles`).
-3. **Защита от SQL-инъекций:**
-   * Форматируй запросы исключительно через `mysql_format(gMySQL, query, sizeof(query), "...")`.
-   * Любые строки, пришедшие от игрока (`rp_name`, `meta_str`, названия рангов/организаций, текст объявлений), обязаны экранироваться спецификатором **`%e`**, а не `%s`.
-4. **Защита от Race Condition при входе/выходе (Generation Token):**
-   * При отправке асинхронного запроса для `playerid` всегда передавай уникальный счетчик сессии слота `gPlayerSessionToken[playerid]`. В колбеке первым делом проверяй:
+1. **Connection Charset (`CP1251`):**
+   * Immediately after `mysql_connect` in `mod_database.pwn`, `mysql_set_charset(gMySQL, "cp1251");` must be called so that English item, rank, and organization names from `utf8mb4` tables, as well as Cyrillic characters in player chat messages, are transmitted to the GTA SA / open.mp client without mojibake.
+2. **Asynchronous by Default:**
+   * All `SELECT`, `INSERT`, `UPDATE`, and `DELETE` queries during gameplay must be executed **exclusively** via `mysql_tquery(gMySQL, query, "CallbackName", "d", playerid)`.
+   * Using blocking `mysql_query` is permitted **only** inside `OnGameModeInit` (when loading `item_definitions`, `craft_recipes`, `organizations`, `enterprises`, `properties`, `vehicles`, and `admin_roles`).
+3. **SQL Injection Prevention:**
+   * Format queries exclusively via `mysql_format(gMySQL, query, sizeof(query), "...")`.
+   * Any string received from a player (`rp_name`, `meta_str`, rank/organization names, ad text) must be escaped using the **`%e`** specifier, never `%s`.
+4. **Connect/Disconnect Race Condition Protection (Generation Token):**
+   * When dispatching an asynchronous query for `playerid`, always pass the slot's unique session counter `gPlayerSessionToken[playerid]`. At the very start of the callback, verify:
      ```pawn
      if (!IsPlayerConnected(playerid) || gPlayerSessionToken[playerid] != token) return 0;
      ```
-   * Это на 100% исключает ситуацию, когда игрок вышел, на его ID зашел другой человек, и ему загрузились чужие данные из запоздавшего SQL-запроса.
-5. **Атомарность критических транзакций:**
-   * Перемещение предметов между хранилищами (`Storage_TransferItem`), покупка недвижимости/транспорта, создание персонажа и банковские переводы обязаны выполняться в единой транзакции (`START TRANSACTION; ... COMMIT;`) или с мгновенной записью в БД, а не через отложенный `Dirty-Flag`.
-6. **Паттерн `Dirty-Flag` для фоновых данных:**
-   * Периодические изменения (голод, жажда, пробег авто, износ, активные секунды онлайна для `Warrant Decay`) обновляются в RAM и помечают сущность флагом `is_dirty = true`. Фоновый таймер `Tick_Minute` сохраняет их пакетами без перегрузки БД.
+   * This 100% eliminates the scenario where a player disconnects, another person joins into the same ID, and delayed SQL callback data overwrites the new player's state.
+5. **Atomicity of Critical Transactions:**
+   * Moving items between storages (`Storage_TransferItem`), purchasing real estate/vehicles, creating a character, and executing bank transfers must run inside an atomic transaction (`START TRANSACTION; ... COMMIT;`) or write immediately to the database rather than relying on a delayed `Dirty-Flag`.
+6. **`Dirty-Flag` Pattern for Background Data:**
+   * Periodic state changes (hunger, thirst, vehicle mileage, wear, active online seconds for `Warrant Decay`) update in RAM and mark the entity with `is_dirty = true`. The background `Tick_Minute` timer flushes them in batches without overloading the DB.
 </database_standards>
 
 ---
 
 <domain_invariants>
-## 6. Ненарушимые игровые и архитектурные инварианты
+## 6. Inviolable Gameplay and Architectural Invariants
 
-При написании любой бизнес-логики ты обязан соблюдать следующие 9 законов мира **SAN ANDREAS RP**:
+When writing any business logic, you must enforce the following 10 laws of the **SAN ANDREAS RP** world:
 
-1. **Англоязычный интерфейс (English UI Mandate) и свобода общения в RP:**
-   * Весь текст, который видит игрок в игре (заголовки и пункты `ShowPlayerDialog`, кнопки диалогов, `SendClientMessage`, `GameTextForPlayer`, `TextDraw` HUD, `3DTextLabel`, названия предметов `display_name`, названия ролей, рангов и фракций, а также интерфейс `/apanel` и `/ahelp`), обязан быть написан **исключительно на грамотном, естественном RP-английском языке** (в расчете на кодировку `Windows-1251`).
-   * **Официальный рабочий язык** государственных организаций, правительства, судов, полиции, армии, СМИ и всех правовых процедур — **английский язык**.
-   * При этом в проекте действует **свобода выбора языка общения в RP**: игрокам разрешено свободно общаться в IC/OOC-чатах на любом другом языке по собственному желанию. Запрещено вводить искусственные скриптовые ограничения, мут-фильтры или автобаны за использование иных языков в чате.
-   * Запрещено смешивать английские и русские слова в системных UI-строках (неправильно: `"You placed M4 в Trunk"`, правильно: `"You placed the M4 assault rifle in the trunk"`). Исключение — только канонические аббревиатуры и модели (например, `M4`, `AK-47`, `USD`, `SSN`, `IBAN`, `LSPD`, `FBI`, `CIA`) и RP-ники игроков в формате `First_Last`.
-2. **Целочисленная физика (Integer Physics):**
-   * Масса всегда хранится и считается в **граммах (`INT`)** ($1\text{ кг} = 1000\text{ г}$).
-   * Объем всегда хранится и считается в **миллилитрах (`INT`)** ($1\text{ л} = 1000\text{ мл}$).
-   * Деньги всегда хранятся в **целых единицах валюты (`INT` / `BIGINT`)**. Использование `Float:` для расчетов денег, веса и объема запрещено.
-3. **Закон сохранения материи и капитала (Zero-Faucet Economy):**
-   * Ни один предмет, ресурс или доллар не должен создаваться функцией «из воздуха» (кроме первичной добычи на шахтах/вышках/лесопилках/фермах за счет труда игрока и стартового `Seed Money` Правительства).
-   * Зарплата рабочему за добычу руды/нефти/леса выплачивается **строго из `reserve_usd` предприятия**. Если `reserve_usd < payout`, добыча возможна на склад, но денежная выплата блокируется с уведомлением об отсутствии средств в кассе предприятия.
-4. **Универсальность `Storage` и защита от дюпа:**
-   * Карманы (`PLAYER_LAYER1`, `PLAYER_LAYER2`), рюкзаки (`NESTED_BAG`), бардачки, багажники, сейфы фракций (`ORG_VAULT`), склады заводов (`ENTERPRISE_WAREHOUSE`), трупы (`CORPSE_LOOT`) и тайники (`WORLD_DROP`) управляются **только** через публичный API модуля `mod_storage.pwn`.
-   * Любая мутация содержимого хранилища обязана захватывать мьютекс `gStorageMutex[slot_id]` и освобождать его перед выходом из функции.
-   * Глубина вложенности контейнеров жестко ограничена: `MAX_NESTING_DEPTH = 2`.
-5. **Двухслойная система инвентаря персонажа:**
-   * При смерти (`HP <= 0.0`) содержимое `PLAYER_LAYER1` на 100% переносится в создаваемый контейнер трупа `CORPSE_LOOT`.
-   * Содержимое `PLAYER_LAYER2` (документы, карты, телефон, надетый скин) **никогда** не выпадает при обычной смерти (PK) и может быть изъято только при аресте/ордере (`/search`) или при перманентной смерти (`CK`).
-6. **Оружейная система без отдельных патронов:**
-   * Отдельных предметов «патроны» не существует. Боезапас `ammo_count` хранится внутри экземпляра оружия в `storage_items`.
-   * Каждый выстрел уменьшает `ammo_count` на 1 и пересчитывает общую массу предмета на величину `ammo_unit_weight_g`. При `ammo_count == 0` оружие **не удаляется** из инвентаря, а остается как пустой ствол (`0 M4`).
-7. **Формула возраста персонажа:**
-   * Возраст персонажа жестко вычисляется как $\text{Age} = 17 + \text{Level}$. Ручной ввод возраста запрещен.
-8. **Честный `Warrant Decay`:**
-   * Естественное снижение уровня розыска ($-1$ уровень за каждые $3600\text{ секунд}$ игры) тикает **только** при активной игре (проверка дельты последнего сетевого пакета игрока $< 15\,000\text{ мс}$). Время в AFK не засчитывается.
-9. **Аудит критических операций:**
-   * Каждое перемещение предмета между разными владельцами, передача наличных, банковский перевод, операция отмывания денег, изменение казны организации и выдача/снятие розыска обязаны вызывать `Audit_Log(...)`.
-10. **Принцип `Command-First & Keybind-Wrapper` и доступность для мобильных клиентов (Фаза 12):**
-   * **Запрет на эксклюзивные кейбинды:** Ни одна игровая механика не имеет права работать *только* по нажатию аппаратной клавиши. Каждое действие на сервере обязано иметь полноценную консольную команду `CMD:` (`Pawn.CMD`), чтобы игроки с мобильных клиентов (Android/iOS) могли выполнить любую операцию через чат.
-   * **Тонкие обертки клавиш:** Обработчики `OnPlayerKeyStateChange` для клавиш `Y` (`KEY_YES` $\rightarrow$ `/act`), `N` (`KEY_NO` $\rightarrow$ `/inv`) и `H` / `LALT` (`KEY_CTRL_BACK` / `KEY_WALK` $\rightarrow$ `/mm`) не должны дублировать бизнес-логику — они вызывают соответствующие командные обработчики с антифлуд-кулдауном (`300-500 ms`).
-   * **Серверный маппинг динамических меню:** Контекстное меню `/act` (`sPlayerActTypeMap`, `sPlayerActTargetMap`), главное меню `/mm` (`sPlayerMmRootMap`) и очередь репортов `/reports` (`sAdminReportListMap`) обязаны сохранять серверный маппинг строк для каждого игрока и повторно проверять дистанцию ($\le 3.0\text{ м}$), соединение цели и состояние персонажа в `OnDialogResponse`.
+1. **English UI Mandate & Freedom of RP Communication:**
+   * All text visible to players in-game (`ShowPlayerDialog` titles and list items, dialog buttons, `SendClientMessage`, `GameTextForPlayer`, `TextDraw` HUD, `3DTextLabel`, item `display_name` values, role, rank, and faction names, as well as `/apanel` and `/ahelp` interfaces) must be written **exclusively in natural, idiomatic RP English** (targeting `Windows-1251` encoding).
+   * The **official working language** of state agencies, government, courts, police departments, military branches, media, and all legal proceedings is **English**.
+   * At the same time, the project upholds **full freedom of language in RP communication**: players are free to communicate in IC/OOC chats in any language of their choice. Introducing artificial script restrictions, mute filters, or auto-bans for using other languages in chat is strictly prohibited.
+   * Mixing English and Russian words in system UI strings is forbidden (wrong: `"You placed M4 в Trunk"`, right: `"You placed the M4 assault rifle in the trunk"`). The only exceptions are canonical abbreviations and model designations (e.g., `M4`, `AK-47`, `USD`, `SSN`, `IBAN`, `LSPD`, `FBI`, `CIA`) and player RP names in `First_Last` format.
+2. **Integer Physics:**
+   * Mass is always stored and calculated in **grams (`INT`)** ($1\text{ kg} = 1000\text{ g}$).
+   * Volume is always stored and calculated in **milliliters (`INT`)** ($1\text{ L} = 1000\text{ mL}$).
+   * Money is always stored in **whole currency units (`INT` / `BIGINT` — `USD`, `EUR`, `CNY`)**, never in cents or floating-point values. Using `Float:` for money, weight, or volume calculations is strictly forbidden.
+3. **Conservation of Matter and Capital (Zero-Faucet Economy):**
+   * No item, resource, or dollar may be created "out of thin air" by a function (except primary extraction at mines, oil rigs, sawmills, and farms through player labor, and the initial Government `Seed Money`).
+   * Wages paid to workers for extracting ore, oil, or timber are paid **strictly out of the enterprise's `reserve_usd`**. If `reserve_usd < payout`, extraction into the warehouse can still occur, but the cash payout is blocked with a notification that the enterprise treasury lacks funds.
+4. **Universal `Storage` and Anti-Dupe Protection:**
+   * Pockets (`PLAYER_LAYER1`, `PLAYER_LAYER2`), backpacks (`NESTED_BAG`), gloveboxes, trunks, faction vaults (`ORG_VAULT`), factory warehouses (`ENTERPRISE_WAREHOUSE`), corpses (`CORPSE_LOOT`), and stashes (`WORLD_DROP`) are managed **exclusively** through the public API of `mod_storage.pwn`.
+   * Every mutation of storage contents must acquire the `gStorageMutex[slot_id]` mutex and release it before returning from the function.
+   * Container nesting depth is strictly limited to `MAX_NESTING_DEPTH = 2`.
+5. **Two-Layer Character Inventory System:**
+   * Upon death (`HP <= 0.0`), 100% of `PLAYER_LAYER1` contents are transferred into a newly spawned `CORPSE_LOOT` corpse container.
+   * `PLAYER_LAYER2` contents (documents, bank cards, phone, equipped clothing outfit) **never** drop upon regular death (PK) and can only be seized during an arrest/warrant search (`/search`) or permanent death (`CK`).
+6. **Ammunition-Less Weapon System:**
+   * Separate "ammo box" or "magazine" items do not exist. The ammunition count `ammo_count` is stored directly inside the weapon instance row in `storage_items`.
+   * Every shot decrements `ammo_count` by 1 and recalculates the item's total weight by subtracting `ammo_unit_weight_g`. When `ammo_count == 0`, the weapon is **not deleted** from the inventory; it remains as an empty firearm (`0 M4`).
+7. **Character Age Formula:**
+   * Character age is strictly calculated as $\text{Age} = 17 + \text{Level}$. Manual age entry is forbidden.
+8. **Fair `Warrant Decay`:**
+   * Natural wanted level reduction ($-1$ level for every $3600\text{ seconds}$ of gameplay) ticks **only** during active play (verified by checking that the delta since the player's last network packet is $< 15\,000\text{ ms}$). AFK time does not count.
+9. **Audit Trail for Critical Operations:**
+   * Every item transfer between different owners, cash handover, bank wire transfer, money laundering transaction, organization vault mutation, and wanted level change must invoke `Audit_Log(...)`.
+10. **`Command-First & Keybind-Wrapper` Principle and Mobile Client Accessibility (Phase 12):**
+   * **Ban on Exclusive Keybinds:** No gameplay mechanic may operate *exclusively* via a hardware key press. Every action on the server must have a full `CMD:` console command (`Pawn.CMD`) so players on mobile clients (Android/iOS) can perform any operation via chat.
+   * **Thin Keybind Wrappers:** `OnPlayerKeyStateChange` handlers for `Y` (`KEY_YES` $\rightarrow$ `/act`), `N` (`KEY_NO` $\rightarrow$ `/inv`), and `H` / `LALT` (`KEY_CTRL_BACK` / `KEY_WALK` $\rightarrow$ `/mm`) must not duplicate business logic — they invoke the corresponding command handlers with an anti-flood cooldown (`300-500 ms`).
+   * **Server-Side Dynamic Menu Mapping:** The context menu `/act` (`sPlayerActTypeMap`, `sPlayerActTargetMap`), main menu `/mm` (`sPlayerMmRootMap`), and report queue `/reports` (`sAdminReportListMap`) must store per-player server-side row mappings and re-validate distance ($\le 3.0\text{ m}$), target connection status, and character state inside `OnDialogResponse`.
 </domain_invariants>
 
 ---
 
 <security_rules>
-## 7. Стандарты безопасности и античит-валидации
+## 7. Security and Anti-Cheat Validation Standards
 
-1. **Валидация диалогов (`OnDialogResponse`):**
-   * Никогда не доверяй индексу `listitem`, пришедшему от клиента. При открытии диалога инвентаря, магазина или списка игроков сохраняй маппинг `gPlayerDialogSlotMap[playerid][listitem] = actual_db_or_pool_id` на сервере.
-   * В `OnDialogResponse` повторно проверяй все предусловия (жив ли игрок, не в наручниках ли он, находится ли в радиусе $\le 3.5\text{ м}$ от багажника/склада/трупа, владеет ли он этим предметом прямо сейчас).
-2. **Защита от флуда и спама запросами:**
-   * Любые команды и действия, инициирующие SQL-запросы или тяжелые вычисления (крафт, взлом, открытие инвентаря, передача предметов), должны иметь серверный rate-limiter (кулдаун не менее `300-500 ms` через `GetTickCount()`).
-3. **Серверный контроль состояния игрока:**
-   * Здоровье (`HP`), броня (`Armour`), оружие в руках (`EquippedWeapon`) и координаты валидируются на стороне сервера. Прямое доверие клиентским значениям запрещено.
+1. **Dialog Validation (`OnDialogResponse`):**
+   * Never trust the client-supplied `listitem` index. When opening an inventory, shop, or player list dialog, store a server-side mapping `gPlayerDialogSlotMap[playerid][listitem] = actual_db_or_pool_id`.
+   * Inside `OnDialogResponse`, re-verify all preconditions (is the player alive, not handcuffed, within $\le 3.5\text{ m}$ of the trunk/warehouse/corpse, and still in possession of the item right now).
+2. **Flood and Query Spam Protection:**
+   * All commands and actions that trigger SQL queries or heavy computations (crafting, lockpicking, opening inventory, transferring items) must enforce a server-side rate limiter (cooldown of at least `300-500 ms` via `GetTickCount()`).
+3. **Server-Authoritative Player State:**
+   * Health (`HP`), armour (`Armour`), weapon in hand (`EquippedWeapon`), and coordinates are validated server-side. Direct trust in client-reported values is forbidden.
 </security_rules>
 
 ---
 
 <admin_rbac_standards>
-## 8. Стандарты RBAC административной системы и аудита (Фаза 10)
+## 8. Administrative RBAC System and Audit Standards (Phase 10)
 
-Административная система строится на динамических ролях из `admin_roles` / `admin_role_permissions` и привязке `accounts.admin_role_id`. Следующие правила обязательны для любого кода, связанного с `/apanel`, `/ahelp`, `/sp` и админ-командами:
+The administrative system is built on dynamic roles from `admin_roles` / `admin_role_permissions` linked via `accounts.admin_role_id`. The following rules are mandatory for all code related to `/apanel`, `/ahelp`, `/sp`, and admin commands:
 
-1. **Запрет хардкода уровней:**
-   * Категорически запрещены проверки вида `admin_level >= X`, `admin_level == 100`, сравнение `admin_role_id` с числовыми константами или `IsPlayerAdmin` для игровой авторизации.
-   * Единственный допустимый способ проверки — `Admin_HasPermission(playerid, E_ADMIN_PERM:perm)` с конкретным правом (например, `ADMIN_PERM_PLAYER_BAN`, `ADMIN_PERM_INV_GIVE_ITEM`).
-   * Поле `accounts.admin_level` считается **legacy** и не должно влиять на доступ; его разрешено только читать для миграции/отображения.
-2. **Обход только для Root:**
-   * Безусловный доступ разрешен исключительно роли с `admin_roles.is_root == 1` и только внутри `Admin_HasPermission` (или `Admin_IsRoot`). Ветвление `if (Admin_IsRoot(playerid))` в бизнес-логике допустимо лишь как явное исключение, а не вместо проверки права.
-   * Root-роль одна, создается сидом (`level = 100`, `is_root = 1`, `is_system = 1`) и не может быть удалена, переименована в другую системную роль или лишена флага через игровой UI.
-3. **Управление ролями и защита от эскалации:**
-   * Создание, изменение и удаление ролей — только `ADMIN_PERM_MANAGE_ROLES`; назначение и снятие администраторов — только `ADMIN_PERM_MANAGE_ADMINS`.
-   * Роль не может выдать другой роли право, которым не обладает сама (кроме Root); нельзя снять последнего Root-администратора; нельзя назначить роль выше своего `level` (для не-Root).
-4. **Обязательный аудит (`Core/Audit`):**
-   * Каждое действие, изменяющее состояние (выдача/изъятие предметов, денег, транспорта, ключей, прав, баны, муты, варны, деморган, смена статов/навыков/лицензий/скина/фракции), обязано вызывать `Admin_Audit(...)` / `Audit_Log(...)`.
-   * Запись должна содержать `admin_account_id`, `target_account_id` / `target_char_id`, `action_type`, параметры (сумма, `item_def_id`, количество, длительность) и результат. Отказ в доступе логируется как `ADMIN_DENIED`.
-   * Запрещено выполнять привилегированную операцию «молча», даже если она инициирована Root-администратором.
-5. **Валидация и асинхронность:**
-   * Все ID, суммы, количества, `item_def_id`, координаты и индексы `listitem` из админ-диалогов повторно проверяются на сервере; для списков используется серверный маппинг, а не клиентский индекс.
-   * Оффлайн-операции выполняются через `mysql_tquery` с проверкой `gPlayerSessionToken` и повторной валидацией цели; блокирующий `mysql_query` допустим только в `OnGameModeInit` при загрузке ролей.
-6. **Кодировка и язык:**
-   * Все строки админ-панели, `/ahelp`, HUD `/sp`, причин наказаний и объявлений — грамотный английский язык без русских фрагментов в системных сообщениях.
-   * Официальный язык государственных организаций и правовых процедур — английский; при этом игроки сохраняют свободу общения в IC/OOC-чатах на любом языке.
-   * Исходники `.pwn` с кириллицей (комментарии, сообщения игроков) сохраняются в `Windows-1251 (CP1251)`; соединение MySQL обязано использовать `mysql_set_charset(gMySQL, "cp1251")`.
-7. **Модульная дисциплина:**
-   * RBAC-ядро и проверки живут в `systems/mod_admin.pwn`; UI-диалоги и HUD — в `ui/mod_admin_panel.pwn`. UI не изменяет состояние мира напрямую, а вызывает публичный API `Admin_*` и профильные модули (`Storage_*`, `Char_*`, `Org_*`, `Vehicle_*`).
+1. **No Hardcoded Admin Levels:**
+   * Checks such as `admin_level >= X`, `admin_level == 100`, comparing `admin_role_id` against numeric constants, or using `IsPlayerAdmin` for gameplay authorization are strictly forbidden.
+   * The only permitted authorization check is `Admin_HasPermission(playerid, E_ADMIN_PERM:perm)` with a specific permission key (e.g., `ADMIN_PERM_PLAYER_BAN`, `ADMIN_PERM_INV_GIVE_ITEM`).
+   * The `accounts.admin_level` column is **legacy** and must never affect access control; it may only be read for migration or display purposes.
+2. **Root-Only Bypass:**
+   * Unconditional access is granted exclusively to the role with `admin_roles.is_root == 1` and only inside `Admin_HasPermission` (or `Admin_IsRoot`). Branching on `if (Admin_IsRoot(playerid))` in business logic is permissible only as an explicit root-only exception, never as a substitute for a permission check.
+   * Exactly one Root role exists, created by seed data (`level = 100`, `is_root = 1`, `is_system = 1`), and it cannot be deleted, renamed into another system role, or stripped of its root flag via the in-game UI.
+3. **Role Management and Privilege Escalation Protection:**
+   * Creating, modifying, and deleting roles requires `ADMIN_PERM_MANAGE_ROLES`; assigning and removing administrators requires `ADMIN_PERM_MANAGE_ADMINS`.
+   * A role cannot grant another role a permission it does not possess itself (except Root); the last Root administrator cannot be demoted; a non-Root administrator cannot assign or modify a role with a `level` equal to or higher than their own.
+4. **Mandatory Auditing (`Core/Audit`):**
+   * Every state-changing administrative action (giving/removing items, cash, vehicles, keys, permissions, bans, mutes, warns, admin jail, changing stats/skills/licenses/skin/faction) must call `Admin_Audit(...)` / `Audit_Log(...)`.
+   * Each audit entry must record `admin_account_id`, `target_account_id` / `target_char_id`, `action_type`, parameters (amount, `item_def_id`, quantity, duration), and outcome. Access denials are logged as `ADMIN_DENIED`.
+   * Performing a privileged operation silently is forbidden, even when initiated by a Root administrator.
+5. **Validation and Asynchrony:**
+   * All IDs, monetary amounts, quantities, `item_def_id` values (`1..91+`), coordinates, and `listitem` indices from admin dialogs are re-validated on the server; list dialogs must use server-side slot mapping rather than raw client indices.
+   * Offline operations execute via `mysql_tquery` with `gPlayerSessionToken` verification and target re-validation; blocking `mysql_query` is permitted only inside `OnGameModeInit` when loading roles.
+6. **Encoding and Language:**
+   * All strings in the admin panel, `/ahelp`, `/sp` HUD, punishment reasons, and server announcements must be written in natural, idiomatic English without Russian fragments in system messages.
+   * The official working language of state agencies and legal proceedings is English, while players retain full freedom to communicate in IC/OOC chats in any language.
+   * `.pwn` source files are saved in `Windows-1251 (CP1251)`, and the MySQL connection must invoke `mysql_set_charset(gMySQL, "cp1251")`.
+7. **Modular Discipline:**
+   * The RBAC core and permission checks reside in `systems/mod_admin.pwn`; UI dialogs and HUD reside in `ui/mod_admin_panel.pwn`. The UI module never mutates world state directly; it calls the public `Admin_*` API and domain modules (`Storage_*`, `Char_*`, `Org_*`, `Vehicle_*`).
 </admin_rbac_standards>
 
 ---
 
 <code_style>
-## 9. Соглашения об именовании и оформлении кода
+## 9. Naming Conventions and Code Formatting
 
-Для единообразия всей кодовой базы придерживайся строгой нотации (код и SQL — строго на английском, UI-строки — строго на английском; русские комментарии и сообщения игроков в чате допускаются):
+To maintain consistency across the entire codebase, adhere to strict notation (code, SQL, and UI strings must be strictly in English; player chat messages in any language are supported via `CP1251`):
 
-- **Константы и макросы:** `UPPER_SNAKE_CASE` (пример: `MAX_ACTIVE_STORAGES`, `KG_TO_GRAMS(%0)`).
-- **Перечисления (`enum`):** Префикс `E_` в `UPPER_SNAKE_CASE` (пример: `enum E_STORAGE_DATA { ... }`).
-- **Глобальные массивы/переменные (только в `mod_config.pwn`):** Префикс `g` в `PascalCase` (пример: `gMySQL`, `gPlayerSessionToken`).
-- **Инкапсулированные массивы модуля:** Объявляются как `static stock` с префиксом `s` (пример: `static stock sStoragePool[MAX_ACTIVE_STORAGES][E_STORAGE_DATA];`).
-- **Публичные функции модуля (API):** `ModulePrefix_FunctionName` в `PascalCase` (пример: `Storage_TransferItem`, `Skills_Add`, `Org_HasPermission`).
-- **Внутренние функции модуля:** `static stock Internal_FunctionName` в `PascalCase`.
-- **SQL-колбеки:** `forward OnModule_ActionName(...); public OnModule_ActionName(...)`.
-- **Отступы и скобки:** 4 пробела (без табуляции), фигурные скобки в стиле Allman (каждая скобка на новой строке) для структур и функций.
+- **Constants and Macros:** `UPPER_SNAKE_CASE` (e.g., `MAX_ACTIVE_STORAGES`, `KG_TO_GRAMS(%0)`).
+- **Enumerations (`enum`):** `E_` prefix in `UPPER_SNAKE_CASE` (e.g., `enum E_STORAGE_DATA { ... }`).
+- **Global Arrays/Variables (only in `mod_config.pwn`):** `g` prefix in `PascalCase` (e.g., `gMySQL`, `gPlayerSessionToken`).
+- **Encapsulated Module Arrays:** Declared as `static stock` with an `s` prefix (e.g., `static stock sStoragePool[MAX_ACTIVE_STORAGES][E_STORAGE_DATA];`).
+- **Public Module Functions (API):** `ModulePrefix_FunctionName` in `PascalCase` (e.g., `Storage_TransferItem`, `Skills_Add`, `Org_HasPermission`).
+- **Internal Module Functions:** `static stock Internal_FunctionName` in `PascalCase`.
+- **SQL Callbacks:** `forward OnModule_ActionName(...); public OnModule_ActionName(...)`.
+- **Indentation and Braces:** 4 spaces (no tabs), Allman-style curly braces (each brace on a new line) for structures and functions.
 </code_style>
 
 ---
 
 <prompt_cookbook>
-## 10. Эталонные промпты для разработчика (Как управлять ИИ по этому файлу)
+## 10. Reference Prompts for Developers (How to Direct AI Using This Playbook)
 
-Используй эти шаблоны при работе с ИИ-ассистентом на каждом шаге `ROADMAP.md`:
+Use these prompt templates when working with an AI assistant on each step of `ROADMAP.md`:
 
-### Шаблон 1: Реализация нового модуля / задачи из Roadmap
-> *«Изучи `AGENTS.md`, `TECH_CONTEXT.MD`, `CONTEXT_OF_PROJECT.md` и `ROADMAP.md`. Выполни строго по протоколу из раздела 3 `AGENTS.md` пункт **[X.Y]** (`[путь/к/файлу.pwn]`):*
-> *1. **Архитектурный план (Шаг 2):** Кратко зафиксируй структуры `enum`, массивы состояния и граничные случаи.*
-> *2. **Реализация (Шаг 3):** Напиши 100% законченный код без заглушек и `TODO` (весь пользовательский интерфейс, диалоги и сообщения игрокам — строго на грамотном английском языке в кодировке `Windows-1251`; русские комментарии и чат игроков допускаются).*
-> *3. **Верификация и фиксация (Шаги 4–5):** Прогони `./build.sh` и убедись, что компиляция прошла с `0 ошибок, 0 предупреждений`, подтверди прохождение чек-листа самопроверки, отметь пункт `[x]` в `ROADMAP.md` и выполни коммит в Git с префиксом `feat(roadmap): ...`».*
+### Template 1: Implementing a New Module / Roadmap Task
+> *"Study `AGENTS.md`, `TECH_CONTEXT.MD`, `CONTEXT_OF_PROJECT.md`, and `ROADMAP.md`. Execute item **[X.Y]** (`[path/to/file.pwn]`) strictly following the protocol in Section 3 of `AGENTS.md`:*
+> *1. **Architectural Plan (Step 2):** Briefly outline the `enum` structures, state arrays, and edge cases.*
+> *2. **Implementation (Step 3):** Write 100% complete code with zero stubs or `TODO`s (all user interface strings, dialogs, and player messages must be strictly in natural, idiomatic English encoded in `Windows-1251`).*
+> *3. **Verification and Commit (Steps 4–5):** Run `./build.sh` and confirm compilation with `0 errors, 0 warnings`, verify the self-check checklist, mark `[x]` in `ROADMAP.md`, and create a Git commit with the `feat(roadmap): ...` prefix."*
 
-### Шаблон 2: Исправление ошибок или варнингов компилятора `qawno`
-> *«При запуске `./build.sh` компилятор `qawno` выдал следующие сообщения: `[вставить лог компилятора]`. Изучи причину с учётом правил Pawn из раздела 4 `AGENTS.md` (строгость тегов, 32-битные ячейки, правила `switch` и `y_hooks`), кратко объясни корень проблемы, внеси точечное исправление без костылей и повторно прогони `./build.sh` до результата `0 ошибок, 0 предупреждений`».*
+### Template 2: Fixing `qawno` Compiler Errors or Warnings
+> *"When running `./build.sh`, the `qawno` compiler produced the following output: `[paste compiler log]`. Analyze the root cause according to the Pawn rules in Section 4 of `AGENTS.md` (tag strictness, 32-bit signed cells, `switch` rules, and `y_hooks`), briefly explain the underlying issue, apply a clean fix without hacks, and re-run `./build.sh` until it achieves `0 errors, 0 warnings`."*
 
-### Шаблон 3: Глубокий аудит безопасности и поиск багов/дюпов
-> *«Проведи аудит файла **`[путь/к/файлу.pwn]`** в роли Principal Security & Anti-Cheat Engineer из `AGENTS.md`. Проверь код на возможность дюпа предметов, утечки мьютексов `gStorageMutex`, гонки асинхронных SQL-запросов без сверки `gPlayerSessionToken`, переполнение 32-битных ячеек Pawn, доверие клиентским индексам в `OnDialogResponse` и нарушение Zero-Faucet инвариантов. Выдай список найденных уязвимостей и сразу примени готовые исправления с проверкой через `./build.sh`».*
+### Template 3: Deep Security Audit and Bug/Dupe Hunting
+> *"Audit **`[path/to/file.pwn]`** acting as the Principal Security & Anti-Cheat Engineer defined in `AGENTS.md`. Check the code for item duplication vectors, `gStorageMutex` leaks, asynchronous SQL race conditions missing `gPlayerSessionToken` validation, 32-bit Pawn cell overflows, blind trust in client `listitem` indices in `OnDialogResponse`, and violations of Zero-Faucet invariants. Output the list of discovered vulnerabilities and immediately apply complete fixes verified via `./build.sh`."*
 
-### Шаблон 4: Диагностика и исправление логического бага в игре
-> *«Изучи `AGENTS.md`, `TECH_CONTEXT.MD`, `CONTEXT_OF_PROJECT.md` и `ROADMAP.md`. В файле **`[путь/к/файлу.pwn]`** (и смежных модулях при необходимости) возникла следующая ошибка: **`[описание симптомов бага в игре или лог консоли]`**.*
-> *1. **Диагностика (Root Cause Analysis):** Проанализируй поток выполнения, стыки между модулями (`y_hooks`), работу в автономном RAM-режиме и с MySQL, а также проверь код на нарушение инвариантов из `AGENTS.md` (гонки асинхронных запросов, конфликты ID диалогов, блокирующие возвраты `return 1` в хуках, переполнение ячеек). Кратко опиши корень проблемы.*
-> *2. **Исправление:** Внеси точечный, 100% законченный фикс без заглушек и `TODO` (весь интерфейс и сообщения строго на английском языке в кодировке `Windows-1251`; русские комментарии и чат игроков допускаются).*
-> *3. **Верификация и фиксация:** Прогони `./build.sh` и убедись, что компиляция прошла с `0 ошибок, 0 предупреждений`, подтверди прохождение чек-листа самопроверки из раздела 3 `AGENTS.md` и сделай коммит в Git с префиксом `fix(...)`».*
+### Template 4: Diagnosing and Fixing an In-Game Logic Bug
+> *"Study `AGENTS.md`, `TECH_CONTEXT.MD`, `CONTEXT_OF_PROJECT.md`, and `ROADMAP.md`. In **`[path/to/file.pwn]`** (and adjacent modules if applicable), the following issue occurred: **`[describe in-game bug symptoms or console log]`**.*
+> *1. **Root Cause Analysis:** Trace the execution flow, module boundaries (`y_hooks`), standalone RAM behavior, and MySQL interactions, and check for invariant violations from `AGENTS.md` (async query races, dialog ID collisions, blocking `return 1` in hooks, cell overflows). Briefly state the root cause.*
+> *2. **Fix:** Apply a targeted, 100% complete fix without stubs or `TODO`s (all UI strings and player messages must be strictly in natural English encoded in `Windows-1251`).*
+> *3. **Verification and Commit:** Run `./build.sh` to confirm `0 errors, 0 warnings`, verify the Section 3 self-check checklist in `AGENTS.md`, and commit to Git with the `fix(...)` prefix."*
 </prompt_cookbook>
