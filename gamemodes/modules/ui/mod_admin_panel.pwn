@@ -48,8 +48,24 @@ timer Admin_DelayedRestart[250]()
 #define DIALOG_ADMIN_SKILLS                     (2019)
 #define DIALOG_ADMIN_ECONOMY                    (2020)
 #define DIALOG_ADMIN_INVENTORY                  (2021)
+#define DIALOG_ADMIN_SPAWN_CATEGORIES           (2022)
+#define DIALOG_ADMIN_SPAWN_CATALOG              (2023)
+#define DIALOG_ADMIN_SPAWN_SEARCH               (2024)
+#define DIALOG_ADMIN_SPAWN_INSPECTOR            (2025)
+#define DIALOG_ADMIN_SPAWN_PARAM_INPUT          (2026)
 
 #define MAX_ADMIN_MENU_ROWS                     (80)
+#define MAX_APANEL_ITEMS                        (32)
+#define ADMIN_SPAWN_PAGE_SIZE                   (25)
+#define ADMIN_VEHICLE_MODEL_MIN                 (400)
+#define ADMIN_VEHICLE_MODEL_MAX                 (611)
+#define ADMIN_VEHICLE_MODEL_COUNT               (212)
+
+#define ADMIN_MAP_SEARCH_ROW                    (-100)
+#define ADMIN_MAP_PREV_PAGE                     (-101)
+#define ADMIN_MAP_NEXT_PAGE                     (-102)
+#define ADMIN_MAP_CHANGE_TARGET                 (-103)
+#define ADMIN_MAP_BACK_CATEGORIES               (-104)
 #define MAX_ADMIN_TARGET_ROWS                   (128)
 #define MAX_ADMIN_PROPERTY_ROWS                 (64)
 #define MAX_ADMIN_DIALOG_BUFFER                 (8192)
@@ -178,7 +194,86 @@ enum E_ADMIN_TARGET_MODE
     ATM_GET_HERE,
     ATM_ROLE_ASSIGN,
     ATM_ROLE_REMOVE,
-    ATM_PROPERTY
+    ATM_PROPERTY,
+    ATM_SPAWN_DRAFT_TARGET
+};
+
+enum E_ADMIN_SPAWN_KIND
+{
+    ADMIN_SPAWN_KIND_NONE = 0,
+    ADMIN_SPAWN_KIND_ITEM,
+    ADMIN_SPAWN_KIND_VEHICLE
+};
+
+enum E_ADMIN_VEH_CLASS
+{
+    ADMIN_VCLASS_ALL = 0,
+    ADMIN_VCLASS_SPORTS,
+    ADMIN_VCLASS_SEDANS,
+    ADMIN_VCLASS_SUVS_PICKUPS,
+    ADMIN_VCLASS_TRUCKS_VANS,
+    ADMIN_VCLASS_BIKES,
+    ADMIN_VCLASS_EMERGENCY_GOV,
+    ADMIN_VCLASS_AIRCRAFT,
+    ADMIN_VCLASS_BOATS_TRAINS
+};
+
+enum E_ADMIN_INSPECTOR_FIELD
+{
+    AIF_NONE = 0,
+    AIF_SPAWN_NOW,
+    AIF_TARGET_PLAYER,
+    AIF_ENTITY_SELECT,
+    AIF_ITEM_QUANTITY,
+    AIF_ITEM_DURABILITY,
+    AIF_ITEM_AMMO,
+    AIF_ITEM_META1,
+    AIF_ITEM_META2,
+    AIF_ITEM_DELIVERY,
+    AIF_VEH_COLORS,
+    AIF_VEH_FUEL_TYPE,
+    AIF_VEH_FUEL_LEVEL,
+    AIF_VEH_HEALTH,
+    AIF_VEH_PLATE,
+    AIF_VEH_PERSISTENCE
+};
+
+enum E_ADMIN_SPAWN_DRAFT
+{
+    E_ADMIN_SPAWN_KIND:E_ASD_KIND,
+    E_ASD_TARGET_ID,
+    E_ASD_CATEGORY_FILTER,
+    E_ASD_SEARCH_QUERY[48],
+    bool:E_ASD_FROM_INSPECTOR,
+    E_ADMIN_INSPECTOR_FIELD:E_ASD_EDIT_FIELD,
+
+    // Item draft parameters
+    E_ASD_ITEM_DEF_ID,
+    E_ASD_ITEM_AMOUNT,
+    Float:E_ASD_ITEM_DURABILITY,
+    E_ASD_ITEM_AMMO,
+    E_ASD_ITEM_META1,
+    E_ASD_ITEM_META2,
+    E_ASD_ITEM_META_STR[STORAGE_ITEM_META_STR_LEN],
+    E_ASD_ITEM_DELIVERY,
+
+    // Vehicle draft parameters
+    E_ASD_VEH_MODEL_ID,
+    E_ASD_VEH_COLOR1,
+    E_ASD_VEH_COLOR2,
+    E_FUEL_TYPE:E_ASD_VEH_FUEL_TYPE,
+    E_ASD_VEH_FUEL_PERCENT,
+    Float:E_ASD_VEH_ENGINE_HP,
+    Float:E_ASD_VEH_BODY_HP,
+    E_ASD_VEH_PLATE[VEHICLE_PLATE_LEN],
+    E_ASD_VEH_PERSISTENCE,
+    E_ASD_VEH_ORG_ID
+};
+
+enum E_GTA_VEHICLE_MODEL_INFO
+{
+    E_GVM_NAME[32],
+    E_ADMIN_VEH_CLASS:E_GVM_CLASS
 };
 
 enum E_ADMIN_INPUT_ACTION
@@ -263,6 +358,228 @@ static stock PlayerText:sAdminHudKick[MAX_PLAYERS];
 static stock PlayerText:sAdminHudClose[MAX_PLAYERS];
 
 static stock sAdminLastCommandTick[MAX_PLAYERS];
+
+static stock sAdminSpawnDraft[MAX_PLAYERS][E_ADMIN_SPAWN_DRAFT];
+static stock sPlayerApanelPage[MAX_PLAYERS];
+static stock sPlayerAdminDialogMap[MAX_PLAYERS][MAX_APANEL_ITEMS];
+static stock sPlayerAdminDialogRowCount[MAX_PLAYERS];
+
+// Complete 212-entry GTA SA vehicle model registry (Model IDs 400..611)
+static stock const sGtaVehicleModels[ADMIN_VEHICLE_MODEL_COUNT][E_GTA_VEHICLE_MODEL_INFO] =
+{
+    { "Landstalker",          ADMIN_VCLASS_SUVS_PICKUPS },  // 400
+    { "Bravura",              ADMIN_VCLASS_SEDANS },        // 401
+    { "Buffalo",              ADMIN_VCLASS_SPORTS },        // 402
+    { "Linerunner",           ADMIN_VCLASS_TRUCKS_VANS },   // 403
+    { "Perennial",            ADMIN_VCLASS_SEDANS },        // 404
+    { "Sentinel",             ADMIN_VCLASS_SEDANS },        // 405
+    { "Dumper",               ADMIN_VCLASS_TRUCKS_VANS },   // 406
+    { "Firetruck",            ADMIN_VCLASS_EMERGENCY_GOV }, // 407
+    { "Trashmaster",          ADMIN_VCLASS_TRUCKS_VANS },   // 408
+    { "Stretch",              ADMIN_VCLASS_SEDANS },        // 409
+    { "Manana",               ADMIN_VCLASS_SEDANS },        // 410
+    { "Infernus",             ADMIN_VCLASS_SPORTS },        // 411
+    { "Voodoo",               ADMIN_VCLASS_SEDANS },        // 412
+    { "Pony",                 ADMIN_VCLASS_TRUCKS_VANS },   // 413
+    { "Mule",                 ADMIN_VCLASS_TRUCKS_VANS },   // 414
+    { "Cheetah",              ADMIN_VCLASS_SPORTS },        // 415
+    { "Ambulance",            ADMIN_VCLASS_EMERGENCY_GOV }, // 416
+    { "Leviathan",            ADMIN_VCLASS_AIRCRAFT },      // 417
+    { "Moonbeam",             ADMIN_VCLASS_TRUCKS_VANS },   // 418
+    { "Esperanto",            ADMIN_VCLASS_SEDANS },        // 419
+    { "Taxi",                 ADMIN_VCLASS_EMERGENCY_GOV }, // 420
+    { "Washington",           ADMIN_VCLASS_SEDANS },        // 421
+    { "Bobcat",               ADMIN_VCLASS_SUVS_PICKUPS },  // 422
+    { "Mr. Whoopee",          ADMIN_VCLASS_TRUCKS_VANS },   // 423
+    { "BF Injection",         ADMIN_VCLASS_SUVS_PICKUPS },  // 424
+    { "Hunter",               ADMIN_VCLASS_AIRCRAFT },      // 425
+    { "Premier",              ADMIN_VCLASS_SEDANS },        // 426
+    { "Enforcer",             ADMIN_VCLASS_EMERGENCY_GOV }, // 427
+    { "Securicar",            ADMIN_VCLASS_EMERGENCY_GOV }, // 428
+    { "Banshee",              ADMIN_VCLASS_SPORTS },        // 429
+    { "Predator",             ADMIN_VCLASS_BOATS_TRAINS },  // 430
+    { "Bus",                  ADMIN_VCLASS_TRUCKS_VANS },   // 431
+    { "Rhino",                ADMIN_VCLASS_EMERGENCY_GOV }, // 432
+    { "Barracks",             ADMIN_VCLASS_EMERGENCY_GOV }, // 433
+    { "Hotknife",             ADMIN_VCLASS_SPORTS },        // 434
+    { "Article Trailer",      ADMIN_VCLASS_TRUCKS_VANS },   // 435
+    { "Previon",              ADMIN_VCLASS_SEDANS },        // 436
+    { "Coach",                ADMIN_VCLASS_TRUCKS_VANS },   // 437
+    { "Cabbie",               ADMIN_VCLASS_EMERGENCY_GOV }, // 438
+    { "Stallion",             ADMIN_VCLASS_SPORTS },        // 439
+    { "Rumpo",                ADMIN_VCLASS_TRUCKS_VANS },   // 440
+    { "RC Bandit",            ADMIN_VCLASS_SPORTS },        // 441
+    { "Romero",               ADMIN_VCLASS_SEDANS },        // 442
+    { "Packer",               ADMIN_VCLASS_TRUCKS_VANS },   // 443
+    { "Monster",              ADMIN_VCLASS_SUVS_PICKUPS },  // 444
+    { "Admiral",              ADMIN_VCLASS_SEDANS },        // 445
+    { "Squalo",               ADMIN_VCLASS_BOATS_TRAINS },  // 446
+    { "Seasparrow",           ADMIN_VCLASS_AIRCRAFT },      // 447
+    { "Pizzaboy",             ADMIN_VCLASS_BIKES },         // 448
+    { "Tram",                 ADMIN_VCLASS_BOATS_TRAINS },  // 449
+    { "Article Trailer 2",    ADMIN_VCLASS_TRUCKS_VANS },   // 450
+    { "Turismo",              ADMIN_VCLASS_SPORTS },        // 451
+    { "Speeder",              ADMIN_VCLASS_BOATS_TRAINS },  // 452
+    { "Reefer",               ADMIN_VCLASS_BOATS_TRAINS },  // 453
+    { "Tropic",               ADMIN_VCLASS_BOATS_TRAINS },  // 454
+    { "Flatbed",              ADMIN_VCLASS_TRUCKS_VANS },   // 455
+    { "Yankee",               ADMIN_VCLASS_TRUCKS_VANS },   // 456
+    { "Caddy",                ADMIN_VCLASS_SUVS_PICKUPS },  // 457
+    { "Solair",               ADMIN_VCLASS_SEDANS },        // 458
+    { "Berkley's RC Van",     ADMIN_VCLASS_TRUCKS_VANS },   // 459
+    { "Skimmer",              ADMIN_VCLASS_AIRCRAFT },      // 460
+    { "PCJ-600",              ADMIN_VCLASS_BIKES },         // 461
+    { "Faggio",               ADMIN_VCLASS_BIKES },         // 462
+    { "Freeway",              ADMIN_VCLASS_BIKES },         // 463
+    { "RC Baron",             ADMIN_VCLASS_AIRCRAFT },      // 464
+    { "RC Raider",            ADMIN_VCLASS_AIRCRAFT },      // 465
+    { "Glendale",             ADMIN_VCLASS_SEDANS },        // 466
+    { "Oceanic",              ADMIN_VCLASS_SEDANS },        // 467
+    { "Sanchez",              ADMIN_VCLASS_BIKES },         // 468
+    { "Sparrow",              ADMIN_VCLASS_AIRCRAFT },      // 469
+    { "Patriot",              ADMIN_VCLASS_EMERGENCY_GOV }, // 470
+    { "Quadbike",             ADMIN_VCLASS_BIKES },         // 471
+    { "Coastguard",           ADMIN_VCLASS_BOATS_TRAINS },  // 472
+    { "Dinghy",               ADMIN_VCLASS_BOATS_TRAINS },  // 473
+    { "Hermes",               ADMIN_VCLASS_SEDANS },        // 474
+    { "Sabre",                ADMIN_VCLASS_SPORTS },        // 475
+    { "Rustler",              ADMIN_VCLASS_AIRCRAFT },      // 476
+    { "ZR-350",               ADMIN_VCLASS_SPORTS },        // 477
+    { "Walton",               ADMIN_VCLASS_SUVS_PICKUPS },  // 478
+    { "Regina",               ADMIN_VCLASS_SEDANS },        // 479
+    { "Comet",                ADMIN_VCLASS_SPORTS },        // 480
+    { "BMX",                  ADMIN_VCLASS_BIKES },         // 481
+    { "Burrito",              ADMIN_VCLASS_TRUCKS_VANS },   // 482
+    { "Camper",               ADMIN_VCLASS_TRUCKS_VANS },   // 483
+    { "Marquis",              ADMIN_VCLASS_BOATS_TRAINS },  // 484
+    { "Baggage",              ADMIN_VCLASS_TRUCKS_VANS },   // 485
+    { "Dozer",                ADMIN_VCLASS_TRUCKS_VANS },   // 486
+    { "Maverick",             ADMIN_VCLASS_AIRCRAFT },      // 487
+    { "SAN News Maverick",    ADMIN_VCLASS_AIRCRAFT },      // 488
+    { "Rancher",              ADMIN_VCLASS_SUVS_PICKUPS },  // 489
+    { "FBI Rancher",          ADMIN_VCLASS_EMERGENCY_GOV }, // 490
+    { "Virgo",                ADMIN_VCLASS_SEDANS },        // 491
+    { "Greenwood",            ADMIN_VCLASS_SEDANS },        // 492
+    { "Jetmax",               ADMIN_VCLASS_BOATS_TRAINS },  // 493
+    { "Hotring Racer",        ADMIN_VCLASS_SPORTS },        // 494
+    { "Sandking",             ADMIN_VCLASS_SUVS_PICKUPS },  // 495
+    { "Blista Compact",       ADMIN_VCLASS_SPORTS },        // 496
+    { "Police Maverick",      ADMIN_VCLASS_AIRCRAFT },      // 497
+    { "Boxville",             ADMIN_VCLASS_TRUCKS_VANS },   // 498
+    { "Benson",               ADMIN_VCLASS_TRUCKS_VANS },   // 499
+    { "Mesa",                 ADMIN_VCLASS_SUVS_PICKUPS },  // 500
+    { "RC Goblin",            ADMIN_VCLASS_AIRCRAFT },      // 501
+    { "Hotring Racer A",      ADMIN_VCLASS_SPORTS },        // 502
+    { "Hotring Racer B",      ADMIN_VCLASS_SPORTS },        // 503
+    { "Bloodring Banger",     ADMIN_VCLASS_SEDANS },        // 504
+    { "Rancher Lure",         ADMIN_VCLASS_SUVS_PICKUPS },  // 505
+    { "Super GT",             ADMIN_VCLASS_SPORTS },        // 506
+    { "Elegant",              ADMIN_VCLASS_SEDANS },        // 507
+    { "Journey",              ADMIN_VCLASS_TRUCKS_VANS },   // 508
+    { "Bike",                 ADMIN_VCLASS_BIKES },         // 509
+    { "Mountain Bike",        ADMIN_VCLASS_BIKES },         // 510
+    { "Beagle",               ADMIN_VCLASS_AIRCRAFT },      // 511
+    { "Cropduster",           ADMIN_VCLASS_AIRCRAFT },      // 512
+    { "Stuntplane",           ADMIN_VCLASS_AIRCRAFT },      // 513
+    { "Tanker",               ADMIN_VCLASS_TRUCKS_VANS },   // 514
+    { "Roadtrain",            ADMIN_VCLASS_TRUCKS_VANS },   // 515
+    { "Nebula",               ADMIN_VCLASS_SEDANS },        // 516
+    { "Majestic",             ADMIN_VCLASS_SEDANS },        // 517
+    { "Buccaneer",            ADMIN_VCLASS_SEDANS },        // 518
+    { "Shamal",               ADMIN_VCLASS_AIRCRAFT },      // 519
+    { "Hydra",                ADMIN_VCLASS_AIRCRAFT },      // 520
+    { "FCR-900",              ADMIN_VCLASS_BIKES },         // 521
+    { "NRG-500",              ADMIN_VCLASS_BIKES },         // 522
+    { "HPV1000",              ADMIN_VCLASS_EMERGENCY_GOV }, // 523
+    { "Cement Truck",         ADMIN_VCLASS_TRUCKS_VANS },   // 524
+    { "Towtruck",             ADMIN_VCLASS_TRUCKS_VANS },   // 525
+    { "Fortune",              ADMIN_VCLASS_SEDANS },        // 526
+    { "Cadrona",              ADMIN_VCLASS_SEDANS },        // 527
+    { "FBI Truck",            ADMIN_VCLASS_EMERGENCY_GOV }, // 528
+    { "Willard",              ADMIN_VCLASS_SEDANS },        // 529
+    { "Forklift",             ADMIN_VCLASS_TRUCKS_VANS },   // 530
+    { "Tractor",              ADMIN_VCLASS_TRUCKS_VANS },   // 531
+    { "Combine Harvester",    ADMIN_VCLASS_TRUCKS_VANS },   // 532
+    { "Feltzer",              ADMIN_VCLASS_SPORTS },        // 533
+    { "Remington",            ADMIN_VCLASS_SEDANS },        // 534
+    { "Slamvan",              ADMIN_VCLASS_SUVS_PICKUPS },  // 535
+    { "Blade",                ADMIN_VCLASS_SEDANS },        // 536
+    { "Freight",              ADMIN_VCLASS_BOATS_TRAINS },  // 537
+    { "Brown Streak",         ADMIN_VCLASS_BOATS_TRAINS },  // 538
+    { "Vortex",               ADMIN_VCLASS_BOATS_TRAINS },  // 539
+    { "Vincent",              ADMIN_VCLASS_SEDANS },        // 540
+    { "Bullet",               ADMIN_VCLASS_SPORTS },        // 541
+    { "Clover",               ADMIN_VCLASS_SEDANS },        // 542
+    { "Sadler",               ADMIN_VCLASS_SUVS_PICKUPS },  // 543
+    { "Firetruck LA",         ADMIN_VCLASS_EMERGENCY_GOV }, // 544
+    { "Hustler",              ADMIN_VCLASS_SPORTS },        // 545
+    { "Intruder",             ADMIN_VCLASS_SEDANS },        // 546
+    { "Primo",                ADMIN_VCLASS_SEDANS },        // 547
+    { "Cargobob",             ADMIN_VCLASS_AIRCRAFT },      // 548
+    { "Tampa",                ADMIN_VCLASS_SEDANS },        // 549
+    { "Sunrise",              ADMIN_VCLASS_SEDANS },        // 550
+    { "Merit",                ADMIN_VCLASS_SEDANS },        // 551
+    { "Utility Van",          ADMIN_VCLASS_TRUCKS_VANS },   // 552
+    { "Nevada",               ADMIN_VCLASS_AIRCRAFT },      // 553
+    { "Yosemite",             ADMIN_VCLASS_SUVS_PICKUPS },  // 554
+    { "Windsor",              ADMIN_VCLASS_SPORTS },        // 555
+    { "Monster A",            ADMIN_VCLASS_SUVS_PICKUPS },  // 556
+    { "Monster B",            ADMIN_VCLASS_SUVS_PICKUPS },  // 557
+    { "Uranus",               ADMIN_VCLASS_SPORTS },        // 558
+    { "Jester",               ADMIN_VCLASS_SPORTS },        // 559
+    { "Sultan",               ADMIN_VCLASS_SPORTS },        // 560
+    { "Stratum",              ADMIN_VCLASS_SEDANS },        // 561
+    { "Elegy",                ADMIN_VCLASS_SPORTS },        // 562
+    { "Raindance",            ADMIN_VCLASS_AIRCRAFT },      // 563
+    { "RC Tiger",             ADMIN_VCLASS_SUVS_PICKUPS },  // 564
+    { "Flash",                ADMIN_VCLASS_SPORTS },        // 565
+    { "Tahoma",               ADMIN_VCLASS_SEDANS },        // 566
+    { "Savanna",              ADMIN_VCLASS_SEDANS },        // 567
+    { "Bandito",              ADMIN_VCLASS_SUVS_PICKUPS },  // 568
+    { "Freight Flat",         ADMIN_VCLASS_BOATS_TRAINS },  // 569
+    { "Streak Carriage",      ADMIN_VCLASS_BOATS_TRAINS },  // 570
+    { "Kart",                 ADMIN_VCLASS_SPORTS },        // 571
+    { "Mower",                ADMIN_VCLASS_SUVS_PICKUPS },  // 572
+    { "Dune",                 ADMIN_VCLASS_TRUCKS_VANS },   // 573
+    { "Sweeper",              ADMIN_VCLASS_TRUCKS_VANS },   // 574
+    { "Broadway",             ADMIN_VCLASS_SEDANS },        // 575
+    { "Tornado",              ADMIN_VCLASS_SEDANS },        // 576
+    { "AT-400",               ADMIN_VCLASS_AIRCRAFT },      // 577
+    { "DFT-30",               ADMIN_VCLASS_TRUCKS_VANS },   // 578
+    { "Huntley",              ADMIN_VCLASS_SUVS_PICKUPS },  // 579
+    { "Stafford",             ADMIN_VCLASS_SEDANS },        // 580
+    { "BF-400",               ADMIN_VCLASS_BIKES },         // 581
+    { "Newsvan",              ADMIN_VCLASS_TRUCKS_VANS },   // 582
+    { "Tug",                  ADMIN_VCLASS_TRUCKS_VANS },   // 583
+    { "Petrol Trailer",       ADMIN_VCLASS_TRUCKS_VANS },   // 584
+    { "Emperor",              ADMIN_VCLASS_SEDANS },        // 585
+    { "Wayfarer",             ADMIN_VCLASS_BIKES },         // 586
+    { "Euros",                ADMIN_VCLASS_SPORTS },        // 587
+    { "Hotdog",               ADMIN_VCLASS_TRUCKS_VANS },   // 588
+    { "Club",                 ADMIN_VCLASS_SPORTS },        // 589
+    { "Freight Box",          ADMIN_VCLASS_BOATS_TRAINS },  // 590
+    { "Article Trailer 3",    ADMIN_VCLASS_TRUCKS_VANS },   // 591
+    { "Andromada",            ADMIN_VCLASS_AIRCRAFT },      // 592
+    { "Dodo",                 ADMIN_VCLASS_AIRCRAFT },      // 593
+    { "RC Cam",               ADMIN_VCLASS_SUVS_PICKUPS },  // 594
+    { "Launch",               ADMIN_VCLASS_BOATS_TRAINS },  // 595
+    { "Police Car (LSPD)",    ADMIN_VCLASS_EMERGENCY_GOV }, // 596
+    { "Police Car (SFPD)",    ADMIN_VCLASS_EMERGENCY_GOV }, // 597
+    { "Police Car (LVPD)",    ADMIN_VCLASS_EMERGENCY_GOV }, // 598
+    { "Police Ranger",        ADMIN_VCLASS_EMERGENCY_GOV }, // 599
+    { "Picador",              ADMIN_VCLASS_SUVS_PICKUPS },  // 600
+    { "S.W.A.T.",             ADMIN_VCLASS_EMERGENCY_GOV }, // 601
+    { "Alpha",                ADMIN_VCLASS_SPORTS },        // 602
+    { "Phoenix",              ADMIN_VCLASS_SPORTS },        // 603
+    { "Glendale Shit",        ADMIN_VCLASS_SEDANS },        // 604
+    { "Sadler Shit",          ADMIN_VCLASS_SUVS_PICKUPS },  // 605
+    { "Luggage Trailer A",    ADMIN_VCLASS_TRUCKS_VANS },   // 606
+    { "Luggage Trailer B",    ADMIN_VCLASS_TRUCKS_VANS },   // 607
+    { "Stair Trailer",        ADMIN_VCLASS_TRUCKS_VANS },   // 608
+    { "Boxburg",              ADMIN_VCLASS_TRUCKS_VANS },   // 609
+    { "Farm Plough",          ADMIN_VCLASS_TRUCKS_VANS },   // 610
+    { "Utility Trailer",      ADMIN_VCLASS_TRUCKS_VANS }    // 611
+};
 
 // =============================================================================
 //  3. œ¿–—≈–€, ”“»À»“€ » œ–Œ¬≈– ¿ œ–¿¬
@@ -402,6 +719,1230 @@ static stock AdminPanel_SendAudit(playerid, target, const action[], item_def_id,
 // =============================================================================
 //  4. √À¿¬ÕŒ≈ Ã≈Õﬁ » Õ¿¬»√¿÷»ﬂ
 // =============================================================================
+
+// =============================================================================
+//  3.1. ITEM & VEHICLE CATALOG AND NON-LINEAR PARAMETER INSPECTOR
+// =============================================================================
+
+static stock AdminPanel_ResetSpawnDraft(playerid)
+{
+    sAdminSpawnDraft[playerid][E_ASD_KIND] = ADMIN_SPAWN_KIND_NONE;
+    sAdminSpawnDraft[playerid][E_ASD_TARGET_ID] = playerid;
+    sAdminSpawnDraft[playerid][E_ASD_CATEGORY_FILTER] = 0;
+    sAdminSpawnDraft[playerid][E_ASD_SEARCH_QUERY][0] = EOS;
+    sAdminSpawnDraft[playerid][E_ASD_FROM_INSPECTOR] = false;
+    sAdminSpawnDraft[playerid][E_ASD_EDIT_FIELD] = AIF_NONE;
+
+    sAdminSpawnDraft[playerid][E_ASD_ITEM_DEF_ID] = 1;
+    sAdminSpawnDraft[playerid][E_ASD_ITEM_AMOUNT] = 1;
+    sAdminSpawnDraft[playerid][E_ASD_ITEM_DURABILITY] = 100.0;
+    sAdminSpawnDraft[playerid][E_ASD_ITEM_AMMO] = 0;
+    sAdminSpawnDraft[playerid][E_ASD_ITEM_META1] = 0;
+    sAdminSpawnDraft[playerid][E_ASD_ITEM_META2] = 0;
+    sAdminSpawnDraft[playerid][E_ASD_ITEM_META_STR][0] = EOS;
+    sAdminSpawnDraft[playerid][E_ASD_ITEM_DELIVERY] = 0;
+
+    sAdminSpawnDraft[playerid][E_ASD_VEH_MODEL_ID] = 411;
+    sAdminSpawnDraft[playerid][E_ASD_VEH_COLOR1] = 0;
+    sAdminSpawnDraft[playerid][E_ASD_VEH_COLOR2] = 0;
+    sAdminSpawnDraft[playerid][E_ASD_VEH_FUEL_TYPE] = FUEL_REGULAR;
+    sAdminSpawnDraft[playerid][E_ASD_VEH_FUEL_PERCENT] = 100;
+    sAdminSpawnDraft[playerid][E_ASD_VEH_ENGINE_HP] = 1000.0;
+    sAdminSpawnDraft[playerid][E_ASD_VEH_BODY_HP] = 1000.0;
+    format(sAdminSpawnDraft[playerid][E_ASD_VEH_PLATE], VEHICLE_PLATE_LEN, "SA-ADMIN");
+    sAdminSpawnDraft[playerid][E_ASD_VEH_PERSISTENCE] = 0;
+    sAdminSpawnDraft[playerid][E_ASD_VEH_ORG_ID] = 1;
+
+    sPlayerApanelPage[playerid] = 0;
+    sPlayerAdminDialogRowCount[playerid] = 0;
+    for (new i = 0; i < MAX_APANEL_ITEMS; i++)
+    {
+        sPlayerAdminDialogMap[playerid][i] = 0;
+    }
+    return 1;
+}
+
+static stock AdminPanel_ResetDialogMap(playerid)
+{
+    sPlayerAdminDialogRowCount[playerid] = 0;
+    for (new i = 0; i < MAX_APANEL_ITEMS; i++)
+    {
+        sPlayerAdminDialogMap[playerid][i] = 0;
+    }
+}
+
+static stock bool:AdminPanel_AddDialogMapRow(playerid, body[], body_size, map_value, const row_text[])
+{
+    if (sPlayerAdminDialogRowCount[playerid] >= MAX_APANEL_ITEMS)
+    {
+        return false;
+    }
+    sPlayerAdminDialogMap[playerid][sPlayerAdminDialogRowCount[playerid]] = map_value;
+    sPlayerAdminDialogRowCount[playerid]++;
+    strcat(body, row_text, body_size);
+    return true;
+}
+
+static stock AdminPanel_GetItemCategoryTitle(E_ITEM_CATEGORY:cat, output[], len = sizeof(output))
+{
+    switch (cat)
+    {
+        case ITEM_CAT_NONE:              format(output, len, "All Items (1..114)");
+        case ITEM_CAT_MELEE:             format(output, len, "Melee Weapons & Tools");
+        case ITEM_CAT_FIREARM:           format(output, len, "Firearms & Rifles");
+        case ITEM_CAT_HEAVY_THROWABLE:   format(output, len, "Heavy Ordnance & Throwables");
+        case ITEM_CAT_GEAR_ELECTRONICS:  format(output, len, "Gear, Ammo, Armor & Mods");
+        case ITEM_CAT_MEDICAL_FOOD:      format(output, len, "Medical Supplies, Food & Drink");
+        case ITEM_CAT_ILLEGAL:           format(output, len, "Narcotics & Contraband");
+        case ITEM_CAT_DOCUMENT_CURRENCY: format(output, len, "Documents, Keys & Cash");
+        case ITEM_CAT_RAW:               format(output, len, "Tier 0 Raw Materials");
+        case ITEM_CAT_INTERMEDIATE:      format(output, len, "Tier 1 Factory Components");
+        default:                         format(output, len, "Miscellaneous");
+    }
+    return 1;
+}
+
+static stock AdminPanel_GetVehicleClassTitle(E_ADMIN_VEH_CLASS:vclass, output[], len = sizeof(output))
+{
+    switch (vclass)
+    {
+        case ADMIN_VCLASS_ALL:           format(output, len, "All Vehicles (400..611)");
+        case ADMIN_VCLASS_SPORTS:        format(output, len, "Sports & Muscle Cars");
+        case ADMIN_VCLASS_SEDANS:        format(output, len, "Sedans, Coupes & Lowriders");
+        case ADMIN_VCLASS_SUVS_PICKUPS:  format(output, len, "SUVs, Off-Road & Pickups");
+        case ADMIN_VCLASS_TRUCKS_VANS:   format(output, len, "Heavy Trucks, Vans & Industrial");
+        case ADMIN_VCLASS_BIKES:         format(output, len, "Motorcycles, Quads & Bicycles");
+        case ADMIN_VCLASS_EMERGENCY_GOV: format(output, len, "Emergency, Police & Military");
+        case ADMIN_VCLASS_AIRCRAFT:      format(output, len, "Aircraft & Helicopters");
+        case ADMIN_VCLASS_BOATS_TRAINS:  format(output, len, "Boats & Rail");
+        default:                         format(output, len, "All Vehicles");
+    }
+    return 1;
+}
+
+static stock AdminPanel_GetGtaVehicleName(model_id, output[], len = sizeof(output))
+{
+    if (model_id < ADMIN_VEHICLE_MODEL_MIN || model_id > ADMIN_VEHICLE_MODEL_MAX)
+    {
+        format(output, len, "Unknown Vehicle (%d)", model_id);
+        return 0;
+    }
+    format(output, len, "%s", sGtaVehicleModels[model_id - ADMIN_VEHICLE_MODEL_MIN][E_GVM_NAME]);
+    return 1;
+}
+
+static stock E_ADMIN_VEH_CLASS:AdminPanel_GetGtaVehicleClass(model_id)
+{
+    if (model_id < ADMIN_VEHICLE_MODEL_MIN || model_id > ADMIN_VEHICLE_MODEL_MAX)
+    {
+        return ADMIN_VCLASS_ALL;
+    }
+    return sGtaVehicleModels[model_id - ADMIN_VEHICLE_MODEL_MIN][E_GVM_CLASS];
+}
+
+static stock AdminPanel_GetDefaultItemAmmo(def_id)
+{
+    switch (def_id)
+    {
+        case 13, 14: return 30;                 // 9mm Pistol / Silenced 9mm
+        case 15: return 21;                     // Desert Eagle
+        case 16, 17, 18: return 24;             // Shotguns
+        case 19, 20, 21: return 60;             // Micro Uzi / Tec-9 / MP5
+        case 22, ITEM_ID_WEAPON_AK74: return 90;// AK-47 / AK-74
+        case 23: return 90;                     // M4 Assault Rifle
+        case 24, 25: return 20;                 // Hunting / Sniper Rifle
+        case 30, 31: return 3;                  // RPG-7 / SAM Launcher
+        case 32: return 100;                    // Flamethrower
+        case 33: return 200;                    // Minigun
+        case 34: return 200;                    // Pepper Spray
+        case 35: return 300;                    // Fire Extinguisher
+        case 36: return 36;                     // Camera
+    }
+    return 0;
+}
+
+static stock AdminPanel_InitItemDraftDefaults(playerid, def_id)
+{
+    if (!Item_IsValid(def_id))
+    {
+        return 0;
+    }
+
+    new target = sAdminSpawnDraft[playerid][E_ASD_TARGET_ID];
+    if (target < 0 || target >= MAX_PLAYERS || !IsPlayerConnected(target) || !Character_IsLoaded(target))
+    {
+        target = playerid;
+    }
+
+    sAdminSpawnDraft[playerid][E_ASD_KIND] = ADMIN_SPAWN_KIND_ITEM;
+    sAdminSpawnDraft[playerid][E_ASD_TARGET_ID] = target;
+    sAdminSpawnDraft[playerid][E_ASD_ITEM_DEF_ID] = def_id;
+    sAdminSpawnDraft[playerid][E_ASD_ITEM_AMOUNT] = 1;
+    sAdminSpawnDraft[playerid][E_ASD_ITEM_DURABILITY] = 100.0;
+    sAdminSpawnDraft[playerid][E_ASD_ITEM_AMMO] = AdminPanel_GetDefaultItemAmmo(def_id);
+    sAdminSpawnDraft[playerid][E_ASD_ITEM_META1] = 0;
+    sAdminSpawnDraft[playerid][E_ASD_ITEM_META2] = 0;
+    sAdminSpawnDraft[playerid][E_ASD_ITEM_META_STR][0] = EOS;
+    sAdminSpawnDraft[playerid][E_ASD_ITEM_DELIVERY] = 0;
+
+    if (def_id == ITEM_ID_CLOTHING_OUTFIT)
+    {
+        new skinId = GetPlayerSkin(target);
+        if (skinId < 1 || skinId > 311 || skinId == 74)
+        {
+            skinId = 299;
+        }
+        sAdminSpawnDraft[playerid][E_ASD_ITEM_META1] = skinId;
+        sAdminSpawnDraft[playerid][E_ASD_ITEM_META2] = CLOTHING_STATE_BAG;
+    }
+    else if (def_id == ITEM_ID_CASH_BUNDLE)
+    {
+        sAdminSpawnDraft[playerid][E_ASD_ITEM_AMOUNT] = 1000;
+        sAdminSpawnDraft[playerid][E_ASD_ITEM_META1] = CASH_FLAG_CLEAN;
+        sAdminSpawnDraft[playerid][E_ASD_ITEM_META2] = CURRENCY_USD;
+    }
+    else if (def_id == ITEM_ID_PHYSICAL_KEYS)
+    {
+        new const nearVehSlot = Vehicle_AdminGetNearestSlot(target, 12.0);
+        if (nearVehSlot >= 0 && Vehicle_GetDbId(nearVehSlot) > 0)
+        {
+            sAdminSpawnDraft[playerid][E_ASD_ITEM_META1] = Vehicle_GetDbId(nearVehSlot);
+            new plate[VEHICLE_PLATE_LEN];
+            Vehicle_GetSlotPlate(nearVehSlot, plate, sizeof(plate));
+            format(sAdminSpawnDraft[playerid][E_ASD_ITEM_META_STR], STORAGE_ITEM_META_STR_LEN, "AUTO-%s", plate);
+        }
+    }
+    else if (Item_GetCategory(def_id) == ITEM_CAT_FIREARM)
+    {
+        sAdminSpawnDraft[playerid][E_ASD_ITEM_META2] = Utils_GenerateWeaponSerial();
+    }
+    else if (Item_IsCaliberAmmo(def_id))
+    {
+        sAdminSpawnDraft[playerid][E_ASD_ITEM_AMOUNT] = (def_id == ITEM_ID_AMMO_PG7V_ROCKET || def_id == ITEM_ID_AMMO_FIM92_MISSILE) ? 3 : 60;
+    }
+    return 1;
+}
+
+static stock AdminPanel_InitVehicleDraftDefaults(playerid, model_id)
+{
+    if (model_id < ADMIN_VEHICLE_MODEL_MIN || model_id > ADMIN_VEHICLE_MODEL_MAX)
+    {
+        return 0;
+    }
+
+    new target = sAdminSpawnDraft[playerid][E_ASD_TARGET_ID];
+    if (target < 0 || target >= MAX_PLAYERS || !IsPlayerConnected(target) || !Character_IsLoaded(target))
+    {
+        target = playerid;
+    }
+
+    new E_FUEL_TYPE:defFuel = FUEL_REGULAR;
+    new maxFuelMl = VEHICLE_DEFAULT_MAX_FUEL_ML;
+    Vehicle_GetDefaultFuelSpecs(model_id, defFuel, maxFuelMl);
+    #pragma unused maxFuelMl
+
+    sAdminSpawnDraft[playerid][E_ASD_KIND] = ADMIN_SPAWN_KIND_VEHICLE;
+    sAdminSpawnDraft[playerid][E_ASD_TARGET_ID] = target;
+    sAdminSpawnDraft[playerid][E_ASD_VEH_MODEL_ID] = model_id;
+    sAdminSpawnDraft[playerid][E_ASD_VEH_COLOR1] = 0;
+    sAdminSpawnDraft[playerid][E_ASD_VEH_COLOR2] = 0;
+    sAdminSpawnDraft[playerid][E_ASD_VEH_FUEL_TYPE] = defFuel;
+    sAdminSpawnDraft[playerid][E_ASD_VEH_FUEL_PERCENT] = 100;
+    sAdminSpawnDraft[playerid][E_ASD_VEH_ENGINE_HP] = 1000.0;
+    sAdminSpawnDraft[playerid][E_ASD_VEH_BODY_HP] = 1000.0;
+    format(sAdminSpawnDraft[playerid][E_ASD_VEH_PLATE], VEHICLE_PLATE_LEN, "SA-ADMIN");
+
+    new orgId = Character_GetOrgId(target);
+    if (orgId <= 0)
+    {
+        orgId = 1;
+    }
+    sAdminSpawnDraft[playerid][E_ASD_VEH_ORG_ID] = orgId;
+    return 1;
+}
+
+static stock bool:AdminPanel_DoesItemMatchFilter(playerid, def_id)
+{
+    if (!Item_IsValid(def_id))
+    {
+        return false;
+    }
+
+    new const catFilter = sAdminSpawnDraft[playerid][E_ASD_CATEGORY_FILTER];
+    if (catFilter > 0 && _:Item_GetCategory(def_id) != catFilter)
+    {
+        return false;
+    }
+
+    if (sAdminSpawnDraft[playerid][E_ASD_SEARCH_QUERY][0] != EOS)
+    {
+        new name[ITEM_DISPLAY_NAME_LEN], code[ITEM_CODE_NAME_LEN], idStr[16];
+        Item_GetName(def_id, name, sizeof(name));
+        Item_GetCodeName(def_id, code, sizeof(code));
+        format(idStr, sizeof(idStr), "%d", def_id);
+
+        if (strfind(name, sAdminSpawnDraft[playerid][E_ASD_SEARCH_QUERY], true) == -1 &&
+            strfind(code, sAdminSpawnDraft[playerid][E_ASD_SEARCH_QUERY], true) == -1 &&
+            strfind(idStr, sAdminSpawnDraft[playerid][E_ASD_SEARCH_QUERY], true) == -1)
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+static stock bool:AdminPanel_DoesVehicleMatchFilter(playerid, model_id)
+{
+    if (model_id < ADMIN_VEHICLE_MODEL_MIN || model_id > ADMIN_VEHICLE_MODEL_MAX)
+    {
+        return false;
+    }
+
+    new const classFilter = sAdminSpawnDraft[playerid][E_ASD_CATEGORY_FILTER];
+    if (classFilter > 0 && _:AdminPanel_GetGtaVehicleClass(model_id) != classFilter)
+    {
+        return false;
+    }
+
+    if (sAdminSpawnDraft[playerid][E_ASD_SEARCH_QUERY][0] != EOS)
+    {
+        new name[32], idStr[16];
+        AdminPanel_GetGtaVehicleName(model_id, name, sizeof(name));
+        format(idStr, sizeof(idStr), "%d", model_id);
+
+        if (strfind(name, sAdminSpawnDraft[playerid][E_ASD_SEARCH_QUERY], true) == -1 &&
+            strfind(idStr, sAdminSpawnDraft[playerid][E_ASD_SEARCH_QUERY], true) == -1)
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+static stock AdminPanel_ShowSpawnCategories(playerid, E_ADMIN_SPAWN_KIND:kind, target_playerid = INVALID_PLAYER_ID)
+{
+    if (kind == ADMIN_SPAWN_KIND_ITEM)
+    {
+        if (!AdminPanel_Require(playerid, ADMIN_PERM_INV_GIVE_ITEM, "ADMIN_INV_GIVE"))
+        {
+            return 0;
+        }
+    }
+    else if (kind == ADMIN_SPAWN_KIND_VEHICLE)
+    {
+        if (!AdminPanel_Require(playerid, ADMIN_PERM_VEH_SPAWN, "ADMIN_VEH_SPAWN"))
+        {
+            return 0;
+        }
+    }
+    else
+    {
+        return 0;
+    }
+
+    sAdminSpawnDraft[playerid][E_ASD_KIND] = kind;
+    if (target_playerid != INVALID_PLAYER_ID &&
+        target_playerid >= 0 &&
+        target_playerid < MAX_PLAYERS &&
+        IsPlayerConnected(target_playerid) &&
+        Character_IsLoaded(target_playerid))
+    {
+        sAdminSpawnDraft[playerid][E_ASD_TARGET_ID] = target_playerid;
+    }
+    else if (sAdminSpawnDraft[playerid][E_ASD_TARGET_ID] < 0 ||
+             sAdminSpawnDraft[playerid][E_ASD_TARGET_ID] >= MAX_PLAYERS ||
+             !IsPlayerConnected(sAdminSpawnDraft[playerid][E_ASD_TARGET_ID]) ||
+             !Character_IsLoaded(sAdminSpawnDraft[playerid][E_ASD_TARGET_ID]))
+    {
+        sAdminSpawnDraft[playerid][E_ASD_TARGET_ID] = playerid;
+    }
+
+    sAdminSpawnDraft[playerid][E_ASD_SEARCH_QUERY][0] = EOS;
+    sAdminSpawnDraft[playerid][E_ASD_FROM_INSPECTOR] = false;
+    sPlayerApanelPage[playerid] = 0;
+
+    new const target = sAdminSpawnDraft[playerid][E_ASD_TARGET_ID];
+    new targetName[MAX_PLAYER_NAME + 1];
+    AdminPanel_GetTargetName(target, targetName, sizeof(targetName));
+
+    AdminPanel_ResetDialogMap(playerid);
+    new body[MAX_ADMIN_DIALOG_BUFFER];
+    body[0] = EOS;
+    strcat(body, "Category / Action\tDetails & Count\n", sizeof(body));
+
+    AdminPanel_AddDialogMapRow(playerid, body, sizeof(body), ADMIN_MAP_SEARCH_ROW,
+        "[ Search by ID or Name... ]\tInstant lookup across catalog\n");
+
+    new targetRow[160];
+    format(targetRow, sizeof(targetRow), "[ Target Player: %s (ID %d)%s ]\tClick to select another online player\n",
+        targetName, target, (target == playerid) ? (" [Self]") : (""));
+    AdminPanel_AddDialogMapRow(playerid, body, sizeof(body), ADMIN_MAP_CHANGE_TARGET, targetRow);
+
+    if (kind == ADMIN_SPAWN_KIND_ITEM)
+    {
+        static const E_ITEM_CATEGORY:sCatOrder[10] =
+        {
+            ITEM_CAT_NONE,
+            ITEM_CAT_FIREARM,
+            ITEM_CAT_GEAR_ELECTRONICS,
+            ITEM_CAT_MELEE,
+            ITEM_CAT_HEAVY_THROWABLE,
+            ITEM_CAT_MEDICAL_FOOD,
+            ITEM_CAT_ILLEGAL,
+            ITEM_CAT_DOCUMENT_CURRENCY,
+            ITEM_CAT_RAW,
+            ITEM_CAT_INTERMEDIATE
+        };
+
+        for (new c = 0; c < sizeof(sCatOrder); c++)
+        {
+            new const E_ITEM_CATEGORY:cat = sCatOrder[c];
+            new count = 0;
+            for (new defId = 1; defId <= TOTAL_SEED_ITEM_DEFS; defId++)
+            {
+                if (!Item_IsValid(defId)) continue;
+                if (cat == ITEM_CAT_NONE || Item_GetCategory(defId) == cat)
+                {
+                    count++;
+                }
+            }
+
+            new catTitle[64], rowLine[160];
+            AdminPanel_GetItemCategoryTitle(cat, catTitle, sizeof(catTitle));
+            format(rowLine, sizeof(rowLine), "%s\t%d items\n", catTitle, count);
+            AdminPanel_AddDialogMapRow(playerid, body, sizeof(body), _:cat, rowLine);
+        }
+
+        new title[128];
+        format(title, sizeof(title), "Item Spawner Catalog - Target: %s (ID %d)", targetName, target);
+        ShowPlayerDialog(playerid, DIALOG_ADMIN_SPAWN_CATEGORIES, DIALOG_STYLE_TABLIST_HEADERS,
+            title, body, "Select", "Back");
+    }
+    else
+    {
+        for (new vc = _:ADMIN_VCLASS_ALL; vc <= _:ADMIN_VCLASS_BOATS_TRAINS; vc++)
+        {
+            new count = 0;
+            for (new modelId = ADMIN_VEHICLE_MODEL_MIN; modelId <= ADMIN_VEHICLE_MODEL_MAX; modelId++)
+            {
+                if (vc == _:ADMIN_VCLASS_ALL || _:AdminPanel_GetGtaVehicleClass(modelId) == vc)
+                {
+                    count++;
+                }
+            }
+
+            new classTitle[64], rowLine[160];
+            AdminPanel_GetVehicleClassTitle(E_ADMIN_VEH_CLASS:vc, classTitle, sizeof(classTitle));
+            format(rowLine, sizeof(rowLine), "%s\t%d models\n", classTitle, count);
+            AdminPanel_AddDialogMapRow(playerid, body, sizeof(body), vc, rowLine);
+        }
+
+        new title[128];
+        format(title, sizeof(title), "Vehicle Spawner Catalog - Target: %s (ID %d)", targetName, target);
+        ShowPlayerDialog(playerid, DIALOG_ADMIN_SPAWN_CATEGORIES, DIALOG_STYLE_TABLIST_HEADERS,
+            title, body, "Select", "Back");
+    }
+    return 1;
+}
+
+static stock AdminPanel_ShowSpawnCatalogPage(playerid)
+{
+    new const E_ADMIN_SPAWN_KIND:kind = sAdminSpawnDraft[playerid][E_ASD_KIND];
+    if (kind != ADMIN_SPAWN_KIND_ITEM && kind != ADMIN_SPAWN_KIND_VEHICLE)
+    {
+        return 0;
+    }
+
+    new matchedIds[256];
+    new totalMatched = 0;
+
+    if (kind == ADMIN_SPAWN_KIND_ITEM)
+    {
+        for (new defId = 1; defId <= TOTAL_SEED_ITEM_DEFS; defId++)
+        {
+            if (AdminPanel_DoesItemMatchFilter(playerid, defId))
+            {
+                matchedIds[totalMatched++] = defId;
+            }
+        }
+    }
+    else
+    {
+        for (new modelId = ADMIN_VEHICLE_MODEL_MIN; modelId <= ADMIN_VEHICLE_MODEL_MAX; modelId++)
+        {
+            if (AdminPanel_DoesVehicleMatchFilter(playerid, modelId))
+            {
+                matchedIds[totalMatched++] = modelId;
+            }
+        }
+    }
+
+    if (totalMatched == 0)
+    {
+        SendClientMessage(playerid, COLOR_UI_WARNING, "No matching catalog entries found. Resetting search filter.");
+        sAdminSpawnDraft[playerid][E_ASD_SEARCH_QUERY][0] = EOS;
+        return AdminPanel_ShowSpawnCategories(playerid, kind, sAdminSpawnDraft[playerid][E_ASD_TARGET_ID]);
+    }
+
+    new totalPages = (totalMatched + ADMIN_SPAWN_PAGE_SIZE - 1) / ADMIN_SPAWN_PAGE_SIZE;
+    if (totalPages < 1) totalPages = 1;
+
+    if (sPlayerApanelPage[playerid] < 0) sPlayerApanelPage[playerid] = 0;
+    if (sPlayerApanelPage[playerid] >= totalPages) sPlayerApanelPage[playerid] = totalPages - 1;
+
+    new const page = sPlayerApanelPage[playerid];
+    new const startIdx = page * ADMIN_SPAWN_PAGE_SIZE;
+    new endIdx = startIdx + ADMIN_SPAWN_PAGE_SIZE;
+    if (endIdx > totalMatched) endIdx = totalMatched;
+
+    AdminPanel_ResetDialogMap(playerid);
+    new body[MAX_ADMIN_DIALOG_BUFFER];
+    body[0] = EOS;
+
+    if (kind == ADMIN_SPAWN_KIND_ITEM)
+    {
+        strcat(body, "Item Name\tID & Specs\n", sizeof(body));
+    }
+    else
+    {
+        strcat(body, "Vehicle Model\tModel ID & Default Fuel\n", sizeof(body));
+    }
+
+    // Row 0: [ Search by ID or Name... ]
+    if (sAdminSpawnDraft[playerid][E_ASD_SEARCH_QUERY][0] != EOS)
+    {
+        new searchRow[160];
+        format(searchRow, sizeof(searchRow), "[ Search by ID or Name... ]\tActive filter: \"%s\"\n",
+            sAdminSpawnDraft[playerid][E_ASD_SEARCH_QUERY]);
+        AdminPanel_AddDialogMapRow(playerid, body, sizeof(body), ADMIN_MAP_SEARCH_ROW, searchRow);
+    }
+    else
+    {
+        AdminPanel_AddDialogMapRow(playerid, body, sizeof(body), ADMIN_MAP_SEARCH_ROW,
+            "[ Search by ID or Name... ]\tFilter or jump directly by ID/name\n");
+    }
+
+    for (new idx = startIdx; idx < endIdx; idx++)
+    {
+        new const entityId = matchedIds[idx];
+        new rowLine[192];
+
+        if (kind == ADMIN_SPAWN_KIND_ITEM)
+        {
+            new itemName[ITEM_DISPLAY_NAME_LEN];
+            Item_GetName(entityId, itemName, sizeof(itemName));
+            new const weightG = Item_GetBaseWeight(entityId);
+            new const volMl = Item_GetBaseVolume(entityId);
+            format(rowLine, sizeof(rowLine), "%s\tID %d | %d.%02d kg | %d.%02d L\n",
+                itemName, entityId,
+                weightG / 1000, (weightG % 1000) / 10,
+                volMl / 1000, (volMl % 1000) / 10);
+        }
+        else
+        {
+            new modelName[32], fuelLabel[24];
+            AdminPanel_GetGtaVehicleName(entityId, modelName, sizeof(modelName));
+            new E_FUEL_TYPE:defFuel = FUEL_REGULAR;
+            new maxFuelMl = VEHICLE_DEFAULT_MAX_FUEL_ML;
+            Vehicle_GetDefaultFuelSpecs(entityId, defFuel, maxFuelMl);
+            switch (defFuel)
+            {
+                case FUEL_DIESEL:   format(fuelLabel, sizeof(fuelLabel), "DIESEL (%dL)", maxFuelMl / 1000);
+                case FUEL_JET_FUEL: format(fuelLabel, sizeof(fuelLabel), "JET_FUEL (%dL)", maxFuelMl / 1000);
+                default:            format(fuelLabel, sizeof(fuelLabel), "REGULAR (%dL)", maxFuelMl / 1000);
+            }
+            format(rowLine, sizeof(rowLine), "%s\tModel %d | %s\n",
+                modelName, entityId, fuelLabel);
+        }
+        AdminPanel_AddDialogMapRow(playerid, body, sizeof(body), entityId, rowLine);
+    }
+
+    if (page > 0)
+    {
+        new prevLine[128];
+        format(prevLine, sizeof(prevLine), "[<<] Previous Page\tPage %d of %d\n", page, totalPages);
+        AdminPanel_AddDialogMapRow(playerid, body, sizeof(body), ADMIN_MAP_PREV_PAGE, prevLine);
+    }
+    if ((page + 1) < totalPages)
+    {
+        new nextLine[128];
+        format(nextLine, sizeof(nextLine), "[>>] Next Page\tPage %d of %d\n", page + 2, totalPages);
+        AdminPanel_AddDialogMapRow(playerid, body, sizeof(body), ADMIN_MAP_NEXT_PAGE, nextLine);
+    }
+
+    new title[144], catTitle[64];
+    if (kind == ADMIN_SPAWN_KIND_ITEM)
+    {
+        AdminPanel_GetItemCategoryTitle(E_ITEM_CATEGORY:sAdminSpawnDraft[playerid][E_ASD_CATEGORY_FILTER], catTitle, sizeof(catTitle));
+        format(title, sizeof(title), "Items: %s (Page %d/%d, %d total)", catTitle, page + 1, totalPages, totalMatched);
+    }
+    else
+    {
+        AdminPanel_GetVehicleClassTitle(E_ADMIN_VEH_CLASS:sAdminSpawnDraft[playerid][E_ASD_CATEGORY_FILTER], catTitle, sizeof(catTitle));
+        format(title, sizeof(title), "Vehicles: %s (Page %d/%d, %d total)", catTitle, page + 1, totalPages, totalMatched);
+    }
+
+    ShowPlayerDialog(playerid, DIALOG_ADMIN_SPAWN_CATALOG, DIALOG_STYLE_TABLIST_HEADERS,
+        title, body, "Inspector", "Categories");
+    return 1;
+}
+
+static stock AdminPanel_ShowSpawnSearchPrompt(playerid, bool:fromInspector)
+{
+    sAdminSpawnDraft[playerid][E_ASD_FROM_INSPECTOR] = fromInspector;
+    if (sAdminSpawnDraft[playerid][E_ASD_KIND] == ADMIN_SPAWN_KIND_ITEM)
+    {
+        ShowPlayerDialog(playerid, DIALOG_ADMIN_SPAWN_SEARCH, DIALOG_STYLE_INPUT,
+            "Item Catalog Search",
+            "Enter an exact Item ID (1..114) to open the Inspector directly,\nor enter a partial item name/code to filter the catalog:\n(Leave blank to show all items)",
+            "Search", "Back");
+    }
+    else
+    {
+        ShowPlayerDialog(playerid, DIALOG_ADMIN_SPAWN_SEARCH, DIALOG_STYLE_INPUT,
+            "Vehicle Catalog Search",
+            "Enter an exact GTA SA Model ID (400..611) to open the Inspector directly,\nor enter a partial vehicle model name (e.g. Infernus, Sultan, LSPD):\n(Leave blank to show all vehicles)",
+            "Search", "Back");
+    }
+    return 1;
+}
+
+static stock AdminPanel_ShowSpawnInspector(playerid)
+{
+    new const E_ADMIN_SPAWN_KIND:kind = sAdminSpawnDraft[playerid][E_ASD_KIND];
+    if (kind != ADMIN_SPAWN_KIND_ITEM && kind != ADMIN_SPAWN_KIND_VEHICLE)
+    {
+        return 0;
+    }
+
+    new target = sAdminSpawnDraft[playerid][E_ASD_TARGET_ID];
+    if (target < 0 || target >= MAX_PLAYERS || !IsPlayerConnected(target) || !Character_IsLoaded(target))
+    {
+        target = playerid;
+        sAdminSpawnDraft[playerid][E_ASD_TARGET_ID] = playerid;
+    }
+
+    new targetName[MAX_PLAYER_NAME + 1];
+    AdminPanel_GetTargetName(target, targetName, sizeof(targetName));
+
+    AdminPanel_ResetDialogMap(playerid);
+    new body[MAX_ADMIN_DIALOG_BUFFER];
+    body[0] = EOS;
+    strcat(body, "Parameter\tValue\n", sizeof(body));
+
+    // Row 0: [>>] SPAWN NOW | Execute with current parameters
+    AdminPanel_AddDialogMapRow(playerid, body, sizeof(body), _:AIF_SPAWN_NOW,
+        "[>>] SPAWN NOW\tExecute with current parameters\n");
+
+    new rowLine[224];
+    format(rowLine, sizeof(rowLine), "Target Player\t%s (ID %d)%s\n",
+        targetName, target, (target == playerid) ? (" [Self]") : (""));
+    AdminPanel_AddDialogMapRow(playerid, body, sizeof(body), _:AIF_TARGET_PLAYER, rowLine);
+
+    if (kind == ADMIN_SPAWN_KIND_ITEM)
+    {
+        new const defId = sAdminSpawnDraft[playerid][E_ASD_ITEM_DEF_ID];
+        new itemName[ITEM_DISPLAY_NAME_LEN];
+        Item_GetName(defId, itemName, sizeof(itemName));
+
+        format(rowLine, sizeof(rowLine), "Item\t%s (ID %d)\n", itemName, defId);
+        AdminPanel_AddDialogMapRow(playerid, body, sizeof(body), _:AIF_ENTITY_SELECT, rowLine);
+
+        format(rowLine, sizeof(rowLine), "Quantity\t%d pcs (Max stack: %d)\n",
+            sAdminSpawnDraft[playerid][E_ASD_ITEM_AMOUNT], Item_GetMaxStack(defId));
+        AdminPanel_AddDialogMapRow(playerid, body, sizeof(body), _:AIF_ITEM_QUANTITY, rowLine);
+
+        format(rowLine, sizeof(rowLine), "Condition / Durability\t%.1f%%\n",
+            sAdminSpawnDraft[playerid][E_ASD_ITEM_DURABILITY]);
+        AdminPanel_AddDialogMapRow(playerid, body, sizeof(body), _:AIF_ITEM_DURABILITY, rowLine);
+
+        new const calDef = Item_GetCaliberDefIdForWeapon(defId);
+        if (calDef > 0)
+        {
+            new calName[ITEM_DISPLAY_NAME_LEN];
+            Item_GetName(calDef, calName, sizeof(calName));
+            format(rowLine, sizeof(rowLine), "Loaded Ammo / Charges\t%d rnds (%s, ID %d)\n",
+                sAdminSpawnDraft[playerid][E_ASD_ITEM_AMMO], calName, calDef);
+        }
+        else
+        {
+            format(rowLine, sizeof(rowLine), "Loaded Ammo / Charges\t%d\n",
+                sAdminSpawnDraft[playerid][E_ASD_ITEM_AMMO]);
+        }
+        AdminPanel_AddDialogMapRow(playerid, body, sizeof(body), _:AIF_ITEM_AMMO, rowLine);
+
+        new const meta1 = sAdminSpawnDraft[playerid][E_ASD_ITEM_META1];
+        if (defId == ITEM_ID_CLOTHING_OUTFIT)
+        {
+            format(rowLine, sizeof(rowLine), "Attachment Flags / Metadata 1\tSkin Model ID: %d\n", meta1);
+        }
+        else if (defId == ITEM_ID_CASH_BUNDLE)
+        {
+            format(rowLine, sizeof(rowLine), "Attachment Flags / Metadata 1\t%s (%d)\n",
+                (meta1 == CASH_FLAG_DIRTY) ? ("Dirty Cash [DIRTY_FLAG=1]") : ("Clean Legal Cash [0]"), meta1);
+        }
+        else if (defId == ITEM_ID_PHYSICAL_KEYS)
+        {
+            format(rowLine, sizeof(rowLine), "Attachment Flags / Metadata 1\tBound Vehicle/Property DB ID: %d\n", meta1);
+        }
+        else if (Item_GetCategory(defId) == ITEM_CAT_FIREARM)
+        {
+            new modText[64];
+            Weapons_FormatModFlagsShort(meta1, modText, sizeof(modText));
+            format(rowLine, sizeof(rowLine), "Attachment Flags / Metadata 1\tBitmask %d (%s)\n", meta1, modText);
+        }
+        else
+        {
+            format(rowLine, sizeof(rowLine), "Attachment Flags / Metadata 1\tmeta_int1 = %d\n", meta1);
+        }
+        AdminPanel_AddDialogMapRow(playerid, body, sizeof(body), _:AIF_ITEM_META1, rowLine);
+
+        new const meta2 = sAdminSpawnDraft[playerid][E_ASD_ITEM_META2];
+        if (defId == ITEM_ID_CLOTHING_OUTFIT)
+        {
+            format(rowLine, sizeof(rowLine), "Secondary Metadata / Tag\t%s (meta_int2 = %d)\n",
+                (meta2 == CLOTHING_STATE_EQUIPPED) ? ("Equipped [1]") : ("In Bag [0]"), meta2);
+        }
+        else if (defId == ITEM_ID_CASH_BUNDLE)
+        {
+            new currStr[16];
+            switch (meta2)
+            {
+                case CURRENCY_EUR: format(currStr, sizeof(currStr), "EUR (2)");
+                case CURRENCY_CNY: format(currStr, sizeof(currStr), "CNY (3)");
+                default:           format(currStr, sizeof(currStr), "USD (1)");
+            }
+            format(rowLine, sizeof(rowLine), "Secondary Metadata / Tag\tCurrency: %s\n", currStr);
+        }
+        else if (sAdminSpawnDraft[playerid][E_ASD_ITEM_META_STR][0] != EOS)
+        {
+            format(rowLine, sizeof(rowLine), "Secondary Metadata / Tag\tmeta_int2 = %d | Tag: \"%s\"\n",
+                meta2, sAdminSpawnDraft[playerid][E_ASD_ITEM_META_STR]);
+        }
+        else
+        {
+            format(rowLine, sizeof(rowLine), "Secondary Metadata / Tag\tmeta_int2 = %d | Tag: (none)\n", meta2);
+        }
+        AdminPanel_AddDialogMapRow(playerid, body, sizeof(body), _:AIF_ITEM_META2, rowLine);
+
+        format(rowLine, sizeof(rowLine), "Delivery Mode\t%s\n",
+            (sAdminSpawnDraft[playerid][E_ASD_ITEM_DELIVERY] == 0)
+                ? ("Inventory Layer 1 (PLAYER_LAYER1)")
+                : ("Ground Drop (WORLD_DROP at Target)"));
+        AdminPanel_AddDialogMapRow(playerid, body, sizeof(body), _:AIF_ITEM_DELIVERY, rowLine);
+
+        new title[144];
+        format(title, sizeof(title), "Item Parameter Inspector - %s (ID %d)", itemName, defId);
+        ShowPlayerDialog(playerid, DIALOG_ADMIN_SPAWN_INSPECTOR, DIALOG_STYLE_TABLIST_HEADERS,
+            title, body, "Select", "Catalog");
+    }
+    else
+    {
+        new const modelId = sAdminSpawnDraft[playerid][E_ASD_VEH_MODEL_ID];
+        new modelName[32];
+        AdminPanel_GetGtaVehicleName(modelId, modelName, sizeof(modelName));
+
+        format(rowLine, sizeof(rowLine), "Model\t%s (Model ID %d)\n", modelName, modelId);
+        AdminPanel_AddDialogMapRow(playerid, body, sizeof(body), _:AIF_ENTITY_SELECT, rowLine);
+
+        format(rowLine, sizeof(rowLine), "Primary / Secondary Color\t%d / %d\n",
+            sAdminSpawnDraft[playerid][E_ASD_VEH_COLOR1],
+            sAdminSpawnDraft[playerid][E_ASD_VEH_COLOR2]);
+        AdminPanel_AddDialogMapRow(playerid, body, sizeof(body), _:AIF_VEH_COLORS, rowLine);
+
+        new fuelName[24];
+        switch (sAdminSpawnDraft[playerid][E_ASD_VEH_FUEL_TYPE])
+        {
+            case FUEL_DIESEL:   format(fuelName, sizeof(fuelName), "DIESEL");
+            case FUEL_JET_FUEL: format(fuelName, sizeof(fuelName), "JET_FUEL");
+            default:            format(fuelName, sizeof(fuelName), "REGULAR");
+        }
+        format(rowLine, sizeof(rowLine), "Fuel Type\t%s (Click to cycle)\n", fuelName);
+        AdminPanel_AddDialogMapRow(playerid, body, sizeof(body), _:AIF_VEH_FUEL_TYPE, rowLine);
+
+        format(rowLine, sizeof(rowLine), "Fuel Level\t%d%%\n",
+            sAdminSpawnDraft[playerid][E_ASD_VEH_FUEL_PERCENT]);
+        AdminPanel_AddDialogMapRow(playerid, body, sizeof(body), _:AIF_VEH_FUEL_LEVEL, rowLine);
+
+        format(rowLine, sizeof(rowLine), "Engine & Body Health\t%.1f / %.1f HP\n",
+            sAdminSpawnDraft[playerid][E_ASD_VEH_ENGINE_HP],
+            sAdminSpawnDraft[playerid][E_ASD_VEH_BODY_HP]);
+        AdminPanel_AddDialogMapRow(playerid, body, sizeof(body), _:AIF_VEH_HEALTH, rowLine);
+
+        format(rowLine, sizeof(rowLine), "License Plate\t%s\n",
+            sAdminSpawnDraft[playerid][E_ASD_VEH_PLATE]);
+        AdminPanel_AddDialogMapRow(playerid, body, sizeof(body), _:AIF_VEH_PLATE, rowLine);
+
+        new persistText[96];
+        switch (sAdminSpawnDraft[playerid][E_ASD_VEH_PERSISTENCE])
+        {
+            case 1: format(persistText, sizeof(persistText), "Personal Vehicle + Physical Key (ID 72)");
+            case 2:
+            {
+                new orgName[ORG_NAME_LEN];
+                if (!Organizations_GetName(sAdminSpawnDraft[playerid][E_ASD_VEH_ORG_ID], orgName, sizeof(orgName)))
+                {
+                    format(orgName, sizeof(orgName), "Org #%d", sAdminSpawnDraft[playerid][E_ASD_VEH_ORG_ID]);
+                }
+                format(persistText, sizeof(persistText), "Organization Fleet (%s, ID %d)",
+                    orgName, sAdminSpawnDraft[playerid][E_ASD_VEH_ORG_ID]);
+            }
+            default: format(persistText, sizeof(persistText), "Temporary Vehicle (RAM-only)");
+        }
+        format(rowLine, sizeof(rowLine), "Persistence / Ownership\t%s\n", persistText);
+        AdminPanel_AddDialogMapRow(playerid, body, sizeof(body), _:AIF_VEH_PERSISTENCE, rowLine);
+
+        new title[144];
+        format(title, sizeof(title), "Vehicle Parameter Inspector - %s (%d)", modelName, modelId);
+        ShowPlayerDialog(playerid, DIALOG_ADMIN_SPAWN_INSPECTOR, DIALOG_STYLE_TABLIST_HEADERS,
+            title, body, "Select", "Catalog");
+    }
+    return 1;
+}
+
+static stock AdminPanel_ExecuteItemSpawnDraft(playerid)
+{
+    if (!AdminPanel_Require(playerid, ADMIN_PERM_INV_GIVE_ITEM, "ADMIN_INV_GIVE"))
+    {
+        return 0;
+    }
+
+    new const target = sAdminSpawnDraft[playerid][E_ASD_TARGET_ID];
+    if (!AdminPanel_ValidTarget(playerid, target))
+    {
+        return 0;
+    }
+
+    new const defId = sAdminSpawnDraft[playerid][E_ASD_ITEM_DEF_ID];
+    new const amount = sAdminSpawnDraft[playerid][E_ASD_ITEM_AMOUNT];
+    new Float:durability = sAdminSpawnDraft[playerid][E_ASD_ITEM_DURABILITY];
+    new const ammo = sAdminSpawnDraft[playerid][E_ASD_ITEM_AMMO];
+    new const meta1 = sAdminSpawnDraft[playerid][E_ASD_ITEM_META1];
+    new const meta2 = sAdminSpawnDraft[playerid][E_ASD_ITEM_META2];
+    new const delivery = sAdminSpawnDraft[playerid][E_ASD_ITEM_DELIVERY];
+
+    if (!Item_IsValid(defId) || amount <= 0)
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Invalid item definition or quantity.");
+        return 0;
+    }
+    if (durability < 1.0 || durability > 100.0)
+    {
+        durability = 100.0;
+    }
+
+    new const calDef = Item_GetCaliberDefIdForWeapon(defId);
+    new const storedWeaponAmmo = (calDef > 0) ? 0 : ammo;
+
+    new itemName[ITEM_DISPLAY_NAME_LEN], targetName[MAX_PLAYER_NAME + 1];
+    Item_GetName(defId, itemName, sizeof(itemName));
+    AdminPanel_GetTargetName(target, targetName, sizeof(targetName));
+
+    if (delivery == 1)
+    {
+        // Ground Drop (WORLD_DROP) at target position
+        new Float:x, Float:y, Float:z, Float:a;
+        GetPlayerPos(target, x, y, z);
+        GetPlayerFacingAngle(target, a);
+        x += (floatsin(-a, degrees) * 1.2);
+        y += (floatcos(-a, degrees) * 1.2);
+
+        new const dropSlot = Storage_CreateWorldDrop(
+            x, y, z,
+            GetPlayerInterior(target),
+            GetPlayerVirtualWorld(target),
+            defId);
+
+        if (!Storage_IsValidSlot(dropSlot))
+        {
+            SendClientMessage(playerid, COLOR_UI_ERROR, "Failed to allocate WORLD_DROP storage container.");
+            return 0;
+        }
+
+        new outItemSlot = INVALID_STORAGE_ITEM_SLOT;
+        new const E_STORAGE_RESULT:res = Storage_GiveItem(
+            dropSlot,
+            defId,
+            amount,
+            storedWeaponAmmo,
+            durability,
+            meta1,
+            meta2,
+            sAdminSpawnDraft[playerid][E_ASD_ITEM_META_STR],
+            outItemSlot,
+            playerid);
+
+        if (res != STORAGE_RES_OK)
+        {
+            Storage_DestroyExpiredOrEmpty(dropSlot);
+            SendClientMessage(playerid, COLOR_UI_ERROR, "Failed to populate WORLD_DROP container (capacity or nesting limit exceeded).");
+            return 0;
+        }
+
+        if (calDef > 0 && ammo > 0)
+        {
+            new outAmmoSlot = INVALID_STORAGE_ITEM_SLOT;
+            Storage_GiveItem(dropSlot, calDef, ammo, 0, 100.0, 0, 0, "", outAmmoSlot, playerid);
+        }
+
+        new msg[224];
+        format(msg, sizeof(msg), "Spawned %s (ID %d) x%d as a Ground Drop near %s (ID %d).",
+            itemName, defId, amount, targetName, target);
+        SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
+
+        new auditDetails[256];
+        format(auditDetails, sizeof(auditDetails),
+            "WORLD_DROP item %s (ID %d) x%d | dura=%.1f ammo=%d m1=%d m2=%d",
+            itemName, defId, amount, durability, ammo, meta1, meta2);
+        AdminPanel_SendAudit(playerid, target, "ADMIN_GIVE_ITEM", defId, amount, auditDetails);
+        return 1;
+    }
+
+    // Delivery Mode 0: Inventory Layer 1 (PLAYER_LAYER1)
+    new const layer1Slot = Character_GetLayer1Slot(target);
+    if (!Storage_IsValidSlot(layer1Slot))
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Target player's Layer 1 storage is not available.");
+        return 0;
+    }
+
+    new outSlot = INVALID_STORAGE_ITEM_SLOT;
+    new const E_STORAGE_RESULT:result = Storage_GiveItem(
+        layer1Slot,
+        defId,
+        amount,
+        storedWeaponAmmo,
+        durability,
+        meta1,
+        meta2,
+        sAdminSpawnDraft[playerid][E_ASD_ITEM_META_STR],
+        outSlot,
+        playerid);
+
+    if (result == STORAGE_RES_LOCKED)
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Target inventory is currently locked by an active storage transaction.");
+        return 0;
+    }
+    if (result != STORAGE_RES_OK)
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Failed to spawn item into Layer 1: inventory weight/volume or nesting limit exceeded.");
+        return 0;
+    }
+
+    if (calDef > 0 && ammo > 0)
+    {
+        new outAmmoSlot = INVALID_STORAGE_ITEM_SLOT;
+        Storage_GiveItem(layer1Slot, calDef, ammo, 0, 100.0, 0, 0, "", outAmmoSlot, playerid);
+    }
+
+    if (defId == ITEM_ID_CLOTHING_OUTFIT && meta2 == CLOTHING_STATE_EQUIPPED && Storage_IsValidItemSlot(outSlot))
+    {
+        Character_WearOutfitItem(target, outSlot);
+    }
+    Character_SyncLayer1Weapons(target);
+
+    new msg[224];
+    format(msg, sizeof(msg), "Issued %s (ID %d) x%d to %s (ID %d) [Layer 1].",
+        itemName, defId, amount, targetName, target);
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
+    if (target != playerid)
+    {
+        new notify[192];
+        format(notify, sizeof(notify), "An administrator issued %s x%d to your inventory.", itemName, amount);
+        SendClientMessage(target, COLOR_UI_INFO, notify);
+    }
+
+    new auditDetails[256];
+    format(auditDetails, sizeof(auditDetails),
+        "Issued %s (ID %d) x%d | dura=%.1f ammo=%d m1=%d m2=%d",
+        itemName, defId, amount, durability, ammo, meta1, meta2);
+    AdminPanel_SendAudit(playerid, target, "ADMIN_GIVE_ITEM", defId, amount, auditDetails);
+    return 1;
+}
+
+static stock AdminPanel_ExecuteVehicleSpawnDraft(playerid)
+{
+    if (!AdminPanel_Require(playerid, ADMIN_PERM_VEH_SPAWN, "ADMIN_VEH_SPAWN"))
+    {
+        return 0;
+    }
+
+    new const persistence = sAdminSpawnDraft[playerid][E_ASD_VEH_PERSISTENCE];
+    if (persistence == 1 && !AdminPanel_Require(playerid, ADMIN_PERM_VEH_KEYS, "ADMIN_VEH_KEYS"))
+    {
+        return 0;
+    }
+
+    new const target = sAdminSpawnDraft[playerid][E_ASD_TARGET_ID];
+    if (!AdminPanel_ValidTarget(playerid, target))
+    {
+        return 0;
+    }
+
+    new const modelId = sAdminSpawnDraft[playerid][E_ASD_VEH_MODEL_ID];
+    if (modelId < ADMIN_VEHICLE_MODEL_MIN || modelId > ADMIN_VEHICLE_MODEL_MAX)
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Invalid vehicle model ID (must be 400..611).");
+        return 0;
+    }
+
+    new bool:keyIssued = false;
+    new const slot = Vehicle_AdminSpawnCustom(
+        target,
+        modelId,
+        sAdminSpawnDraft[playerid][E_ASD_VEH_COLOR1],
+        sAdminSpawnDraft[playerid][E_ASD_VEH_COLOR2],
+        sAdminSpawnDraft[playerid][E_ASD_VEH_FUEL_TYPE],
+        sAdminSpawnDraft[playerid][E_ASD_VEH_FUEL_PERCENT],
+        sAdminSpawnDraft[playerid][E_ASD_VEH_ENGINE_HP],
+        sAdminSpawnDraft[playerid][E_ASD_VEH_BODY_HP],
+        sAdminSpawnDraft[playerid][E_ASD_VEH_PLATE],
+        persistence,
+        sAdminSpawnDraft[playerid][E_ASD_VEH_ORG_ID],
+        keyIssued);
+
+    if (slot < 0)
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Failed to spawn vehicle: server vehicle pool is full.");
+        return 0;
+    }
+
+    new modelName[32], targetName[MAX_PLAYER_NAME + 1], modeLabel[48];
+    AdminPanel_GetGtaVehicleName(modelId, modelName, sizeof(modelName));
+    AdminPanel_GetTargetName(target, targetName, sizeof(targetName));
+
+    switch (persistence)
+    {
+        case 1: format(modeLabel, sizeof(modeLabel), "Personal + Key ID 72");
+        case 2: format(modeLabel, sizeof(modeLabel), "Organization Fleet #%d", sAdminSpawnDraft[playerid][E_ASD_VEH_ORG_ID]);
+        default: format(modeLabel, sizeof(modeLabel), "Temporary");
+    }
+
+    new msg[240];
+    format(msg, sizeof(msg), "Spawned %s (Model %d) [%s, Plate: %s] for %s (ID %d).",
+        modelName, modelId, modeLabel, sAdminSpawnDraft[playerid][E_ASD_VEH_PLATE], targetName, target);
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
+
+    if (target != playerid)
+    {
+        new notify[192];
+        format(notify, sizeof(notify), "An administrator spawned a %s (%s) near you.", modelName, modeLabel);
+        SendClientMessage(target, COLOR_UI_INFO, notify);
+    }
+
+    new auditDetails[256];
+    format(auditDetails, sizeof(auditDetails),
+        "Spawned %s (%d) | mode=%s plate=%s colors=%d/%d fuel=%d%% hp=%.0f/%.0f key=%d",
+        modelName, modelId, modeLabel,
+        sAdminSpawnDraft[playerid][E_ASD_VEH_PLATE],
+        sAdminSpawnDraft[playerid][E_ASD_VEH_COLOR1],
+        sAdminSpawnDraft[playerid][E_ASD_VEH_COLOR2],
+        sAdminSpawnDraft[playerid][E_ASD_VEH_FUEL_PERCENT],
+        sAdminSpawnDraft[playerid][E_ASD_VEH_ENGINE_HP],
+        sAdminSpawnDraft[playerid][E_ASD_VEH_BODY_HP],
+        keyIssued ? 1 : 0);
+    AdminPanel_SendAudit(playerid, target, "ADMIN_VEH_SPAWN",
+        (persistence == 1 && keyIssued) ? ITEM_ID_PHYSICAL_KEYS : 0,
+        modelId,
+        auditDetails);
+    return 1;
+}
+
+static stock AdminPanel_OpenInspectorParamEditor(playerid, E_ADMIN_INSPECTOR_FIELD:field)
+{
+    sAdminSpawnDraft[playerid][E_ASD_EDIT_FIELD] = field;
+    switch (field)
+    {
+        case AIF_NONE: {}
+        case AIF_SPAWN_NOW:
+        {
+            if (sAdminSpawnDraft[playerid][E_ASD_KIND] == ADMIN_SPAWN_KIND_ITEM)
+            {
+                AdminPanel_ExecuteItemSpawnDraft(playerid);
+            }
+            else
+            {
+                AdminPanel_ExecuteVehicleSpawnDraft(playerid);
+            }
+            return AdminPanel_ShowSpawnInspector(playerid);
+        }
+        case AIF_TARGET_PLAYER:
+        {
+            return AdminPanel_ShowTargets(playerid, ATM_SPAWN_DRAFT_TARGET, "Inspector: Select Target Player");
+        }
+        case AIF_ENTITY_SELECT:
+        {
+            return AdminPanel_ShowSpawnCatalogPage(playerid);
+        }
+        case AIF_ITEM_QUANTITY:
+        {
+            new const defId = sAdminSpawnDraft[playerid][E_ASD_ITEM_DEF_ID];
+            new prompt[224];
+            format(prompt, sizeof(prompt),
+                "Enter item quantity to spawn (1..%d):\nCurrent quantity: %d",
+                Item_GetMaxStack(defId), sAdminSpawnDraft[playerid][E_ASD_ITEM_AMOUNT]);
+            ShowPlayerDialog(playerid, DIALOG_ADMIN_SPAWN_PARAM_INPUT, DIALOG_STYLE_INPUT,
+                "Inspector: Item Quantity", prompt, "Apply", "Back");
+            return 1;
+        }
+        case AIF_ITEM_DURABILITY:
+        {
+            ShowPlayerDialog(playerid, DIALOG_ADMIN_SPAWN_PARAM_INPUT, DIALOG_STYLE_INPUT,
+                "Inspector: Condition / Durability",
+                "Enter item condition / durability percentage (1.0 - 100.0):",
+                "Apply", "Back");
+            return 1;
+        }
+        case AIF_ITEM_AMMO:
+        {
+            new const defId = sAdminSpawnDraft[playerid][E_ASD_ITEM_DEF_ID];
+            new const calDef = Item_GetCaliberDefIdForWeapon(defId);
+            if (calDef > 0)
+            {
+                new calName[ITEM_DISPLAY_NAME_LEN], prompt[256];
+                Item_GetName(calDef, calName, sizeof(calName));
+                format(prompt, sizeof(prompt),
+                    "Enter number of physical %s rounds (ID %d) to include (0..2000):",
+                    calName, calDef);
+                ShowPlayerDialog(playerid, DIALOG_ADMIN_SPAWN_PARAM_INPUT, DIALOG_STYLE_INPUT,
+                    "Inspector: Loaded Ammo / Caliber Rounds", prompt, "Apply", "Back");
+            }
+            else
+            {
+                ShowPlayerDialog(playerid, DIALOG_ADMIN_SPAWN_PARAM_INPUT, DIALOG_STYLE_INPUT,
+                    "Inspector: Loaded Ammo / Charges",
+                    "Enter loaded ammo or charge count (0..2000):",
+                    "Apply", "Back");
+            }
+            return 1;
+        }
+        case AIF_ITEM_META1:
+        {
+            new const defId = sAdminSpawnDraft[playerid][E_ASD_ITEM_DEF_ID];
+            if (defId == ITEM_ID_CLOTHING_OUTFIT)
+            {
+                ShowPlayerDialog(playerid, DIALOG_ADMIN_SPAWN_PARAM_INPUT, DIALOG_STYLE_INPUT,
+                    "Inspector: Clothing Outfit Skin ID",
+                    "Enter GTA SA Skin Model ID (1..311, excluding 74):",
+                    "Apply", "Back");
+            }
+            else if (defId == ITEM_ID_CASH_BUNDLE)
+            {
+                sAdminSpawnDraft[playerid][E_ASD_ITEM_META1] =
+                    (sAdminSpawnDraft[playerid][E_ASD_ITEM_META1] == CASH_FLAG_DIRTY)
+                        ? CASH_FLAG_CLEAN
+                        : CASH_FLAG_DIRTY;
+                return AdminPanel_ShowSpawnInspector(playerid);
+            }
+            else if (Item_GetCategory(defId) == ITEM_CAT_FIREARM)
+            {
+                ShowPlayerDialog(playerid, DIALOG_ADMIN_SPAWN_PARAM_INPUT, DIALOG_STYLE_INPUT,
+                    "Inspector: Weapon Attachment Bitmask (meta_int1)",
+                    "Enter attachment bitmask (0..63) or sum of flags:\n1 = Suppressor | 2 = 4x Optical Scope | 4 = Tactical Stock\n8 = Vertical Foregrip | 16 = Extended 45-Rnd Mag | 32 = Tactical Sling\n(Example: 63 = All Modifications, 0 = Factory Stock)",
+                    "Apply", "Back");
+            }
+            else
+            {
+                ShowPlayerDialog(playerid, DIALOG_ADMIN_SPAWN_PARAM_INPUT, DIALOG_STYLE_INPUT,
+                    "Inspector: Primary Metadata (meta_int1)",
+                    "Enter integer value for meta_int1 (e.g. vehicle/property DB ID for keys):",
+                    "Apply", "Back");
+            }
+            return 1;
+        }
+        case AIF_ITEM_META2:
+        {
+            new const defId = sAdminSpawnDraft[playerid][E_ASD_ITEM_DEF_ID];
+            if (defId == ITEM_ID_CLOTHING_OUTFIT)
+            {
+                sAdminSpawnDraft[playerid][E_ASD_ITEM_META2] =
+                    (sAdminSpawnDraft[playerid][E_ASD_ITEM_META2] == CLOTHING_STATE_EQUIPPED)
+                        ? CLOTHING_STATE_BAG
+                        : CLOTHING_STATE_EQUIPPED;
+                return AdminPanel_ShowSpawnInspector(playerid);
+            }
+            if (defId == ITEM_ID_CASH_BUNDLE)
+            {
+                new nextCurr = sAdminSpawnDraft[playerid][E_ASD_ITEM_META2] + 1;
+                if (nextCurr < CURRENCY_USD || nextCurr > CURRENCY_CNY)
+                {
+                    nextCurr = CURRENCY_USD;
+                }
+                sAdminSpawnDraft[playerid][E_ASD_ITEM_META2] = nextCurr;
+                return AdminPanel_ShowSpawnInspector(playerid);
+            }
+            ShowPlayerDialog(playerid, DIALOG_ADMIN_SPAWN_PARAM_INPUT, DIALOG_STYLE_INPUT,
+                "Inspector: Secondary Metadata (meta_int2 & meta_str)",
+                "Enter meta_int2 and optional custom string tag separated by space:\nExample: 777001 LSPD-ISSUE",
+                "Apply", "Back");
+            return 1;
+        }
+        case AIF_ITEM_DELIVERY:
+        {
+            sAdminSpawnDraft[playerid][E_ASD_ITEM_DELIVERY] =
+                (sAdminSpawnDraft[playerid][E_ASD_ITEM_DELIVERY] == 0) ? 1 : 0;
+            return AdminPanel_ShowSpawnInspector(playerid);
+        }
+        case AIF_VEH_COLORS:
+        {
+            ShowPlayerDialog(playerid, DIALOG_ADMIN_SPAWN_PARAM_INPUT, DIALOG_STYLE_INPUT,
+                "Inspector: Primary & Secondary Vehicle Colors",
+                "Enter Primary and Secondary GTA SA color IDs (0..255) separated by space:\nExample: 0 0 (Black) or 3 1 (Red/White)",
+                "Apply", "Back");
+            return 1;
+        }
+        case AIF_VEH_FUEL_TYPE:
+        {
+            switch (sAdminSpawnDraft[playerid][E_ASD_VEH_FUEL_TYPE])
+            {
+                case FUEL_REGULAR:  sAdminSpawnDraft[playerid][E_ASD_VEH_FUEL_TYPE] = FUEL_DIESEL;
+                case FUEL_DIESEL:   sAdminSpawnDraft[playerid][E_ASD_VEH_FUEL_TYPE] = FUEL_JET_FUEL;
+                default:            sAdminSpawnDraft[playerid][E_ASD_VEH_FUEL_TYPE] = FUEL_REGULAR;
+            }
+            return AdminPanel_ShowSpawnInspector(playerid);
+        }
+        case AIF_VEH_FUEL_LEVEL:
+        {
+            ShowPlayerDialog(playerid, DIALOG_ADMIN_SPAWN_PARAM_INPUT, DIALOG_STYLE_INPUT,
+                "Inspector: Vehicle Fuel Level",
+                "Enter fuel tank fill percentage (0..100%):",
+                "Apply", "Back");
+            return 1;
+        }
+        case AIF_VEH_HEALTH:
+        {
+            ShowPlayerDialog(playerid, DIALOG_ADMIN_SPAWN_PARAM_INPUT, DIALOG_STYLE_INPUT,
+                "Inspector: Engine & Body Health",
+                "Enter Engine HP and Body HP (250.0 - 1000.0) separated by space:\nExample: 1000.0 1000.0",
+                "Apply", "Back");
+            return 1;
+        }
+        case AIF_VEH_PLATE:
+        {
+            ShowPlayerDialog(playerid, DIALOG_ADMIN_SPAWN_PARAM_INPUT, DIALOG_STYLE_INPUT,
+                "Inspector: Vehicle License Plate",
+                "Enter license plate text (1..11 characters, default: SA-ADMIN):",
+                "Apply", "Back");
+            return 1;
+        }
+        case AIF_VEH_PERSISTENCE:
+        {
+            new const nextMode = (sAdminSpawnDraft[playerid][E_ASD_VEH_PERSISTENCE] + 1) % 3;
+            sAdminSpawnDraft[playerid][E_ASD_VEH_PERSISTENCE] = nextMode;
+            if (nextMode == 2)
+            {
+                ShowPlayerDialog(playerid, DIALOG_ADMIN_SPAWN_PARAM_INPUT, DIALOG_STYLE_INPUT,
+                    "Inspector: Organization Fleet ID",
+                    "Enter target Organization ID (1..21+) for fleet assignment\n(Leave blank to use target player's current organization):",
+                    "Apply", "Skip");
+                return 1;
+            }
+            return AdminPanel_ShowSpawnInspector(playerid);
+        }
+    }
+    return 1;
+}
 
 static stock AdminPanel_ShowMain(playerid)
 {
@@ -633,21 +2174,31 @@ static stock AdminPanel_ShowEconomyActions(playerid)
 
 static stock AdminPanel_ShowInventoryActions(playerid)
 {
-    new const target = sAdminTarget[playerid];
-    if (!AdminPanel_ValidTarget(playerid, target)) return 0;
+    new target = sAdminTarget[playerid];
+    if (target < 0 || target >= MAX_PLAYERS || !IsPlayerConnected(target) || !Character_IsLoaded(target))
+    {
+        target = playerid;
+        sAdminTarget[playerid] = playerid;
+    }
+
+    new targetName[MAX_PLAYER_NAME + 1];
+    AdminPanel_GetTargetName(target, targetName, sizeof(targetName));
 
     AdminPanel_ResetMenu(playerid);
     new body[1024];
     strcat(body, "#\tAction\n", sizeof(body));
-    if (Admin_HasPermission(playerid, ADMIN_PERM_INV_VIEW))
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AI_VIEW, "Open inventory and storage");
     if (Admin_HasPermission(playerid, ADMIN_PERM_INV_GIVE_ITEM))
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AI_GIVE, "Give out item");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AI_GIVE, "Item Spawner Catalog & Parameter Inspector (1..114)");
+    if (Admin_HasPermission(playerid, ADMIN_PERM_INV_VIEW))
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AI_VIEW, "Inspect Target Inventory & Layers");
     if (Admin_HasPermission(playerid, ADMIN_PERM_INV_CLEAR))
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AI_CLEAR, "Clear inventory");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AI_CLEAR, "Clear Target Inventory");
+    AdminPanel_AddAction(playerid, body, sizeof(body), _:AI_ACTION_NONE, "Select Target Player...");
 
+    new title[128];
+    format(title, sizeof(title), "Inventory & Assets - Target: %s (ID %d)", targetName, target);
     ShowPlayerDialog(playerid, DIALOG_ADMIN_INVENTORY, DIALOG_STYLE_TABLIST_HEADERS,
-        "Player Inventory", body, "Select", "Back");
+        title, body, "Select", "Back");
     return 1;
 }
 
@@ -947,14 +2498,12 @@ static stock AdminPanel_ShowInput(playerid, E_ADMIN_INPUT_ACTION:action, const c
 
 static stock AdminPanel_ShowItemInput(playerid)
 {
-    new const target = sAdminTarget[playerid];
-    if (!AdminPanel_ValidTarget(playerid, target)) return 0;
-    sAdminPendingTarget[playerid] = target;
-    ShowPlayerDialog(playerid, DIALOG_ADMIN_ITEM_INPUT, DIALOG_STYLE_INPUT,
-        "Item Issue",
-        "Enter: item_def_id quantity strength ammo meta_int1 meta_int2 meta_str\nExample: 23 1 100.0 0 0 0 No_tag",
-        "Issue", "Cancel");
-    return 1;
+    new target = sAdminTarget[playerid];
+    if (target < 0 || target >= MAX_PLAYERS || !IsPlayerConnected(target) || !Character_IsLoaded(target))
+    {
+        target = playerid;
+    }
+    return AdminPanel_ShowSpawnCategories(playerid, ADMIN_SPAWN_KIND_ITEM, target);
 }
 
 static stock AdminPanel_ShowConfirm(playerid, E_ADMIN_CONFIRM_ACTION:action, const caption[], const body[])
@@ -1563,7 +3112,7 @@ static stock AdminPanel_HandlePlayerAction(playerid, E_ADMIN_PLAYER_ACTION:actio
         case AP_VEH_SPAWN:
         {
             if (!AdminPanel_Require(playerid, ADMIN_PERM_VEH_SPAWN, "ADMIN_VEH_SPAWN")) return 0;
-            return AdminPanel_ShowInput(playerid, AI_INPUT_VEH_MODEL, "Vehicle spawn", "Enter the vehicle model (for example, 411):");
+            return AdminPanel_ShowSpawnCategories(playerid, ADMIN_SPAWN_KIND_VEHICLE, target);
         }
         case AP_VEH_KEYS:
         {
@@ -1606,7 +3155,7 @@ static stock AdminPanel_HandlePlayerAction(playerid, E_ADMIN_PLAYER_ACTION:actio
 
 hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 {
-    if (dialogid < DIALOG_ADMIN_MAIN || dialogid > DIALOG_ADMIN_INVENTORY)
+    if (dialogid < DIALOG_ADMIN_MAIN || dialogid > DIALOG_ADMIN_SPAWN_PARAM_INPUT)
     {
         return 1;
     }
@@ -1625,7 +3174,11 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 case AM_MAIN_PLAYERS: AdminPanel_ShowTargets(playerid, ATM_PLAYER_ACTIONS, "Select a player");
                 case AM_MAIN_ORGS: AdminPanel_ShowTargets(playerid, ATM_ORG_TARGET, "Select a player to assign");
                 case AM_MAIN_ECONOMY: AdminPanel_ShowTargets(playerid, ATM_ECONOMY, "Economy: Select Player");
-                case AM_MAIN_INVENTORY: AdminPanel_ShowTargets(playerid, ATM_INVENTORY, "Inventory: Select a player");
+                case AM_MAIN_INVENTORY:
+                {
+                    sAdminTarget[playerid] = playerid;
+                    AdminPanel_ShowInventoryActions(playerid);
+                }
                 case AM_MAIN_VEHICLES: AdminPanel_ShowVehicles(playerid);
                 case AM_MAIN_WORLD: AdminPanel_ShowWorld(playerid);
                 case AM_MAIN_ROLES: AdminPanel_ShowRoles(playerid);
@@ -1640,6 +3193,19 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         {
             if (!response)
             {
+                if (sAdminTargetMode[playerid] == ATM_SPAWN_DRAFT_TARGET)
+                {
+                    if (sAdminSpawnDraft[playerid][E_ASD_EDIT_FIELD] == AIF_TARGET_PLAYER)
+                    {
+                        sAdminSpawnDraft[playerid][E_ASD_EDIT_FIELD] = AIF_NONE;
+                        AdminPanel_ShowSpawnInspector(playerid);
+                    }
+                    else
+                    {
+                        AdminPanel_ShowSpawnCategories(playerid, sAdminSpawnDraft[playerid][E_ASD_KIND], sAdminSpawnDraft[playerid][E_ASD_TARGET_ID]);
+                    }
+                    return Y_HOOKS_BREAK_RETURN_1;
+                }
                 AdminPanel_ShowMain(playerid);
                 return Y_HOOKS_BREAK_RETURN_1;
             }
@@ -1668,7 +3234,20 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 case ATM_VEH_SPAWN:
                 {
                     sAdminPendingTarget[playerid] = target;
-                    AdminPanel_ShowInput(playerid, AI_INPUT_VEH_MODEL, "Vehicle spawn for player", "Enter the vehicle model (for example, 411):");
+                    AdminPanel_ShowSpawnCategories(playerid, ADMIN_SPAWN_KIND_VEHICLE, target);
+                }
+                case ATM_SPAWN_DRAFT_TARGET:
+                {
+                    sAdminSpawnDraft[playerid][E_ASD_TARGET_ID] = target;
+                    if (sAdminSpawnDraft[playerid][E_ASD_EDIT_FIELD] == AIF_TARGET_PLAYER)
+                    {
+                        sAdminSpawnDraft[playerid][E_ASD_EDIT_FIELD] = AIF_NONE;
+                        AdminPanel_ShowSpawnInspector(playerid);
+                    }
+                    else
+                    {
+                        AdminPanel_ShowSpawnCategories(playerid, sAdminSpawnDraft[playerid][E_ASD_KIND], target);
+                    }
                 }
                 case ATM_VEH_KEYS:
                 {
@@ -1751,13 +3330,16 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         {
             if (!response)
             {
-                AdminPanel_ShowTargets(playerid, ATM_INVENTORY, "Inventory: Select a player");
+                AdminPanel_ShowMain(playerid);
                 return Y_HOOKS_BREAK_RETURN_1;
             }
             if (listitem < 0 || listitem >= sAdminMenuCount[playerid]) return Y_HOOKS_BREAK_RETURN_1;
             switch (E_ADMIN_INV_ACTION:sAdminMenuAction[playerid][listitem])
             {
-                case AI_ACTION_NONE: {}
+                case AI_ACTION_NONE:
+                {
+                    AdminPanel_ShowTargets(playerid, ATM_INVENTORY, "Inventory: Select Target Player");
+                }
                 case AI_VIEW:
                 {
                     if (!AdminPanel_Require(playerid, ADMIN_PERM_INV_VIEW, "ADMIN_INV_VIEW")) return Y_HOOKS_BREAK_RETURN_1;
@@ -1788,7 +3370,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 case AV_SPAWN_SELF:
                 {
                     sAdminTarget[playerid] = playerid;
-                    AdminPanel_ShowInput(playerid, AI_INPUT_VEH_MODEL, "Vehicle spawn", "Enter the vehicle model (for example, 411):");
+                    AdminPanel_ShowSpawnCategories(playerid, ADMIN_SPAWN_KIND_VEHICLE, playerid);
                 }
                 case AV_SPAWN_TARGET: AdminPanel_ShowTargets(playerid, ATM_VEH_SPAWN, "Who should spawn the vehicle?");
                 case AV_KEYS_TARGET: AdminPanel_ShowTargets(playerid, ATM_VEH_KEYS, "Who should I give the keys to?");
@@ -2357,8 +3939,8 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             if (durability <= 0.0 || durability > 100.0) durability = 100.0;
 
             new outSlot = INVALID_STORAGE_ITEM_SLOT;
-            new const E_STORAGE_RESULT:result = Storage_AddItem(
-                Character_GetLayer1Slot(target), itemId, amount, ammo, durability, meta1, meta2, metaStr, outSlot);
+            new const E_STORAGE_RESULT:result = Storage_GiveItem(
+                Character_GetLayer1Slot(target), itemId, amount, ammo, durability, meta1, meta2, metaStr, outSlot, playerid);
             if (result != STORAGE_RES_OK)
             {
                 SendClientMessage(playerid, COLOR_UI_ERROR, "Failed to issue item: inventory is full or limits have been exceeded.");
@@ -2374,6 +3956,350 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         }
         case DIALOG_ADMIN_AUDIT, DIALOG_ADMIN_ANTICHEAT, DIALOG_ADMIN_HELP:
         {
+            return Y_HOOKS_BREAK_RETURN_1;
+        }
+        case DIALOG_ADMIN_SPAWN_CATEGORIES:
+        {
+            if (!response)
+            {
+                if (sAdminSpawnDraft[playerid][E_ASD_KIND] == ADMIN_SPAWN_KIND_ITEM)
+                {
+                    AdminPanel_ShowInventoryActions(playerid);
+                }
+                else
+                {
+                    AdminPanel_ShowVehicles(playerid);
+                }
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+            if (listitem < 0 || listitem >= sPlayerAdminDialogRowCount[playerid])
+            {
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+
+            new const mapped = sPlayerAdminDialogMap[playerid][listitem];
+            if (mapped == ADMIN_MAP_SEARCH_ROW)
+            {
+                AdminPanel_ShowSpawnSearchPrompt(playerid, false);
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+            if (mapped == ADMIN_MAP_CHANGE_TARGET)
+            {
+                sAdminSpawnDraft[playerid][E_ASD_EDIT_FIELD] = AIF_NONE;
+                AdminPanel_ShowTargets(playerid, ATM_SPAWN_DRAFT_TARGET, "Select Target Player");
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+
+            sAdminSpawnDraft[playerid][E_ASD_CATEGORY_FILTER] = mapped;
+            sAdminSpawnDraft[playerid][E_ASD_SEARCH_QUERY][0] = EOS;
+            sPlayerApanelPage[playerid] = 0;
+            AdminPanel_ShowSpawnCatalogPage(playerid);
+            return Y_HOOKS_BREAK_RETURN_1;
+        }
+        case DIALOG_ADMIN_SPAWN_CATALOG:
+        {
+            if (!response)
+            {
+                AdminPanel_ShowSpawnCategories(playerid,
+                    sAdminSpawnDraft[playerid][E_ASD_KIND],
+                    sAdminSpawnDraft[playerid][E_ASD_TARGET_ID]);
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+            if (listitem < 0 || listitem >= sPlayerAdminDialogRowCount[playerid])
+            {
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+
+            new const mapped = sPlayerAdminDialogMap[playerid][listitem];
+            if (mapped == ADMIN_MAP_SEARCH_ROW)
+            {
+                AdminPanel_ShowSpawnSearchPrompt(playerid, false);
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+            if (mapped == ADMIN_MAP_PREV_PAGE)
+            {
+                if (sPlayerApanelPage[playerid] > 0)
+                {
+                    sPlayerApanelPage[playerid]--;
+                }
+                AdminPanel_ShowSpawnCatalogPage(playerid);
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+            if (mapped == ADMIN_MAP_NEXT_PAGE)
+            {
+                sPlayerApanelPage[playerid]++;
+                AdminPanel_ShowSpawnCatalogPage(playerid);
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+
+            if (sAdminSpawnDraft[playerid][E_ASD_KIND] == ADMIN_SPAWN_KIND_ITEM)
+            {
+                if (!Item_IsValid(mapped))
+                {
+                    return Y_HOOKS_BREAK_RETURN_1;
+                }
+                AdminPanel_InitItemDraftDefaults(playerid, mapped);
+                AdminPanel_ShowSpawnInspector(playerid);
+            }
+            else
+            {
+                if (mapped < ADMIN_VEHICLE_MODEL_MIN || mapped > ADMIN_VEHICLE_MODEL_MAX)
+                {
+                    return Y_HOOKS_BREAK_RETURN_1;
+                }
+                AdminPanel_InitVehicleDraftDefaults(playerid, mapped);
+                AdminPanel_ShowSpawnInspector(playerid);
+            }
+            return Y_HOOKS_BREAK_RETURN_1;
+        }
+        case DIALOG_ADMIN_SPAWN_SEARCH:
+        {
+            if (!response)
+            {
+                if (sAdminSpawnDraft[playerid][E_ASD_FROM_INSPECTOR])
+                {
+                    AdminPanel_ShowSpawnInspector(playerid);
+                }
+                else
+                {
+                    AdminPanel_ShowSpawnCatalogPage(playerid);
+                }
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+
+            new query[48];
+            Internal_GetRest(inputtext, 0, query, sizeof(query));
+            if (query[0] == EOS)
+            {
+                sAdminSpawnDraft[playerid][E_ASD_SEARCH_QUERY][0] = EOS;
+                sPlayerApanelPage[playerid] = 0;
+                AdminPanel_ShowSpawnCatalogPage(playerid);
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+
+            new bool:isNumeric = true;
+            for (new i = 0; query[i] != EOS; i++)
+            {
+                if (query[i] < '0' || query[i] > '9')
+                {
+                    isNumeric = false;
+                    break;
+                }
+            }
+
+            if (isNumeric)
+            {
+                new const exactId = strval(query);
+                if (sAdminSpawnDraft[playerid][E_ASD_KIND] == ADMIN_SPAWN_KIND_ITEM && Item_IsValid(exactId))
+                {
+                    AdminPanel_InitItemDraftDefaults(playerid, exactId);
+                    AdminPanel_ShowSpawnInspector(playerid);
+                    return Y_HOOKS_BREAK_RETURN_1;
+                }
+                if (sAdminSpawnDraft[playerid][E_ASD_KIND] == ADMIN_SPAWN_KIND_VEHICLE &&
+                    exactId >= ADMIN_VEHICLE_MODEL_MIN && exactId <= ADMIN_VEHICLE_MODEL_MAX)
+                {
+                    AdminPanel_InitVehicleDraftDefaults(playerid, exactId);
+                    AdminPanel_ShowSpawnInspector(playerid);
+                    return Y_HOOKS_BREAK_RETURN_1;
+                }
+            }
+
+            sAdminSpawnDraft[playerid][E_ASD_CATEGORY_FILTER] = 0;
+            format(sAdminSpawnDraft[playerid][E_ASD_SEARCH_QUERY], 48, "%s", query);
+            sPlayerApanelPage[playerid] = 0;
+            AdminPanel_ShowSpawnCatalogPage(playerid);
+            return Y_HOOKS_BREAK_RETURN_1;
+        }
+        case DIALOG_ADMIN_SPAWN_INSPECTOR:
+        {
+            if (!response)
+            {
+                AdminPanel_ShowSpawnCatalogPage(playerid);
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+            if (listitem < 0 || listitem >= sPlayerAdminDialogRowCount[playerid])
+            {
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+
+            new const E_ADMIN_INSPECTOR_FIELD:field = E_ADMIN_INSPECTOR_FIELD:sPlayerAdminDialogMap[playerid][listitem];
+            AdminPanel_OpenInspectorParamEditor(playerid, field);
+            return Y_HOOKS_BREAK_RETURN_1;
+        }
+        case DIALOG_ADMIN_SPAWN_PARAM_INPUT:
+        {
+            if (!response)
+            {
+                AdminPanel_ShowSpawnInspector(playerid);
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+
+            new const E_ADMIN_INSPECTOR_FIELD:field = sAdminSpawnDraft[playerid][E_ASD_EDIT_FIELD];
+            sAdminSpawnDraft[playerid][E_ASD_EDIT_FIELD] = AIF_NONE;
+
+            switch (field)
+            {
+                case AIF_NONE, AIF_SPAWN_NOW, AIF_TARGET_PLAYER, AIF_ENTITY_SELECT, AIF_ITEM_DELIVERY, AIF_VEH_FUEL_TYPE: {}
+                case AIF_ITEM_QUANTITY:
+                {
+                    new const defId = sAdminSpawnDraft[playerid][E_ASD_ITEM_DEF_ID];
+                    new const maxStack = Item_GetMaxStack(defId);
+                    new const qty = strval(inputtext);
+                    if (qty <= 0 || qty > maxStack)
+                    {
+                        SendClientMessage(playerid, COLOR_UI_ERROR, "Invalid quantity: check item stack bounds.");
+                    }
+                    else
+                    {
+                        sAdminSpawnDraft[playerid][E_ASD_ITEM_AMOUNT] = qty;
+                    }
+                }
+                case AIF_ITEM_DURABILITY:
+                {
+                    new const Float:dura = floatstr(inputtext);
+                    if (dura < 1.0 || dura > 100.0)
+                    {
+                        SendClientMessage(playerid, COLOR_UI_ERROR, "Durability must be between 1.0 and 100.0.");
+                    }
+                    else
+                    {
+                        sAdminSpawnDraft[playerid][E_ASD_ITEM_DURABILITY] = dura;
+                    }
+                }
+                case AIF_ITEM_AMMO:
+                {
+                    new const ammo = strval(inputtext);
+                    if (ammo < 0 || ammo > 2000)
+                    {
+                        SendClientMessage(playerid, COLOR_UI_ERROR, "Loaded ammo / charges must be between 0 and 2000.");
+                    }
+                    else
+                    {
+                        sAdminSpawnDraft[playerid][E_ASD_ITEM_AMMO] = ammo;
+                    }
+                }
+                case AIF_ITEM_META1:
+                {
+                    new const defId = sAdminSpawnDraft[playerid][E_ASD_ITEM_DEF_ID];
+                    new const val = strval(inputtext);
+                    if (defId == ITEM_ID_CLOTHING_OUTFIT)
+                    {
+                        if (val < 1 || val > 311 || val == 74)
+                        {
+                            SendClientMessage(playerid, COLOR_UI_ERROR, "Invalid GTA SA skin ID (valid: 1..311, except 74).");
+                        }
+                        else
+                        {
+                            sAdminSpawnDraft[playerid][E_ASD_ITEM_META1] = val;
+                        }
+                    }
+                    else if (Item_GetCategory(defId) == ITEM_CAT_FIREARM)
+                    {
+                        if (val < 0 || val > 63)
+                        {
+                            SendClientMessage(playerid, COLOR_UI_ERROR, "Attachment bitmask must be between 0 and 63.");
+                        }
+                        else
+                        {
+                            sAdminSpawnDraft[playerid][E_ASD_ITEM_META1] = val;
+                        }
+                    }
+                    else
+                    {
+                        sAdminSpawnDraft[playerid][E_ASD_ITEM_META1] = val;
+                    }
+                }
+                case AIF_ITEM_META2:
+                {
+                    new pos = 0, tok[32], rest[STORAGE_ITEM_META_STR_LEN];
+                    if (Internal_NextToken(inputtext, pos, tok, sizeof(tok)))
+                    {
+                        sAdminSpawnDraft[playerid][E_ASD_ITEM_META2] = strval(tok);
+                        Internal_GetRest(inputtext, pos, rest, sizeof(rest));
+                        format(sAdminSpawnDraft[playerid][E_ASD_ITEM_META_STR], STORAGE_ITEM_META_STR_LEN, "%s", rest);
+                    }
+                }
+                case AIF_VEH_COLORS:
+                {
+                    new pos = 0, tok1[16], tok2[16];
+                    if (Internal_NextToken(inputtext, pos, tok1, sizeof(tok1)))
+                    {
+                        new const c1 = strval(tok1);
+                        new c2 = c1;
+                        if (Internal_NextToken(inputtext, pos, tok2, sizeof(tok2)))
+                        {
+                            c2 = strval(tok2);
+                        }
+                        if (c1 < 0 || c1 > 255 || c2 < 0 || c2 > 255)
+                        {
+                            SendClientMessage(playerid, COLOR_UI_ERROR, "Vehicle color IDs must be between 0 and 255.");
+                        }
+                        else
+                        {
+                            sAdminSpawnDraft[playerid][E_ASD_VEH_COLOR1] = c1;
+                            sAdminSpawnDraft[playerid][E_ASD_VEH_COLOR2] = c2;
+                        }
+                    }
+                }
+                case AIF_VEH_FUEL_LEVEL:
+                {
+                    new const pct = strval(inputtext);
+                    if (pct < 0 || pct > 100)
+                    {
+                        SendClientMessage(playerid, COLOR_UI_ERROR, "Fuel level must be between 0 and 100%.");
+                    }
+                    else
+                    {
+                        sAdminSpawnDraft[playerid][E_ASD_VEH_FUEL_PERCENT] = pct;
+                    }
+                }
+                case AIF_VEH_HEALTH:
+                {
+                    new pos = 0, tok1[24], tok2[24];
+                    if (Internal_NextToken(inputtext, pos, tok1, sizeof(tok1)))
+                    {
+                        new const Float:ehp = floatstr(tok1);
+                        new Float:bhp = ehp;
+                        if (Internal_NextToken(inputtext, pos, tok2, sizeof(tok2)))
+                        {
+                            bhp = floatstr(tok2);
+                        }
+                        if (ehp < 250.0 || ehp > 1000.0 || bhp < 250.0 || bhp > 1000.0)
+                        {
+                            SendClientMessage(playerid, COLOR_UI_ERROR, "Engine and Body HP must be between 250.0 and 1000.0.");
+                        }
+                        else
+                        {
+                            sAdminSpawnDraft[playerid][E_ASD_VEH_ENGINE_HP] = ehp;
+                            sAdminSpawnDraft[playerid][E_ASD_VEH_BODY_HP] = bhp;
+                        }
+                    }
+                }
+                case AIF_VEH_PLATE:
+                {
+                    new plateStr[VEHICLE_PLATE_LEN];
+                    Internal_GetRest(inputtext, 0, plateStr, sizeof(plateStr));
+                    if (plateStr[0] == EOS)
+                    {
+                        format(sAdminSpawnDraft[playerid][E_ASD_VEH_PLATE], VEHICLE_PLATE_LEN, "SA-ADMIN");
+                    }
+                    else
+                    {
+                        format(sAdminSpawnDraft[playerid][E_ASD_VEH_PLATE], VEHICLE_PLATE_LEN, "%s", plateStr);
+                    }
+                }
+                case AIF_VEH_PERSISTENCE:
+                {
+                    new const orgId = strval(inputtext);
+                    if (orgId > 0 && Organizations_IsValid(orgId))
+                    {
+                        sAdminSpawnDraft[playerid][E_ASD_VEH_ORG_ID] = orgId;
+                    }
+                }
+            }
+
+            AdminPanel_ShowSpawnInspector(playerid);
             return Y_HOOKS_BREAK_RETURN_1;
         }
     }
@@ -2458,6 +4384,7 @@ hook OnPlayerConnect(playerid)
     sAdminSpectateTarget[playerid] = INVALID_PLAYER_ID;
     sAdminFrozen[playerid] = false;
     sAdminLastCommandTick[playerid] = 0;
+    AdminPanel_ResetSpawnDraft(playerid);
     AdminPanel_CreateSpectateHud(playerid);
     return 1;
 }
@@ -2473,6 +4400,14 @@ hook OnPlayerDisconnect(playerid, reason)
     sAdminTarget[playerid] = INVALID_PLAYER_ID;
     sAdminSpectateTarget[playerid] = INVALID_PLAYER_ID;
     sAdminFrozen[playerid] = false;
+    AdminPanel_ResetSpawnDraft(playerid);
+    foreach (new adminId : Player)
+    {
+        if (sAdminSpawnDraft[adminId][E_ASD_TARGET_ID] == playerid)
+        {
+            sAdminSpawnDraft[adminId][E_ASD_TARGET_ID] = adminId;
+        }
+    }
     return 1;
 }
 
@@ -3012,27 +4947,42 @@ CMD:giveitem(playerid, params[])
     new pos = 0, tok[48];
     new target, itemId, amount, ammo, meta1, meta2;
     new Float:durability;
-    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Usage: /giveitem [id] [item_id] [quantity] [durability] [ammo] [meta1] [meta2]"); return 1; }
+    if (!Internal_NextToken(params, pos, tok, sizeof(tok)))
+    {
+        AdminPanel_ShowSpawnCategories(playerid, ADMIN_SPAWN_KIND_ITEM, playerid);
+        return 1;
+    }
     target = strval(tok);
     if (!AdminPanel_ValidTarget(playerid, target)) return 1;
-    Internal_NextToken(params, pos, tok, sizeof(tok)); itemId = strval(tok);
-    Internal_NextToken(params, pos, tok, sizeof(tok)); amount = strval(tok);
-    Internal_NextToken(params, pos, tok, sizeof(tok)); durability = floatstr(tok);
-    Internal_NextToken(params, pos, tok, sizeof(tok)); ammo = strval(tok);
-    Internal_NextToken(params, pos, tok, sizeof(tok)); meta1 = strval(tok);
-    Internal_NextToken(params, pos, tok, sizeof(tok)); meta2 = strval(tok);
+    if (!Internal_NextToken(params, pos, tok, sizeof(tok)))
+    {
+        AdminPanel_ShowSpawnCategories(playerid, ADMIN_SPAWN_KIND_ITEM, target);
+        return 1;
+    }
+    itemId = strval(tok);
+    amount = 1;
+    durability = 100.0;
+    ammo = 0;
+    meta1 = 0;
+    meta2 = 0;
+    if (Internal_NextToken(params, pos, tok, sizeof(tok))) amount = strval(tok);
+    if (Internal_NextToken(params, pos, tok, sizeof(tok))) durability = floatstr(tok);
+    if (Internal_NextToken(params, pos, tok, sizeof(tok))) ammo = strval(tok);
+    if (Internal_NextToken(params, pos, tok, sizeof(tok))) meta1 = strval(tok);
+    if (Internal_NextToken(params, pos, tok, sizeof(tok))) meta2 = strval(tok);
 
     if (!Item_IsValid(itemId) || amount <= 0) { SendClientMessage(playerid, COLOR_UI_ERROR, "Invalid item_def_id or quantity."); return 1; }
     if (durability <= 0.0 || durability > 100.0) durability = 100.0;
 
     new outSlot = INVALID_STORAGE_ITEM_SLOT;
-    new const E_STORAGE_RESULT:result = Storage_AddItem(
-        Character_GetLayer1Slot(target), itemId, amount, ammo, durability, meta1, meta2, "", outSlot);
+    new const E_STORAGE_RESULT:result = Storage_GiveItem(
+        Character_GetLayer1Slot(target), itemId, amount, ammo, durability, meta1, meta2, "", outSlot, playerid);
     if (result != STORAGE_RES_OK) { SendClientMessage(playerid, COLOR_UI_ERROR, "Failed to issue item."); return 1; }
 
+    Character_SyncLayer1Weapons(target);
     new itemName[64], details[192];
     Item_GetName(itemId, itemName, sizeof(itemName));
-    format(details, sizeof(details), "Issue of item %s x%d", itemName, amount);
+    format(details, sizeof(details), "Issued item %s (ID %d) x%d", itemName, itemId, amount);
     SendClientMessage(playerid, COLOR_UI_SUCCESS, details);
     AdminPanel_SendAudit(playerid, target, "ADMIN_GIVE_ITEM", itemId, amount, details);
     return 1;
@@ -3057,7 +5007,11 @@ CMD:veh(playerid, params[])
     if (!AdminPanel_Require(playerid, ADMIN_PERM_VEH_SPAWN, "ADMIN_VEH_SPAWN")) return 1;
     if (!Internal_CommandCooldown(playerid)) return 1;
     new pos = 0, tok[24];
-    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Usage: /veh [model] [id?]"); return 1; }
+    if (!Internal_NextToken(params, pos, tok, sizeof(tok)))
+    {
+        AdminPanel_ShowSpawnCategories(playerid, ADMIN_SPAWN_KIND_VEHICLE, playerid);
+        return 1;
+    }
     new const model = strval(tok);
     if (model < 400 || model > 611) { SendClientMessage(playerid, COLOR_UI_ERROR, "The model should be in the range 400-611."); return 1; }
     new target = playerid;

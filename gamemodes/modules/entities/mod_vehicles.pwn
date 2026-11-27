@@ -488,7 +488,12 @@ static stock Internal_EnsureStorage(slot, bool:isTrunk)
                 0,
                 sVehicles[slot][E_VEH_SPAWN_X],
                 sVehicles[slot][E_VEH_SPAWN_Y],
-                sVehicles[slot][E_VEH_SPAWN_Z]);
+                sVehicles[slot][E_VEH_SPAWN_Z],
+                0,
+                0,
+                0,
+                0,
+                (sVehicles[slot][E_VEH_DB_ID] <= 0));
             if (created != INVALID_STORAGE_SLOT)
             {
                 sVehicles[slot][E_VEH_TRUNK_DB_ID] = Storage_GetDbId(created);
@@ -543,7 +548,12 @@ static stock Internal_EnsureStorage(slot, bool:isTrunk)
             0,
             sVehicles[slot][E_VEH_SPAWN_X],
             sVehicles[slot][E_VEH_SPAWN_Y],
-            sVehicles[slot][E_VEH_SPAWN_Z]);
+            sVehicles[slot][E_VEH_SPAWN_Z],
+            0,
+            0,
+            0,
+            0,
+            (sVehicles[slot][E_VEH_DB_ID] <= 0));
         if (created != INVALID_STORAGE_SLOT)
         {
             sVehicles[slot][E_VEH_GLOVEBOX_DB_ID] = Storage_GetDbId(created);
@@ -694,7 +704,7 @@ stock Vehicle_SaveSlot(slot)
 
     sVehicles[slot][E_VEH_LAST_PERSIST_TICK] = GetTickCount();
 
-    if (DB_IsConnected())
+    if (DB_IsConnected() && sVehicles[slot][E_VEH_DB_ID] > 0)
     {
         new fuelStr[16], garageSql[16];
         Internal_GetFuelTypeString(sVehicles[slot][E_VEH_FUEL_TYPE], fuelStr, sizeof(fuelStr));
@@ -756,6 +766,19 @@ static stock bool:Internal_PlayerHasVehicleKey(playerid, slot)
     if (!Vehicle_IsValidSlot(slot))
     {
         return false;
+    }
+
+    if (sVehicles[slot][E_VEH_OWNER_TYPE] == VEHICLE_OWNER_STATE_FLEET &&
+        sVehicles[slot][E_VEH_DB_ID] <= 0)
+    {
+        return true;
+    }
+    if (sVehicles[slot][E_VEH_OWNER_TYPE] == VEHICLE_OWNER_ORGANIZATION &&
+        sVehicles[slot][E_VEH_OWNER_ID] > 0 &&
+        Character_IsLoaded(playerid) &&
+        Character_GetOrgId(playerid) == sVehicles[slot][E_VEH_OWNER_ID])
+    {
+        return true;
     }
 
     new const dbId = sVehicles[slot][E_VEH_DB_ID];
@@ -1876,6 +1899,212 @@ stock Vehicle_GetSlotPlate(slot, output[], len = sizeof(output))
     }
     format(output, len, "%s", sVehicles[slot][E_VEH_PLATE]);
     return 1;
+}
+
+stock Vehicle_GetDefaultFuelSpecs(model_id, &E_FUEL_TYPE:fuelType, &maxFuelMl)
+{
+    for (new i = 0; i < VEHICLE_CATALOG_SIZE; i++)
+    {
+        if (sVehicleCatalog[i][E_VC_MODEL] == model_id)
+        {
+            fuelType = sVehicleCatalog[i][E_VC_FUEL];
+            maxFuelMl = sVehicleCatalog[i][E_VC_MAX_FUEL_ML];
+            return 1;
+        }
+    }
+
+    // Aircraft & Helicopters -> JET_FUEL
+    switch (model_id)
+    {
+        case 417, 425, 447, 460, 469, 476, 487, 488, 497, 511,
+             512, 513, 519, 520, 548, 553, 563, 577, 592, 593:
+        {
+            fuelType = FUEL_JET_FUEL;
+            maxFuelMl = VEHICLE_TANKER_MAX_FUEL_ML;
+            return 1;
+        }
+        // Heavy Trucks, Buses, Industrial, Military & Diesel Utility -> DIESEL
+        case 403, 406, 407, 408, 413, 414, 416, 423, 427, 428,
+             431, 432, 433, 437, 440, 443, 444, 455, 456, 459,
+             470, 482, 486, 498, 499, 508, 514, 515, 524, 525,
+             528, 531, 532, 544, 552, 554, 556, 557, 573, 578,
+             582, 601, 609:
+        {
+            fuelType = FUEL_DIESEL;
+            maxFuelMl = (model_id == 514 || model_id == 515 || model_id == 403)
+                ? VEHICLE_TANKER_MAX_FUEL_ML
+                : VEHICLE_TRUCK_MAX_FUEL_ML;
+            return 1;
+        }
+        // Motorcycles, Quads & Bicycles
+        case 448, 461, 462, 463, 468, 471, 481, 509, 510, 521,
+             522, 523, 581, 586:
+        {
+            fuelType = FUEL_REGULAR;
+            maxFuelMl = 40000;
+            return 1;
+        }
+    }
+
+    fuelType = FUEL_REGULAR;
+    maxFuelMl = VEHICLE_DEFAULT_MAX_FUEL_ML;
+    return 1;
+}
+
+stock Vehicle_AdminSpawnCustom(
+    target_playerid,
+    model_id,
+    color1,
+    color2,
+    E_FUEL_TYPE:fuel_type,
+    fuel_percent,
+    Float:engine_hp,
+    Float:body_hp,
+    const plate[],
+    persistence_mode,
+    org_id = 0,
+    &bool:out_key_issued = false)
+{
+    out_key_issued = false;
+    if (target_playerid < 0 || target_playerid >= MAX_PLAYERS || !Character_IsLoaded(target_playerid))
+    {
+        return -1;
+    }
+    if (model_id < 400 || model_id > 611)
+    {
+        return -1;
+    }
+
+    new const slot = Iter_Free(VehicleDataIter);
+    if (slot == INVALID_ITERATOR_SLOT)
+    {
+        return -1;
+    }
+
+    new E_FUEL_TYPE:defFuel;
+    new maxFuelMl = VEHICLE_DEFAULT_MAX_FUEL_ML;
+    Vehicle_GetDefaultFuelSpecs(model_id, defFuel, maxFuelMl);
+    #pragma unused defFuel
+
+    new clampedPct = fuel_percent;
+    if (clampedPct < 0) clampedPct = 0;
+    if (clampedPct > 100) clampedPct = 100;
+    new const fuelMl = (maxFuelMl * clampedPct) / 100;
+
+    new Float:safeEngineHp = engine_hp;
+    if (safeEngineHp < 250.0) safeEngineHp = 250.0;
+    if (safeEngineHp > 1000.0) safeEngineHp = 1000.0;
+
+    new Float:safeBodyHp = body_hp;
+    if (safeBodyHp < 250.0) safeBodyHp = 250.0;
+    if (safeBodyHp > 1000.0) safeBodyHp = 1000.0;
+
+    new safeColor1 = color1;
+    if (safeColor1 < 0 || safeColor1 > 255) safeColor1 = 0;
+    new safeColor2 = color2;
+    if (safeColor2 < 0 || safeColor2 > 255) safeColor2 = 0;
+
+    Iter_Add(VehicleDataIter, slot);
+    Internal_ResetVehicleSlot(slot);
+
+    new vin[VEHICLE_VIN_LEN], finalPlate[VEHICLE_PLATE_LEN];
+    Utils_GenerateVIN(vin, sizeof(vin));
+    if (plate[0] != EOS)
+    {
+        format(finalPlate, sizeof(finalPlate), "%s", plate);
+    }
+    else
+    {
+        format(finalPlate, sizeof(finalPlate), "SA-ADMIN");
+    }
+
+    new Float:px, Float:py, Float:pz, Float:pa;
+    GetPlayerPos(target_playerid, px, py, pz);
+    GetPlayerFacingAngle(target_playerid, pa);
+    px += (floatsin(-pa, degrees) * 5.0);
+    py += (floatcos(-pa, degrees) * 5.0);
+
+    sVehicles[slot][E_VEH_VALID] = true;
+    sVehicles[slot][E_VEH_MODEL] = model_id;
+    format(sVehicles[slot][E_VEH_VIN], VEHICLE_VIN_LEN, "%s", vin);
+    format(sVehicles[slot][E_VEH_PLATE], VEHICLE_PLATE_LEN, "%s", finalPlate);
+    sVehicles[slot][E_VEH_FUEL_TYPE] = fuel_type;
+    sVehicles[slot][E_VEH_FUEL_ML] = fuelMl;
+    sVehicles[slot][E_VEH_MAX_FUEL_ML] = maxFuelMl;
+    sVehicles[slot][E_VEH_ENGINE_HP] = safeEngineHp;
+    sVehicles[slot][E_VEH_BODY_HP] = safeBodyHp;
+    sVehicles[slot][E_VEH_MILEAGE_METERS] = 0;
+    sVehicles[slot][E_VEH_COLOR1] = safeColor1;
+    sVehicles[slot][E_VEH_COLOR2] = safeColor2;
+    sVehicles[slot][E_VEH_POS_X] = px;
+    sVehicles[slot][E_VEH_POS_Y] = py;
+    sVehicles[slot][E_VEH_POS_Z] = pz;
+    sVehicles[slot][E_VEH_POS_A] = pa;
+    sVehicles[slot][E_VEH_SPAWN_X] = px;
+    sVehicles[slot][E_VEH_SPAWN_Y] = py;
+    sVehicles[slot][E_VEH_SPAWN_Z] = pz;
+    sVehicles[slot][E_VEH_SPAWN_A] = pa;
+    sVehicles[slot][E_VEH_GARAGE_PROPERTY_ID] = 0;
+    sVehicles[slot][E_VEH_RUNTIME_ID] = INVALID_VEHICLE_ID;
+
+    if (persistence_mode == 1)
+    {
+        // Personal Vehicle + Physical Key (ID 72)
+        sVehicles[slot][E_VEH_DB_ID] = sNextVehicleDbId++;
+        sVehicles[slot][E_VEH_OWNER_TYPE] = VEHICLE_OWNER_CHARACTER;
+        sVehicles[slot][E_VEH_OWNER_ID] = Character_GetId(target_playerid);
+        Internal_EnsureStorage(slot, false);
+        Internal_EnsureStorage(slot, true);
+        Internal_InsertVehicleDb(slot);
+        Vehicle_SpawnSlot(slot);
+        out_key_issued = Internal_IssueKey(target_playerid, slot, false);
+    }
+    else if (persistence_mode == 2)
+    {
+        // Organization Fleet
+        new resolvedOrgId = org_id;
+        if (resolvedOrgId <= 0)
+        {
+            resolvedOrgId = Character_GetOrgId(target_playerid);
+        }
+        if (resolvedOrgId <= 0)
+        {
+            resolvedOrgId = 1;
+        }
+        sVehicles[slot][E_VEH_DB_ID] = sNextVehicleDbId++;
+        sVehicles[slot][E_VEH_OWNER_TYPE] = VEHICLE_OWNER_ORGANIZATION;
+        sVehicles[slot][E_VEH_OWNER_ID] = resolvedOrgId;
+        Internal_EnsureStorage(slot, false);
+        Internal_EnsureStorage(slot, true);
+        Internal_InsertVehicleDb(slot);
+        Vehicle_SpawnSlot(slot);
+        sVehicles[slot][E_VEH_LOCKED] = false;
+        Internal_ApplyVehicleParams(slot);
+        out_key_issued = Internal_IssueKey(target_playerid, slot, false);
+    }
+    else
+    {
+        // Temporary Vehicle (RAM-only, unlocked, hotwired/keyless)
+        sVehicles[slot][E_VEH_DB_ID] = 0;
+        sVehicles[slot][E_VEH_OWNER_TYPE] = VEHICLE_OWNER_STATE_FLEET;
+        sVehicles[slot][E_VEH_OWNER_ID] = 0;
+        Internal_EnsureStorage(slot, false);
+        Internal_EnsureStorage(slot, true);
+        Vehicle_SpawnSlot(slot);
+        sVehicles[slot][E_VEH_LOCKED] = false;
+        sVehicles[slot][E_VEH_HOTWIRED] = true;
+        Internal_ApplyVehicleParams(slot);
+    }
+
+    if (sVehicles[slot][E_VEH_RUNTIME_ID] != INVALID_VEHICLE_ID &&
+        IsValidVehicle(sVehicles[slot][E_VEH_RUNTIME_ID]))
+    {
+        new const vid = sVehicles[slot][E_VEH_RUNTIME_ID];
+        SetVehicleVirtualWorld(vid, GetPlayerVirtualWorld(target_playerid));
+        LinkVehicleToInterior(vid, GetPlayerInterior(target_playerid));
+    }
+
+    return slot;
 }
 
 stock Vehicle_GetSlotModelName(slot, output[], len = sizeof(output))

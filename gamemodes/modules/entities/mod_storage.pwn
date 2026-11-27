@@ -1287,6 +1287,55 @@ stock E_STORAGE_RESULT:Storage_AddItem(
 }
 
 // Удаление или уменьшение количества предмета в хранилище
+// Thread-safe public wrapper for granting items while holding gStorageMutex
+stock E_STORAGE_RESULT:Storage_GiveItem(
+    storage_slot,
+    def_id,
+    amount,
+    ammo_count = 0,
+    Float:durability = 100.0,
+    meta_int1 = 0,
+    meta_int2 = 0,
+    const meta_str[] = "",
+    &out_item_slot = INVALID_STORAGE_ITEM_SLOT,
+    actor_playerid = INVALID_PLAYER_ID)
+{
+    out_item_slot = INVALID_STORAGE_ITEM_SLOT;
+    if (!Storage_IsValidSlot(storage_slot))
+    {
+        return STORAGE_RES_INVALID_SLOT;
+    }
+
+    new const bool:wasOwnedByActor = (actor_playerid != INVALID_PLAYER_ID &&
+        sStorageMutex[storage_slot] &&
+        sStorageMutexOwner[storage_slot] == actor_playerid);
+
+    if (!wasOwnedByActor)
+    {
+        if (!Storage_AcquireMutex(storage_slot, actor_playerid))
+        {
+            return STORAGE_RES_LOCKED;
+        }
+    }
+
+    new const E_STORAGE_RESULT:res = Storage_AddItem(
+        storage_slot,
+        def_id,
+        amount,
+        ammo_count,
+        durability,
+        meta_int1,
+        meta_int2,
+        meta_str,
+        out_item_slot);
+
+    if (!wasOwnedByActor)
+    {
+        Storage_ReleaseMutex(storage_slot);
+    }
+    return res;
+}
+
 stock bool:Storage_RemoveItem(storage_slot, item_slot, amount)
 {
     if (!Storage_IsValidSlot(storage_slot) || !Storage_IsValidItemSlot(item_slot) || amount <= 0)
