@@ -21,9 +21,9 @@
 #define MAX_MARKET_ORDERS                       (1024)
 #define MAX_ECONOMY_DIALOG_ROWS                 (96)
 #define ECONOMY_DIALOG_BUFFER_LEN               (24576)
-#define ECONOMY_MENU_MAX_ACTIONS                (12)
-#define ECONOMY_PANEL_RADIUS                    (15.0)
-#define ECONOMY_TRADE_RADIUS                    (3.5)
+#define ECONOMY_MENU_MAX_ACTIONS                (16)
+#define ECONOMY_PANEL_RADIUS                    (25.0)
+#define ECONOMY_TRADE_RADIUS                    (15.0)
 #define ECONOMY_COMMAND_COOLDOWN_MS             (350)
 
 #define LOGISTICS_DEST_ENTERPRISE               (1)
@@ -39,6 +39,9 @@
 #define DIALOG_ECONOMY_MARKET                   (1317)
 #define DIALOG_ECONOMY_AUCTION                  (1318)
 #define DIALOG_ECONOMY_CONTRACT_DEST            (1319)
+#define DIALOG_ECONOMY_ORDER_ACTION             (1320)
+#define DIALOG_ECONOMY_TRANSFER_INPUT           (1321)
+#define DIALOG_ECONOMY_SELL_CONFIRM             (1322)
 #define ECONOMY_CONTRACT_MAX_DESTS              (4)
 
 #define DIALOG_ENT_BUILDER_INSPECTOR            (1350)
@@ -55,12 +58,14 @@
 #define DIALOG_ENT_BUILDER_DURATION             (1361)
 #define DIALOG_ENT_BUILDER_WORKPOINTS           (1362)
 #define DIALOG_ENT_BUILDER_SELECT_ENT           (1363)
+#define DIALOG_ENT_BUILDER_COOLDOWN             (1364)
 
 #define MAX_ENT_INSPECTOR_ROWS                  (20)
 #define ENT_WP_ROW_INTERACTIVE_MODE             (-10)
 #define ENT_WP_ROW_ADD_HERE                     (-11)
 #define ENT_WP_ROW_DEL_NEAREST                  (-12)
 #define ENT_WP_ROW_CLEAR_ALL                    (-13)
+#define ENT_WP_ROW_SET_COOLDOWN                 (-14)
 #define ENT_SELECT_ROW_CREATE_NEW               (-20)
 
 #define TOTAL_BUILTIN_MARKET_ORDERS             (18)
@@ -97,6 +102,7 @@ enum E_ECONOMY_ACTION
 {
     ECON_ACTION_NONE = 0,
     ECON_ACTION_INFO,
+    ECON_ACTION_OBTAIN_WORK_TOOL,
     ECON_ACTION_SET_BUY_ORDER,
     ECON_ACTION_SET_SELL_ORDER,
     ECON_ACTION_DEPOSIT,
@@ -105,6 +111,9 @@ enum E_ECONOMY_ACTION
     ECON_ACTION_MANAGE_ORDERS,
     ECON_ACTION_CREATE_CONTRACT,
     ECON_ACTION_WITHDRAW_GOODS,
+    ECON_ACTION_DEPOSIT_GOODS,
+    ECON_ACTION_TRANSFER_BIZ,
+    ECON_ACTION_SELL_BIZ,
     ECON_ACTION_MARKET_TRADE,
     ECON_ACTION_AUCTION
 };
@@ -123,6 +132,7 @@ enum E_ENT_INSPECTOR_ROW
     ENT_ROW_VISUAL_PRESET,
     ENT_ROW_YIELD,
     ENT_ROW_DURATION,
+    ENT_ROW_NODE_COOLDOWN,
     ENT_ROW_REQUIRE_TOOL,
     ENT_ROW_WORKPOINTS,
     ENT_ROW_STOCK_GOODS,
@@ -151,6 +161,7 @@ enum E_ADMIN_ENT_EDITOR
     E_AEE_VISUAL_PRESET,
     bool:E_AEE_REQUIRE_TOOL,
     E_AEE_WORK_DURATION_SEC,
+    E_AEE_NODE_COOLDOWN_SEC,
     E_AEE_YIELD_ITEM_DEF_ID,
     E_AEE_YIELD_MIN_G,
     E_AEE_YIELD_MAX_G,
@@ -671,39 +682,65 @@ static stock Internal_ShowEnterpriseInfo(playerid, enterprise_id)
     Enterprise_GetTypeTitleRu(Enterprise_GetType(enterprise_id), typeTitle, sizeof(typeTitle));
     Enterprise_GetOwnershipTitleRu(Enterprise_GetOwnership(enterprise_id), ownerTitle, sizeof(ownerTitle));
 
-    new stockInfo[128];
+    new stockInfo[160];
+    static stockContents[1024];
+    stockContents[0] = EOS;
+
     if (Storage_IsValidSlot(warehouseSlot))
     {
-        new weightStr[32], volumeStr[32];
+        new weightStr[32], maxWeightStr[32], volumeStr[32], maxVolumeStr[32];
         Utils_FormatWeightGrams(Storage_GetCurrentWeight(warehouseSlot), weightStr);
+        Utils_FormatWeightGrams(Storage_GetMaxWeight(warehouseSlot), maxWeightStr);
         Utils_FormatVolumeMl(Storage_GetCurrentVolume(warehouseSlot), volumeStr);
-        format(stockInfo, sizeof(stockInfo), "In stock: %s, %s", weightStr, volumeStr);
+        Utils_FormatVolumeMl(Storage_GetMaxVolume(warehouseSlot), maxVolumeStr);
+        format(stockInfo, sizeof(stockInfo), "Warehouse Capacity: %s / %s | %s / %s",
+            weightStr, maxWeightStr, volumeStr, maxVolumeStr);
+
+        new listedItems = 0;
+        for (new defId = 1; defId < MAX_ITEM_DEFS && listedItems < 16; defId++)
+        {
+            if (!Item_IsValid(defId)) continue;
+            new const qty = Storage_CountItemInTree(warehouseSlot, defId);
+            if (qty <= 0) continue;
+
+            new itemName[64], itemLine[96];
+            Item_GetName(defId, itemName, sizeof(itemName));
+            format(itemLine, sizeof(itemLine), "\n  - %s (#%d): %d pcs.", itemName, defId, qty);
+            strcat(stockContents, itemLine, sizeof(stockContents));
+            listedItems++;
+        }
+        if (listedItems == 0)
+        {
+            strcat(stockContents, "\n  - Warehouse is currently empty.", sizeof(stockContents));
+        }
     }
     else
     {
-        format(stockInfo, sizeof(stockInfo), "Warehouse temporarily unavailable");
+        format(stockInfo, sizeof(stockInfo), "Warehouse: initializing");
     }
 
     format(body, sizeof(body),
-        "Name: %s\nType: %s\nForm of ownership: %s\nWorking capital: $%d\nSalary per 1 kg of production: $%d\n%s\nActive orders: %d",
+        "Enterprise: %s (#%d)\nType: %s\nOwnership: %s\nWorking Capital Reserve: $%d USD\nWorker Wage per 1 kg: $%d USD\nActive Market Orders: %d\n%s\n\nLive Warehouse Inventory:%s",
         name,
+        Enterprise_GetDbId(enterprise_id),
         typeTitle,
         ownerTitle,
         Enterprise_GetReserve(enterprise_id),
         Enterprise_GetWagePerKg(enterprise_id),
+        Internal_CountActiveOrdersForEnterprise(enterprise_id),
         stockInfo,
-        Internal_CountActiveOrdersForEnterprise(enterprise_id));
+        stockContents);
 
     if (Enterprise_GetOwnership(enterprise_id) == ENTERPRISE_OWN_UNOWNED &&
         Enterprise_GetAuctionPrice(enterprise_id) > 0)
     {
         new auctionLine[96];
-        format(auctionLine, sizeof(auctionLine), "\nAuction buyout price: $%d",
+        format(auctionLine, sizeof(auctionLine), "\n\n{66CC66}Auction Buyout Price: $%d USD (/biz buy or /auction)",
             Enterprise_GetAuctionPrice(enterprise_id));
         strcat(body, auctionLine, sizeof(body));
     }
 
-    ShowPlayerDialog(playerid, DIALOG_ECONOMY_INFO, DIALOG_STYLE_MSGBOX, "Enterprise", body, "Understood", "");
+    ShowPlayerDialog(playerid, DIALOG_ECONOMY_INFO, DIALOG_STYLE_MSGBOX, "Enterprise Information", body, "Back", "Close");
     return 1;
 }
 
@@ -714,50 +751,91 @@ static stock Internal_ShowEnterpriseMenu(playerid, enterprise_id)
         return 0;
     }
 
-    new name[64], menu[1024];
+    new name[64], menu[1536];
     Enterprise_GetName(enterprise_id, name);
 
     sEconomyPendingEnterprise[playerid] = enterprise_id;
     sEconomyMenuActionCount[playerid] = 0;
     menu[0] = '\0';
 
-    format(menu, sizeof(menu),
-        "%s\n%s\n",
-        "Company information",
-        "Open trading floor (orders)");
+    strcat(menu, "1. Enterprise Information & Live Warehouse Stock (/biz info)\n", sizeof(menu));
+    sEconomyMenuAction[playerid][sEconomyMenuActionCount[playerid]++] = ECON_ACTION_INFO;
 
-    sEconomyMenuAction[sEconomyMenuActionCount[playerid]++] = ECON_ACTION_INFO;
-    sEconomyMenuAction[sEconomyMenuActionCount[playerid]++] = ECON_ACTION_MARKET_TRADE;
+    strcat(menu, "2. Open Trading Floor & Market Orders (/market)\n", sizeof(menu));
+    sEconomyMenuAction[playerid][sEconomyMenuActionCount[playerid]++] = ECON_ACTION_MARKET_TRADE;
+
+    new const E_ENTERPRISE_TYPE:entType = Enterprise_GetType(enterprise_id);
+    if (entType == ENTERPRISE_MINE_ORE || entType == ENTERPRISE_OIL_RIG ||
+        entType == ENTERPRISE_SAWMILL || entType == ENTERPRISE_FARM ||
+        Enterprise_GetWorkMode(enterprise_id) != ENT_WORK_NONE)
+    {
+        new const toolDef = Enterprise_GetRequiredWorkTool(enterprise_id);
+        new toolName[48], toolRow[128];
+        if (toolDef > 0 && Item_IsValid(toolDef))
+        {
+            Item_GetName(toolDef, toolName, sizeof(toolName));
+        }
+        else
+        {
+            format(toolName, sizeof(toolName), "Work Tool");
+        }
+        format(toolRow, sizeof(toolRow),
+            "{66CC66}Obtain Work Tool: %s (%s) (/worktool){FFFFFF}\n",
+            toolName,
+            Character_HasClaimedFreeTool(playerid) ? ("$50 USD") : ("FREE 1st-Time Issue"));
+        strcat(menu, toolRow, sizeof(menu));
+        sEconomyMenuAction[playerid][sEconomyMenuActionCount[playerid]++] = ECON_ACTION_OBTAIN_WORK_TOOL;
+    }
+
+    if (Enterprise_GetOwnership(enterprise_id) == ENTERPRISE_OWN_UNOWNED &&
+        Enterprise_GetAuctionPrice(enterprise_id) > 0)
+    {
+        new buyRow[128];
+        format(buyRow, sizeof(buyRow),
+            "{FFC800}Purchase Enterprise at State Auction ($%d USD) (/auction){FFFFFF}\n",
+            Enterprise_GetAuctionPrice(enterprise_id));
+        strcat(menu, buyRow, sizeof(menu));
+        sEconomyMenuAction[playerid][sEconomyMenuActionCount[playerid]++] = ECON_ACTION_AUCTION;
+    }
 
     if (Enterprise_IsOwnedByPlayer(playerid, enterprise_id))
     {
-        strcat(menu, "Set the purchase price for raw materials\n", sizeof(menu));
-        sEconomyMenuAction[sEconomyMenuActionCount[playerid]++] = ECON_ACTION_SET_BUY_ORDER;
+        strcat(menu, "Create / Edit Raw Material Buy Order (BUY_RAW)\n", sizeof(menu));
+        sEconomyMenuAction[playerid][sEconomyMenuActionCount[playerid]++] = ECON_ACTION_SET_BUY_ORDER;
 
-        strcat(menu, "Set the selling price for products\n", sizeof(menu));
-        sEconomyMenuAction[sEconomyMenuActionCount[playerid]++] = ECON_ACTION_SET_SELL_ORDER;
+        strcat(menu, "Create / Edit Product Sell Order (SELL_PRODUCT)\n", sizeof(menu));
+        sEconomyMenuAction[playerid][sEconomyMenuActionCount[playerid]++] = ECON_ACTION_SET_SELL_ORDER;
 
-        strcat(menu, "Replenish working capital\n", sizeof(menu));
-        sEconomyMenuAction[sEconomyMenuActionCount[playerid]++] = ECON_ACTION_DEPOSIT;
+        strcat(menu, "Deposit Working Capital Reserve (/biz deposit)\n", sizeof(menu));
+        sEconomyMenuAction[playerid][sEconomyMenuActionCount[playerid]++] = ECON_ACTION_DEPOSIT;
 
-        strcat(menu, "Withdraw working capital\n", sizeof(menu));
-        sEconomyMenuAction[sEconomyMenuActionCount[playerid]++] = ECON_ACTION_WITHDRAW;
+        strcat(menu, "Withdraw Working Capital Reserve (/biz withdraw)\n", sizeof(menu));
+        sEconomyMenuAction[playerid][sEconomyMenuActionCount[playerid]++] = ECON_ACTION_WITHDRAW;
 
-        strcat(menu, "Set the salary for 1 kg of production\n", sizeof(menu));
-        sEconomyMenuAction[sEconomyMenuActionCount[playerid]++] = ECON_ACTION_SET_WAGE;
+        strcat(menu, "Set Worker Wage per 1 kg (/biz wage)\n", sizeof(menu));
+        sEconomyMenuAction[playerid][sEconomyMenuActionCount[playerid]++] = ECON_ACTION_SET_WAGE;
 
-        strcat(menu, "Order management\n", sizeof(menu));
-        sEconomyMenuAction[sEconomyMenuActionCount[playerid]++] = ECON_ACTION_MANAGE_ORDERS;
+        strcat(menu, "Manage / Edit / Cancel Market Orders (/biz orders)\n", sizeof(menu));
+        sEconomyMenuAction[playerid][sEconomyMenuActionCount[playerid]++] = ECON_ACTION_MANAGE_ORDERS;
 
-        strcat(menu, "Create a freight contract\n", sizeof(menu));
-        sEconomyMenuAction[sEconomyMenuActionCount[playerid]++] = ECON_ACTION_CREATE_CONTRACT;
+        strcat(menu, "Create Freight Hauling Contract\n", sizeof(menu));
+        sEconomyMenuAction[playerid][sEconomyMenuActionCount[playerid]++] = ECON_ACTION_CREATE_CONTRACT;
 
-        strcat(menu, "Take goods from warehouse\n", sizeof(menu));
-        sEconomyMenuAction[sEconomyMenuActionCount[playerid]++] = ECON_ACTION_WITHDRAW_GOODS;
+        strcat(menu, "Withdraw Goods from Enterprise Warehouse\n", sizeof(menu));
+        sEconomyMenuAction[playerid][sEconomyMenuActionCount[playerid]++] = ECON_ACTION_WITHDRAW_GOODS;
+
+        strcat(menu, "Deposit Goods from Layer 1 into Warehouse\n", sizeof(menu));
+        sEconomyMenuAction[playerid][sEconomyMenuActionCount[playerid]++] = ECON_ACTION_DEPOSIT_GOODS;
+
+        strcat(menu, "Transfer Enterprise Ownership to Player (/biz transfer)\n", sizeof(menu));
+        sEconomyMenuAction[playerid][sEconomyMenuActionCount[playerid]++] = ECON_ACTION_TRANSFER_BIZ;
+
+        strcat(menu, "{FF6666}Sell Enterprise to State Treasury (/biz sell){FFFFFF}\n", sizeof(menu));
+        sEconomyMenuAction[playerid][sEconomyMenuActionCount[playerid]++] = ECON_ACTION_SELL_BIZ;
     }
 
     new title[96];
-    format(title, sizeof(title), "Company: %s", name);
+    format(title, sizeof(title), "Enterprise Management: %s (#%d)", name, Enterprise_GetDbId(enterprise_id));
     ShowPlayerDialog(
         playerid,
         DIALOG_ECONOMY_MENU,
@@ -813,6 +891,15 @@ static stock Internal_ShowItemSelection(playerid, enterprise_id, E_ECONOMY_ACTIO
                 continue;
             }
         }
+        else if (action == ECON_ACTION_DEPOSIT_GOODS)
+        {
+            new const layer1Slot = Character_GetLayer1Slot(playerid);
+            if (!Storage_IsValidSlot(layer1Slot) ||
+                Storage_CountItemInTree(layer1Slot, defId) <= 0)
+            {
+                continue;
+            }
+        }
 
         new itemName[64], categoryTitle[32], rowLine[128];
         Item_GetName(defId, itemName);
@@ -821,12 +908,18 @@ static stock Internal_ShowItemSelection(playerid, enterprise_id, E_ECONOMY_ACTIO
         if (action == ECON_ACTION_CREATE_CONTRACT || action == ECON_ACTION_WITHDRAW_GOODS)
         {
             new const warehouseSlot = Enterprise_GetWarehouseSlot(enterprise_id);
-            format(rowLine, sizeof(rowLine), "%s | %s | in stock: %d pcs.",
-                itemName, categoryTitle, Storage_CountItemInTree(warehouseSlot, defId));
+            format(rowLine, sizeof(rowLine), "%s (#%d) | %s | in stock: %d pcs.",
+                itemName, defId, categoryTitle, Storage_CountItemInTree(warehouseSlot, defId));
+        }
+        else if (action == ECON_ACTION_DEPOSIT_GOODS)
+        {
+            new const layer1Slot = Character_GetLayer1Slot(playerid);
+            format(rowLine, sizeof(rowLine), "%s (#%d) | %s | in Layer 1: %d pcs.",
+                itemName, defId, categoryTitle, Storage_CountItemInTree(layer1Slot, defId));
         }
         else
         {
-            format(rowLine, sizeof(rowLine), "%s | %s", itemName, categoryTitle);
+            format(rowLine, sizeof(rowLine), "%s (#%d) | %s", itemName, defId, categoryTitle);
         }
 
         strcat(sEconomyDialogBuffer, rowLine, sizeof(sEconomyDialogBuffer));
@@ -849,7 +942,8 @@ static stock Internal_ShowItemSelection(playerid, enterprise_id, E_ECONOMY_ACTIO
         case ECON_ACTION_SET_BUY_ORDER:      format(title, sizeof(title), "Purchasing raw materials: select product");
         case ECON_ACTION_SET_SELL_ORDER:     format(title, sizeof(title), "Selling products: select a product");
         case ECON_ACTION_CREATE_CONTRACT:    format(title, sizeof(title), "Contract: select cargo from warehouse");
-        case ECON_ACTION_WITHDRAW_GOODS:     format(title, sizeof(title), "Warehouse: select the item to receive");
+        case ECON_ACTION_WITHDRAW_GOODS:     format(title, sizeof(title), "Warehouse: select the item to withdraw");
+        case ECON_ACTION_DEPOSIT_GOODS:      format(title, sizeof(title), "Warehouse: select Layer 1 item to deposit");
         default:                             format(title, sizeof(title), "Select product");
     }
 
@@ -893,9 +987,11 @@ static stock Internal_ShowOrdersManagement(playerid, enterprise_id)
         }
 
         format(rowLine, sizeof(rowLine),
-            "%s | %s | $%d/piece | %d/%d | [DELETE]",
+            "#%d [%s] %s (#%d) | $%d/unit | Fulfilled: %d/%d | [Edit / Cancel]",
+            sMarketOrders[orderSlot][E_ORDER_DB_ID],
             typeTitle,
             itemName,
+            sMarketOrders[orderSlot][E_ORDER_ITEM_DEF_ID],
             sMarketOrders[orderSlot][E_ORDER_PRICE_PER_UNIT_USD],
             sMarketOrders[orderSlot][E_ORDER_FULFILLED_AMOUNT],
             sMarketOrders[orderSlot][E_ORDER_TARGET_AMOUNT]);
@@ -916,9 +1012,9 @@ static stock Internal_ShowOrdersManagement(playerid, enterprise_id)
         playerid,
         DIALOG_ECONOMY_ORDERS,
         DIALOG_STYLE_LIST,
-        "Order management",
+        "Order Management (Select Order to Edit or Cancel)",
         sEconomyDialogBuffer,
-        "Delete",
+        "Manage",
         "Back");
     return 1;
 }
@@ -1021,18 +1117,20 @@ static stock Internal_CreateOrUpdateOrder(
             sMarketOrders[orderSlot][E_ORDER_ITEM_DEF_ID] == itemDefId)
         {
             sMarketOrders[orderSlot][E_ORDER_PRICE_PER_UNIT_USD] = pricePerUnit;
-            if (targetAmount > sMarketOrders[orderSlot][E_ORDER_TARGET_AMOUNT])
+            sMarketOrders[orderSlot][E_ORDER_TARGET_AMOUNT] = targetAmount;
+            if (sMarketOrders[orderSlot][E_ORDER_FULFILLED_AMOUNT] >= targetAmount)
             {
-                sMarketOrders[orderSlot][E_ORDER_TARGET_AMOUNT] = targetAmount;
+                sMarketOrders[orderSlot][E_ORDER_FULFILLED_AMOUNT] = 0;
             }
 
             if (DB_IsConnected())
             {
                 new query[224];
                 mysql_format(gMySQL, query, sizeof(query),
-                    "UPDATE `enterprise_market_orders` SET `price_per_unit_usd` = %d, `target_amount` = %d WHERE `id` = %d;",
+                    "UPDATE `enterprise_market_orders` SET `price_per_unit_usd` = %d, `target_amount` = %d, `fulfilled_amount` = %d WHERE `id` = %d;",
                     pricePerUnit,
                     sMarketOrders[orderSlot][E_ORDER_TARGET_AMOUNT],
+                    sMarketOrders[orderSlot][E_ORDER_FULFILLED_AMOUNT],
                     sMarketOrders[orderSlot][E_ORDER_DB_ID]);
                 mysql_tquery(gMySQL, query);
             }
@@ -1793,6 +1891,69 @@ static stock Internal_HandleInputAmount(playerid, amount)
             return 1;
         }
 
+        case ECON_ACTION_DEPOSIT_GOODS:
+        {
+            if (!Enterprise_IsOwnedByPlayer(playerid, enterpriseId))
+            {
+                SendClientMessage(playerid, COLOR_UI_ERROR, "[Business]: You are not the owner of this business.");
+                return 0;
+            }
+            if (!Enterprise_IsPlayerNearWarehouse(playerid, enterpriseId))
+            {
+                SendClientMessage(playerid, COLOR_UI_ERROR, "[Enterprise]: Move closer to the enterprise warehouse.");
+                return 0;
+            }
+            new const itemDefId = sEconomyPendingItem[playerid];
+            new const warehouseSlot = Enterprise_GetWarehouseSlot(enterpriseId);
+            new const layer1Slot = Character_GetLayer1Slot(playerid);
+            if (!Item_IsValid(itemDefId) || !Storage_IsValidSlot(warehouseSlot) ||
+                !Storage_AreItemsReady(warehouseSlot) || !Storage_IsValidSlot(layer1Slot))
+            {
+                SendClientMessage(playerid, COLOR_UI_ERROR, "[Enterprise]: Warehouse or Layer 1 inventory is unavailable.");
+                return 0;
+            }
+
+            new availAmount = Storage_CountItemInTree(layer1Slot, itemDefId);
+            if (amount > availAmount)
+            {
+                amount = availAmount;
+            }
+            if (amount <= 0)
+            {
+                SendClientMessage(playerid, COLOR_UI_ERROR, "[Enterprise]: You do not have that item in Layer 1.");
+                return 0;
+            }
+
+            new const movedAmount = Internal_MovePlayerItemToStorage(
+                playerid, layer1Slot, warehouseSlot, itemDefId, amount, 0);
+            if (movedAmount <= 0)
+            {
+                SendClientMessage(playerid, COLOR_UI_ERROR, "[Enterprise]: Failed to deposit goods into warehouse (warehouse may be full).");
+                return 0;
+            }
+
+            Survival_RecalculateEncumbrance(playerid);
+            new itemName[64], msg[192], auditDetails[192];
+            Item_GetName(itemDefId, itemName);
+            format(msg, sizeof(msg),
+                "[Enterprise]: Deposited %s (Quantity: %d) into the enterprise warehouse.",
+                itemName, movedAmount);
+            SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
+
+            format(auditDetails, sizeof(auditDetails),
+                "Owner deposited '%s' (quantity: %d) into warehouse of Enterprise #%d.",
+                itemName, movedAmount, Enterprise_GetDbId(enterpriseId));
+            Audit_Log(
+                Character_GetId(playerid),
+                "ENTERPRISE_DEPOSIT_GOODS",
+                "PLAYER_LAYER1",
+                "ENTERPRISE_WAREHOUSE",
+                itemDefId,
+                movedAmount,
+                auditDetails);
+            return 1;
+        }
+
         case ECON_ACTION_MARKET_TRADE:
         {
             new const orderSlot = sEconomyPendingOrderSlot[playerid];
@@ -1808,6 +1969,123 @@ static stock Internal_HandleInputAmount(playerid, amount)
         }
     }
     return 0;
+}
+
+static stock Internal_ExecuteTransferEnterprise(playerid, enterprise_id, target_playerid)
+{
+    if (!Enterprise_IsValid(enterprise_id) || !Enterprise_IsOwnedByPlayer(playerid, enterprise_id))
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Enterprise]: You do not have owner authority over this enterprise.");
+        return 0;
+    }
+    if (target_playerid < 0 || target_playerid >= MAX_PLAYERS ||
+        !IsPlayerConnected(target_playerid) || !Character_IsLoaded(target_playerid))
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Enterprise]: Target player is not online or has not loaded a character.");
+        return 0;
+    }
+    if (target_playerid == playerid)
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Enterprise]: You already own this enterprise.");
+        return 0;
+    }
+    if (Utils_GetDistanceBetweenPlayers(playerid, target_playerid) > 8.0)
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Enterprise]: The recipient must be within 8.0m of you to sign transfer documents.");
+        return 0;
+    }
+
+    new const targetCharId = Character_GetId(target_playerid);
+    if (!Enterprise_TransferToChar(enterprise_id, targetCharId))
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Enterprise]: Failed to transfer enterprise ownership.");
+        return 0;
+    }
+
+    new entName[64], actorName[MAX_PLAYER_NAME + 1], targetName[MAX_PLAYER_NAME + 1];
+    Enterprise_GetName(enterprise_id, entName, sizeof(entName));
+    Character_GetRpName(playerid, actorName, sizeof(actorName));
+    Character_GetRpName(target_playerid, targetName, sizeof(targetName));
+
+    new msg[192], auditDetails[192];
+    format(msg, sizeof(msg),
+        "[Enterprise]: You transferred ownership of \"%s\" (#%d) to %s [ID %d].",
+        entName, Enterprise_GetDbId(enterprise_id), targetName, target_playerid);
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
+
+    format(msg, sizeof(msg),
+        "[Enterprise]: %s [ID %d] transferred ownership of enterprise \"%s\" (#%d) to you.",
+        actorName, playerid, entName, Enterprise_GetDbId(enterprise_id));
+    SendClientMessage(target_playerid, COLOR_UI_SUCCESS, msg);
+
+    format(auditDetails, sizeof(auditDetails),
+        "Transferred enterprise #%d (%s) from Char #%d to Char #%d (%s).",
+        Enterprise_GetDbId(enterprise_id), entName, Character_GetId(playerid), targetCharId, targetName);
+    Audit_Log(
+        Character_GetId(playerid),
+        "ENTERPRISE_TRANSFER",
+        "ENTERPRISE",
+        "CHARACTER",
+        0,
+        Enterprise_GetDbId(enterprise_id),
+        auditDetails);
+    return 1;
+}
+
+static stock Internal_ExecuteSellEnterpriseToState(playerid, enterprise_id)
+{
+    if (!Enterprise_IsValid(enterprise_id) || !Enterprise_IsOwnedByPlayer(playerid, enterprise_id))
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Enterprise]: You do not have owner authority over this enterprise.");
+        return 0;
+    }
+
+    new const reserveUsd = Enterprise_GetReserve(enterprise_id);
+    new baseAuctionPrice = Enterprise_GetAuctionPrice(enterprise_id);
+    if (baseAuctionPrice <= 0)
+    {
+        baseAuctionPrice = 250000;
+    }
+    new const stateLiquidationPayout = (baseAuctionPrice / 2) + reserveUsd;
+
+    if (reserveUsd > 0)
+    {
+        Enterprise_TakeReserve(enterprise_id, reserveUsd);
+    }
+
+    if (!Enterprise_ReleaseToAuction(enterprise_id, baseAuctionPrice))
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Enterprise]: Failed to liquidate enterprise.");
+        return 0;
+    }
+
+    if (stateLiquidationPayout > 0)
+    {
+        if (!Character_AddPhysicalCashUsd(playerid, stateLiquidationPayout, CASH_FLAG_CLEAN))
+        {
+            Internal_DropCashToWorld(playerid, stateLiquidationPayout);
+        }
+    }
+
+    new entName[64], msg[224], auditDetails[192];
+    Enterprise_GetName(enterprise_id, entName, sizeof(entName));
+    format(msg, sizeof(msg),
+        "[Enterprise]: Sold \"%s\" (#%d) back to the State Auction Fund. Liquidation payout received: $%d USD (including $%d reserve).",
+        entName, Enterprise_GetDbId(enterprise_id), stateLiquidationPayout, reserveUsd);
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
+
+    format(auditDetails, sizeof(auditDetails),
+        "Sold enterprise #%d (%s) to State Auction Fund. Payout: $%d (reserve: $%d).",
+        Enterprise_GetDbId(enterprise_id), entName, stateLiquidationPayout, reserveUsd);
+    Audit_Log(
+        Character_GetId(playerid),
+        "ENTERPRISE_SELL_STATE",
+        "ENTERPRISE",
+        "PLAYER_LAYER1",
+        0,
+        stateLiquidationPayout,
+        auditDetails);
+    return 1;
 }
 
 static stock Internal_FinishOrderCreation(playerid, targetAmount)
@@ -1922,8 +2200,6 @@ stock Economy_GetOrderEnterprise(order_slot)
 
 CMD:enterprise(playerid, params[])
 {
-    #pragma unused params
-
     if (!Character_IsLoaded(playerid))
     {
         SendClientMessage(playerid, COLOR_UI_ERROR, "[Enterprise]: Your character has not yet been loaded.");
@@ -1946,7 +2222,230 @@ CMD:enterprise(playerid, params[])
     if (enterpriseId == INVALID_ENTERPRISE_ID)
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Enterprise]: Approach the enterprise building to open the control panel.");
+            "[Enterprise]: Approach the enterprise building (within 25m) to open the control panel.");
+        return 1;
+    }
+
+    new idx = 0;
+    while (params[idx] == ' ' || params[idx] == '\t')
+    {
+        idx++;
+    }
+    if (params[idx] == EOS)
+    {
+        Internal_ShowEnterpriseMenu(playerid, enterpriseId);
+        return 1;
+    }
+
+    new subCmd[24];
+    new subLen = 0;
+    while (params[idx] != EOS && params[idx] != ' ' && params[idx] != '\t' && subLen < (sizeof(subCmd) - 1))
+    {
+        subCmd[subLen++] = params[idx++];
+    }
+    subCmd[subLen] = EOS;
+    while (params[idx] == ' ' || params[idx] == '\t')
+    {
+        idx++;
+    }
+
+    sEconomyPendingEnterprise[playerid] = enterpriseId;
+
+    if (!strcmp(subCmd, "info", true) || !strcmp(subCmd, "stats", true) || !strcmp(subCmd, "stock", true))
+    {
+        Internal_ShowEnterpriseInfo(playerid, enterpriseId);
+        return 1;
+    }
+    if (!strcmp(subCmd, "market", true) || !strcmp(subCmd, "trade", true))
+    {
+        Internal_ShowMarket(playerid, enterpriseId);
+        return 1;
+    }
+    if (!strcmp(subCmd, "tool", true) || !strcmp(subCmd, "worktool", true))
+    {
+        Enterprise_IssueWorkTool(playerid, enterpriseId);
+        return 1;
+    }
+    if (!strcmp(subCmd, "buy", true) || !strcmp(subCmd, "auction", true))
+    {
+        Internal_ExecuteAuctionBuyout(playerid, enterpriseId);
+        return 1;
+    }
+
+    if (!Enterprise_IsOwnedByPlayer(playerid, enterpriseId))
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Enterprise]: You are not the owner or authorized manager of this enterprise.");
+        return 1;
+    }
+
+    if (!strcmp(subCmd, "deposit", true))
+    {
+        new amount = 0;
+        if (params[idx] != EOS && Internal_ParsePositiveInt(params[idx], amount))
+        {
+            sEconomyPendingAction[playerid] = ECON_ACTION_DEPOSIT;
+            Internal_HandleInputAmount(playerid, amount);
+            return 1;
+        }
+        sEconomyPendingAction[playerid] = ECON_ACTION_DEPOSIT;
+        ShowPlayerDialog(
+            playerid,
+            DIALOG_ECONOMY_INPUT_AMOUNT,
+            DIALOG_STYLE_INPUT,
+            "Deposit Working Capital ($ USD)",
+            "Enter the amount in USD to deposit into enterprise reserve:",
+            "Confirm",
+            "Cancel");
+        return 1;
+    }
+    if (!strcmp(subCmd, "withdraw", true))
+    {
+        new amount = 0;
+        if (params[idx] != EOS && Internal_ParsePositiveInt(params[idx], amount))
+        {
+            sEconomyPendingAction[playerid] = ECON_ACTION_WITHDRAW;
+            Internal_HandleInputAmount(playerid, amount);
+            return 1;
+        }
+        sEconomyPendingAction[playerid] = ECON_ACTION_WITHDRAW;
+        ShowPlayerDialog(
+            playerid,
+            DIALOG_ECONOMY_INPUT_AMOUNT,
+            DIALOG_STYLE_INPUT,
+            "Withdraw Working Capital ($ USD)",
+            "Enter the amount in USD to withdraw from enterprise reserve:",
+            "Confirm",
+            "Cancel");
+        return 1;
+    }
+    if (!strcmp(subCmd, "wage", true) || !strcmp(subCmd, "salary", true))
+    {
+        new amount = 0;
+        if (params[idx] != EOS && Internal_ParsePositiveInt(params[idx], amount))
+        {
+            sEconomyPendingAction[playerid] = ECON_ACTION_SET_WAGE;
+            Internal_HandleInputAmount(playerid, amount);
+            return 1;
+        }
+        sEconomyPendingAction[playerid] = ECON_ACTION_SET_WAGE;
+        ShowPlayerDialog(
+            playerid,
+            DIALOG_ECONOMY_INPUT_AMOUNT,
+            DIALOG_STYLE_INPUT,
+            "Worker Wage per 1 kg ($ USD)",
+            "Enter the worker wage in USD per 1 kg of extracted resources (1..1000):",
+            "Confirm",
+            "Cancel");
+        return 1;
+    }
+    if (!strcmp(subCmd, "orders", true))
+    {
+        Internal_ShowOrdersManagement(playerid, enterpriseId);
+        return 1;
+    }
+    if (!strcmp(subCmd, "buyorder", true) || !strcmp(subCmd, "sellorder", true))
+    {
+        new const E_MARKET_ORDER_TYPE:oType = (!strcmp(subCmd, "buyorder", true)) ? MARKET_ORDER_BUY_RAW : MARKET_ORDER_SELL_PRODUCT;
+        new const E_ECONOMY_ACTION:oAct = (oType == MARKET_ORDER_BUY_RAW) ? ECON_ACTION_SET_BUY_ORDER : ECON_ACTION_SET_SELL_ORDER;
+        if (params[idx] != EOS)
+        {
+            new itemDefId = strval(params[idx]);
+            while (params[idx] != EOS && params[idx] != ' ') idx++;
+            while (params[idx] == ' ') idx++;
+            new price = strval(params[idx]);
+            while (params[idx] != EOS && params[idx] != ' ') idx++;
+            while (params[idx] == ' ') idx++;
+            new target = strval(params[idx]);
+            if (Item_IsValid(itemDefId) && price > 0 && target > 0)
+            {
+                Internal_CreateOrUpdateOrder(playerid, enterpriseId, oType, itemDefId, price, target);
+                return 1;
+            }
+            SendClientMessage(playerid, COLOR_UI_INFO, "Usage: /biz [buyorder|sellorder] [item_id] [unit_price_usd] [target_qty]");
+            return 1;
+        }
+        Internal_ShowItemSelection(playerid, enterpriseId, oAct);
+        return 1;
+    }
+    if (!strcmp(subCmd, "cancelorder", true) || !strcmp(subCmd, "delorder", true))
+    {
+        new orderDbId = 0;
+        if (params[idx] == EOS || !Internal_ParsePositiveInt(params[idx], orderDbId))
+        {
+            Internal_ShowOrdersManagement(playerid, enterpriseId);
+            return 1;
+        }
+        foreach (new orderSlot : MarketOrderIter)
+        {
+            if (sMarketOrders[orderSlot][E_ORDER_VALID] &&
+                sMarketOrders[orderSlot][E_ORDER_ENTERPRISE_ID] == enterpriseId &&
+                sMarketOrders[orderSlot][E_ORDER_DB_ID] == orderDbId)
+            {
+                if (DB_IsConnected())
+                {
+                    new query[128];
+                    mysql_format(gMySQL, query, sizeof(query),
+                        "DELETE FROM `enterprise_market_orders` WHERE `id` = %d;",
+                        orderDbId);
+                    mysql_tquery(gMySQL, query);
+                }
+                new auditDetails[160];
+                format(auditDetails, sizeof(auditDetails),
+                    "Order #%d of enterprise #%d has been removed via /biz cancelorder.",
+                    orderDbId, Enterprise_GetDbId(enterpriseId));
+                Audit_Log(
+                    Character_GetId(playerid),
+                    "ORDER_DELETE",
+                    "MARKET_ORDER",
+                    "ENTERPRISE",
+                    sMarketOrders[orderSlot][E_ORDER_ITEM_DEF_ID],
+                    sMarketOrders[orderSlot][E_ORDER_TARGET_AMOUNT],
+                    auditDetails);
+                Iter_Remove(MarketOrderIter, orderSlot);
+                Internal_ResetMarketOrder(orderSlot);
+                SendClientMessage(playerid, COLOR_UI_SUCCESS, "[Enterprise]: Market order canceled and deleted.");
+                return 1;
+            }
+        }
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Enterprise]: Order with that ID was not found for this enterprise.");
+        return 1;
+    }
+    if (!strcmp(subCmd, "transfer", true))
+    {
+        if (params[idx] != EOS)
+        {
+            new const targetId = strval(params[idx]);
+            Internal_ExecuteTransferEnterprise(playerid, enterpriseId, targetId);
+            return 1;
+        }
+        ShowPlayerDialog(
+            playerid,
+            DIALOG_ECONOMY_TRANSFER_INPUT,
+            DIALOG_STYLE_INPUT,
+            "Transfer Enterprise Ownership",
+            "Enter the Server Player ID of the character standing near you (within 8.0m) to transfer ownership:",
+            "Transfer",
+            "Cancel");
+        return 1;
+    }
+    if (!strcmp(subCmd, "sell", true))
+    {
+        new const reserveUsd = Enterprise_GetReserve(enterpriseId);
+        new basePrice = Enterprise_GetAuctionPrice(enterpriseId);
+        if (basePrice <= 0) basePrice = 250000;
+        new const payout = (basePrice / 2) + reserveUsd;
+        new body[320];
+        format(body, sizeof(body),
+            "Are you sure you want to liquidate and sell this enterprise back to the State Auction Fund?\n\nBase Auction Value: $%d USD\n50%% Liquidation Value: $%d USD\nCurrent Working Reserve: $%d USD\nTotal Payout to You: $%d USD",
+            basePrice, (basePrice / 2), reserveUsd, payout);
+        ShowPlayerDialog(
+            playerid,
+            DIALOG_ECONOMY_SELL_CONFIRM,
+            DIALOG_STYLE_MSGBOX,
+            "Sell Enterprise to State Auction",
+            body,
+            "Liquidate",
+            "Cancel");
         return 1;
     }
 
@@ -2067,6 +2566,7 @@ static stock Internal_ResetAdminEntEditor(playerid)
     sAdminEntEditor[playerid][E_AEE_VISUAL_PRESET] = ENT_VISUAL_PRESET_ORE;
     sAdminEntEditor[playerid][E_AEE_REQUIRE_TOOL] = true;
     sAdminEntEditor[playerid][E_AEE_WORK_DURATION_SEC] = 5;
+    sAdminEntEditor[playerid][E_AEE_NODE_COOLDOWN_SEC] = 30;
     sAdminEntEditor[playerid][E_AEE_YIELD_ITEM_DEF_ID] = 77;
     sAdminEntEditor[playerid][E_AEE_YIELD_MIN_G] = 10;
     sAdminEntEditor[playerid][E_AEE_YIELD_MAX_G] = 20;
@@ -2096,6 +2596,7 @@ static stock Internal_ApplyTypeDefaultsToEditor(playerid, E_ENTERPRISE_TYPE:type
             sAdminEntEditor[playerid][E_AEE_VISUAL_PRESET] = ENT_VISUAL_PRESET_ORE;
             sAdminEntEditor[playerid][E_AEE_REQUIRE_TOOL] = true;
             sAdminEntEditor[playerid][E_AEE_WORK_DURATION_SEC] = 5;
+            sAdminEntEditor[playerid][E_AEE_NODE_COOLDOWN_SEC] = 30;
             sAdminEntEditor[playerid][E_AEE_YIELD_ITEM_DEF_ID] = 77;
             sAdminEntEditor[playerid][E_AEE_YIELD_MIN_G] = 10;
             sAdminEntEditor[playerid][E_AEE_YIELD_MAX_G] = 20;
@@ -2106,6 +2607,7 @@ static stock Internal_ApplyTypeDefaultsToEditor(playerid, E_ENTERPRISE_TYPE:type
             sAdminEntEditor[playerid][E_AEE_VISUAL_PRESET] = ENT_VISUAL_PRESET_OIL;
             sAdminEntEditor[playerid][E_AEE_REQUIRE_TOOL] = true;
             sAdminEntEditor[playerid][E_AEE_WORK_DURATION_SEC] = 6;
+            sAdminEntEditor[playerid][E_AEE_NODE_COOLDOWN_SEC] = 60;
             sAdminEntEditor[playerid][E_AEE_YIELD_ITEM_DEF_ID] = 76;
             sAdminEntEditor[playerid][E_AEE_YIELD_MIN_G] = 10;
             sAdminEntEditor[playerid][E_AEE_YIELD_MAX_G] = 20;
@@ -2116,6 +2618,7 @@ static stock Internal_ApplyTypeDefaultsToEditor(playerid, E_ENTERPRISE_TYPE:type
             sAdminEntEditor[playerid][E_AEE_VISUAL_PRESET] = ENT_VISUAL_PRESET_TIMBER;
             sAdminEntEditor[playerid][E_AEE_REQUIRE_TOOL] = true;
             sAdminEntEditor[playerid][E_AEE_WORK_DURATION_SEC] = 5;
+            sAdminEntEditor[playerid][E_AEE_NODE_COOLDOWN_SEC] = 30;
             sAdminEntEditor[playerid][E_AEE_YIELD_ITEM_DEF_ID] = 78;
             sAdminEntEditor[playerid][E_AEE_YIELD_MIN_G] = 10;
             sAdminEntEditor[playerid][E_AEE_YIELD_MAX_G] = 20;
@@ -2126,6 +2629,7 @@ static stock Internal_ApplyTypeDefaultsToEditor(playerid, E_ENTERPRISE_TYPE:type
             sAdminEntEditor[playerid][E_AEE_VISUAL_PRESET] = ENT_VISUAL_PRESET_HAY;
             sAdminEntEditor[playerid][E_AEE_REQUIRE_TOOL] = false;
             sAdminEntEditor[playerid][E_AEE_WORK_DURATION_SEC] = 4;
+            sAdminEntEditor[playerid][E_AEE_NODE_COOLDOWN_SEC] = 30;
             sAdminEntEditor[playerid][E_AEE_YIELD_ITEM_DEF_ID] = 80;
             sAdminEntEditor[playerid][E_AEE_YIELD_MIN_G] = 10;
             sAdminEntEditor[playerid][E_AEE_YIELD_MAX_G] = 20;
@@ -2136,6 +2640,7 @@ static stock Internal_ApplyTypeDefaultsToEditor(playerid, E_ENTERPRISE_TYPE:type
             sAdminEntEditor[playerid][E_AEE_VISUAL_PRESET] = ENT_VISUAL_PRESET_OIL;
             sAdminEntEditor[playerid][E_AEE_REQUIRE_TOOL] = false;
             sAdminEntEditor[playerid][E_AEE_WORK_DURATION_SEC] = 5;
+            sAdminEntEditor[playerid][E_AEE_NODE_COOLDOWN_SEC] = 30;
             sAdminEntEditor[playerid][E_AEE_YIELD_ITEM_DEF_ID] = 90;
         }
         default:
@@ -2144,6 +2649,7 @@ static stock Internal_ApplyTypeDefaultsToEditor(playerid, E_ENTERPRISE_TYPE:type
             sAdminEntEditor[playerid][E_AEE_VISUAL_PRESET] = ENT_VISUAL_PRESET_CRATE;
             sAdminEntEditor[playerid][E_AEE_REQUIRE_TOOL] = false;
             sAdminEntEditor[playerid][E_AEE_WORK_DURATION_SEC] = 5;
+            sAdminEntEditor[playerid][E_AEE_NODE_COOLDOWN_SEC] = 30;
             sAdminEntEditor[playerid][E_AEE_YIELD_ITEM_DEF_ID] = 82;
         }
     }
@@ -2190,6 +2696,7 @@ static stock Internal_LoadEnterpriseIntoEditor(playerid, enterprise_slot)
     sAdminEntEditor[playerid][E_AEE_VISUAL_PRESET] = Enterprise_GetVisualPreset(enterprise_slot);
     sAdminEntEditor[playerid][E_AEE_REQUIRE_TOOL] = Enterprise_GetRequireTool(enterprise_slot);
     sAdminEntEditor[playerid][E_AEE_WORK_DURATION_SEC] = Enterprise_GetWorkDurationSec(enterprise_slot);
+    sAdminEntEditor[playerid][E_AEE_NODE_COOLDOWN_SEC] = WorkPoint_GetEnterpriseCooldown(sAdminEntEditor[playerid][E_AEE_ENT_DB_ID]);
     sAdminEntEditor[playerid][E_AEE_YIELD_ITEM_DEF_ID] = Enterprise_GetResolvedYieldItem(enterprise_slot);
 
     new minG = 10, maxG = 20;
@@ -2412,7 +2919,7 @@ static stock Internal_ShowEntBuilderDialog(playerid)
         format(itemTitle, sizeof(itemTitle), "None");
     }
 
-    new financeVal[64], wageVal[32], whVal[64], yieldVal[96], durVal[48], wpVal[48], posVal[64];
+    new financeVal[64], wageVal[32], whVal[64], yieldVal[96], durVal[48], cdVal[48], wpVal[48], posVal[64];
     format(financeVal, sizeof(financeVal), "Reserve: $%d | Auction: $%d",
         sAdminEntEditor[playerid][E_AEE_RESERVE_USD],
         sAdminEntEditor[playerid][E_AEE_AUCTION_PRICE_USD]);
@@ -2425,6 +2932,7 @@ static stock Internal_ShowEntBuilderDialog(playerid)
         sAdminEntEditor[playerid][E_AEE_YIELD_MIN_G],
         sAdminEntEditor[playerid][E_AEE_YIELD_MAX_G]);
     format(durVal, sizeof(durVal), "%d sec", sAdminEntEditor[playerid][E_AEE_WORK_DURATION_SEC]);
+    format(cdVal, sizeof(cdVal), "%d sec", sAdminEntEditor[playerid][E_AEE_NODE_COOLDOWN_SEC]);
 
     new const wpCount = sAdminEntEditor[playerid][E_AEE_EDIT_MODE]
         ? WorkPoint_CountForEnterprise(sAdminEntEditor[playerid][E_AEE_ENT_DB_ID])
@@ -2504,6 +3012,12 @@ static stock Internal_ShowEntBuilderDialog(playerid)
         "Harvest Duration (sec)",
         durVal,
         "Work animation time (2..30 sec)");
+
+    Internal_AddEntInspectorRow(
+        playerid, body, sizeof(body), ENT_ROW_NODE_COOLDOWN,
+        "Set Work Node Cooldown (sec)",
+        cdVal,
+        "Per-node replenish timer (5..600 sec)");
 
     Internal_AddEntInspectorRow(
         playerid, body, sizeof(body), ENT_ROW_REQUIRE_TOOL,
@@ -2678,6 +3192,13 @@ static stock Internal_ShowWorkPointsManager(playerid)
     sAdminEntWpMap[playerid][sAdminEntWpCount[playerid]++] = ENT_WP_ROW_DEL_NEAREST;
     strcat(body, "{FFB74D}[-] Delete Nearest Work Node\t{FFFFFF}Within 5.0m (/delworkpoint)\t{FFB74D}Removes closest node\n", sizeof(body));
 
+    sAdminEntWpMap[playerid][sAdminEntWpCount[playerid]++] = ENT_WP_ROW_SET_COOLDOWN;
+    new cdLine[192];
+    format(cdLine, sizeof(cdLine),
+        "{81D4FA}[~] Set Work Node Cooldown (sec)\t{FFFFFF}Current: %d sec\t{81D4FA}Applies to all nodes (5..600s)\n",
+        sAdminEntEditor[playerid][E_AEE_NODE_COOLDOWN_SEC]);
+    strcat(body, cdLine, sizeof(body));
+
     sAdminEntWpMap[playerid][sAdminEntWpCount[playerid]++] = ENT_WP_ROW_CLEAR_ALL;
     strcat(body, "{FF6666}[-] Clear All Work Nodes\t{FFFFFF}Delete all nodes for this site\t{FF6666}Reset work zone\n", sizeof(body));
 
@@ -2825,12 +3346,22 @@ stock Economy_PlaceWorkNodeAtPlayer(playerid)
     new Float:px, Float:py, Float:pz;
     GetPlayerPos(playerid, px, py, pz);
 
+    new nodeCooldownSec = 30;
+    if (sAdminEntEditor[playerid][E_AEE_ACTIVE] && sAdminEntEditor[playerid][E_AEE_NODE_COOLDOWN_SEC] >= 5)
+    {
+        nodeCooldownSec = sAdminEntEditor[playerid][E_AEE_NODE_COOLDOWN_SEC];
+    }
+    else
+    {
+        nodeCooldownSec = WorkPoint_GetEnterpriseCooldown(entDbId);
+    }
+
     new const wpSlot = WorkPoint_AddNode(
         entDbId,
         px, py, pz,
         GetPlayerInterior(playerid),
         GetPlayerVirtualWorld(playerid),
-        15);
+        nodeCooldownSec);
 
     if (wpSlot == INVALID_WORK_POINT_SLOT)
     {
@@ -3287,6 +3818,17 @@ static stock Internal_HandleEntBuilderDialog(playerid, dialogid, response, listi
                         "Save",
                         "Back");
                 }
+                case ENT_ROW_NODE_COOLDOWN:
+                {
+                    ShowPlayerDialog(
+                        playerid,
+                        DIALOG_ENT_BUILDER_COOLDOWN,
+                        DIALOG_STYLE_INPUT,
+                        "{FFC800}Set Work Node Cooldown (5..600 sec)",
+                        "Enter the per-node replenishment cooldown in seconds after each harvest (5..600, default: 30 or 60):",
+                        "Save",
+                        "Back");
+                }
                 case ENT_ROW_REQUIRE_TOOL:
                 {
                     sAdminEntEditor[playerid][E_AEE_REQUIRE_TOOL] = !sAdminEntEditor[playerid][E_AEE_REQUIRE_TOOL];
@@ -3640,6 +4182,37 @@ static stock Internal_HandleEntBuilderDialog(playerid, dialogid, response, listi
             return Y_HOOKS_BREAK_RETURN_1;
         }
 
+        case DIALOG_ENT_BUILDER_COOLDOWN:
+        {
+            if (response)
+            {
+                new const cd = strval(inputtext);
+                if (cd < 5 || cd > 600)
+                {
+                    SendClientMessage(playerid, COLOR_UI_ERROR, "Work node cooldown must be between 5 and 600 seconds.");
+                }
+                else
+                {
+                    sAdminEntEditor[playerid][E_AEE_NODE_COOLDOWN_SEC] = cd;
+                    if (sAdminEntEditor[playerid][E_AEE_EDIT_MODE] && sAdminEntEditor[playerid][E_AEE_ENT_DB_ID] > 0)
+                    {
+                        new const updatedNodes = WorkPoint_SetCooldownForEnterprise(sAdminEntEditor[playerid][E_AEE_ENT_DB_ID], cd);
+                        new msg[160], details[144];
+                        format(msg, sizeof(msg),
+                            "[Work Zone Editor]: Work node cooldown set to %d sec (%d active node(s) updated).",
+                            cd, updatedNodes);
+                        SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
+                        format(details, sizeof(details),
+                            "Updated work node cooldown to %d sec for enterprise #%d (%d nodes)",
+                            cd, sAdminEntEditor[playerid][E_AEE_ENT_DB_ID], updatedNodes);
+                        Admin_AuditEnterpriseAction(playerid, sAdminEntEditor[playerid][E_AEE_ENT_DB_ID], "ADMIN_WORKPOINT_COOLDOWN", cd, details);
+                    }
+                }
+            }
+            Internal_ShowEntBuilderDialog(playerid);
+            return Y_HOOKS_BREAK_RETURN_1;
+        }
+
         case DIALOG_ENT_BUILDER_WORKPOINTS:
         {
             if (!response)
@@ -3693,6 +4266,18 @@ static stock Internal_HandleEntBuilderDialog(playerid, dialogid, response, listi
                 Internal_ShowWorkPointsManager(playerid);
                 return Y_HOOKS_BREAK_RETURN_1;
             }
+            if (mapped == ENT_WP_ROW_SET_COOLDOWN)
+            {
+                ShowPlayerDialog(
+                    playerid,
+                    DIALOG_ENT_BUILDER_COOLDOWN,
+                    DIALOG_STYLE_INPUT,
+                    "{FFC800}Set Work Node Cooldown (5..600 sec)",
+                    "Enter the per-node replenishment cooldown in seconds after each harvest (5..600, default: 30 or 60):",
+                    "Save",
+                    "Back");
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
             if (mapped == ENT_WP_ROW_CLEAR_ALL)
             {
                 new const removed = WorkPoint_DeleteAllForEnterprise(entDbId);
@@ -3727,7 +4312,7 @@ static stock Internal_HandleEntBuilderDialog(playerid, dialogid, response, listi
 
 hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 {
-    if (dialogid >= DIALOG_ECONOMY_MENU && dialogid <= DIALOG_ECONOMY_CONTRACT_DEST &&
+    if (dialogid >= DIALOG_ECONOMY_MENU && dialogid <= DIALOG_ECONOMY_SELL_CONFIRM &&
         !Character_IsAlive(playerid))
     {
         return Y_HOOKS_BREAK_RETURN_1;
@@ -3735,6 +4320,15 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 
     switch (dialogid)
     {
+        case DIALOG_ECONOMY_INFO:
+        {
+            if (response && Enterprise_IsValid(sEconomyPendingEnterprise[playerid]))
+            {
+                Internal_ShowEnterpriseMenu(playerid, sEconomyPendingEnterprise[playerid]);
+            }
+            return Y_HOOKS_BREAK_RETURN_1;
+        }
+
         case DIALOG_ECONOMY_MENU:
         {
             if (!response)
@@ -3759,6 +4353,39 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 {
                     Internal_ShowEnterpriseInfo(playerid, enterpriseId);
                 }
+                case ECON_ACTION_OBTAIN_WORK_TOOL:
+                {
+                    Enterprise_IssueWorkTool(playerid, enterpriseId);
+                }
+                case ECON_ACTION_AUCTION:
+                {
+                    if (Enterprise_GetOwnership(enterpriseId) != ENTERPRISE_OWN_UNOWNED)
+                    {
+                        SendClientMessage(playerid, COLOR_UI_ERROR, "[Auction]: This enterprise already has an owner.");
+                        return Y_HOOKS_BREAK_RETURN_1;
+                    }
+                    new const price = Enterprise_GetAuctionPrice(enterpriseId);
+                    if (price <= 0)
+                    {
+                        SendClientMessage(playerid, COLOR_UI_ERROR, "[Auction]: This enterprise is not up for auction.");
+                        return Y_HOOKS_BREAK_RETURN_1;
+                    }
+                    new enterpriseName[64], body[512];
+                    Enterprise_GetName(enterpriseId, enterpriseName);
+                    format(body, sizeof(body),
+                        "Enterprise: %s\nBuyout price: $%d\nYour cash: $%d\n\nConfirm your purchase. The funds will go to the state treasury.",
+                        enterpriseName,
+                        price,
+                        Character_GetPhysicalCashUsd(playerid));
+                    ShowPlayerDialog(
+                        playerid,
+                        DIALOG_ECONOMY_AUCTION,
+                        DIALOG_STYLE_MSGBOX,
+                        "Auction of enterprises",
+                        body,
+                        "Redeem",
+                        "Cancel");
+                }
                 case ECON_ACTION_MARKET_TRADE:
                 {
                     if (!Enterprise_IsPlayerNearWarehouse(playerid, enterpriseId))
@@ -3769,18 +4396,18 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     }
                     Internal_ShowMarket(playerid, enterpriseId);
                 }
-                case ECON_ACTION_SET_BUY_ORDER, ECON_ACTION_SET_SELL_ORDER, ECON_ACTION_CREATE_CONTRACT, ECON_ACTION_WITHDRAW_GOODS:
+                case ECON_ACTION_SET_BUY_ORDER, ECON_ACTION_SET_SELL_ORDER, ECON_ACTION_CREATE_CONTRACT, ECON_ACTION_WITHDRAW_GOODS, ECON_ACTION_DEPOSIT_GOODS:
                 {
                     if (!Enterprise_IsOwnedByPlayer(playerid, enterpriseId))
                     {
                         SendClientMessage(playerid, COLOR_UI_ERROR, "[Business]: You are not the owner of this business.");
                         return Y_HOOKS_BREAK_RETURN_1;
                     }
-                    if (action == ECON_ACTION_WITHDRAW_GOODS &&
+                    if ((action == ECON_ACTION_WITHDRAW_GOODS || action == ECON_ACTION_DEPOSIT_GOODS) &&
                         !Enterprise_IsPlayerNearWarehouse(playerid, enterpriseId))
                     {
                         SendClientMessage(playerid, COLOR_UI_ERROR,
-                            "[Enterprise]: Move close to the warehouse to pick up the goods.");
+                            "[Enterprise]: Move close to the warehouse to transfer goods.");
                         return Y_HOOKS_BREAK_RETURN_1;
                     }
                     Internal_ShowItemSelection(playerid, enterpriseId, action);
@@ -3797,15 +4424,15 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     new title[96];
                     if (action == ECON_ACTION_DEPOSIT)
                     {
-                        format(title, sizeof(title), "Replenishment of the cash register. Enter amount in USD");
+                        format(title, sizeof(title), "Deposit Working Capital ($ USD)");
                     }
                     else if (action == ECON_ACTION_WITHDRAW)
                     {
-                        format(title, sizeof(title), "Withdrawal from the cash register. Enter amount in USD");
+                        format(title, sizeof(title), "Withdraw Working Capital ($ USD)");
                     }
                     else
                     {
-                        format(title, sizeof(title), "Salary for 1 kg of production. Enter amount in USD");
+                        format(title, sizeof(title), "Worker Wage per 1 kg ($ USD)");
                     }
 
                     ShowPlayerDialog(
@@ -3826,7 +4453,47 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     }
                     Internal_ShowOrdersManagement(playerid, enterpriseId);
                 }
-                case ECON_ACTION_NONE, ECON_ACTION_AUCTION:
+                case ECON_ACTION_TRANSFER_BIZ:
+                {
+                    if (!Enterprise_IsOwnedByPlayer(playerid, enterpriseId))
+                    {
+                        SendClientMessage(playerid, COLOR_UI_ERROR, "[Business]: You are not the owner of this business.");
+                        return Y_HOOKS_BREAK_RETURN_1;
+                    }
+                    ShowPlayerDialog(
+                        playerid,
+                        DIALOG_ECONOMY_TRANSFER_INPUT,
+                        DIALOG_STYLE_INPUT,
+                        "Transfer Enterprise Ownership",
+                        "Enter the Server Player ID of the character standing near you (within 8.0m) to transfer ownership:",
+                        "Transfer",
+                        "Cancel");
+                }
+                case ECON_ACTION_SELL_BIZ:
+                {
+                    if (!Enterprise_IsOwnedByPlayer(playerid, enterpriseId))
+                    {
+                        SendClientMessage(playerid, COLOR_UI_ERROR, "[Business]: You are not the owner of this business.");
+                        return Y_HOOKS_BREAK_RETURN_1;
+                    }
+                    new const reserveUsd = Enterprise_GetReserve(enterpriseId);
+                    new basePrice = Enterprise_GetAuctionPrice(enterpriseId);
+                    if (basePrice <= 0) basePrice = 250000;
+                    new const payout = (basePrice / 2) + reserveUsd;
+                    new body[320];
+                    format(body, sizeof(body),
+                        "Are you sure you want to liquidate and sell this enterprise back to the State Auction Fund?\n\nBase Auction Value: $%d USD\n50%% Liquidation Value: $%d USD\nCurrent Working Reserve: $%d USD\nTotal Payout to You: $%d USD",
+                        basePrice, (basePrice / 2), reserveUsd, payout);
+                    ShowPlayerDialog(
+                        playerid,
+                        DIALOG_ECONOMY_SELL_CONFIRM,
+                        DIALOG_STYLE_MSGBOX,
+                        "Sell Enterprise to State Auction",
+                        body,
+                        "Liquidate",
+                        "Cancel");
+                }
+                case ECON_ACTION_NONE:
                 {
                     return Y_HOOKS_BREAK_RETURN_1;
                 }
@@ -3877,9 +4544,20 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     playerid,
                     DIALOG_ECONOMY_INPUT_AMOUNT,
                     DIALOG_STYLE_INPUT,
-                    "Receiving goods from the warehouse",
-                    "Enter the number of product units:",
-                    "Get",
+                    "Withdraw Goods from Warehouse",
+                    "Enter the number of product units to withdraw:",
+                    "Withdraw",
+                    "Cancel");
+            }
+            else if (sEconomyPendingAction[playerid] == ECON_ACTION_DEPOSIT_GOODS)
+            {
+                ShowPlayerDialog(
+                    playerid,
+                    DIALOG_ECONOMY_INPUT_AMOUNT,
+                    DIALOG_STYLE_INPUT,
+                    "Deposit Goods into Warehouse",
+                    "Enter the number of product units to deposit from your pockets:",
+                    "Deposit",
                     "Cancel");
             }
             else
@@ -3990,6 +4668,75 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 return Y_HOOKS_BREAK_RETURN_1;
             }
 
+            sEconomyPendingOrderSlot[playerid] = orderSlot;
+            new itemName[64], title[128];
+            Item_GetName(sMarketOrders[orderSlot][E_ORDER_ITEM_DEF_ID], itemName);
+            format(title, sizeof(title), "Order #%d: %s ($%d | %d/%d)",
+                sMarketOrders[orderSlot][E_ORDER_DB_ID],
+                itemName,
+                sMarketOrders[orderSlot][E_ORDER_PRICE_PER_UNIT_USD],
+                sMarketOrders[orderSlot][E_ORDER_FULFILLED_AMOUNT],
+                sMarketOrders[orderSlot][E_ORDER_TARGET_AMOUNT]);
+
+            ShowPlayerDialog(
+                playerid,
+                DIALOG_ECONOMY_ORDER_ACTION,
+                DIALOG_STYLE_LIST,
+                title,
+                "1. Edit Order Price & Target Quantity\n2. {FF6666}Cancel / Delete Order",
+                "Select",
+                "Back");
+            return Y_HOOKS_BREAK_RETURN_1;
+        }
+
+        case DIALOG_ECONOMY_ORDER_ACTION:
+        {
+            new const enterpriseId = sEconomyPendingEnterprise[playerid];
+            if (!response)
+            {
+                if (Enterprise_IsValid(enterpriseId) && Enterprise_IsOwnedByPlayer(playerid, enterpriseId))
+                {
+                    Internal_ShowOrdersManagement(playerid, enterpriseId);
+                }
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+            if (!Enterprise_IsValid(enterpriseId) || !Enterprise_IsOwnedByPlayer(playerid, enterpriseId))
+            {
+                SendClientMessage(playerid, COLOR_UI_ERROR, "[Business]: You are not the owner of this business.");
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+
+            new const orderSlot = sEconomyPendingOrderSlot[playerid];
+            if (orderSlot < 0 || orderSlot >= MAX_MARKET_ORDERS ||
+                !sMarketOrders[orderSlot][E_ORDER_VALID] ||
+                sMarketOrders[orderSlot][E_ORDER_ENTERPRISE_ID] != enterpriseId)
+            {
+                SendClientMessage(playerid, COLOR_UI_ERROR, "[Enterprise]: Order is no longer active.");
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+
+            if (listitem == 0)
+            {
+                sEconomyPendingItem[playerid] = sMarketOrders[orderSlot][E_ORDER_ITEM_DEF_ID];
+                sEconomyPendingAction[playerid] = (sMarketOrders[orderSlot][E_ORDER_TYPE] == MARKET_ORDER_BUY_RAW)
+                    ? ECON_ACTION_SET_BUY_ORDER
+                    : ECON_ACTION_SET_SELL_ORDER;
+
+                new itemName[64], title[128];
+                Item_GetName(sEconomyPendingItem[playerid], itemName);
+                format(title, sizeof(title), "%s: New Unit Price (Current: $%d)",
+                    itemName, sMarketOrders[orderSlot][E_ORDER_PRICE_PER_UNIT_USD]);
+                ShowPlayerDialog(
+                    playerid,
+                    DIALOG_ECONOMY_INPUT_PRICE,
+                    DIALOG_STYLE_INPUT,
+                    title,
+                    "Enter the updated price per unit in USD:",
+                    "Next",
+                    "Cancel");
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+
             if (DB_IsConnected())
             {
                 new query[128];
@@ -4015,7 +4762,49 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 
             Iter_Remove(MarketOrderIter, orderSlot);
             Internal_ResetMarketOrder(orderSlot);
-            SendClientMessage(playerid, COLOR_UI_SUCCESS, "[Enterprise]: The order has been deleted.");
+            SendClientMessage(playerid, COLOR_UI_SUCCESS, "[Enterprise]: The order has been canceled and deleted.");
+            return Y_HOOKS_BREAK_RETURN_1;
+        }
+
+        case DIALOG_ECONOMY_TRANSFER_INPUT:
+        {
+            if (!response)
+            {
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+            new const enterpriseId = sEconomyPendingEnterprise[playerid];
+            if (!Enterprise_IsValid(enterpriseId) || !Enterprise_IsOwnedByPlayer(playerid, enterpriseId))
+            {
+                SendClientMessage(playerid, COLOR_UI_ERROR, "[Business]: You are not the owner of this business.");
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+            new targetId = -1;
+            if (!Internal_ParsePositiveInt(inputtext, targetId) && strcmp(inputtext, "0", true) != 0)
+            {
+                SendClientMessage(playerid, COLOR_UI_ERROR, "[Enterprise]: Enter a valid player ID (0..999).");
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+            if (!strcmp(inputtext, "0", true))
+            {
+                targetId = 0;
+            }
+            Internal_ExecuteTransferEnterprise(playerid, enterpriseId, targetId);
+            return Y_HOOKS_BREAK_RETURN_1;
+        }
+
+        case DIALOG_ECONOMY_SELL_CONFIRM:
+        {
+            if (!response)
+            {
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+            new const enterpriseId = sEconomyPendingEnterprise[playerid];
+            if (!Enterprise_IsValid(enterpriseId) || !Enterprise_IsOwnedByPlayer(playerid, enterpriseId))
+            {
+                SendClientMessage(playerid, COLOR_UI_ERROR, "[Business]: You are not the owner of this business.");
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+            Internal_ExecuteSellEnterpriseToState(playerid, enterpriseId);
             return Y_HOOKS_BREAK_RETURN_1;
         }
 
@@ -4109,7 +4898,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             return Y_HOOKS_BREAK_RETURN_1;
         }
     }
-    if (dialogid >= DIALOG_ENT_BUILDER_INSPECTOR && dialogid <= DIALOG_ENT_BUILDER_SELECT_ENT)
+    if (dialogid >= DIALOG_ENT_BUILDER_INSPECTOR && dialogid <= DIALOG_ENT_BUILDER_COOLDOWN)
     {
         return Internal_HandleEntBuilderDialog(playerid, dialogid, response, listitem, inputtext);
     }

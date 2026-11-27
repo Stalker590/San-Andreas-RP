@@ -46,6 +46,7 @@ forward pc_cmd_cuff(playerid, params[]);
 forward pc_cmd_uncuff(playerid, params[]);
 forward pc_cmd_pay(playerid, params[]);
 forward pc_cmd_mm(playerid, params[]);
+forward pc_cmd_worktool(playerid, params[]);
 
 enum E_ACT_ENTRY_TYPE
 {
@@ -71,6 +72,7 @@ enum E_ACT_ENTRY_TYPE
     ACT_ENTRY_PROPERTY_LOCKPICK,
     ACT_ENTRY_PROPERTY_KICKDOOR,
     ACT_ENTRY_ENT_MINE,
+    ACT_ENTRY_ENT_WORKTOOL,
     ACT_ENTRY_ENT_DELIVER,
     ACT_ENTRY_ENT_CRAFT,
     ACT_ENTRY_ENT_BIZ,
@@ -1198,9 +1200,16 @@ stock Dialogs_OpenActMenu(playerid)
             wpLabel,
             "Harvest / Extract Resource (/mine)"
         );
+        Internal_AddActRow(
+            playerid, body, sizeof(body),
+            ACT_ENTRY_ENT_WORKTOOL, nearWp,
+            "{66CC66}[Work Node]",
+            wpLabel,
+            "Obtain Work Tool (1st Free, then $50) (/worktool)"
+        );
     }
 
-    new const nearEnt = Enterprise_FindNearest(playerid, 15.0);
+    new const nearEnt = Enterprise_FindNearest(playerid, 25.0);
     if (WorkPoint_IsPlayerCarrying(playerid) && nearEnt != INVALID_ENTERPRISE_ID)
     {
         new carryEntName[64];
@@ -1220,7 +1229,8 @@ stock Dialogs_OpenActMenu(playerid)
         new const E_ENTERPRISE_TYPE:entType = Enterprise_GetType(nearEnt);
 
         if (entType == ENTERPRISE_MINE_ORE || entType == ENTERPRISE_OIL_RIG ||
-            entType == ENTERPRISE_SAWMILL || entType == ENTERPRISE_FARM)
+            entType == ENTERPRISE_SAWMILL || entType == ENTERPRISE_FARM ||
+            Enterprise_GetWorkMode(nearEnt) != ENT_WORK_NONE)
         {
             Internal_AddActRow(
                 playerid, body, sizeof(body),
@@ -1228,6 +1238,13 @@ stock Dialogs_OpenActMenu(playerid)
                 "{FFB74D}[Extraction]",
                 entName,
                 "Extract Raw Resources (/mine)"
+            );
+            Internal_AddActRow(
+                playerid, body, sizeof(body),
+                ACT_ENTRY_ENT_WORKTOOL, nearEnt,
+                "{FFB74D}[Extraction]",
+                entName,
+                "Obtain Work Tool (1st Free, then $50) (/worktool)"
             );
             Internal_AddActRow(
                 playerid, body, sizeof(body),
@@ -1969,6 +1986,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 case ACT_ENTRY_PROPERTY_LOCKPICK: pc_cmd_lockpick(playerid, sDialogEmptyCmdParams);
                 case ACT_ENTRY_PROPERTY_KICKDOOR: pc_cmd_kickdoor(playerid, sDialogEmptyCmdParams);
                 case ACT_ENTRY_ENT_MINE:          pc_cmd_mine(playerid, sDialogEmptyCmdParams);
+                case ACT_ENTRY_ENT_WORKTOOL:      pc_cmd_worktool(playerid, sDialogEmptyCmdParams);
                 case ACT_ENTRY_ENT_DELIVER:       pc_cmd_deliver(playerid, sDialogEmptyCmdParams);
                 case ACT_ENTRY_ENT_CRAFT:         pc_cmd_craft(playerid, sDialogEmptyCmdParams);
                 case ACT_ENTRY_ENT_BIZ:           pc_cmd_enterprise(playerid, sDialogEmptyCmdParams);

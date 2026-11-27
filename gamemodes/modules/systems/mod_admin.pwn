@@ -1382,6 +1382,12 @@ public Admin_AuditEnterpriseAction(playerid, ent_db_id, const action[], amount, 
     return 1;
 }
 
+forward bool:Admin_HasEntManageOverride(playerid);
+public bool:Admin_HasEntManageOverride(playerid)
+{
+    return Admin_HasPermission(playerid, ADMIN_PERM_ENT_EDIT);
+}
+
 // =============================================================================
 //  8. егЪШ
 // =============================================================================

@@ -1148,6 +1148,18 @@ public bool:Organizations_CanUseOrgProperty(playerid, org_db_id)
             Organizations_PlayerHasPermission(playerid, ORG_PERM_RANKS));
 }
 
+forward bool:Organizations_CanManageEnterprise(playerid, org_db_id);
+public bool:Organizations_CanManageEnterprise(playerid, org_db_id)
+{
+    if (!Character_IsLoaded(playerid) || Character_GetOrgId(playerid) != org_db_id)
+    {
+        return false;
+    }
+    return (Organizations_PlayerHasPermission(playerid, ORG_PERM_BANK) ||
+            Organizations_PlayerHasPermission(playerid, ORG_PERM_RANKS) ||
+            Organizations_PlayerHasPermission(playerid, ORG_PERM_MANAGE_POINTS));
+}
+
 stock Organizations_GetPlayerRankOrder(playerid)
 {
     new const orgId = Character_GetOrgId(playerid);

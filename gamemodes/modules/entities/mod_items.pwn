@@ -101,7 +101,7 @@ static stock const sBuiltinItemDefs[TOTAL_SEED_ITEM_DEFS][E_ITEM_DEF] =
     { true, 45,  "TOOL_LOCKPICK_SET",     "Lockpick Set",                               ITEM_CAT_GEAR_ELECTRONICS,  300,   300,   true,  20,    0,  0,    0,     0,     true  },
     { true, 46,  "TOOL_WRENCH_KIT",       "Mechanic's Wrench Kit",                      ITEM_CAT_GEAR_ELECTRONICS,  4500,  3500,  false, 1,     0,  0,    10000, 8000,  false },
     { true, 47,  "TOOL_GUNSMITH_KIT",     "Gunsmith Kit",                               ITEM_CAT_GEAR_ELECTRONICS,  2500,  2000,  false, 1,     0,  0,    0,     0,     false },
-    { true, 48,  "TOOL_FUEL_CANISTER",    "20L Fuel Canister",                          ITEM_CAT_GEAR_ELECTRONICS,  16000, 20000, false, 1,     0,  0,    0,     0,     false },
+    { true, 48,  "TOOL_FUEL_CANISTER",    "20L Fuel Canister",                          ITEM_CAT_GEAR_ELECTRONICS,  2500,  3500,  false, 1,     0,  0,    0,     0,     false },
     { true, 49,  "TOOL_BOLT_CUTTERS",     "Bolt Cutters",                               ITEM_CAT_GEAR_ELECTRONICS,  3200,  2500,  false, 1,     0,  0,    0,     0,     false },
     { true, 50,  "ELEC_MOBILE_PHONE",     "Smartphone",                                 ITEM_CAT_GEAR_ELECTRONICS,  200,   200,   false, 1,     0,  0,    0,     0,     true  },
     { true, 51,  "ELEC_BURNER_PHONE",     "Burner Phone",                               ITEM_CAT_GEAR_ELECTRONICS,  150,   100,   false, 1,     0,  0,    0,     0,     true  },
@@ -290,6 +290,18 @@ static stock Internal_LoadItemDefinitionsFromDbSync()
     }
 
     cache_delete(result);
+
+    if (sItemDefs[48][E_ITEM_VALID] &&
+        (sItemDefs[48][E_ITEM_BASE_WEIGHT_G] > 2500 || sItemDefs[48][E_ITEM_BASE_VOLUME_ML] > 3500))
+    {
+        sItemDefs[48][E_ITEM_BASE_WEIGHT_G] = 2500;
+        sItemDefs[48][E_ITEM_BASE_VOLUME_ML] = 3500;
+        if (DB_IsConnected())
+        {
+            mysql_tquery(gMySQL,
+                "UPDATE `item_definitions` SET `base_weight_g` = 2500, `base_volume_ml` = 3500 WHERE `id` = 48;");
+        }
+    }
     return sLoadedItemDefsCount;
 }
 

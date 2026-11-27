@@ -95,6 +95,7 @@ enum E_CHARACTER_DATA
     E_JAIL_TYPE:E_CHAR_JAIL_KIND,
     bool:E_CHAR_WEAPON_LIC_BANNED,
     bool:E_CHAR_IS_CK_DEAD,
+    bool:E_CHAR_HAS_CLAIMED_FREE_TOOL,
 
     // Двухслойная система хранилищ персонажа (ID в БД и слоты в пуле RAM)
     E_CHAR_LAYER1_DB_ID,
@@ -130,6 +131,7 @@ enum E_CHARACTER_DATA
 };
 
 static stock sCharacters[MAX_PLAYERS][E_CHARACTER_DATA];
+static stock bool:sCharExtendedToolSchema = false;
 static stock sSyntheticCharDbIdSeq = 0;
 static stock sSyntheticBankAccDbIdSeq = 0;
 static stock sCharSqlBuffer[2048];
@@ -193,6 +195,7 @@ static stock Internal_ResetCharacterSlot(playerid)
     sCharacters[playerid][E_CHAR_JAIL_KIND] = JAIL_TYPE_NONE;
     sCharacters[playerid][E_CHAR_WEAPON_LIC_BANNED] = false;
     sCharacters[playerid][E_CHAR_IS_CK_DEAD] = false;
+    sCharacters[playerid][E_CHAR_HAS_CLAIMED_FREE_TOOL] = false;
 
     sCharacters[playerid][E_CHAR_LAYER1_DB_ID] = 0;
     sCharacters[playerid][E_CHAR_LAYER2_DB_ID] = 0;
@@ -540,6 +543,7 @@ static stock Internal_FinalizeCharacterCreation(playerid)
     sCharacters[playerid][E_CHAR_JAIL_KIND] = JAIL_TYPE_NONE;
     sCharacters[playerid][E_CHAR_WEAPON_LIC_BANNED] = Roles_HasPerk(roleId, PERK_NO_WEAPON_LIC);
     sCharacters[playerid][E_CHAR_IS_CK_DEAD] = false;
+    sCharacters[playerid][E_CHAR_HAS_CLAIMED_FREE_TOOL] = false;
     sCharacters[playerid][E_CHAR_BANK_DEBT_USD] = Roles_GetStartDebtUsd(roleId);
 
     new Float:spawnX, Float:spawnY, Float:spawnZ, Float:spawnA;
@@ -688,9 +692,18 @@ public OnAccountAuthenticated(playerid, bool:isNewRegistration)
 
     if (DB_IsConnected() && sCharacters[playerid][E_CHAR_ACCOUNT_ID] > 0 && !isNewRegistration)
     {
-        mysql_format(gMySQL, sCharSqlBuffer, sizeof(sCharSqlBuffer),
-            "SELECT `id`, `gender`, `race`, `role_id`, `level`, `exp_seconds`, `citizenship`, IFNULL(`ssn`, '') AS `ssn`, `skin_id`, `fighting_style`, `hp`, `armour`, `hunger`, `thirst`, `stamina`, `stress`, `addiction_level`, `last_drug_at`, `wanted_level`, `active_play_seconds`, `jail_seconds_left`, `jail_type`, `weapon_license_banned`, `layer1_storage_id`, `layer2_storage_id`, IFNULL(`org_id`, 0) AS `org_id`, IFNULL(`org_rank_id`, 0) AS `org_rank_id`, `bank_debt_usd`, `pos_x`, `pos_y`, `pos_z`, `pos_a`, `interior`, `virtual_world` FROM `characters` WHERE `account_id` = %d AND `is_ck_dead` = 0 ORDER BY `id` DESC LIMIT 1;",
-            sCharacters[playerid][E_CHAR_ACCOUNT_ID]);
+        if (sCharExtendedToolSchema)
+        {
+            mysql_format(gMySQL, sCharSqlBuffer, sizeof(sCharSqlBuffer),
+                "SELECT `id`, `gender`, `race`, `role_id`, `level`, `exp_seconds`, `citizenship`, IFNULL(`ssn`, '') AS `ssn`, `skin_id`, `fighting_style`, `hp`, `armour`, `hunger`, `thirst`, `stamina`, `stress`, `addiction_level`, `last_drug_at`, `wanted_level`, `active_play_seconds`, `jail_seconds_left`, `jail_type`, `weapon_license_banned`, IFNULL(`has_claimed_free_tool`, 0) AS `has_claimed_free_tool`, `layer1_storage_id`, `layer2_storage_id`, IFNULL(`org_id`, 0) AS `org_id`, IFNULL(`org_rank_id`, 0) AS `org_rank_id`, `bank_debt_usd`, `pos_x`, `pos_y`, `pos_z`, `pos_a`, `interior`, `virtual_world` FROM `characters` WHERE `account_id` = %d AND `is_ck_dead` = 0 ORDER BY `id` DESC LIMIT 1;",
+                sCharacters[playerid][E_CHAR_ACCOUNT_ID]);
+        }
+        else
+        {
+            mysql_format(gMySQL, sCharSqlBuffer, sizeof(sCharSqlBuffer),
+                "SELECT `id`, `gender`, `race`, `role_id`, `level`, `exp_seconds`, `citizenship`, IFNULL(`ssn`, '') AS `ssn`, `skin_id`, `fighting_style`, `hp`, `armour`, `hunger`, `thirst`, `stamina`, `stress`, `addiction_level`, `last_drug_at`, `wanted_level`, `active_play_seconds`, `jail_seconds_left`, `jail_type`, `weapon_license_banned`, `layer1_storage_id`, `layer2_storage_id`, IFNULL(`org_id`, 0) AS `org_id`, IFNULL(`org_rank_id`, 0) AS `org_rank_id`, `bank_debt_usd`, `pos_x`, `pos_y`, `pos_z`, `pos_a`, `interior`, `virtual_world` FROM `characters` WHERE `account_id` = %d AND `is_ck_dead` = 0 ORDER BY `id` DESC LIMIT 1;",
+                sCharacters[playerid][E_CHAR_ACCOUNT_ID]);
+        }
 
         mysql_tquery(gMySQL, sCharSqlBuffer, "OnCharacterQueryLoaded", "dd",
             playerid, Config_GetPlayerSessionToken(playerid));
@@ -726,7 +739,7 @@ public OnCharacterQueryLoaded(playerid, sessionToken)
     new charDbId = 0;
     new genderInt = 1, raceInt = 1, roleId = 5, level = 1, expSeconds = 0;
     new skinId = 26, fightStyleInt = 4;
-    new wantedLevel = 0, activePlaySec = 0, jailSecLeft = 0, wepLicBannedInt = 0;
+    new wantedLevel = 0, activePlaySec = 0, jailSecLeft = 0, wepLicBannedInt = 0, claimedToolInt = 0;
     new layer1DbId = 0, layer2DbId = 0, orgId = 0, orgRankId = 0, bankDebtUsd = 0;
     new interior = 0, vw = 0, lastDrugAt = 0;
     new citizenshipStr[16], jailTypeStr[24];
@@ -756,6 +769,10 @@ public OnCharacterQueryLoaded(playerid, sessionToken)
     cache_get_value_name_int(0, "jail_seconds_left", jailSecLeft);
     cache_get_value_name(0, "jail_type", jailTypeStr, sizeof(jailTypeStr));
     cache_get_value_name_int(0, "weapon_license_banned", wepLicBannedInt);
+    if (sCharExtendedToolSchema)
+    {
+        cache_get_value_name_int(0, "has_claimed_free_tool", claimedToolInt);
+    }
 
     cache_get_value_name_int(0, "layer1_storage_id", layer1DbId);
     cache_get_value_name_int(0, "layer2_storage_id", layer2DbId);
@@ -786,6 +803,7 @@ public OnCharacterQueryLoaded(playerid, sessionToken)
     sCharacters[playerid][E_CHAR_JAIL_SECONDS_LEFT] = jailSecLeft;
     sCharacters[playerid][E_CHAR_JAIL_KIND] = Internal_ParseJailType(jailTypeStr);
     sCharacters[playerid][E_CHAR_WEAPON_LIC_BANNED] = (wepLicBannedInt != 0);
+    sCharacters[playerid][E_CHAR_HAS_CLAIMED_FREE_TOOL] = (claimedToolInt != 0);
     sCharacters[playerid][E_CHAR_LAYER1_DB_ID] = layer1DbId;
     sCharacters[playerid][E_CHAR_LAYER2_DB_ID] = layer2DbId;
     sCharacters[playerid][E_CHAR_ORG_ID] = orgId;
@@ -2201,6 +2219,34 @@ stock bool:Character_IsWeaponLicenseBanned(playerid)
     return sCharacters[playerid][E_CHAR_WEAPON_LIC_BANNED];
 }
 
+stock bool:Character_HasClaimedFreeTool(playerid)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !sCharacters[playerid][E_CHAR_LOADED])
+    {
+        return false;
+    }
+    return sCharacters[playerid][E_CHAR_HAS_CLAIMED_FREE_TOOL];
+}
+
+stock Character_SetClaimedFreeTool(playerid, bool:claimed)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !sCharacters[playerid][E_CHAR_LOADED])
+    {
+        return 0;
+    }
+    sCharacters[playerid][E_CHAR_HAS_CLAIMED_FREE_TOOL] = claimed;
+    if (DB_IsConnected() && sCharExtendedToolSchema && sCharacters[playerid][E_CHAR_DB_ID] > 0)
+    {
+        new query[160];
+        mysql_format(gMySQL, query, sizeof(query),
+            "UPDATE `characters` SET `has_claimed_free_tool` = %d WHERE `id` = %d;",
+            claimed ? 1 : 0,
+            sCharacters[playerid][E_CHAR_DB_ID]);
+        mysql_tquery(gMySQL, query);
+    }
+    return 1;
+}
+
 stock Character_AdminSetSkin(playerid, skinId)
 {
     if (playerid < 0 || playerid >= MAX_PLAYERS || !sCharacters[playerid][E_CHAR_LOADED]) return 0;
@@ -2545,6 +2591,32 @@ hook OnGameModeInit()
     for (new i = 0; i < MAX_PLAYERS; i++)
     {
         Internal_ResetCharacterSlot(i);
+    }
+
+    sCharExtendedToolSchema = false;
+    if (DB_IsConnected())
+    {
+        new const Cache:toolColCache = mysql_query(gMySQL,
+            "SELECT COUNT(*) AS `cnt` FROM `information_schema`.`COLUMNS` WHERE `TABLE_SCHEMA` = DATABASE() AND `TABLE_NAME` = 'characters' AND `COLUMN_NAME` = 'has_claimed_free_tool';",
+            true);
+        if (cache_is_valid(toolColCache))
+        {
+            new cnt = 0;
+            cache_get_value_name_int(0, "cnt", cnt);
+            cache_delete(toolColCache);
+            if (cnt > 0)
+            {
+                sCharExtendedToolSchema = true;
+            }
+            else
+            {
+                new const Cache:alterCache = mysql_query(gMySQL,
+                    "ALTER TABLE `characters` ADD COLUMN `has_claimed_free_tool` TINYINT(1) NOT NULL DEFAULT 0 AFTER `is_ck_dead`;",
+                    false);
+                #pragma unused alterCache
+                sCharExtendedToolSchema = true;
+            }
+        }
     }
 
     // Самопроверка применения шаблона роли №6 (Боевой Ветеран: 200 M4) и №3 (Уличная Проститутка: удвоенный Слой 2)
