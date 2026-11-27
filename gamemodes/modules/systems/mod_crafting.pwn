@@ -34,6 +34,22 @@
 
 #define INVALID_ENTERPRISE_ID                   (-1)
 #define INVALID_CRAFT_RECIPE_SLOT               (-1)
+#define INVALID_WORK_POINT_SLOT                 (-1)
+
+#if !defined MAX_ENTERPRISE_WORK_POINTS
+    #define MAX_ENTERPRISE_WORK_POINTS          (2048)
+#endif
+
+#define WORK_NODE_INTERACT_RADIUS               (4.0)
+#define WORK_CARRY_ATTACH_INDEX                 (9)
+#define WORK_CARRY_WARN_COOLDOWN_MS             (1500)
+#define TOTAL_BUILTIN_WORK_POINTS               (9)
+
+#define ENT_VISUAL_PRESET_ORE                   (1)
+#define ENT_VISUAL_PRESET_TIMBER                (2)
+#define ENT_VISUAL_PRESET_HAY                   (3)
+#define ENT_VISUAL_PRESET_OIL                   (4)
+#define ENT_VISUAL_PRESET_CRATE                 (5)
 
 #define TOTAL_FALLBACK_RECIPES                  (92)
 #define TOTAL_FALLBACK_RECIPE_INPUTS            (221)
@@ -62,7 +78,15 @@ enum E_ENTERPRISE_OWNERSHIP
 {
     ENTERPRISE_OWN_STATE = 0,
     ENTERPRISE_OWN_PRIVATE,
-    ENTERPRISE_OWN_UNOWNED
+    ENTERPRISE_OWN_UNOWNED,
+    ENTERPRISE_OWN_ORG_OWNED
+};
+
+enum E_ENTERPRISE_WORK_MODE
+{
+    ENT_WORK_NONE = 0,
+    ENT_WORK_INVENTORY,
+    ENT_WORK_CARRY_PROP
 };
 
 enum E_CRAFT_STATION
@@ -92,7 +116,47 @@ enum E_ENTERPRISE_DATA
     Float:E_ENT_POS_X,
     Float:E_ENT_POS_Y,
     Float:E_ENT_POS_Z,
-    E_ENT_AUCTION_PRICE_USD
+    E_ENT_AUCTION_PRICE_USD,
+    E_ENTERPRISE_WORK_MODE:E_ENT_WORK_MODE,
+    E_ENT_VISUAL_PRESET,
+    bool:E_ENT_REQUIRE_TOOL,
+    E_ENT_WORK_DURATION_SEC,
+    E_ENT_YIELD_ITEM_DEF_ID,
+    E_ENT_YIELD_MIN_G,
+    E_ENT_YIELD_MAX_G
+};
+
+enum E_ENT_WORK_POINT
+{
+    bool:E_EWP_VALID,
+    E_EWP_DB_ID,
+    E_EWP_ENTERPRISE_DB_ID,
+    E_EWP_NODE_INDEX,
+    Float:E_EWP_POS_X,
+    Float:E_EWP_POS_Y,
+    Float:E_EWP_POS_Z,
+    E_EWP_INTERIOR,
+    E_EWP_VW,
+    E_EWP_COOLDOWN_SEC,
+    E_EWP_AVAILABLE_AT_UNIX,
+    STREAMER_TAG_PICKUP:E_EWP_PICKUP,
+    STREAMER_TAG_3D_TEXT_LABEL:E_EWP_LABEL
+};
+
+enum E_PLAYER_WORK_STATE
+{
+    bool:E_PWS_IS_HARVESTING,
+    bool:E_PWS_IS_CARRYING,
+    E_PWS_TOKEN,
+    E_PWS_ENT_SLOT,
+    E_PWS_ENT_DB_ID,
+    E_PWS_WP_SLOT,
+    E_PWS_ITEM_DEF_ID,
+    E_PWS_YIELD_AMOUNT,
+    E_PWS_VISUAL_PRESET,
+    Float:E_PWS_START_X,
+    Float:E_PWS_START_Y,
+    Float:E_PWS_START_Z
 };
 
 enum E_CRAFT_RECIPE
@@ -144,6 +208,17 @@ enum E_FALLBACK_RECIPE
 static stock sEnterprises[MAX_ENTERPRISES][E_ENTERPRISE_DATA];
 new Iterator:EnterpriseIter<MAX_ENTERPRISES>;
 static stock STREAMER_TAG_3D_TEXT_LABEL:sEnterpriseLabel[MAX_ENTERPRISES];
+static stock STREAMER_TAG_PICKUP:sEnterprisePickup[MAX_ENTERPRISES];
+static stock sNextEnterpriseDbId = 17;
+static stock bool:sEnterpriseExtendedSchema = false;
+
+static stock sEnterpriseWorkPoints[MAX_ENTERPRISE_WORK_POINTS][E_ENT_WORK_POINT];
+new Iterator:WorkPointIter<MAX_ENTERPRISE_WORK_POINTS>;
+static stock sNextWorkPointDbId = 1;
+static stock bool:sWorkPointsTableExists = false;
+
+static stock sPlayerWorkState[MAX_PLAYERS][E_PLAYER_WORK_STATE];
+static stock sLastCarrySprintWarnTick[MAX_PLAYERS];
 
 static stock sRecipes[MAX_CRAFT_RECIPES][E_CRAFT_RECIPE];
 static stock Iterator:RecipeIter<MAX_CRAFT_RECIPES>;
@@ -158,22 +233,35 @@ static stock sCraftDialogBuffer[CRAFT_DIALOG_BUFFER_LEN];
 // Этилонные таблицы для автономного режима (когда MySQL недоступен)
 static stock const sBuiltinEnterprises[TOTAL_BUILTIN_ENTERPRISES][E_ENTERPRISE_DATA] =
 {
-    { true, 1,  "Hunter Quarry Iron Mine",           ENTERPRISE_MINE_ORE,   ENTERPRISE_OWN_STATE,   0, 1,  22, INVALID_STORAGE_SLOT, 1500000, 14, 595.4,  872.6,  -42.5, 0 },
-    { true, 2,  "Octane Springs Oil Field",        ENTERPRISE_OIL_RIG,    ENTERPRISE_OWN_STATE,   0, 1,  23, INVALID_STORAGE_SLOT, 1500000, 16, 261.2,  1411.8, 10.6,  0 },
-    { true, 3,  "Angel Pine Logging Complex",    ENTERPRISE_SAWMILL,    ENTERPRISE_OWN_STATE,   0, 1,  24, INVALID_STORAGE_SLOT, 1000000, 12, -533.8, -179.4, 78.4,  0 },
-    { true, 4,  "Flint County Grain Farm",      ENTERPRISE_FARM,       ENTERPRISE_OWN_STATE,   0, 1,  25, INVALID_STORAGE_SLOT, 1000000, 10, -382.1, -1426.3, 25.7, 0 },
-    { true, 5,  "Green Palms Oil Refinery",       ENTERPRISE_REFINERY,   ENTERPRISE_OWN_STATE,   0, 1,  26, INVALID_STORAGE_SLOT, 2500000, 8,  248.4,  1396.2, 10.6,  0 },
-    { true, 6,  "Ocean Docks Steel Mill",         ENTERPRISE_METALLURGY, ENTERPRISE_OWN_STATE,   0, 1,  27, INVALID_STORAGE_SLOT, 2500000, 10, 2180.5, -2253.8, 13.5, 0 },
-    { true, 7,  "Easter Basin Assembly Plant",                 ENTERPRISE_FACTORY,    ENTERPRISE_OWN_UNOWNED, 0, 0,  28, INVALID_STORAGE_SLOT, 1200000, 12, -1042.6, -664.2, 32.0, 850000 },
-    { true, 8,  "Idlewood 24/7 Supermarket",                       ENTERPRISE_RETAIL_SHOP, ENTERPRISE_OWN_UNOWNED, 0, 0,  29, INVALID_STORAGE_SLOT, 400000,  5,  1352.3, -1759.2, 13.5, 250000 },
-    { true, 9,  "Juniper Hill 24/7 Supermarket",                 ENTERPRISE_RETAIL_SHOP, ENTERPRISE_OWN_UNOWNED, 0, 0,  30, INVALID_STORAGE_SLOT, 400000,  5,  -2442.6, 754.8, 35.2,  250000 },
-    { true, 10, "Las Venturas Creek Trading House",               ENTERPRISE_RETAIL_SHOP, ENTERPRISE_OWN_UNOWNED, 0, 0,  31, INVALID_STORAGE_SLOT, 400000,  5,  2194.2, 1991.0, 12.3,  275000 },
-    { true, 11, "Idlewood Gas Station",                    ENTERPRISE_GAS_STATION, ENTERPRISE_OWN_UNOWNED, 0, 0,  32, INVALID_STORAGE_SLOT, 600000,  5,  1940.1, -1772.9, 13.4, 350000 },
-    { true, 12, "Easter Basin Gas Station",               ENTERPRISE_GAS_STATION, ENTERPRISE_OWN_UNOWNED, 0, 0,  33, INVALID_STORAGE_SLOT, 600000,  5,  -1676.3, 413.2, 7.2,   350000 },
-    { true, 13, "Emerald Isle Gas Station",          ENTERPRISE_GAS_STATION, ENTERPRISE_OWN_UNOWNED, 0, 0,  34, INVALID_STORAGE_SLOT, 600000,  5,  2115.2, 920.1, 10.8,  375000 },
-    { true, 14, "East Los Santos Chop Shop",          ENTERPRISE_CHOP_SHOP,   ENTERPRISE_OWN_PRIVATE, 0, 19, 35, INVALID_STORAGE_SLOT, 300000,  8,  2403.5, -1406.2, 24.0, 0 },
-    { true, 15, "Doherty Underground Garage",                      ENTERPRISE_CHOP_SHOP,   ENTERPRISE_OWN_PRIVATE, 0, 20, 36, INVALID_STORAGE_SLOT, 350000,  8,  -2051.8, 178.4, 28.8,  0 },
-    { true, 16, "Redsands West Chop Shop",                   ENTERPRISE_CHOP_SHOP,   ENTERPRISE_OWN_PRIVATE, 0, 21, 37, INVALID_STORAGE_SLOT, 400000,  8,  1658.4, 2196.1, 10.8, 0 }
+    { true, 1,  "Hunter Quarry Iron Mine",        ENTERPRISE_MINE_ORE,    ENTERPRISE_OWN_STATE,   0, 1,  22, INVALID_STORAGE_SLOT, 1500000, 14, 595.4,   872.6,   -42.5, 0,      ENT_WORK_CARRY_PROP, ENT_VISUAL_PRESET_ORE,    true,  5, 77, 10, 20 },
+    { true, 2,  "Octane Springs Oil Field",       ENTERPRISE_OIL_RIG,     ENTERPRISE_OWN_STATE,   0, 1,  23, INVALID_STORAGE_SLOT, 1500000, 16, 261.2,   1411.8,  10.6,  0,      ENT_WORK_INVENTORY,  ENT_VISUAL_PRESET_OIL,    true,  6, 76, 10, 20 },
+    { true, 3,  "Angel Pine Logging Complex",     ENTERPRISE_SAWMILL,     ENTERPRISE_OWN_STATE,   0, 1,  24, INVALID_STORAGE_SLOT, 1000000, 12, -533.8,  -179.4,  78.4,  0,      ENT_WORK_CARRY_PROP, ENT_VISUAL_PRESET_TIMBER, true,  5, 78, 10, 20 },
+    { true, 4,  "Flint County Grain Farm",        ENTERPRISE_FARM,        ENTERPRISE_OWN_STATE,   0, 1,  25, INVALID_STORAGE_SLOT, 1000000, 10, -382.1,  -1426.3, 25.7,  0,      ENT_WORK_CARRY_PROP, ENT_VISUAL_PRESET_HAY,    false, 4, 80, 10, 20 },
+    { true, 5,  "Green Palms Oil Refinery",       ENTERPRISE_REFINERY,    ENTERPRISE_OWN_STATE,   0, 1,  26, INVALID_STORAGE_SLOT, 2500000, 8,  248.4,   1396.2,  10.6,  0,      ENT_WORK_NONE,       ENT_VISUAL_PRESET_CRATE,  false, 5, 0,  10, 20 },
+    { true, 6,  "Ocean Docks Steel Mill",         ENTERPRISE_METALLURGY,  ENTERPRISE_OWN_STATE,   0, 1,  27, INVALID_STORAGE_SLOT, 2500000, 10, 2180.5,  -2253.8, 13.5,  0,      ENT_WORK_NONE,       ENT_VISUAL_PRESET_CRATE,  false, 5, 0,  10, 20 },
+    { true, 7,  "Easter Basin Assembly Plant",    ENTERPRISE_FACTORY,     ENTERPRISE_OWN_UNOWNED, 0, 0,  28, INVALID_STORAGE_SLOT, 1200000, 12, -1042.6, -664.2,  32.0,  850000, ENT_WORK_NONE,       ENT_VISUAL_PRESET_CRATE,  false, 5, 0,  10, 20 },
+    { true, 8,  "Idlewood 24/7 Supermarket",      ENTERPRISE_RETAIL_SHOP, ENTERPRISE_OWN_UNOWNED, 0, 0,  29, INVALID_STORAGE_SLOT, 400000,  5,  1352.3,  -1759.2, 13.5,  250000, ENT_WORK_NONE,       ENT_VISUAL_PRESET_CRATE,  false, 5, 0,  10, 20 },
+    { true, 9,  "Juniper Hill 24/7 Supermarket",  ENTERPRISE_RETAIL_SHOP, ENTERPRISE_OWN_UNOWNED, 0, 0,  30, INVALID_STORAGE_SLOT, 400000,  5,  -2442.6, 754.8,   35.2,  250000, ENT_WORK_NONE,       ENT_VISUAL_PRESET_CRATE,  false, 5, 0,  10, 20 },
+    { true, 10, "Las Venturas Creek Trading House", ENTERPRISE_RETAIL_SHOP, ENTERPRISE_OWN_UNOWNED, 0, 0, 31, INVALID_STORAGE_SLOT, 400000,  5,  2194.2,  1991.0,  12.3,  275000, ENT_WORK_NONE,       ENT_VISUAL_PRESET_CRATE,  false, 5, 0,  10, 20 },
+    { true, 11, "Idlewood Gas Station",           ENTERPRISE_GAS_STATION, ENTERPRISE_OWN_UNOWNED, 0, 0,  32, INVALID_STORAGE_SLOT, 600000,  5,  1940.1,  -1772.9, 13.4,  350000, ENT_WORK_NONE,       ENT_VISUAL_PRESET_OIL,    false, 5, 0,  10, 20 },
+    { true, 12, "Easter Basin Gas Station",       ENTERPRISE_GAS_STATION, ENTERPRISE_OWN_UNOWNED, 0, 0,  33, INVALID_STORAGE_SLOT, 600000,  5,  -1676.3, 413.2,   7.2,   350000, ENT_WORK_NONE,       ENT_VISUAL_PRESET_OIL,    false, 5, 0,  10, 20 },
+    { true, 13, "Emerald Isle Gas Station",       ENTERPRISE_GAS_STATION, ENTERPRISE_OWN_UNOWNED, 0, 0,  34, INVALID_STORAGE_SLOT, 600000,  5,  2115.2,  920.1,   10.8,  375000, ENT_WORK_NONE,       ENT_VISUAL_PRESET_OIL,    false, 5, 0,  10, 20 },
+    { true, 14, "East Los Santos Chop Shop",      ENTERPRISE_CHOP_SHOP,   ENTERPRISE_OWN_PRIVATE, 0, 19, 35, INVALID_STORAGE_SLOT, 300000,  8,  2403.5,  -1406.2, 24.0,  0,      ENT_WORK_NONE,       ENT_VISUAL_PRESET_CRATE,  false, 5, 0,  10, 20 },
+    { true, 15, "Doherty Underground Garage",     ENTERPRISE_CHOP_SHOP,   ENTERPRISE_OWN_PRIVATE, 0, 20, 36, INVALID_STORAGE_SLOT, 350000,  8,  -2051.8, 178.4,   28.8,  0,      ENT_WORK_NONE,       ENT_VISUAL_PRESET_CRATE,  false, 5, 0,  10, 20 },
+    { true, 16, "Redsands West Chop Shop",        ENTERPRISE_CHOP_SHOP,   ENTERPRISE_OWN_PRIVATE, 0, 21, 37, INVALID_STORAGE_SLOT, 400000,  8,  1658.4,  2196.1,  10.8,  0,      ENT_WORK_NONE,       ENT_VISUAL_PRESET_CRATE,  false, 5, 0,  10, 20 }
+};
+
+static stock const sBuiltinWorkPoints[TOTAL_BUILTIN_WORK_POINTS][E_ENT_WORK_POINT] =
+{
+    { true, 1, 1, 1, 608.50,  868.20,  -42.96, 0, 0, 15, 0, STREAMER_TAG_PICKUP:INVALID_STREAMER_ID, STREAMER_TAG_3D_TEXT_LABEL:INVALID_STREAMER_ID },
+    { true, 2, 1, 2, 616.80,  879.40,  -42.96, 0, 0, 15, 0, STREAMER_TAG_PICKUP:INVALID_STREAMER_ID, STREAMER_TAG_3D_TEXT_LABEL:INVALID_STREAMER_ID },
+    { true, 3, 1, 3, 584.10,  859.30,  -42.50, 0, 0, 15, 0, STREAMER_TAG_PICKUP:INVALID_STREAMER_ID, STREAMER_TAG_3D_TEXT_LABEL:INVALID_STREAMER_ID },
+    { true, 4, 2, 1, 272.40,  1419.60, 10.58,  0, 0, 15, 0, STREAMER_TAG_PICKUP:INVALID_STREAMER_ID, STREAMER_TAG_3D_TEXT_LABEL:INVALID_STREAMER_ID },
+    { true, 5, 2, 2, 252.80,  1424.10, 10.58,  0, 0, 15, 0, STREAMER_TAG_PICKUP:INVALID_STREAMER_ID, STREAMER_TAG_3D_TEXT_LABEL:INVALID_STREAMER_ID },
+    { true, 6, 3, 1, -522.40, -187.10, 78.40,  0, 0, 15, 0, STREAMER_TAG_PICKUP:INVALID_STREAMER_ID, STREAMER_TAG_3D_TEXT_LABEL:INVALID_STREAMER_ID },
+    { true, 7, 3, 2, -544.90, -191.60, 78.40,  0, 0, 15, 0, STREAMER_TAG_PICKUP:INVALID_STREAMER_ID, STREAMER_TAG_3D_TEXT_LABEL:INVALID_STREAMER_ID },
+    { true, 8, 4, 1, -371.50, -1434.80, 25.72, 0, 0, 15, 0, STREAMER_TAG_PICKUP:INVALID_STREAMER_ID, STREAMER_TAG_3D_TEXT_LABEL:INVALID_STREAMER_ID },
+    { true, 9, 4, 2, -393.20, -1438.10, 25.72, 0, 0, 15, 0, STREAMER_TAG_PICKUP:INVALID_STREAMER_ID, STREAMER_TAG_3D_TEXT_LABEL:INVALID_STREAMER_ID }
 };
 
 static stock const sFallbackRecipeMeta[TOTAL_FALLBACK_RECIPES][E_FALLBACK_RECIPE] =
@@ -486,6 +574,38 @@ static stock Internal_ResetEnterprise(enterprise_id)
     sEnterprises[enterprise_id][E_ENT_POS_Y] = 0.0;
     sEnterprises[enterprise_id][E_ENT_POS_Z] = 0.0;
     sEnterprises[enterprise_id][E_ENT_AUCTION_PRICE_USD] = 0;
+    sEnterprises[enterprise_id][E_ENT_WORK_MODE] = ENT_WORK_NONE;
+    sEnterprises[enterprise_id][E_ENT_VISUAL_PRESET] = ENT_VISUAL_PRESET_ORE;
+    sEnterprises[enterprise_id][E_ENT_REQUIRE_TOOL] = false;
+    sEnterprises[enterprise_id][E_ENT_WORK_DURATION_SEC] = 5;
+    sEnterprises[enterprise_id][E_ENT_YIELD_ITEM_DEF_ID] = 0;
+    sEnterprises[enterprise_id][E_ENT_YIELD_MIN_G] = 10;
+    sEnterprises[enterprise_id][E_ENT_YIELD_MAX_G] = 20;
+}
+
+static stock Internal_ResetWorkPoint(wp_slot)
+{
+    if (sEnterpriseWorkPoints[wp_slot][E_EWP_PICKUP] != STREAMER_TAG_PICKUP:INVALID_STREAMER_ID)
+    {
+        DestroyDynamicPickup(sEnterpriseWorkPoints[wp_slot][E_EWP_PICKUP]);
+        sEnterpriseWorkPoints[wp_slot][E_EWP_PICKUP] = STREAMER_TAG_PICKUP:INVALID_STREAMER_ID;
+    }
+    if (sEnterpriseWorkPoints[wp_slot][E_EWP_LABEL] != STREAMER_TAG_3D_TEXT_LABEL:INVALID_STREAMER_ID)
+    {
+        DestroyDynamic3DTextLabel(sEnterpriseWorkPoints[wp_slot][E_EWP_LABEL]);
+        sEnterpriseWorkPoints[wp_slot][E_EWP_LABEL] = STREAMER_TAG_3D_TEXT_LABEL:INVALID_STREAMER_ID;
+    }
+    sEnterpriseWorkPoints[wp_slot][E_EWP_VALID] = false;
+    sEnterpriseWorkPoints[wp_slot][E_EWP_DB_ID] = 0;
+    sEnterpriseWorkPoints[wp_slot][E_EWP_ENTERPRISE_DB_ID] = 0;
+    sEnterpriseWorkPoints[wp_slot][E_EWP_NODE_INDEX] = 0;
+    sEnterpriseWorkPoints[wp_slot][E_EWP_POS_X] = 0.0;
+    sEnterpriseWorkPoints[wp_slot][E_EWP_POS_Y] = 0.0;
+    sEnterpriseWorkPoints[wp_slot][E_EWP_POS_Z] = 0.0;
+    sEnterpriseWorkPoints[wp_slot][E_EWP_INTERIOR] = 0;
+    sEnterpriseWorkPoints[wp_slot][E_EWP_VW] = 0;
+    sEnterpriseWorkPoints[wp_slot][E_EWP_COOLDOWN_SEC] = 15;
+    sEnterpriseWorkPoints[wp_slot][E_EWP_AVAILABLE_AT_UNIX] = 0;
 }
 
 static stock Internal_ParseEnterpriseType(const typeStr[])
@@ -503,11 +623,61 @@ static stock Internal_ParseEnterpriseType(const typeStr[])
     return _:ENTERPRISE_NONE;
 }
 
+static stock Internal_EnterpriseTypeToString(E_ENTERPRISE_TYPE:type, output[], len = sizeof(output))
+{
+    switch (type)
+    {
+        case ENTERPRISE_MINE_ORE:    format(output, len, "MINE_ORE");
+        case ENTERPRISE_OIL_RIG:     format(output, len, "OIL_RIG");
+        case ENTERPRISE_SAWMILL:     format(output, len, "SAWMILL");
+        case ENTERPRISE_FARM:        format(output, len, "FARM");
+        case ENTERPRISE_REFINERY:    format(output, len, "REFINERY");
+        case ENTERPRISE_METALLURGY:  format(output, len, "METALLURGY");
+        case ENTERPRISE_FACTORY:     format(output, len, "FACTORY");
+        case ENTERPRISE_RETAIL_SHOP: format(output, len, "RETAIL_SHOP");
+        case ENTERPRISE_GAS_STATION: format(output, len, "GAS_STATION");
+        case ENTERPRISE_CHOP_SHOP:   format(output, len, "CHOP_SHOP");
+        default:                     format(output, len, "MINE_ORE");
+    }
+    return 1;
+}
+
 static stock Internal_ParseOwnership(const ownerStr[])
 {
-    if (!strcmp(ownerStr, "STATE", true))   return _:ENTERPRISE_OWN_STATE;
-    if (!strcmp(ownerStr, "PRIVATE", true)) return _:ENTERPRISE_OWN_PRIVATE;
+    if (!strcmp(ownerStr, "STATE", true))     return _:ENTERPRISE_OWN_STATE;
+    if (!strcmp(ownerStr, "PRIVATE", true))   return _:ENTERPRISE_OWN_PRIVATE;
+    if (!strcmp(ownerStr, "ORG_OWNED", true)) return _:ENTERPRISE_OWN_ORG_OWNED;
     return _:ENTERPRISE_OWN_UNOWNED;
+}
+
+static stock Internal_OwnershipToString(E_ENTERPRISE_OWNERSHIP:ownership, output[], len = sizeof(output))
+{
+    switch (ownership)
+    {
+        case ENTERPRISE_OWN_STATE:     format(output, len, "STATE");
+        case ENTERPRISE_OWN_PRIVATE:   format(output, len, "PRIVATE");
+        case ENTERPRISE_OWN_ORG_OWNED: format(output, len, "ORG_OWNED");
+        default:                       format(output, len, "UNOWNED");
+    }
+    return 1;
+}
+
+static stock E_ENTERPRISE_WORK_MODE:Internal_ParseWorkMode(const modeStr[])
+{
+    if (!strcmp(modeStr, "INVENTORY", true))  return ENT_WORK_INVENTORY;
+    if (!strcmp(modeStr, "CARRY_PROP", true)) return ENT_WORK_CARRY_PROP;
+    return ENT_WORK_NONE;
+}
+
+static stock Internal_WorkModeToString(E_ENTERPRISE_WORK_MODE:mode, output[], len = sizeof(output))
+{
+    switch (mode)
+    {
+        case ENT_WORK_INVENTORY:  format(output, len, "INVENTORY");
+        case ENT_WORK_CARRY_PROP: format(output, len, "CARRY_PROP");
+        default:                  format(output, len, "NONE");
+    }
+    return 1;
 }
 
 static stock E_CRAFT_STATION:Internal_ParseStationType(const stationStr[])
@@ -525,16 +695,16 @@ static stock Internal_GetEnterpriseTypeTitleRu(E_ENTERPRISE_TYPE:type, output[],
 {
     switch (type)
     {
-        case ENTERPRISE_MINE_ORE:    format(output, len, "Ore quarry");
-        case ENTERPRISE_OIL_RIG:     format(output, len, "Oil production");
+        case ENTERPRISE_MINE_ORE:    format(output, len, "Ore Quarry");
+        case ENTERPRISE_OIL_RIG:     format(output, len, "Oil Field");
         case ENTERPRISE_SAWMILL:     format(output, len, "Sawmill");
-        case ENTERPRISE_FARM:        format(output, len, "Farm");
-        case ENTERPRISE_REFINERY:    format(output, len, "Oil refining");
-        case ENTERPRISE_METALLURGY:  format(output, len, "Metallurgy");
-        case ENTERPRISE_FACTORY:     format(output, len, "Assembly plant");
-        case ENTERPRISE_RETAIL_SHOP: format(output, len, "Retail store");
-        case ENTERPRISE_GAS_STATION: format(output, len, "Gas station");
-        case ENTERPRISE_CHOP_SHOP:   format(output, len, "Auto disassembly");
+        case ENTERPRISE_FARM:        format(output, len, "Agricultural Farm");
+        case ENTERPRISE_REFINERY:    format(output, len, "Oil Refinery");
+        case ENTERPRISE_METALLURGY:  format(output, len, "Steel Mill");
+        case ENTERPRISE_FACTORY:     format(output, len, "Assembly Plant");
+        case ENTERPRISE_RETAIL_SHOP: format(output, len, "Retail Shop");
+        case ENTERPRISE_GAS_STATION: format(output, len, "Gas Station");
+        case ENTERPRISE_CHOP_SHOP:   format(output, len, "Chop Shop");
         default:                     format(output, len, "Enterprise");
     }
     return 1;
@@ -544,9 +714,10 @@ static stock Internal_GetOwnershipTitleRu(E_ENTERPRISE_OWNERSHIP:ownership, outp
 {
     switch (ownership)
     {
-        case ENTERPRISE_OWN_STATE:   format(output, len, "State");
-        case ENTERPRISE_OWN_PRIVATE: format(output, len, "Private");
-        default:                     format(output, len, "Unowned");
+        case ENTERPRISE_OWN_STATE:     format(output, len, "State");
+        case ENTERPRISE_OWN_PRIVATE:   format(output, len, "Private");
+        case ENTERPRISE_OWN_ORG_OWNED: format(output, len, "Organization");
+        default:                       format(output, len, "Unowned");
     }
     return 1;
 }
@@ -582,32 +753,87 @@ static stock Internal_GetPrimaryResourceItem(E_ENTERPRISE_TYPE:type)
 {
     switch (type)
     {
-        case ENTERPRISE_MINE_ORE: return 77; // Железная руда
-        case ENTERPRISE_OIL_RIG:  return 76; // Сырая нефть
-        case ENTERPRISE_SAWMILL:  return 78; // Древесина-кругляк
-        case ENTERPRISE_FARM:     return 80; // Зерно и мука
+        case ENTERPRISE_MINE_ORE: return 77; // Iron Ore
+        case ENTERPRISE_OIL_RIG:  return 76; // Crude Oil
+        case ENTERPRISE_SAWMILL:  return 78; // Raw Log
+        case ENTERPRISE_FARM:     return 80; // Grain and Flour
     }
     return 0;
+}
+
+static stock Internal_GetDefaultVisualPreset(E_ENTERPRISE_TYPE:type)
+{
+    switch (type)
+    {
+        case ENTERPRISE_MINE_ORE:               return ENT_VISUAL_PRESET_ORE;
+        case ENTERPRISE_SAWMILL:                return ENT_VISUAL_PRESET_TIMBER;
+        case ENTERPRISE_FARM:                   return ENT_VISUAL_PRESET_HAY;
+        case ENTERPRISE_OIL_RIG,
+             ENTERPRISE_REFINERY,
+             ENTERPRISE_GAS_STATION:            return ENT_VISUAL_PRESET_OIL;
+        default:                                return ENT_VISUAL_PRESET_CRATE;
+    }
+    return ENT_VISUAL_PRESET_ORE;
+}
+
+static stock Internal_GetVisualPresetPickupModel(preset)
+{
+    switch (preset)
+    {
+        case ENT_VISUAL_PRESET_ORE:    return 1279; // Ore / Package pickup
+        case ENT_VISUAL_PRESET_TIMBER: return 1463; // Timber / Wood logs
+        case ENT_VISUAL_PRESET_HAY:    return 1454; // Hay bale / Crop
+        case ENT_VISUAL_PRESET_OIL:    return 1650; // Petrol Canister / Oil
+        case ENT_VISUAL_PRESET_CRATE:  return 1271; // Industrial Crate
+    }
+    return 1279;
+}
+
+static stock Internal_GetVisualPresetCarryModel(preset)
+{
+    switch (preset)
+    {
+        case ENT_VISUAL_PRESET_ORE:    return 2936; // Rock / Ore block
+        case ENT_VISUAL_PRESET_TIMBER: return 1463; // Wood log bundle
+        case ENT_VISUAL_PRESET_HAY:    return 2901; // Crop / Grain sack
+        case ENT_VISUAL_PRESET_OIL:    return 1650; // Oil canister
+        case ENT_VISUAL_PRESET_CRATE:  return 2969; // Industrial crate
+    }
+    return 2969;
 }
 
 static stock Internal_GetRequiredToolItem(E_ENTERPRISE_TYPE:type)
 {
     switch (type)
     {
-        case ENTERPRISE_MINE_ORE: return 54; // Шахтерская кирка
-        case ENTERPRISE_OIL_RIG:  return 48; // Канистра с бензином
-        case ENTERPRISE_SAWMILL:  return 9;  // Бензопила
+        case ENTERPRISE_MINE_ORE: return 54; // Mining Pickaxe
+        case ENTERPRISE_OIL_RIG:  return 48; // 20L Fuel Canister
+        case ENTERPRISE_SAWMILL:  return 9;  // Chainsaw
+        case ENTERPRISE_FARM:     return 6;  // Shovel
     }
     return 0;
+}
+
+static stock Internal_GetRequiredToolForPreset(preset, E_ENTERPRISE_TYPE:type)
+{
+    switch (preset)
+    {
+        case ENT_VISUAL_PRESET_ORE:    return 54; // Mining Pickaxe (ID 54)
+        case ENT_VISUAL_PRESET_TIMBER: return 9;  // Chainsaw (ID 9)
+        case ENT_VISUAL_PRESET_HAY:    return 6;  // Shovel (ID 6)
+        case ENT_VISUAL_PRESET_OIL:    return 48; // 20L Fuel Canister (ID 48)
+        case ENT_VISUAL_PRESET_CRATE:  return 46; // Mechanic's Wrench Kit (ID 46)
+    }
+    return Internal_GetRequiredToolItem(type);
 }
 
 static stock Internal_GetExtractionSkillRequirement(E_ENTERPRISE_TYPE:type)
 {
     switch (type)
     {
-        case ENTERPRISE_MINE_ORE: return 50;
-        case ENTERPRISE_OIL_RIG:  return 100;
-        case ENTERPRISE_SAWMILL:  return 50;
+        case ENTERPRISE_MINE_ORE: return 0;
+        case ENTERPRISE_OIL_RIG:  return 0;
+        case ENTERPRISE_SAWMILL:  return 0;
     }
     return 0;
 }
@@ -646,6 +872,126 @@ static stock bool:Internal_IsStationAllowedForEnterprise(E_ENTERPRISE_TYPE:type,
     return false;
 }
 
+static stock Internal_RefreshWorkPointVisuals(wp_slot)
+{
+    if (wp_slot < 0 || wp_slot >= MAX_ENTERPRISE_WORK_POINTS ||
+        !sEnterpriseWorkPoints[wp_slot][E_EWP_VALID])
+    {
+        return 0;
+    }
+
+    if (sEnterpriseWorkPoints[wp_slot][E_EWP_PICKUP] != STREAMER_TAG_PICKUP:INVALID_STREAMER_ID)
+    {
+        DestroyDynamicPickup(sEnterpriseWorkPoints[wp_slot][E_EWP_PICKUP]);
+        sEnterpriseWorkPoints[wp_slot][E_EWP_PICKUP] = STREAMER_TAG_PICKUP:INVALID_STREAMER_ID;
+    }
+    if (sEnterpriseWorkPoints[wp_slot][E_EWP_LABEL] != STREAMER_TAG_3D_TEXT_LABEL:INVALID_STREAMER_ID)
+    {
+        DestroyDynamic3DTextLabel(sEnterpriseWorkPoints[wp_slot][E_EWP_LABEL]);
+        sEnterpriseWorkPoints[wp_slot][E_EWP_LABEL] = STREAMER_TAG_3D_TEXT_LABEL:INVALID_STREAMER_ID;
+    }
+
+    new entSlot = INVALID_ENTERPRISE_ID;
+    new const targetEntDbId = sEnterpriseWorkPoints[wp_slot][E_EWP_ENTERPRISE_DB_ID];
+    if (targetEntDbId > 0)
+    {
+        foreach (new eId : EnterpriseIter)
+        {
+            if (sEnterprises[eId][E_ENT_VALID] && sEnterprises[eId][E_ENT_DB_ID] == targetEntDbId)
+            {
+                entSlot = eId;
+                break;
+            }
+        }
+    }
+    new preset = ENT_VISUAL_PRESET_ORE;
+    new entName[64];
+    new itemName[64];
+    new yieldMin = 10, yieldMax = 20;
+
+    if (entSlot != INVALID_ENTERPRISE_ID)
+    {
+        preset = sEnterprises[entSlot][E_ENT_VISUAL_PRESET];
+        format(entName, sizeof(entName), "%s", sEnterprises[entSlot][E_ENT_NAME]);
+        new itemDefId = sEnterprises[entSlot][E_ENT_YIELD_ITEM_DEF_ID];
+        if (itemDefId <= 0)
+        {
+            itemDefId = Internal_GetPrimaryResourceItem(sEnterprises[entSlot][E_ENT_TYPE]);
+        }
+        if (itemDefId > 0 && Item_IsValid(itemDefId))
+        {
+            Item_GetName(itemDefId, itemName, sizeof(itemName));
+        }
+        else
+        {
+            format(itemName, sizeof(itemName), "Raw Material");
+        }
+        yieldMin = sEnterprises[entSlot][E_ENT_YIELD_MIN_G];
+        yieldMax = sEnterprises[entSlot][E_ENT_YIELD_MAX_G];
+    }
+    else
+    {
+        format(entName, sizeof(entName), "Enterprise #%d", sEnterpriseWorkPoints[wp_slot][E_EWP_ENTERPRISE_DB_ID]);
+        format(itemName, sizeof(itemName), "Raw Material");
+    }
+
+    new const pickupModel = Internal_GetVisualPresetPickupModel(preset);
+    sEnterpriseWorkPoints[wp_slot][E_EWP_PICKUP] = CreateDynamicPickup(
+        pickupModel,
+        1,
+        sEnterpriseWorkPoints[wp_slot][E_EWP_POS_X],
+        sEnterpriseWorkPoints[wp_slot][E_EWP_POS_Y],
+        sEnterpriseWorkPoints[wp_slot][E_EWP_POS_Z],
+        sEnterpriseWorkPoints[wp_slot][E_EWP_VW],
+        sEnterpriseWorkPoints[wp_slot][E_EWP_INTERIOR],
+        -1,
+        80.0
+    );
+
+    new labelText[224];
+    format(labelText, sizeof(labelText),
+        "{FFC800}%s {FFFFFF}| Node #%d\nOutput: %s (%d..%d units)\n{66CC66}Press [Y] (/act) or /mine",
+        entName,
+        sEnterpriseWorkPoints[wp_slot][E_EWP_NODE_INDEX],
+        itemName,
+        yieldMin,
+        yieldMax);
+
+    sEnterpriseWorkPoints[wp_slot][E_EWP_LABEL] = CreateDynamic3DTextLabel(
+        labelText,
+        COLOR_UI_INFO,
+        sEnterpriseWorkPoints[wp_slot][E_EWP_POS_X],
+        sEnterpriseWorkPoints[wp_slot][E_EWP_POS_Y],
+        sEnterpriseWorkPoints[wp_slot][E_EWP_POS_Z] + 0.85,
+        25.0,
+        INVALID_PLAYER_ID,
+        INVALID_VEHICLE_ID,
+        0,
+        sEnterpriseWorkPoints[wp_slot][E_EWP_VW],
+        sEnterpriseWorkPoints[wp_slot][E_EWP_INTERIOR],
+        -1,
+        80.0
+    );
+    return 1;
+}
+
+static stock Internal_RefreshEnterpriseWorkPointVisuals(ent_db_id)
+{
+    if (ent_db_id <= 0)
+    {
+        return 0;
+    }
+    foreach (new wpSlot : WorkPointIter)
+    {
+        if (sEnterpriseWorkPoints[wpSlot][E_EWP_VALID] &&
+            sEnterpriseWorkPoints[wpSlot][E_EWP_ENTERPRISE_DB_ID] == ent_db_id)
+        {
+            Internal_RefreshWorkPointVisuals(wpSlot);
+        }
+    }
+    return 1;
+}
+
 static stock Internal_RefreshEnterpriseLabel(enterprise_id)
 {
     if (enterprise_id < 0 || enterprise_id >= MAX_ENTERPRISES ||
@@ -659,8 +1005,13 @@ static stock Internal_RefreshEnterpriseLabel(enterprise_id)
         DestroyDynamic3DTextLabel(sEnterpriseLabel[enterprise_id]);
         sEnterpriseLabel[enterprise_id] = STREAMER_TAG_3D_TEXT_LABEL:INVALID_STREAMER_ID;
     }
+    if (sEnterprisePickup[enterprise_id] != STREAMER_TAG_PICKUP:INVALID_STREAMER_ID)
+    {
+        DestroyDynamicPickup(sEnterprisePickup[enterprise_id]);
+        sEnterprisePickup[enterprise_id] = STREAMER_TAG_PICKUP:INVALID_STREAMER_ID;
+    }
 
-    new labelText[256];
+    new labelText[320];
     new typeTitle[32];
     new ownerTitle[32];
 
@@ -668,27 +1019,41 @@ static stock Internal_RefreshEnterpriseLabel(enterprise_id)
     Internal_GetOwnershipTitleRu(sEnterprises[enterprise_id][E_ENT_OWNERSHIP], ownerTitle, sizeof(ownerTitle));
 
     format(labelText, sizeof(labelText),
-        "%s\n%s | %s\nSalary: $%d/kg\nTeams: /mine /deliver /craft /market /enterprise",
+        "{FFC800}%s {FFFFFF}(#%d)\n%s | %s\nWage: $%d/kg | Reserve: $%d\nCommands: /mine /deliver /craft /market /biz",
         sEnterprises[enterprise_id][E_ENT_NAME],
+        sEnterprises[enterprise_id][E_ENT_DB_ID],
         typeTitle,
         ownerTitle,
-        sEnterprises[enterprise_id][E_ENT_WAGE_PER_KG_USD]);
+        sEnterprises[enterprise_id][E_ENT_WAGE_PER_KG_USD],
+        sEnterprises[enterprise_id][E_ENT_RESERVE_USD]);
 
     if (sEnterprises[enterprise_id][E_ENT_OWNERSHIP] == ENTERPRISE_OWN_UNOWNED &&
         sEnterprises[enterprise_id][E_ENT_AUCTION_PRICE_USD] > 0)
     {
         new auctionLine[64];
-        format(auctionLine, sizeof(auctionLine), "\nAuction: /auction ($%d)",
+        format(auctionLine, sizeof(auctionLine), "\n{66CC66}Auction: /auction ($%d)",
             sEnterprises[enterprise_id][E_ENT_AUCTION_PRICE_USD]);
         strcat(labelText, auctionLine, sizeof(labelText));
     }
+
+    sEnterprisePickup[enterprise_id] = CreateDynamicPickup(
+        1274,
+        1,
+        sEnterprises[enterprise_id][E_ENT_POS_X],
+        sEnterprises[enterprise_id][E_ENT_POS_Y],
+        sEnterprises[enterprise_id][E_ENT_POS_Z],
+        0,
+        0,
+        -1,
+        100.0
+    );
 
     sEnterpriseLabel[enterprise_id] = CreateDynamic3DTextLabel(
         labelText,
         COLOR_UI_INFO,
         sEnterprises[enterprise_id][E_ENT_POS_X],
         sEnterprises[enterprise_id][E_ENT_POS_Y],
-        sEnterprises[enterprise_id][E_ENT_POS_Z] + 2.0,
+        sEnterprises[enterprise_id][E_ENT_POS_Z] + 1.5,
         ENTERPRISE_LABEL_DRAW_DISTANCE,
         INVALID_PLAYER_ID,
         INVALID_VEHICLE_ID,
@@ -708,6 +1073,13 @@ static stock Internal_CreateEnterpriseLabels()
             Internal_RefreshEnterpriseLabel(enterpriseId);
         }
     }
+    foreach (new wpSlot : WorkPointIter)
+    {
+        if (sEnterpriseWorkPoints[wpSlot][E_EWP_VALID])
+        {
+            Internal_RefreshWorkPointVisuals(wpSlot);
+        }
+    }
 }
 
 static stock Internal_LoadBuiltinEnterprises()
@@ -722,6 +1094,28 @@ static stock Internal_LoadBuiltinEnterprises()
         Iter_Add(EnterpriseIter, slotId);
         sEnterprises[slotId] = sBuiltinEnterprises[i];
         sEnterprises[slotId][E_ENT_WAREHOUSE_SLOT] = INVALID_STORAGE_SLOT;
+        if (sEnterprises[slotId][E_ENT_DB_ID] >= sNextEnterpriseDbId)
+        {
+            sNextEnterpriseDbId = sEnterprises[slotId][E_ENT_DB_ID] + 1;
+        }
+    }
+}
+
+static stock Internal_LoadBuiltinWorkPoints()
+{
+    for (new i = 0; i < TOTAL_BUILTIN_WORK_POINTS; i++)
+    {
+        new const wpSlot = Iter_Free(WorkPointIter);
+        if (wpSlot == INVALID_ITERATOR_SLOT)
+        {
+            break;
+        }
+        Iter_Add(WorkPointIter, wpSlot);
+        sEnterpriseWorkPoints[wpSlot] = sBuiltinWorkPoints[i];
+        if (sEnterpriseWorkPoints[wpSlot][E_EWP_DB_ID] >= sNextWorkPointDbId)
+        {
+            sNextWorkPointDbId = sEnterpriseWorkPoints[wpSlot][E_EWP_DB_ID] + 1;
+        }
     }
 }
 
@@ -732,6 +1126,7 @@ static stock Internal_LoadEnterprisesSync()
     {
         Internal_ResetEnterprise(i);
         sEnterpriseLabel[i] = STREAMER_TAG_3D_TEXT_LABEL:INVALID_STREAMER_ID;
+        sEnterprisePickup[i] = STREAMER_TAG_PICKUP:INVALID_STREAMER_ID;
     }
 
     if (!DB_IsConnected())
@@ -742,10 +1137,31 @@ static stock Internal_LoadEnterprisesSync()
         return TOTAL_BUILTIN_ENTERPRISES;
     }
 
-    // Разрешенный синхронный запрос строго внутри OnGameModeInit
-    new const Cache:cache = mysql_query(gMySQL,
-        "SELECT `id`, `name`, `enterprise_type`, `ownership`, IFNULL(`owner_char_id`, 0) AS `owner_char`, IFNULL(`owner_org_id`, 0) AS `owner_org`, `warehouse_storage_id`, `reserve_usd`, `wage_per_kg_usd`, `pos_x`, `pos_y`, `pos_z`, IFNULL(`auction_price_usd`, 0) AS `auction_price` FROM `enterprises` ORDER BY `id` ASC;",
+    sEnterpriseExtendedSchema = false;
+    new const Cache:colCache = mysql_query(gMySQL,
+        "SELECT COUNT(*) AS `cnt` FROM `information_schema`.`COLUMNS` WHERE `TABLE_SCHEMA` = DATABASE() AND `TABLE_NAME` = 'enterprises' AND `COLUMN_NAME` = 'work_mode';",
         true);
+    if (cache_is_valid(colCache))
+    {
+        new colCnt = 0;
+        cache_get_value_name_int(0, "cnt", colCnt);
+        sEnterpriseExtendedSchema = (colCnt > 0);
+        cache_delete(colCache);
+    }
+
+    new Cache:cache;
+    if (sEnterpriseExtendedSchema)
+    {
+        cache = mysql_query(gMySQL,
+            "SELECT `id`, `name`, `enterprise_type`, `ownership`, IFNULL(`owner_char_id`, 0) AS `owner_char`, IFNULL(`owner_org_id`, 0) AS `owner_org`, `warehouse_storage_id`, `reserve_usd`, `wage_per_kg_usd`, `pos_x`, `pos_y`, `pos_z`, IFNULL(`auction_price_usd`, 0) AS `auction_price`, IFNULL(`work_mode`, 'NONE') AS `work_mode`, IFNULL(`visual_preset`, 1) AS `visual_preset`, IFNULL(`require_tool`, 0) AS `require_tool`, IFNULL(`work_duration_sec`, 5) AS `work_duration_sec`, IFNULL(`yield_item_def_id`, 0) AS `yield_item_def_id`, IFNULL(`yield_min_g`, 10) AS `yield_min_g`, IFNULL(`yield_max_g`, 20) AS `yield_max_g` FROM `enterprises` ORDER BY `id` ASC;",
+            true);
+    }
+    else
+    {
+        cache = mysql_query(gMySQL,
+            "SELECT `id`, `name`, `enterprise_type`, `ownership`, IFNULL(`owner_char_id`, 0) AS `owner_char`, IFNULL(`owner_org_id`, 0) AS `owner_org`, `warehouse_storage_id`, `reserve_usd`, `wage_per_kg_usd`, `pos_x`, `pos_y`, `pos_z`, IFNULL(`auction_price_usd`, 0) AS `auction_price` FROM `enterprises` ORDER BY `id` ASC;",
+            true);
+    }
 
     if (!cache_is_valid(cache))
     {
@@ -777,6 +1193,10 @@ static stock Internal_LoadEnterprisesSync()
 
         sEnterprises[slotId][E_ENT_VALID] = true;
         cache_get_value_name_int(row, "id", sEnterprises[slotId][E_ENT_DB_ID]);
+        if (sEnterprises[slotId][E_ENT_DB_ID] >= sNextEnterpriseDbId)
+        {
+            sNextEnterpriseDbId = sEnterprises[slotId][E_ENT_DB_ID] + 1;
+        }
         format(sEnterprises[slotId][E_ENT_NAME], 64, "%s", name);
         sEnterprises[slotId][E_ENT_TYPE] = E_ENTERPRISE_TYPE:Internal_ParseEnterpriseType(typeStr);
         sEnterprises[slotId][E_ENT_OWNERSHIP] = E_ENTERPRISE_OWNERSHIP:Internal_ParseOwnership(ownershipStr);
@@ -790,11 +1210,41 @@ static stock Internal_LoadEnterprisesSync()
         cache_get_value_name_float(row, "pos_z", sEnterprises[slotId][E_ENT_POS_Z]);
         cache_get_value_name_int(row, "auction_price", sEnterprises[slotId][E_ENT_AUCTION_PRICE_USD]);
 
+        if (sEnterpriseExtendedSchema)
+        {
+            new workModeStr[16], reqToolInt = 0;
+            cache_get_value_name(row, "work_mode", workModeStr, sizeof(workModeStr));
+            sEnterprises[slotId][E_ENT_WORK_MODE] = Internal_ParseWorkMode(workModeStr);
+            cache_get_value_name_int(row, "visual_preset", sEnterprises[slotId][E_ENT_VISUAL_PRESET]);
+            cache_get_value_name_int(row, "require_tool", reqToolInt);
+            sEnterprises[slotId][E_ENT_REQUIRE_TOOL] = (reqToolInt != 0);
+            cache_get_value_name_int(row, "work_duration_sec", sEnterprises[slotId][E_ENT_WORK_DURATION_SEC]);
+            cache_get_value_name_int(row, "yield_item_def_id", sEnterprises[slotId][E_ENT_YIELD_ITEM_DEF_ID]);
+            cache_get_value_name_int(row, "yield_min_g", sEnterprises[slotId][E_ENT_YIELD_MIN_G]);
+            cache_get_value_name_int(row, "yield_max_g", sEnterprises[slotId][E_ENT_YIELD_MAX_G]);
+        }
+        else
+        {
+            new const E_ENTERPRISE_TYPE:eType = sEnterprises[slotId][E_ENT_TYPE];
+            sEnterprises[slotId][E_ENT_WORK_MODE] = Internal_IsPrimaryEnterpriseType(eType) ? ENT_WORK_INVENTORY : ENT_WORK_NONE;
+            sEnterprises[slotId][E_ENT_VISUAL_PRESET] = Internal_GetDefaultVisualPreset(eType);
+            sEnterprises[slotId][E_ENT_REQUIRE_TOOL] = (Internal_GetRequiredToolItem(eType) > 0);
+            sEnterprises[slotId][E_ENT_WORK_DURATION_SEC] = 5;
+            sEnterprises[slotId][E_ENT_YIELD_ITEM_DEF_ID] = Internal_GetPrimaryResourceItem(eType);
+            sEnterprises[slotId][E_ENT_YIELD_MIN_G] = 10;
+            sEnterprises[slotId][E_ENT_YIELD_MAX_G] = 20;
+        }
+
+        if (sEnterprises[slotId][E_ENT_YIELD_ITEM_DEF_ID] <= 0 &&
+            Internal_IsPrimaryEnterpriseType(sEnterprises[slotId][E_ENT_TYPE]))
+        {
+            sEnterprises[slotId][E_ENT_YIELD_ITEM_DEF_ID] = Internal_GetPrimaryResourceItem(sEnterprises[slotId][E_ENT_TYPE]);
+        }
+
         loadedCount++;
     }
     cache_delete(cache);
 
-    // Склады предприятий загружаются модулем хранилищ; при необходимости догружаем.
     foreach (new enterpriseId : EnterpriseIter)
     {
         new const warehouseSlot = Storage_FindByDbId(sEnterprises[enterpriseId][E_ENT_WAREHOUSE_DB_ID]);
@@ -807,6 +1257,85 @@ static stock Internal_LoadEnterprisesSync()
     printf("%s [Systems/Crafting] Business registry loaded from MySQL (records: %d).",
         SERVER_LOG_PREFIX, loadedCount);
     return loadedCount;
+}
+
+static stock Internal_LoadWorkPointsSync()
+{
+    Iter_Init(WorkPointIter);
+    for (new i = 0; i < MAX_ENTERPRISE_WORK_POINTS; i++)
+    {
+        sEnterpriseWorkPoints[i][E_EWP_PICKUP] = STREAMER_TAG_PICKUP:INVALID_STREAMER_ID;
+        sEnterpriseWorkPoints[i][E_EWP_LABEL] = STREAMER_TAG_3D_TEXT_LABEL:INVALID_STREAMER_ID;
+        Internal_ResetWorkPoint(i);
+    }
+
+    if (!DB_IsConnected())
+    {
+        Internal_LoadBuiltinWorkPoints();
+        return TOTAL_BUILTIN_WORK_POINTS;
+    }
+
+    sWorkPointsTableExists = false;
+    new const Cache:tblCache = mysql_query(gMySQL,
+        "SELECT COUNT(*) AS `cnt` FROM `information_schema`.`TABLES` WHERE `TABLE_SCHEMA` = DATABASE() AND `TABLE_NAME` = 'enterprise_work_points';",
+        true);
+    if (cache_is_valid(tblCache))
+    {
+        new tblCnt = 0;
+        cache_get_value_name_int(0, "cnt", tblCnt);
+        sWorkPointsTableExists = (tblCnt > 0);
+        cache_delete(tblCache);
+    }
+
+    if (!sWorkPointsTableExists)
+    {
+        Internal_LoadBuiltinWorkPoints();
+        return TOTAL_BUILTIN_WORK_POINTS;
+    }
+
+    new const Cache:wpCache = mysql_query(gMySQL,
+        "SELECT `id`, `enterprise_id`, `node_index`, `pos_x`, `pos_y`, `pos_z`, `interior`, `virtual_world`, `cooldown_sec` FROM `enterprise_work_points` ORDER BY `enterprise_id` ASC, `node_index` ASC;",
+        true);
+    if (!cache_is_valid(wpCache))
+    {
+        Internal_LoadBuiltinWorkPoints();
+        return TOTAL_BUILTIN_WORK_POINTS;
+    }
+
+    new rows = 0;
+    cache_get_row_count(rows);
+    new loaded = 0;
+    for (new r = 0; r < rows; r++)
+    {
+        new const wpSlot = Iter_Free(WorkPointIter);
+        if (wpSlot == INVALID_ITERATOR_SLOT)
+        {
+            break;
+        }
+        Iter_Add(WorkPointIter, wpSlot);
+        Internal_ResetWorkPoint(wpSlot);
+
+        sEnterpriseWorkPoints[wpSlot][E_EWP_VALID] = true;
+        cache_get_value_name_int(r, "id", sEnterpriseWorkPoints[wpSlot][E_EWP_DB_ID]);
+        if (sEnterpriseWorkPoints[wpSlot][E_EWP_DB_ID] >= sNextWorkPointDbId)
+        {
+            sNextWorkPointDbId = sEnterpriseWorkPoints[wpSlot][E_EWP_DB_ID] + 1;
+        }
+        cache_get_value_name_int(r, "enterprise_id", sEnterpriseWorkPoints[wpSlot][E_EWP_ENTERPRISE_DB_ID]);
+        cache_get_value_name_int(r, "node_index", sEnterpriseWorkPoints[wpSlot][E_EWP_NODE_INDEX]);
+        cache_get_value_name_float(r, "pos_x", sEnterpriseWorkPoints[wpSlot][E_EWP_POS_X]);
+        cache_get_value_name_float(r, "pos_y", sEnterpriseWorkPoints[wpSlot][E_EWP_POS_Y]);
+        cache_get_value_name_float(r, "pos_z", sEnterpriseWorkPoints[wpSlot][E_EWP_POS_Z]);
+        cache_get_value_name_int(r, "interior", sEnterpriseWorkPoints[wpSlot][E_EWP_INTERIOR]);
+        cache_get_value_name_int(r, "virtual_world", sEnterpriseWorkPoints[wpSlot][E_EWP_VW]);
+        cache_get_value_name_int(r, "cooldown_sec", sEnterpriseWorkPoints[wpSlot][E_EWP_COOLDOWN_SEC]);
+        loaded++;
+    }
+    cache_delete(wpCache);
+
+    printf("%s [Systems/Crafting] Enterprise work checkpoints loaded from MySQL (nodes: %d).",
+        SERVER_LOG_PREFIX, loaded);
+    return loaded;
 }
 
 static stock Internal_ResetRecipe(recipe_slot)
@@ -1327,7 +1856,8 @@ stock bool:Enterprise_IsOwnedByPlayer(playerid, enterprise_id)
     {
         return false;
     }
-    if (Enterprise_GetOwnership(enterprise_id) != ENTERPRISE_OWN_PRIVATE)
+    new const E_ENTERPRISE_OWNERSHIP:ownType = Enterprise_GetOwnership(enterprise_id);
+    if (ownType != ENTERPRISE_OWN_PRIVATE && ownType != ENTERPRISE_OWN_ORG_OWNED)
     {
         return false;
     }
@@ -1431,6 +1961,759 @@ stock Enterprise_GetTypeTitleRu(E_ENTERPRISE_TYPE:type, output[], len = sizeof(o
 stock Enterprise_GetOwnershipTitleRu(E_ENTERPRISE_OWNERSHIP:ownership, output[], len = sizeof(output))
 {
     return Internal_GetOwnershipTitleRu(ownership, output, len);
+}
+
+stock Enterprise_GetOwnerOrgId(enterprise_id)
+{
+    if (!Enterprise_IsValid(enterprise_id))
+    {
+        return 0;
+    }
+    return sEnterprises[enterprise_id][E_ENT_OWNER_ORG_ID];
+}
+
+stock E_ENTERPRISE_WORK_MODE:Enterprise_GetWorkMode(enterprise_id)
+{
+    if (!Enterprise_IsValid(enterprise_id))
+    {
+        return ENT_WORK_NONE;
+    }
+    return sEnterprises[enterprise_id][E_ENT_WORK_MODE];
+}
+
+stock Enterprise_GetVisualPreset(enterprise_id)
+{
+    if (!Enterprise_IsValid(enterprise_id))
+    {
+        return ENT_VISUAL_PRESET_ORE;
+    }
+    return sEnterprises[enterprise_id][E_ENT_VISUAL_PRESET];
+}
+
+stock bool:Enterprise_GetRequireTool(enterprise_id)
+{
+    if (!Enterprise_IsValid(enterprise_id))
+    {
+        return false;
+    }
+    return sEnterprises[enterprise_id][E_ENT_REQUIRE_TOOL];
+}
+
+stock Enterprise_GetWorkDurationSec(enterprise_id)
+{
+    if (!Enterprise_IsValid(enterprise_id))
+    {
+        return 5;
+    }
+    return sEnterprises[enterprise_id][E_ENT_WORK_DURATION_SEC];
+}
+
+stock Enterprise_GetYieldItemDefId(enterprise_id)
+{
+    if (!Enterprise_IsValid(enterprise_id))
+    {
+        return 0;
+    }
+    return sEnterprises[enterprise_id][E_ENT_YIELD_ITEM_DEF_ID];
+}
+
+stock Enterprise_GetResolvedYieldItem(enterprise_id)
+{
+    if (!Enterprise_IsValid(enterprise_id))
+    {
+        return 0;
+    }
+    new itemDefId = sEnterprises[enterprise_id][E_ENT_YIELD_ITEM_DEF_ID];
+    if (itemDefId <= 0)
+    {
+        itemDefId = Internal_GetPrimaryResourceItem(sEnterprises[enterprise_id][E_ENT_TYPE]);
+    }
+    return itemDefId;
+}
+
+stock Enterprise_GetYieldRange(enterprise_id, &minYield, &maxYield)
+{
+    minYield = 10;
+    maxYield = 20;
+    if (!Enterprise_IsValid(enterprise_id))
+    {
+        return 0;
+    }
+    minYield = sEnterprises[enterprise_id][E_ENT_YIELD_MIN_G];
+    maxYield = sEnterprises[enterprise_id][E_ENT_YIELD_MAX_G];
+    return 1;
+}
+
+stock Enterprise_GetWorkModeTitle(E_ENTERPRISE_WORK_MODE:mode, output[], len = sizeof(output))
+{
+    switch (mode)
+    {
+        case ENT_WORK_INVENTORY:  format(output, len, "INVENTORY (Harvest into Layer 1)");
+        case ENT_WORK_CARRY_PROP: format(output, len, "CARRY_PROP (3D Carry to Warehouse)");
+        default:                  format(output, len, "NONE (No Manual Extraction)");
+    }
+    return 1;
+}
+
+stock Enterprise_GetVisualPresetTitle(preset, output[], len = sizeof(output))
+{
+    switch (preset)
+    {
+        case ENT_VISUAL_PRESET_ORE:    format(output, len, "1: Ore / Rock (Pickaxe Anim)");
+        case ENT_VISUAL_PRESET_TIMBER: format(output, len, "2: Timber / Log (Logging Anim)");
+        case ENT_VISUAL_PRESET_HAY:    format(output, len, "3: Hay / Crop (Harvest Anim)");
+        case ENT_VISUAL_PRESET_OIL:    format(output, len, "4: Oil Barrel / Canister (Pump Anim)");
+        case ENT_VISUAL_PRESET_CRATE:  format(output, len, "5: Industrial Crate / Parts");
+        default:                       format(output, len, "1: Ore / Rock");
+    }
+    return 1;
+}
+
+stock Enterprise_GetDefaultStorageLimits(E_ENTERPRISE_TYPE:type, &weight_g, &volume_ml)
+{
+    switch (type)
+    {
+        case ENTERPRISE_MINE_ORE, ENTERPRISE_OIL_RIG, ENTERPRISE_SAWMILL, ENTERPRISE_FARM,
+             ENTERPRISE_REFINERY, ENTERPRISE_METALLURGY, ENTERPRISE_FACTORY:
+        {
+            weight_g = 500000000;
+            volume_ml = 500000000;
+        }
+        case ENTERPRISE_RETAIL_SHOP, ENTERPRISE_GAS_STATION, ENTERPRISE_CHOP_SHOP:
+        {
+            weight_g = 100000000;
+            volume_ml = 100000000;
+        }
+        default:
+        {
+            weight_g = 100000000;
+            volume_ml = 100000000;
+        }
+    }
+    return 1;
+}
+
+stock WorkPoint_CountForEnterprise(ent_db_id)
+{
+    if (ent_db_id <= 0)
+    {
+        return 0;
+    }
+    new count = 0;
+    foreach (new wpSlot : WorkPointIter)
+    {
+        if (sEnterpriseWorkPoints[wpSlot][E_EWP_VALID] &&
+            sEnterpriseWorkPoints[wpSlot][E_EWP_ENTERPRISE_DB_ID] == ent_db_id)
+        {
+            count++;
+        }
+    }
+    return count;
+}
+
+stock WorkPoint_FindNearest(playerid, Float:radius = WORK_NODE_INTERACT_RADIUS)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid))
+    {
+        return INVALID_WORK_POINT_SLOT;
+    }
+
+    new const pInt = GetPlayerInterior(playerid);
+    new const pVw = GetPlayerVirtualWorld(playerid);
+    new Float:px, Float:py, Float:pz;
+    GetPlayerPos(playerid, px, py, pz);
+
+    new bestSlot = INVALID_WORK_POINT_SLOT;
+    new Float:bestDist = radius + 0.001;
+
+    foreach (new wpSlot : WorkPointIter)
+    {
+        if (!sEnterpriseWorkPoints[wpSlot][E_EWP_VALID])
+        {
+            continue;
+        }
+        if (sEnterpriseWorkPoints[wpSlot][E_EWP_INTERIOR] != pInt ||
+            sEnterpriseWorkPoints[wpSlot][E_EWP_VW] != pVw)
+        {
+            continue;
+        }
+        new const Float:dx = px - sEnterpriseWorkPoints[wpSlot][E_EWP_POS_X];
+        new const Float:dy = py - sEnterpriseWorkPoints[wpSlot][E_EWP_POS_Y];
+        new const Float:dz = pz - sEnterpriseWorkPoints[wpSlot][E_EWP_POS_Z];
+        new const Float:dist = floatsqroot((dx * dx) + (dy * dy) + (dz * dz));
+        if (dist <= bestDist)
+        {
+            bestDist = dist;
+            bestSlot = wpSlot;
+        }
+    }
+    return bestSlot;
+}
+
+stock bool:WorkPoint_GetInfo(wp_slot, &db_id, &ent_db_id, &node_index, &cooldown_sec)
+{
+    db_id = 0;
+    ent_db_id = 0;
+    node_index = 0;
+    cooldown_sec = 0;
+    if (wp_slot < 0 || wp_slot >= MAX_ENTERPRISE_WORK_POINTS ||
+        !sEnterpriseWorkPoints[wp_slot][E_EWP_VALID])
+    {
+        return false;
+    }
+    db_id = sEnterpriseWorkPoints[wp_slot][E_EWP_DB_ID];
+    ent_db_id = sEnterpriseWorkPoints[wp_slot][E_EWP_ENTERPRISE_DB_ID];
+    node_index = sEnterpriseWorkPoints[wp_slot][E_EWP_NODE_INDEX];
+    cooldown_sec = sEnterpriseWorkPoints[wp_slot][E_EWP_COOLDOWN_SEC];
+    return true;
+}
+
+stock bool:WorkPoint_GetPos(wp_slot, &Float:x, &Float:y, &Float:z, &interior, &vw)
+{
+    x = 0.0;
+    y = 0.0;
+    z = 0.0;
+    interior = 0;
+    vw = 0;
+    if (wp_slot < 0 || wp_slot >= MAX_ENTERPRISE_WORK_POINTS ||
+        !sEnterpriseWorkPoints[wp_slot][E_EWP_VALID])
+    {
+        return false;
+    }
+    x = sEnterpriseWorkPoints[wp_slot][E_EWP_POS_X];
+    y = sEnterpriseWorkPoints[wp_slot][E_EWP_POS_Y];
+    z = sEnterpriseWorkPoints[wp_slot][E_EWP_POS_Z];
+    interior = sEnterpriseWorkPoints[wp_slot][E_EWP_INTERIOR];
+    vw = sEnterpriseWorkPoints[wp_slot][E_EWP_VW];
+    return true;
+}
+
+stock WorkPoint_GetSlotByEnterpriseAndOrder(ent_db_id, order_idx)
+{
+    if (ent_db_id <= 0 || order_idx < 0)
+    {
+        return INVALID_WORK_POINT_SLOT;
+    }
+    new seen = 0;
+    foreach (new wpSlot : WorkPointIter)
+    {
+        if (sEnterpriseWorkPoints[wpSlot][E_EWP_VALID] &&
+            sEnterpriseWorkPoints[wpSlot][E_EWP_ENTERPRISE_DB_ID] == ent_db_id)
+        {
+            if (seen == order_idx)
+            {
+                return wpSlot;
+            }
+            seen++;
+        }
+    }
+    return INVALID_WORK_POINT_SLOT;
+}
+
+stock WorkPoint_AddNode(ent_db_id, Float:x, Float:y, Float:z, interior = 0, vw = 0, cooldown_sec = 15)
+{
+    if (ent_db_id <= 0 || Enterprise_FindByDbId(ent_db_id) == INVALID_ENTERPRISE_ID)
+    {
+        return INVALID_WORK_POINT_SLOT;
+    }
+
+    new const wpSlot = Iter_Free(WorkPointIter);
+    if (wpSlot == INVALID_ITERATOR_SLOT)
+    {
+        return INVALID_WORK_POINT_SLOT;
+    }
+
+    new maxNodeIdx = 0;
+    foreach (new existing : WorkPointIter)
+    {
+        if (sEnterpriseWorkPoints[existing][E_EWP_VALID] &&
+            sEnterpriseWorkPoints[existing][E_EWP_ENTERPRISE_DB_ID] == ent_db_id &&
+            sEnterpriseWorkPoints[existing][E_EWP_NODE_INDEX] > maxNodeIdx)
+        {
+            maxNodeIdx = sEnterpriseWorkPoints[existing][E_EWP_NODE_INDEX];
+        }
+    }
+
+    Iter_Add(WorkPointIter, wpSlot);
+    Internal_ResetWorkPoint(wpSlot);
+
+    new const dbId = sNextWorkPointDbId++;
+    new const nodeIndex = maxNodeIdx + 1;
+
+    sEnterpriseWorkPoints[wpSlot][E_EWP_VALID] = true;
+    sEnterpriseWorkPoints[wpSlot][E_EWP_DB_ID] = dbId;
+    sEnterpriseWorkPoints[wpSlot][E_EWP_ENTERPRISE_DB_ID] = ent_db_id;
+    sEnterpriseWorkPoints[wpSlot][E_EWP_NODE_INDEX] = nodeIndex;
+    sEnterpriseWorkPoints[wpSlot][E_EWP_POS_X] = x;
+    sEnterpriseWorkPoints[wpSlot][E_EWP_POS_Y] = y;
+    sEnterpriseWorkPoints[wpSlot][E_EWP_POS_Z] = z;
+    sEnterpriseWorkPoints[wpSlot][E_EWP_INTERIOR] = interior;
+    sEnterpriseWorkPoints[wpSlot][E_EWP_VW] = vw;
+    sEnterpriseWorkPoints[wpSlot][E_EWP_COOLDOWN_SEC] = (cooldown_sec >= 2) ? cooldown_sec : 15;
+    sEnterpriseWorkPoints[wpSlot][E_EWP_AVAILABLE_AT_UNIX] = 0;
+
+    Internal_RefreshWorkPointVisuals(wpSlot);
+
+    if (DB_IsConnected() && sWorkPointsTableExists)
+    {
+        new query[320];
+        mysql_format(gMySQL, query, sizeof(query),
+            "INSERT INTO `enterprise_work_points` (`id`, `enterprise_id`, `node_index`, `pos_x`, `pos_y`, `pos_z`, `interior`, `virtual_world`, `cooldown_sec`) VALUES (%d, %d, %d, %.3f, %.3f, %.3f, %d, %d, %d);",
+            dbId, ent_db_id, nodeIndex, x, y, z, interior, vw,
+            sEnterpriseWorkPoints[wpSlot][E_EWP_COOLDOWN_SEC]);
+        mysql_tquery(gMySQL, query);
+    }
+    return wpSlot;
+}
+
+stock bool:WorkPoint_DeleteNode(wp_slot)
+{
+    if (wp_slot < 0 || wp_slot >= MAX_ENTERPRISE_WORK_POINTS ||
+        !sEnterpriseWorkPoints[wp_slot][E_EWP_VALID])
+    {
+        return false;
+    }
+
+    new const dbId = sEnterpriseWorkPoints[wp_slot][E_EWP_DB_ID];
+    Internal_ResetWorkPoint(wp_slot);
+    Iter_Remove(WorkPointIter, wp_slot);
+
+    if (DB_IsConnected() && sWorkPointsTableExists && dbId > 0)
+    {
+        new query[160];
+        mysql_format(gMySQL, query, sizeof(query),
+            "DELETE FROM `enterprise_work_points` WHERE `id` = %d;",
+            dbId);
+        mysql_tquery(gMySQL, query);
+    }
+    return true;
+}
+
+stock WorkPoint_DeleteAllForEnterprise(ent_db_id)
+{
+    if (ent_db_id <= 0)
+    {
+        return 0;
+    }
+
+    new removed = 0;
+    for (new wpSlot = 0; wpSlot < MAX_ENTERPRISE_WORK_POINTS; wpSlot++)
+    {
+        if (sEnterpriseWorkPoints[wpSlot][E_EWP_VALID] &&
+            sEnterpriseWorkPoints[wpSlot][E_EWP_ENTERPRISE_DB_ID] == ent_db_id)
+        {
+            Internal_ResetWorkPoint(wpSlot);
+            Iter_Remove(WorkPointIter, wpSlot);
+            removed++;
+        }
+    }
+
+    if (DB_IsConnected() && sWorkPointsTableExists)
+    {
+        new query[160];
+        mysql_format(gMySQL, query, sizeof(query),
+            "DELETE FROM `enterprise_work_points` WHERE `enterprise_id` = %d;",
+            ent_db_id);
+        mysql_tquery(gMySQL, query);
+    }
+    return removed;
+}
+
+stock bool:WorkPoint_IsPlayerCarrying(playerid)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS)
+    {
+        return false;
+    }
+    return sPlayerWorkState[playerid][E_PWS_IS_CARRYING];
+}
+
+stock bool:WorkPoint_IsPlayerHarvesting(playerid)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS)
+    {
+        return false;
+    }
+    return sPlayerWorkState[playerid][E_PWS_IS_HARVESTING];
+}
+
+stock WorkPoint_CancelPlayerWork(playerid, bool:notify = false)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS)
+    {
+        return 0;
+    }
+
+    new const bool:wasActive = (sPlayerWorkState[playerid][E_PWS_IS_HARVESTING] ||
+                                sPlayerWorkState[playerid][E_PWS_IS_CARRYING]);
+
+    if (IsPlayerConnected(playerid))
+    {
+        if (IsPlayerAttachedObjectSlotUsed(playerid, WORK_CARRY_ATTACH_INDEX))
+        {
+            RemovePlayerAttachedObject(playerid, WORK_CARRY_ATTACH_INDEX);
+        }
+        if (sPlayerWorkState[playerid][E_PWS_IS_CARRYING])
+        {
+            SetPlayerSpecialAction(playerid, SPECIAL_ACTION_NONE);
+            DisablePlayerCheckpoint(playerid);
+        }
+        if (notify && wasActive)
+        {
+            SendClientMessage(playerid, COLOR_UI_WARNING,
+                "[Work]: Your active work/carry cycle was interrupted and the cargo was dropped.");
+        }
+    }
+
+    sPlayerWorkState[playerid][E_PWS_IS_HARVESTING] = false;
+    sPlayerWorkState[playerid][E_PWS_IS_CARRYING] = false;
+    sPlayerWorkState[playerid][E_PWS_TOKEN] = 0;
+    sPlayerWorkState[playerid][E_PWS_ENT_SLOT] = INVALID_ENTERPRISE_ID;
+    sPlayerWorkState[playerid][E_PWS_ENT_DB_ID] = 0;
+    sPlayerWorkState[playerid][E_PWS_WP_SLOT] = INVALID_WORK_POINT_SLOT;
+    sPlayerWorkState[playerid][E_PWS_ITEM_DEF_ID] = 0;
+    sPlayerWorkState[playerid][E_PWS_YIELD_AMOUNT] = 0;
+    sPlayerWorkState[playerid][E_PWS_VISUAL_PRESET] = ENT_VISUAL_PRESET_ORE;
+    return 1;
+}
+
+stock Enterprise_CreateDynamic(
+    const name[],
+    E_ENTERPRISE_TYPE:type,
+    E_ENTERPRISE_OWNERSHIP:ownership,
+    owner_char_id,
+    owner_org_id,
+    reserve_usd,
+    wage_per_kg_usd,
+    auction_price_usd,
+    max_weight_g,
+    max_volume_ml,
+    Float:pos_x,
+    Float:pos_y,
+    Float:pos_z,
+    E_ENTERPRISE_WORK_MODE:work_mode,
+    visual_preset,
+    bool:require_tool,
+    work_duration_sec,
+    yield_item_def_id,
+    yield_min_g,
+    yield_max_g)
+{
+    new const slotId = Iter_Free(EnterpriseIter);
+    if (slotId == INVALID_ITERATOR_SLOT)
+    {
+        return INVALID_ENTERPRISE_ID;
+    }
+
+    new const entDbId = sNextEnterpriseDbId++;
+    new const storageSlot = Storage_Create(
+        STORAGE_ENTERPRISE_WAREHOUSE,
+        entDbId,
+        (max_weight_g > 0) ? max_weight_g : 100000000,
+        (max_volume_ml > 0) ? max_volume_ml : 100000000,
+        false,
+        0,
+        pos_x,
+        pos_y,
+        pos_z,
+        0,
+        0);
+
+    if (storageSlot == INVALID_STORAGE_SLOT)
+    {
+        return INVALID_ENTERPRISE_ID;
+    }
+
+    new const storageDbId = Storage_GetDbId(storageSlot);
+
+    Iter_Add(EnterpriseIter, slotId);
+    Internal_ResetEnterprise(slotId);
+
+    sEnterprises[slotId][E_ENT_VALID] = true;
+    sEnterprises[slotId][E_ENT_DB_ID] = entDbId;
+    format(sEnterprises[slotId][E_ENT_NAME], 64, "%s", name);
+    sEnterprises[slotId][E_ENT_TYPE] = type;
+    sEnterprises[slotId][E_ENT_OWNERSHIP] = ownership;
+    sEnterprises[slotId][E_ENT_OWNER_CHAR_ID] = (ownership == ENTERPRISE_OWN_PRIVATE) ? owner_char_id : 0;
+    sEnterprises[slotId][E_ENT_OWNER_ORG_ID] = (ownership == ENTERPRISE_OWN_ORG_OWNED || ownership == ENTERPRISE_OWN_STATE) ? owner_org_id : 0;
+    sEnterprises[slotId][E_ENT_WAREHOUSE_DB_ID] = storageDbId;
+    sEnterprises[slotId][E_ENT_WAREHOUSE_SLOT] = storageSlot;
+    sEnterprises[slotId][E_ENT_RESERVE_USD] = (reserve_usd >= 0) ? reserve_usd : 0;
+    sEnterprises[slotId][E_ENT_WAGE_PER_KG_USD] = (wage_per_kg_usd >= 1) ? wage_per_kg_usd : 5;
+    sEnterprises[slotId][E_ENT_POS_X] = pos_x;
+    sEnterprises[slotId][E_ENT_POS_Y] = pos_y;
+    sEnterprises[slotId][E_ENT_POS_Z] = pos_z;
+    sEnterprises[slotId][E_ENT_AUCTION_PRICE_USD] = (auction_price_usd >= 0) ? auction_price_usd : 0;
+    sEnterprises[slotId][E_ENT_WORK_MODE] = work_mode;
+    sEnterprises[slotId][E_ENT_VISUAL_PRESET] = (visual_preset >= 1 && visual_preset <= 5) ? visual_preset : ENT_VISUAL_PRESET_ORE;
+    sEnterprises[slotId][E_ENT_REQUIRE_TOOL] = require_tool;
+    sEnterprises[slotId][E_ENT_WORK_DURATION_SEC] = (work_duration_sec >= 2 && work_duration_sec <= 30) ? work_duration_sec : 5;
+    sEnterprises[slotId][E_ENT_YIELD_ITEM_DEF_ID] = (yield_item_def_id > 0) ? yield_item_def_id : Internal_GetPrimaryResourceItem(type);
+    sEnterprises[slotId][E_ENT_YIELD_MIN_G] = (yield_min_g >= 1) ? yield_min_g : 10;
+    sEnterprises[slotId][E_ENT_YIELD_MAX_G] = (yield_max_g >= sEnterprises[slotId][E_ENT_YIELD_MIN_G]) ? yield_max_g : sEnterprises[slotId][E_ENT_YIELD_MIN_G];
+
+    Internal_RefreshEnterpriseLabel(slotId);
+
+    if (DB_IsConnected())
+    {
+        new typeStr[24], ownStr[16], modeStr[16];
+        new ownerCharSql[16], ownerOrgSql[16], auctionSql[16];
+
+        Internal_EnterpriseTypeToString(type, typeStr, sizeof(typeStr));
+        Internal_OwnershipToString(ownership, ownStr, sizeof(ownStr));
+        Internal_WorkModeToString(work_mode, modeStr, sizeof(modeStr));
+
+        if (sEnterprises[slotId][E_ENT_OWNER_CHAR_ID] > 0)
+            format(ownerCharSql, sizeof(ownerCharSql), "%d", sEnterprises[slotId][E_ENT_OWNER_CHAR_ID]);
+        else
+            format(ownerCharSql, sizeof(ownerCharSql), "NULL");
+
+        if (sEnterprises[slotId][E_ENT_OWNER_ORG_ID] > 0)
+            format(ownerOrgSql, sizeof(ownerOrgSql), "%d", sEnterprises[slotId][E_ENT_OWNER_ORG_ID]);
+        else
+            format(ownerOrgSql, sizeof(ownerOrgSql), "NULL");
+
+        if (sEnterprises[slotId][E_ENT_AUCTION_PRICE_USD] > 0)
+            format(auctionSql, sizeof(auctionSql), "%d", sEnterprises[slotId][E_ENT_AUCTION_PRICE_USD]);
+        else
+            format(auctionSql, sizeof(auctionSql), "NULL");
+
+        new query[1024];
+        if (sEnterpriseExtendedSchema)
+        {
+            mysql_format(gMySQL, query, sizeof(query),
+                "INSERT INTO `enterprises` (`id`, `name`, `enterprise_type`, `ownership`, `owner_char_id`, `owner_org_id`, `warehouse_storage_id`, `reserve_usd`, `wage_per_kg_usd`, `pos_x`, `pos_y`, `pos_z`, `auction_price_usd`, `work_mode`, `visual_preset`, `require_tool`, `work_duration_sec`, `yield_item_def_id`, `yield_min_g`, `yield_max_g`) VALUES (%d, '%e', '%e', '%e', %s, %s, %d, %d, %d, %.3f, %.3f, %.3f, %s, '%e', %d, %d, %d, %d, %d, %d);",
+                entDbId,
+                sEnterprises[slotId][E_ENT_NAME],
+                typeStr,
+                ownStr,
+                ownerCharSql,
+                ownerOrgSql,
+                storageDbId,
+                sEnterprises[slotId][E_ENT_RESERVE_USD],
+                sEnterprises[slotId][E_ENT_WAGE_PER_KG_USD],
+                pos_x, pos_y, pos_z,
+                auctionSql,
+                modeStr,
+                sEnterprises[slotId][E_ENT_VISUAL_PRESET],
+                sEnterprises[slotId][E_ENT_REQUIRE_TOOL] ? 1 : 0,
+                sEnterprises[slotId][E_ENT_WORK_DURATION_SEC],
+                sEnterprises[slotId][E_ENT_YIELD_ITEM_DEF_ID],
+                sEnterprises[slotId][E_ENT_YIELD_MIN_G],
+                sEnterprises[slotId][E_ENT_YIELD_MAX_G]);
+        }
+        else
+        {
+            if (ownership == ENTERPRISE_OWN_ORG_OWNED)
+            {
+                format(ownStr, sizeof(ownStr), "PRIVATE");
+            }
+            mysql_format(gMySQL, query, sizeof(query),
+                "INSERT INTO `enterprises` (`id`, `name`, `enterprise_type`, `ownership`, `owner_char_id`, `owner_org_id`, `warehouse_storage_id`, `reserve_usd`, `wage_per_kg_usd`, `pos_x`, `pos_y`, `pos_z`, `auction_price_usd`) VALUES (%d, '%e', '%e', '%e', %s, %s, %d, %d, %d, %.3f, %.3f, %.3f, %s);",
+                entDbId,
+                sEnterprises[slotId][E_ENT_NAME],
+                typeStr,
+                ownStr,
+                ownerCharSql,
+                ownerOrgSql,
+                storageDbId,
+                sEnterprises[slotId][E_ENT_RESERVE_USD],
+                sEnterprises[slotId][E_ENT_WAGE_PER_KG_USD],
+                pos_x, pos_y, pos_z,
+                auctionSql);
+        }
+        mysql_pquery(gMySQL, query);
+    }
+    return slotId;
+}
+
+stock bool:Enterprise_UpdateDynamic(
+    enterprise_id,
+    const name[],
+    E_ENTERPRISE_TYPE:type,
+    E_ENTERPRISE_OWNERSHIP:ownership,
+    owner_char_id,
+    owner_org_id,
+    reserve_usd,
+    wage_per_kg_usd,
+    auction_price_usd,
+    max_weight_g,
+    max_volume_ml,
+    Float:pos_x,
+    Float:pos_y,
+    Float:pos_z,
+    E_ENTERPRISE_WORK_MODE:work_mode,
+    visual_preset,
+    bool:require_tool,
+    work_duration_sec,
+    yield_item_def_id,
+    yield_min_g,
+    yield_max_g)
+{
+    if (!Enterprise_IsValid(enterprise_id))
+    {
+        return false;
+    }
+
+    format(sEnterprises[enterprise_id][E_ENT_NAME], 64, "%s", name);
+    sEnterprises[enterprise_id][E_ENT_TYPE] = type;
+    sEnterprises[enterprise_id][E_ENT_OWNERSHIP] = ownership;
+    sEnterprises[enterprise_id][E_ENT_OWNER_CHAR_ID] = (ownership == ENTERPRISE_OWN_PRIVATE) ? owner_char_id : 0;
+    sEnterprises[enterprise_id][E_ENT_OWNER_ORG_ID] = (ownership == ENTERPRISE_OWN_ORG_OWNED || ownership == ENTERPRISE_OWN_STATE) ? owner_org_id : 0;
+    sEnterprises[enterprise_id][E_ENT_RESERVE_USD] = (reserve_usd >= 0) ? reserve_usd : 0;
+    sEnterprises[enterprise_id][E_ENT_WAGE_PER_KG_USD] = (wage_per_kg_usd >= 1) ? wage_per_kg_usd : 5;
+    sEnterprises[enterprise_id][E_ENT_POS_X] = pos_x;
+    sEnterprises[enterprise_id][E_ENT_POS_Y] = pos_y;
+    sEnterprises[enterprise_id][E_ENT_POS_Z] = pos_z;
+    sEnterprises[enterprise_id][E_ENT_AUCTION_PRICE_USD] = (auction_price_usd >= 0) ? auction_price_usd : 0;
+    sEnterprises[enterprise_id][E_ENT_WORK_MODE] = work_mode;
+    sEnterprises[enterprise_id][E_ENT_VISUAL_PRESET] = (visual_preset >= 1 && visual_preset <= 5) ? visual_preset : ENT_VISUAL_PRESET_ORE;
+    sEnterprises[enterprise_id][E_ENT_REQUIRE_TOOL] = require_tool;
+    sEnterprises[enterprise_id][E_ENT_WORK_DURATION_SEC] = (work_duration_sec >= 2 && work_duration_sec <= 30) ? work_duration_sec : 5;
+    sEnterprises[enterprise_id][E_ENT_YIELD_ITEM_DEF_ID] = (yield_item_def_id > 0) ? yield_item_def_id : Internal_GetPrimaryResourceItem(type);
+    sEnterprises[enterprise_id][E_ENT_YIELD_MIN_G] = (yield_min_g >= 1) ? yield_min_g : 10;
+    sEnterprises[enterprise_id][E_ENT_YIELD_MAX_G] = (yield_max_g >= sEnterprises[enterprise_id][E_ENT_YIELD_MIN_G]) ? yield_max_g : sEnterprises[enterprise_id][E_ENT_YIELD_MIN_G];
+
+    new const warehouseSlot = Enterprise_GetWarehouseSlot(enterprise_id);
+    if (Storage_IsValidSlot(warehouseSlot))
+    {
+        if (max_weight_g > 0 && max_volume_ml > 0)
+        {
+            Storage_SetMaxLimits(warehouseSlot, max_weight_g, max_volume_ml);
+        }
+        Storage_SetWorldPosition(warehouseSlot, pos_x, pos_y, pos_z, 0, 0);
+    }
+
+    Internal_RefreshEnterpriseLabel(enterprise_id);
+    Internal_RefreshEnterpriseWorkPointVisuals(sEnterprises[enterprise_id][E_ENT_DB_ID]);
+
+    if (DB_IsConnected())
+    {
+        new typeStr[24], ownStr[16], modeStr[16];
+        new ownerCharSql[16], ownerOrgSql[16], auctionSql[16];
+
+        Internal_EnterpriseTypeToString(type, typeStr, sizeof(typeStr));
+        Internal_OwnershipToString(ownership, ownStr, sizeof(ownStr));
+        Internal_WorkModeToString(work_mode, modeStr, sizeof(modeStr));
+
+        if (sEnterprises[enterprise_id][E_ENT_OWNER_CHAR_ID] > 0)
+            format(ownerCharSql, sizeof(ownerCharSql), "%d", sEnterprises[enterprise_id][E_ENT_OWNER_CHAR_ID]);
+        else
+            format(ownerCharSql, sizeof(ownerCharSql), "NULL");
+
+        if (sEnterprises[enterprise_id][E_ENT_OWNER_ORG_ID] > 0)
+            format(ownerOrgSql, sizeof(ownerOrgSql), "%d", sEnterprises[enterprise_id][E_ENT_OWNER_ORG_ID]);
+        else
+            format(ownerOrgSql, sizeof(ownerOrgSql), "NULL");
+
+        if (sEnterprises[enterprise_id][E_ENT_AUCTION_PRICE_USD] > 0)
+            format(auctionSql, sizeof(auctionSql), "%d", sEnterprises[enterprise_id][E_ENT_AUCTION_PRICE_USD]);
+        else
+            format(auctionSql, sizeof(auctionSql), "NULL");
+
+        new query[1024];
+        if (sEnterpriseExtendedSchema)
+        {
+            mysql_format(gMySQL, query, sizeof(query),
+                "UPDATE `enterprises` SET `name` = '%e', `enterprise_type` = '%e', `ownership` = '%e', `owner_char_id` = %s, `owner_org_id` = %s, `reserve_usd` = %d, `wage_per_kg_usd` = %d, `pos_x` = %.3f, `pos_y` = %.3f, `pos_z` = %.3f, `auction_price_usd` = %s, `work_mode` = '%e', `visual_preset` = %d, `require_tool` = %d, `work_duration_sec` = %d, `yield_item_def_id` = %d, `yield_min_g` = %d, `yield_max_g` = %d WHERE `id` = %d;",
+                sEnterprises[enterprise_id][E_ENT_NAME],
+                typeStr,
+                ownStr,
+                ownerCharSql,
+                ownerOrgSql,
+                sEnterprises[enterprise_id][E_ENT_RESERVE_USD],
+                sEnterprises[enterprise_id][E_ENT_WAGE_PER_KG_USD],
+                pos_x, pos_y, pos_z,
+                auctionSql,
+                modeStr,
+                sEnterprises[enterprise_id][E_ENT_VISUAL_PRESET],
+                sEnterprises[enterprise_id][E_ENT_REQUIRE_TOOL] ? 1 : 0,
+                sEnterprises[enterprise_id][E_ENT_WORK_DURATION_SEC],
+                sEnterprises[enterprise_id][E_ENT_YIELD_ITEM_DEF_ID],
+                sEnterprises[enterprise_id][E_ENT_YIELD_MIN_G],
+                sEnterprises[enterprise_id][E_ENT_YIELD_MAX_G],
+                sEnterprises[enterprise_id][E_ENT_DB_ID]);
+        }
+        else
+        {
+            if (ownership == ENTERPRISE_OWN_ORG_OWNED)
+            {
+                format(ownStr, sizeof(ownStr), "PRIVATE");
+            }
+            mysql_format(gMySQL, query, sizeof(query),
+                "UPDATE `enterprises` SET `name` = '%e', `enterprise_type` = '%e', `ownership` = '%e', `owner_char_id` = %s, `owner_org_id` = %s, `reserve_usd` = %d, `wage_per_kg_usd` = %d, `pos_x` = %.3f, `pos_y` = %.3f, `pos_z` = %.3f, `auction_price_usd` = %s WHERE `id` = %d;",
+                sEnterprises[enterprise_id][E_ENT_NAME],
+                typeStr,
+                ownStr,
+                ownerCharSql,
+                ownerOrgSql,
+                sEnterprises[enterprise_id][E_ENT_RESERVE_USD],
+                sEnterprises[enterprise_id][E_ENT_WAGE_PER_KG_USD],
+                pos_x, pos_y, pos_z,
+                auctionSql,
+                sEnterprises[enterprise_id][E_ENT_DB_ID]);
+        }
+        mysql_tquery(gMySQL, query);
+    }
+    return true;
+}
+
+stock bool:Enterprise_DeleteDynamic(enterprise_id)
+{
+    if (!Enterprise_IsValid(enterprise_id))
+    {
+        return false;
+    }
+
+    new const entDbId = sEnterprises[enterprise_id][E_ENT_DB_ID];
+    new const storageDbId = sEnterprises[enterprise_id][E_ENT_WAREHOUSE_DB_ID];
+    new const storageSlot = sEnterprises[enterprise_id][E_ENT_WAREHOUSE_SLOT];
+
+    foreach (new p : Player)
+    {
+        if ((sPlayerWorkState[p][E_PWS_IS_HARVESTING] || sPlayerWorkState[p][E_PWS_IS_CARRYING]) &&
+            (sPlayerWorkState[p][E_PWS_ENT_SLOT] == enterprise_id || sPlayerWorkState[p][E_PWS_ENT_DB_ID] == entDbId))
+        {
+            WorkPoint_CancelPlayerWork(p, true);
+        }
+    }
+
+    WorkPoint_DeleteAllForEnterprise(entDbId);
+
+    if (sEnterpriseLabel[enterprise_id] != STREAMER_TAG_3D_TEXT_LABEL:INVALID_STREAMER_ID)
+    {
+        DestroyDynamic3DTextLabel(sEnterpriseLabel[enterprise_id]);
+        sEnterpriseLabel[enterprise_id] = STREAMER_TAG_3D_TEXT_LABEL:INVALID_STREAMER_ID;
+    }
+    if (sEnterprisePickup[enterprise_id] != STREAMER_TAG_PICKUP:INVALID_STREAMER_ID)
+    {
+        DestroyDynamicPickup(sEnterprisePickup[enterprise_id]);
+        sEnterprisePickup[enterprise_id] = STREAMER_TAG_PICKUP:INVALID_STREAMER_ID;
+    }
+
+    if (Storage_IsValidSlot(storageSlot))
+    {
+        Storage_Unload(storageSlot);
+    }
+
+    if (DB_IsConnected() && entDbId > 0)
+    {
+        new query[256];
+        mysql_format(gMySQL, query, sizeof(query),
+            "DELETE FROM `enterprises` WHERE `id` = %d;", entDbId);
+        mysql_tquery(gMySQL, query);
+
+        if (storageDbId > 0)
+        {
+            mysql_format(gMySQL, query, sizeof(query),
+                "DELETE FROM `storages` WHERE `id` = %d;", storageDbId);
+            mysql_tquery(gMySQL, query);
+        }
+    }
+
+    Internal_ResetEnterprise(enterprise_id);
+    Iter_Remove(EnterpriseIter, enterprise_id);
+    return true;
 }
 
 // =============================================================================
@@ -1753,87 +3036,423 @@ public OnCraftingJobComplete(playerid, token)
 //  8. КОМАНДЫ ДОБЫЧИ, СДАЧИ СЫРЬЯ И КРАФТА (Pawn.CMD)
 // =============================================================================
 
+static stock Internal_PlayWorkAnimation(playerid, visual_preset, duration_sec)
+{
+    new const durationMs = duration_sec * 1000;
+    switch (visual_preset)
+    {
+        case ENT_VISUAL_PRESET_ORE, ENT_VISUAL_PRESET_TIMBER:
+        {
+            ApplyAnimation(playerid, "BASEBALL", "Bat_4", 4.1, true, false, false, false, durationMs, SYNC_ALL);
+        }
+        default:
+        {
+            ApplyAnimation(playerid, "BOMBER", "BOM_Plant", 4.1, true, false, false, false, durationMs, SYNC_ALL);
+        }
+    }
+    return 1;
+}
+
+static stock Internal_CompleteCarryDropoff(playerid)
+{
+    if (!sPlayerWorkState[playerid][E_PWS_IS_CARRYING])
+    {
+        return 0;
+    }
+
+    new const entSlot = Enterprise_FindByDbId(sPlayerWorkState[playerid][E_PWS_ENT_DB_ID]);
+    new const itemDefId = sPlayerWorkState[playerid][E_PWS_ITEM_DEF_ID];
+    new const yieldAmount = sPlayerWorkState[playerid][E_PWS_YIELD_AMOUNT];
+
+    WorkPoint_CancelPlayerWork(playerid, false);
+
+    if (!Enterprise_IsValid(entSlot) || itemDefId <= 0 || yieldAmount <= 0)
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Warehouse]: The target enterprise is no longer available.");
+        return 0;
+    }
+
+    new const warehouseSlot = Enterprise_GetWarehouseSlot(entSlot);
+    if (!Storage_IsValidSlot(warehouseSlot) || !Storage_AreItemsReady(warehouseSlot))
+    {
+        SendClientMessage(playerid, COLOR_UI_WARNING,
+            "[Warehouse]: Enterprise warehouse is still initializing. Please try again in a moment.");
+        return 0;
+    }
+
+    new outItemSlot = INVALID_STORAGE_ITEM_SLOT;
+    new const E_STORAGE_RESULT:whRes = Storage_AddItem(
+        warehouseSlot,
+        itemDefId,
+        yieldAmount,
+        0,
+        100.0,
+        0,
+        0,
+        "",
+        outItemSlot);
+
+    if (whRes != STORAGE_RES_OK)
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR,
+            "[Warehouse]: The enterprise warehouse is full and cannot accept more cargo.");
+        return 0;
+    }
+
+    new const deliveredWeightG = Item_CalculateInstanceWeight(itemDefId, yieldAmount);
+    new const wagePerKg = Enterprise_GetWagePerKg(entSlot);
+    new payoutUsd = (deliveredWeightG * wagePerKg) / 1000;
+    if (payoutUsd < 1)
+    {
+        payoutUsd = yieldAmount * wagePerKg;
+    }
+
+    Skills_Add(playerid, SKILL_MINING_LOGGING, 5);
+
+    new itemName[64], weightStr[32], msg[256];
+    Item_GetName(itemDefId, itemName, sizeof(itemName));
+    Utils_FormatWeightGrams(deliveredWeightG, weightStr);
+
+    new const currentReserve = Enterprise_GetReserve(entSlot);
+    if (currentReserve < payoutUsd)
+    {
+        GameTextForPlayer(playerid, "~y~CARGO STORED (NO FUNDS)", 3000, 3);
+        format(msg, sizeof(msg),
+            "[Warehouse]: Delivered %s (%d units, %s) to warehouse, but wage payout ($%d) was blocked: enterprise treasury lacks funds ($%d available).",
+            itemName, yieldAmount, weightStr, payoutUsd, currentReserve);
+        SendClientMessage(playerid, COLOR_UI_WARNING, msg);
+
+        new auditDetails[192];
+        format(auditDetails, sizeof(auditDetails),
+            "Carry-prop delivery of '%s' (%d units, %d g) to Enterprise #%d. Payout blocked (reserve $%d < $%d).",
+            itemName, yieldAmount, deliveredWeightG, Enterprise_GetDbId(entSlot), currentReserve, payoutUsd);
+        Audit_Log(
+            Character_GetId(playerid),
+            "RAW_DELIVERY",
+            "WORK_CARRY_PROP",
+            "ENTERPRISE_WAREHOUSE",
+            itemDefId,
+            yieldAmount,
+            auditDetails);
+        return 1;
+    }
+
+    Enterprise_TakeReserve(entSlot, payoutUsd);
+    if (!Character_AddPhysicalCashUsd(playerid, payoutUsd, CASH_FLAG_CLEAN))
+    {
+        new Float:px, Float:py, Float:pz;
+        GetPlayerPos(playerid, px, py, pz);
+        new cashIds[1], cashAmounts[1];
+        cashIds[0] = ITEM_ID_CASH_BUNDLE;
+        cashAmounts[0] = payoutUsd;
+        Internal_DropItemsToWorld(
+            playerid, cashIds, cashAmounts, 1, px, py, pz,
+            GetPlayerInterior(playerid), GetPlayerVirtualWorld(playerid),
+            "wage payout in cash");
+        SendClientMessage(playerid, COLOR_UI_WARNING,
+            "[Warehouse]: Your pockets were full, so your cash wage was placed at your feet.");
+    }
+
+    GameTextForPlayer(playerid, "~g~CARGO DELIVERED!", 2500, 3);
+    format(msg, sizeof(msg),
+        "[Warehouse]: Delivered %s: %d units (%s). Paid $%d from the enterprise reserve. Skill: %d.",
+        itemName, yieldAmount, weightStr, payoutUsd, Skills_Get(playerid, SKILL_MINING_LOGGING));
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
+
+    new auditDetails[192];
+    format(auditDetails, sizeof(auditDetails),
+        "Carry-prop delivery of '%s' (%d units, %d g) to Enterprise #%d. Wage paid: $%d.",
+        itemName, yieldAmount, deliveredWeightG, Enterprise_GetDbId(entSlot), payoutUsd);
+    Audit_Log(
+        Character_GetId(playerid),
+        "RAW_DELIVERY",
+        "WORK_CARRY_PROP",
+        "ENTERPRISE_WAREHOUSE",
+        itemDefId,
+        yieldAmount,
+        auditDetails);
+    return 1;
+}
+
+forward OnPlayerHarvestComplete(playerid, token);
+public OnPlayerHarvestComplete(playerid, token)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS)
+    {
+        return 0;
+    }
+    if (!sPlayerWorkState[playerid][E_PWS_IS_HARVESTING] ||
+        sPlayerWorkState[playerid][E_PWS_TOKEN] != token)
+    {
+        return 0;
+    }
+
+    sPlayerWorkState[playerid][E_PWS_IS_HARVESTING] = false;
+
+    if (!IsPlayerConnected(playerid) ||
+        !Config_ValidatePlayerToken(playerid, token) ||
+        !Character_IsLoaded(playerid) ||
+        !Character_IsAlive(playerid) ||
+        IsPlayerInAnyVehicle(playerid))
+    {
+        WorkPoint_CancelPlayerWork(playerid, false);
+        return 0;
+    }
+
+    if (!Utils_IsPlayerNearPoint(
+            playerid,
+            5.0,
+            sPlayerWorkState[playerid][E_PWS_START_X],
+            sPlayerWorkState[playerid][E_PWS_START_Y],
+            sPlayerWorkState[playerid][E_PWS_START_Z]))
+    {
+        WorkPoint_CancelPlayerWork(playerid, false);
+        SendClientMessage(playerid, COLOR_UI_WARNING,
+            "[Work]: Extraction cancelled because you moved away from the work point.");
+        return 0;
+    }
+
+    ClearAnimations(playerid, SYNC_ALL);
+
+    new const entSlot = Enterprise_FindByDbId(sPlayerWorkState[playerid][E_PWS_ENT_DB_ID]);
+    if (!Enterprise_IsValid(entSlot))
+    {
+        WorkPoint_CancelPlayerWork(playerid, false);
+        return 0;
+    }
+
+    new const itemDefId = sPlayerWorkState[playerid][E_PWS_ITEM_DEF_ID];
+    new const yieldAmount = sPlayerWorkState[playerid][E_PWS_YIELD_AMOUNT];
+    new const preset = sPlayerWorkState[playerid][E_PWS_VISUAL_PRESET];
+    new E_ENTERPRISE_WORK_MODE:workMode = Enterprise_GetWorkMode(entSlot);
+
+    if (workMode == ENT_WORK_NONE && Internal_IsPrimaryEnterpriseType(Enterprise_GetType(entSlot)))
+    {
+        workMode = ENT_WORK_INVENTORY;
+    }
+
+    new itemName[64], weightStr[32], msg[240];
+    Item_GetName(itemDefId, itemName, sizeof(itemName));
+    Utils_FormatWeightGrams(Item_CalculateInstanceWeight(itemDefId, yieldAmount), weightStr);
+
+    if (workMode == ENT_WORK_CARRY_PROP)
+    {
+        sPlayerWorkState[playerid][E_PWS_IS_CARRYING] = true;
+        new const carryModel = Internal_GetVisualPresetCarryModel(preset);
+        SetPlayerAttachedObject(
+            playerid,
+            WORK_CARRY_ATTACH_INDEX,
+            carryModel,
+            5,
+            0.15, 0.35, 0.0,
+            0.0, 90.0, 0.0,
+            0.80, 0.80, 0.80);
+        SetPlayerSpecialAction(playerid, SPECIAL_ACTION_CARRY);
+
+        new Float:wx, Float:wy, Float:wz;
+        Enterprise_GetPos(entSlot, wx, wy, wz);
+        SetPlayerCheckpoint(playerid, wx, wy, wz, ENTERPRISE_DELIVERY_RADIUS);
+
+        GameTextForPlayer(playerid, "~y~CARRY CARGO TO WAREHOUSE", 3000, 3);
+        format(msg, sizeof(msg),
+            "[Work]: Harvested %s (%d units, %s). Carry the load to the red warehouse checkpoint (or type /deliver).",
+            itemName, yieldAmount, weightStr);
+        SendClientMessage(playerid, COLOR_UI_INFO, msg);
+        return 1;
+    }
+
+    // Mode INVENTORY: deposit directly into PLAYER_LAYER1
+    WorkPoint_CancelPlayerWork(playerid, false);
+
+    new const layer1Slot = Character_GetLayer1Slot(playerid);
+    if (!Storage_IsValidSlot(layer1Slot))
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Work]: Layer 1 inventory is unavailable.");
+        return 0;
+    }
+
+    new outItemSlot = INVALID_STORAGE_ITEM_SLOT;
+    new const E_STORAGE_RESULT:addRes = Storage_AddItem(
+        layer1Slot,
+        itemDefId,
+        yieldAmount,
+        0,
+        100.0,
+        0,
+        0,
+        "",
+        outItemSlot);
+
+    if (addRes != STORAGE_RES_OK)
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR,
+            "[Work]: Your Layer 1 inventory cannot hold that much weight/volume. Deliver existing materials via /deliver first.");
+        return 0;
+    }
+
+    Survival_RecalculateEncumbrance(playerid);
+    Skills_Add(playerid, SKILL_MINING_LOGGING, 4);
+
+    format(msg, sizeof(msg),
+        "[Work]: Extracted %s (quantity: %d, weight: %s) into Layer 1. Deliver at warehouse via /deliver. Skill: %d.",
+        itemName, yieldAmount, weightStr, Skills_Get(playerid, SKILL_MINING_LOGGING));
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
+    return 1;
+}
+
 CMD:mine(playerid, params[])
 {
     #pragma unused params
 
     if (!Character_IsLoaded(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Loot]: Your character has not yet been loaded.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Work]: Your character has not been loaded yet.");
         return 1;
     }
     if (!Character_IsAlive(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Loot]: A dead character cannot work.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Work]: A dead character cannot perform extraction work.");
         return 1;
     }
     if (IsPlayerInAnyVehicle(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Loot]: Get out of the vehicle to work.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Work]: Exit your vehicle to harvest resources.");
+        return 1;
+    }
+    if (Survival_IsCuffed(playerid))
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Work]: You cannot work while handcuffed.");
+        return 1;
+    }
+    if (Character_GetRoleId(playerid) == 25 ||
+        Roles_HasPerk(Character_GetRoleId(playerid), PERK_FINE_WANTED_HALF))
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR,
+            "[Work]: Your background (The Trust-Fund Kid) refuses manual extraction labor.");
+        return 1;
+    }
+    if (sPlayerWorkState[playerid][E_PWS_IS_HARVESTING])
+    {
+        SendClientMessage(playerid, COLOR_UI_WARNING, "[Work]: You are already harvesting at this node.");
+        return 1;
+    }
+    if (sPlayerWorkState[playerid][E_PWS_IS_CARRYING])
+    {
+        SendClientMessage(playerid, COLOR_UI_WARNING,
+            "[Work]: Deliver the cargo you are currently carrying to the warehouse checkpoint first (/deliver).");
+        return 1;
+    }
+    if (sCraftJob[playerid][E_JOB_ACTIVE])
+    {
+        SendClientMessage(playerid, COLOR_UI_WARNING, "[Work]: You cannot harvest while a crafting order is active.");
         return 1;
     }
 
     new const nowTick = GetTickCount();
-    if ((nowTick - sLastMiningTick[playerid]) < CRAFT_MINING_COOLDOWN_MS)
+    if ((nowTick - sLastMiningTick[playerid]) < CRAFT_COMMAND_COOLDOWN_MS)
     {
-        SendClientMessage(playerid, COLOR_UI_WARNING, "[Production]: The tool is cooling down. Wait a few seconds.");
         return 1;
     }
 
-    new const enterpriseId = Enterprise_FindNearest(playerid, ENTERPRISE_WORK_RADIUS);
+    new const wpSlot = WorkPoint_FindNearest(playerid, WORK_NODE_INTERACT_RADIUS);
+    new enterpriseId = INVALID_ENTERPRISE_ID;
+
+    if (wpSlot != INVALID_WORK_POINT_SLOT)
+    {
+        new const nowUnix = gettime();
+        if (nowUnix < sEnterpriseWorkPoints[wpSlot][E_EWP_AVAILABLE_AT_UNIX])
+        {
+            new msg[160];
+            format(msg, sizeof(msg),
+                "[Work]: Node #%d is replenishing. Available again in %d sec.",
+                sEnterpriseWorkPoints[wpSlot][E_EWP_NODE_INDEX],
+                sEnterpriseWorkPoints[wpSlot][E_EWP_AVAILABLE_AT_UNIX] - nowUnix);
+            SendClientMessage(playerid, COLOR_UI_WARNING, msg);
+            return 1;
+        }
+        enterpriseId = Enterprise_FindByDbId(sEnterpriseWorkPoints[wpSlot][E_EWP_ENTERPRISE_DB_ID]);
+    }
+    else
+    {
+        enterpriseId = Enterprise_FindNearest(playerid, ENTERPRISE_WORK_RADIUS);
+        if (enterpriseId != INVALID_ENTERPRISE_ID)
+        {
+            new const entDbId = Enterprise_GetDbId(enterpriseId);
+            if (WorkPoint_CountForEnterprise(entDbId) > 0)
+            {
+                SendClientMessage(playerid, COLOR_UI_INFO,
+                    "[Work]: Move within 4.0m of a marked Work Node pickup (Node #1..#N) and press [Y] (/act) or type /mine.");
+                return 1;
+            }
+            if ((nowTick - sLastMiningTick[playerid]) < CRAFT_MINING_COOLDOWN_MS)
+            {
+                SendClientMessage(playerid, COLOR_UI_WARNING, "[Work]: Your tool is cooling down. Wait a few seconds.");
+                return 1;
+            }
+        }
+    }
+
     if (enterpriseId == INVALID_ENTERPRISE_ID)
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Mining]: Approach a mine, oil rig, sawmill or farm.");
+            "[Work]: You are not near any extraction work node, quarry, oil rig, sawmill, or farm.");
         return 1;
     }
 
     new const E_ENTERPRISE_TYPE:type = Enterprise_GetType(enterpriseId);
-    if (!Internal_IsPrimaryEnterpriseType(type))
+    new E_ENTERPRISE_WORK_MODE:workMode = Enterprise_GetWorkMode(enterpriseId);
+    if (workMode == ENT_WORK_NONE)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Extraction]: Primary extraction of raw materials is not carried out here.");
-        return 1;
+        if (Internal_IsPrimaryEnterpriseType(type))
+        {
+            workMode = ENT_WORK_INVENTORY;
+        }
+        else
+        {
+            SendClientMessage(playerid, COLOR_UI_ERROR,
+                "[Work]: Manual resource extraction is not enabled at this enterprise.");
+            return 1;
+        }
     }
 
     new const layer1Slot = Character_GetLayer1Slot(playerid);
     if (!Storage_IsValidSlot(layer1Slot))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Loot]: Inventory unavailable.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Work]: Inventory unavailable.");
         return 1;
     }
 
-    new const requiredSkill = Internal_GetExtractionSkillRequirement(type);
+    new const preset = Enterprise_GetVisualPreset(enterpriseId);
+    if (Enterprise_GetRequireTool(enterpriseId))
+    {
+        new const requiredTool = Internal_GetRequiredToolForPreset(preset, type);
+        if (requiredTool > 0 && Storage_CountItemInTree(layer1Slot, requiredTool) <= 0)
+        {
+            new toolName[64], msg[160];
+            Item_GetName(requiredTool, toolName, sizeof(toolName));
+            format(msg, sizeof(msg), "[Work]: This work zone requires a tool in your inventory: %s (#%d).",
+                toolName, requiredTool);
+            SendClientMessage(playerid, COLOR_UI_ERROR, msg);
+            return 1;
+        }
+    }
+
+    new const resourceItemId = Enterprise_GetResolvedYieldItem(enterpriseId);
+    if (resourceItemId <= 0 || !Item_IsValid(resourceItemId))
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Work]: No valid output item is configured for this enterprise.");
+        return 1;
+    }
+
+    new minYield = 10, maxYield = 20;
+    Enterprise_GetYieldRange(enterpriseId, minYield, maxYield);
+    if (minYield < 1) minYield = 1;
+    if (maxYield < minYield) maxYield = minYield;
+
+    new baseYield = minYield + ((maxYield > minYield) ? random(maxYield - minYield + 1) : 0);
     new const playerSkill = Skills_Get(playerid, SKILL_MINING_LOGGING);
-    if (playerSkill < requiredSkill)
-    {
-        new msg[160];
-        format(msg, sizeof(msg),
-            "[Mining]: Insufficient mining and logging skill: required %d, you have %d.",
-            requiredSkill, playerSkill);
-        SendClientMessage(playerid, COLOR_UI_ERROR, msg);
-        return 1;
-    }
+    baseYield += (playerSkill / 250);
 
-    new const requiredTool = Internal_GetRequiredToolItem(type);
-    if (requiredTool > 0 && Storage_CountItemInTree(layer1Slot, requiredTool) <= 0)
-    {
-        new toolName[64];
-        Item_GetName(requiredTool, toolName);
-        new msg[160];
-        format(msg, sizeof(msg), "[Extraction]: To work you need a tool: %s.", toolName);
-        SendClientMessage(playerid, COLOR_UI_ERROR, msg);
-        return 1;
-    }
-
-    new const resourceItemId = Internal_GetPrimaryResourceItem(type);
-    if (resourceItemId <= 0)
-    {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Extraction]: There is no resource available at this facility.");
-        return 1;
-    }
-
-    new baseYield = 5 + (playerSkill / 200);
     if (Roles_HasPerk(Character_GetRoleId(playerid), PERK_MINING_YIELD_35))
     {
         baseYield = (baseYield * 135) / 100;
@@ -1843,35 +3462,56 @@ CMD:mine(playerid, params[])
         baseYield = 1;
     }
 
-    new outItemSlot = INVALID_STORAGE_ITEM_SLOT;
-    new const E_STORAGE_RESULT:addResult = Storage_AddItem(
-        layer1Slot,
-        resourceItemId,
-        baseYield,
-        0,
-        100.0,
-        0,
-        0,
-        "",
-        outItemSlot);
-
-    if (addResult != STORAGE_RES_OK)
+    if (workMode == ENT_WORK_INVENTORY)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Loot]: Inventory is full. Free up space or put raw materials into storage.");
-        return 1;
+        new const addWeightG = Item_CalculateInstanceWeight(resourceItemId, baseYield);
+        new const addVolumeMl = Item_CalculateInstanceVolume(resourceItemId, baseYield);
+        if ((Storage_GetCurrentWeight(layer1Slot) + addWeightG) > Storage_GetMaxWeight(layer1Slot) ||
+            (Storage_GetCurrentVolume(layer1Slot) + addVolumeMl) > Storage_GetMaxVolume(layer1Slot))
+        {
+            SendClientMessage(playerid, COLOR_UI_ERROR,
+                "[Work]: Not enough free capacity in Layer 1. Deliver your current load at the warehouse (/deliver) first.");
+            return 1;
+        }
     }
 
-    sLastMiningTick[playerid] = nowTick;
-    Skills_Add(playerid, SKILL_MINING_LOGGING, 4);
+    new durationSec = Enterprise_GetWorkDurationSec(enterpriseId);
+    if (durationSec < 2) durationSec = 2;
+    if (durationSec > 30) durationSec = 30;
 
-    new itemName[64], weightStr[32], msg[192];
-    Item_GetName(resourceItemId, itemName);
-    Utils_FormatWeightGrams(Item_CalculateInstanceWeight(resourceItemId, baseYield), weightStr);
+    if (wpSlot != INVALID_WORK_POINT_SLOT)
+    {
+        sEnterpriseWorkPoints[wpSlot][E_EWP_AVAILABLE_AT_UNIX] =
+            gettime() + sEnterpriseWorkPoints[wpSlot][E_EWP_COOLDOWN_SEC];
+    }
+    sLastMiningTick[playerid] = nowTick;
+
+    new const token = Config_GetPlayerSessionToken(playerid);
+    sPlayerWorkState[playerid][E_PWS_IS_HARVESTING] = true;
+    sPlayerWorkState[playerid][E_PWS_IS_CARRYING] = false;
+    sPlayerWorkState[playerid][E_PWS_TOKEN] = token;
+    sPlayerWorkState[playerid][E_PWS_ENT_SLOT] = enterpriseId;
+    sPlayerWorkState[playerid][E_PWS_ENT_DB_ID] = Enterprise_GetDbId(enterpriseId);
+    sPlayerWorkState[playerid][E_PWS_WP_SLOT] = wpSlot;
+    sPlayerWorkState[playerid][E_PWS_ITEM_DEF_ID] = resourceItemId;
+    sPlayerWorkState[playerid][E_PWS_YIELD_AMOUNT] = baseYield;
+    sPlayerWorkState[playerid][E_PWS_VISUAL_PRESET] = preset;
+    GetPlayerPos(
+        playerid,
+        sPlayerWorkState[playerid][E_PWS_START_X],
+        sPlayerWorkState[playerid][E_PWS_START_Y],
+        sPlayerWorkState[playerid][E_PWS_START_Z]);
+
+    Internal_PlayWorkAnimation(playerid, preset, durationSec);
+    GameTextForPlayer(playerid, "~y~WORKING...", durationSec * 1000, 3);
+    SetTimerEx("OnPlayerHarvestComplete", durationSec * 1000, false, "dd", playerid, token);
+
+    new itemName[64], msg[192];
+    Item_GetName(resourceItemId, itemName, sizeof(itemName));
     format(msg, sizeof(msg),
-        "[Loot]: You have mined %s (quantity: %d, weight: %s). Skill: %d.",
-        itemName, baseYield, weightStr, Skills_Get(playerid, SKILL_MINING_LOGGING));
-    SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
+        "[Work]: Harvesting %s (%d sec)... Stay at the work node until completion.",
+        itemName, durationSec);
+    SendClientMessage(playerid, COLOR_UI_INFO, msg);
     return 1;
 }
 alias:mine("work");
@@ -1882,12 +3522,25 @@ CMD:deliver(playerid, params[])
 
     if (!Character_IsLoaded(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Warehouse]: Your character has not yet been loaded.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Warehouse]: Your character has not been loaded yet.");
         return 1;
     }
     if (!Character_IsAlive(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Warehouse]: A dead character cannot donate raw materials.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Warehouse]: A dead character cannot deliver raw materials.");
+        return 1;
+    }
+
+    if (sPlayerWorkState[playerid][E_PWS_IS_CARRYING])
+    {
+        new const carryEntSlot = Enterprise_FindByDbId(sPlayerWorkState[playerid][E_PWS_ENT_DB_ID]);
+        if (!Enterprise_IsValid(carryEntSlot) || !Enterprise_IsPlayerNearWarehouse(playerid, carryEntSlot))
+        {
+            SendClientMessage(playerid, COLOR_UI_ERROR,
+                "[Warehouse]: Walk into the red warehouse delivery checkpoint to drop off your carried cargo.");
+            return 1;
+        }
+        Internal_CompleteCarryDropoff(playerid);
         return 1;
     }
 
@@ -1895,22 +3548,23 @@ CMD:deliver(playerid, params[])
     if (enterpriseId == INVALID_ENTERPRISE_ID)
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Warehouse]: Go close to the company's warehouse to hand over raw materials.");
+            "[Warehouse]: Stand within 3.5m of the enterprise warehouse delivery point.");
         return 1;
     }
 
     new const E_ENTERPRISE_TYPE:type = Enterprise_GetType(enterpriseId);
-    if (!Internal_IsPrimaryEnterpriseType(type))
+    new const resourceItemId = Enterprise_GetResolvedYieldItem(enterpriseId);
+    if (!Internal_IsPrimaryEnterpriseType(type) && resourceItemId <= 0)
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Warehouse]: This company does not accept primary raw materials on a piece rate basis.");
+            "[Warehouse]: This enterprise does not accept raw material deliveries on a piece-rate basis.");
         return 1;
     }
 
     new const warehouseSlot = Enterprise_GetWarehouseSlot(enterpriseId);
     if (!Storage_IsValidSlot(warehouseSlot) || !Storage_AreItemsReady(warehouseSlot))
     {
-        SendClientMessage(playerid, COLOR_UI_WARNING, "[Warehouse]: The company's warehouse is still loading. Repeat in a second.");
+        SendClientMessage(playerid, COLOR_UI_WARNING, "[Warehouse]: The enterprise warehouse is still loading. Try again in a second.");
         return 1;
     }
 
@@ -1921,51 +3575,14 @@ CMD:deliver(playerid, params[])
         return 1;
     }
 
-    new const resourceItemId = Internal_GetPrimaryResourceItem(type);
     new const availableAmount = Storage_CountItemInTree(layer1Slot, resourceItemId);
     if (resourceItemId <= 0 || availableAmount <= 0)
     {
         new itemName[64];
         Item_GetName(resourceItemId, itemName);
         new msg[160];
-        format(msg, sizeof(msg), "[Warehouse]: You do not have products from this company (%s).", itemName);
+        format(msg, sizeof(msg), "[Warehouse]: You do not have any %s in your inventory to deliver.", itemName);
         SendClientMessage(playerid, COLOR_UI_ERROR, msg);
-        return 1;
-    }
-
-    new const deliveredWeightG = Item_CalculateInstanceWeight(resourceItemId, availableAmount);
-    new const wagePerKg = Enterprise_GetWagePerKg(enterpriseId);
-    new const payoutUsd = (deliveredWeightG * wagePerKg) / 1000;
-
-    if (payoutUsd <= 0)
-    {
-        SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Warehouse]: The lot is too small to pay out. Get more raw materials.");
-        return 1;
-    }
-
-    if (Enterprise_GetReserve(enterpriseId) < payoutUsd)
-    {
-        new msg[192];
-        format(msg, sizeof(msg),
-            "[Warehouse]: There are not enough funds in the company's cash register. $%d required, $%d available.",
-            payoutUsd, Enterprise_GetReserve(enterpriseId));
-        SendClientMessage(playerid, COLOR_UI_ERROR, msg);
-        return 1;
-    }
-
-    // Проверка места под наличные с учетом выгрузки сырья
-    new const cashWeightG = Item_CalculateInstanceWeight(ITEM_ID_CASH_BUNDLE, payoutUsd);
-    new const cashVolumeMl = Item_CalculateInstanceVolume(ITEM_ID_CASH_BUNDLE, payoutUsd);
-    new const finalWeightG = Storage_GetCurrentWeight(layer1Slot) - deliveredWeightG + cashWeightG;
-    new const finalVolumeMl = Storage_GetCurrentVolume(layer1Slot) -
-        Item_CalculateInstanceVolume(resourceItemId, availableAmount) + cashVolumeMl;
-
-    if (finalWeightG > Storage_GetMaxWeight(layer1Slot) ||
-        finalVolumeMl > Storage_GetMaxVolume(layer1Slot))
-    {
-        SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Warehouse]: After payment, cash will not be placed in inventory. Submit a smaller batch.");
         return 1;
     }
 
@@ -1979,50 +3596,72 @@ CMD:deliver(playerid, params[])
     if (movedAmount <= 0)
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Warehouse]: Failed to move raw materials to warehouse. Try again.");
+            "[Warehouse]: Failed to transfer raw materials into the enterprise warehouse (warehouse may be full).");
         return 1;
     }
 
-    new const actualWeightG = Item_CalculateInstanceWeight(resourceItemId, movedAmount);
-    new actualPayoutUsd = (actualWeightG * wagePerKg) / 1000;
-    if (actualPayoutUsd > Enterprise_GetReserve(enterpriseId))
-    {
-        actualPayoutUsd = Enterprise_GetReserve(enterpriseId);
-    }
-
-    if (actualPayoutUsd > 0)
-    {
-        if (!Character_AddPhysicalCashUsd(playerid, actualPayoutUsd, CASH_FLAG_CLEAN))
-        {
-            new Float:px, Float:py, Float:pz;
-            GetPlayerPos(playerid, px, py, pz);
-            new cashIds[1];
-            new cashAmounts[1];
-            cashIds[0] = ITEM_ID_CASH_BUNDLE;
-            cashAmounts[0] = actualPayoutUsd;
-            Internal_DropItemsToWorld(
-                playerid, cashIds, cashAmounts, 1, px, py, pz,
-                GetPlayerInterior(playerid), GetPlayerVirtualWorld(playerid),
-                "salary payment in cash");
-            SendClientMessage(playerid, COLOR_UI_WARNING,
-                "[Warehouse]: Cash did not fit into inventory and was issued in a separate stack on the ground.");
-        }
-        Enterprise_TakeReserve(enterpriseId, actualPayoutUsd);
-    }
-
+    Survival_RecalculateEncumbrance(playerid);
     Skills_Add(playerid, SKILL_MINING_LOGGING, 2);
 
-    new itemName[64], weightStr[32], msg[224];
+    new const actualWeightG = Item_CalculateInstanceWeight(resourceItemId, movedAmount);
+    new const wagePerKg = Enterprise_GetWagePerKg(enterpriseId);
+    new actualPayoutUsd = (actualWeightG * wagePerKg) / 1000;
+    if (actualPayoutUsd < 1)
+    {
+        actualPayoutUsd = movedAmount * wagePerKg;
+    }
+
+    new itemName[64], weightStr[32], msg[240];
     Item_GetName(resourceItemId, itemName);
     Utils_FormatWeightGrams(actualWeightG, weightStr);
+
+    if (Enterprise_GetReserve(enterpriseId) < actualPayoutUsd)
+    {
+        format(msg, sizeof(msg),
+            "[Warehouse]: Accepted %s: %d pcs. (%s), but cash payout ($%d) was blocked: the enterprise treasury lacks funds ($%d available).",
+            itemName, movedAmount, weightStr, actualPayoutUsd, Enterprise_GetReserve(enterpriseId));
+        SendClientMessage(playerid, COLOR_UI_WARNING, msg);
+
+        new auditDetails[192];
+        format(auditDetails, sizeof(auditDetails),
+            "Delivery of raw materials '%s' (quantity: %d, weight: %d g) to Enterprise #%d. Payout blocked (insufficient reserve).",
+            itemName, movedAmount, actualWeightG, Enterprise_GetDbId(enterpriseId));
+        Audit_Log(
+            Character_GetId(playerid),
+            "RAW_DELIVERY",
+            "PLAYER_LAYER1",
+            "ENTERPRISE_WAREHOUSE",
+            resourceItemId,
+            movedAmount,
+            auditDetails);
+        return 1;
+    }
+
+    Enterprise_TakeReserve(enterpriseId, actualPayoutUsd);
+    if (!Character_AddPhysicalCashUsd(playerid, actualPayoutUsd, CASH_FLAG_CLEAN))
+    {
+        new Float:px, Float:py, Float:pz;
+        GetPlayerPos(playerid, px, py, pz);
+        new cashIds[1];
+        new cashAmounts[1];
+        cashIds[0] = ITEM_ID_CASH_BUNDLE;
+        cashAmounts[0] = actualPayoutUsd;
+        Internal_DropItemsToWorld(
+            playerid, cashIds, cashAmounts, 1, px, py, pz,
+            GetPlayerInterior(playerid), GetPlayerVirtualWorld(playerid),
+            "salary payment in cash");
+        SendClientMessage(playerid, COLOR_UI_WARNING,
+            "[Warehouse]: Cash did not fit into inventory and was placed in a separate bundle on the ground.");
+    }
+
     format(msg, sizeof(msg),
-        "[Stock]: Accepted %s: %d pcs. (%s). $%d was accrued from the company's cash register.",
+        "[Warehouse]: Accepted %s: %d pcs. (%s). Paid $%d from the enterprise treasury.",
         itemName, movedAmount, weightStr, actualPayoutUsd);
     SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
 
     new auditDetails[192];
     format(auditDetails, sizeof(auditDetails),
-        "Delivery of raw materials '%s' (quantity: %d, weight: %d g) to the warehouse of the enterprise #%d. Payout: $%d.",
+        "Delivery of raw materials '%s' (quantity: %d, weight: %d g) to the warehouse of enterprise #%d. Payout: $%d.",
         itemName, movedAmount, actualWeightG, Enterprise_GetDbId(enterpriseId), actualPayoutUsd);
     Audit_Log(
         Character_GetId(playerid),
@@ -2452,6 +4091,7 @@ public bool:Vehicles_FindChopShop(playerid, Float:radius, &enterprise_slot, &war
 hook OnGameModeInit()
 {
     new const loadedEnterprises = Internal_LoadEnterprisesSync();
+    new const loadedWorkPoints = Internal_LoadWorkPointsSync();
     new const loadedRecipes = Internal_LoadRecipesSync();
 
     Internal_CreateEnterpriseLabels();
@@ -2462,10 +4102,12 @@ hook OnGameModeInit()
         sCraftDialogRecipeCount[i] = 0;
         sLastCraftCommandTick[i] = 0;
         sLastMiningTick[i] = 0;
+        sLastCarrySprintWarnTick[i] = 0;
+        WorkPoint_CancelPlayerWork(i, false);
     }
 
-    printf("%s [Systems/Crafting] Production module launched (enterprises: %d, recipes: %d).",
-        SERVER_LOG_PREFIX, loadedEnterprises, loadedRecipes);
+    printf("%s [Systems/Crafting] Production module launched (enterprises: %d, work_nodes: %d, recipes: %d).",
+        SERVER_LOG_PREFIX, loadedEnterprises, loadedWorkPoints, loadedRecipes);
     return 1;
 }
 
@@ -2478,8 +4120,70 @@ hook OnPlayerDisconnect(playerid, reason)
         Internal_RefundCraftJob(playerid);
     }
 
+    WorkPoint_CancelPlayerWork(playerid, false);
     sCraftDialogRecipeCount[playerid] = 0;
     sLastCraftCommandTick[playerid] = 0;
     sLastMiningTick[playerid] = 0;
+    sLastCarrySprintWarnTick[playerid] = 0;
+    return 1;
+}
+
+hook OnPlayerDeath(playerid, killerid, WEAPON:reason)
+{
+    #pragma unused killerid, reason
+    WorkPoint_CancelPlayerWork(playerid, false);
+    return 1;
+}
+
+hook OnPlayerStateChange(playerid, PLAYER_STATE:newstate, PLAYER_STATE:oldstate)
+{
+    #pragma unused oldstate
+    if (newstate == PLAYER_STATE_DRIVER || newstate == PLAYER_STATE_PASSENGER)
+    {
+        if (sPlayerWorkState[playerid][E_PWS_IS_HARVESTING] || sPlayerWorkState[playerid][E_PWS_IS_CARRYING])
+        {
+            WorkPoint_CancelPlayerWork(playerid, true);
+        }
+    }
+    return 1;
+}
+
+hook OnPlayerKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
+{
+    #pragma unused oldkeys
+    if (!Character_IsLoaded(playerid))
+    {
+        return 1;
+    }
+
+    if (sPlayerWorkState[playerid][E_PWS_IS_CARRYING] &&
+        GetPlayerState(playerid) == PLAYER_STATE_ONFOOT &&
+        ((newkeys & KEY_SPRINT) != KEY:0 || (newkeys & KEY_JUMP) != KEY:0))
+    {
+        ApplyAnimation(playerid, "CARRY", "crry_prtial", 4.1, false, true, true, true, 1, SYNC_ALL);
+        SetPlayerSpecialAction(playerid, SPECIAL_ACTION_CARRY);
+
+        new const nowTick = GetTickCount();
+        if ((nowTick - sLastCarrySprintWarnTick[playerid]) >= WORK_CARRY_WARN_COOLDOWN_MS)
+        {
+            sLastCarrySprintWarnTick[playerid] = nowTick;
+            SendClientMessage(playerid, COLOR_UI_WARNING,
+                "[Carry]: You cannot sprint or jump while carrying cargo to the enterprise warehouse.");
+        }
+    }
+    return 1;
+}
+
+hook OnPlayerEnterCheckpoint(playerid)
+{
+    if (sPlayerWorkState[playerid][E_PWS_IS_CARRYING])
+    {
+        new const entSlot = Enterprise_FindByDbId(sPlayerWorkState[playerid][E_PWS_ENT_DB_ID]);
+        if (Enterprise_IsValid(entSlot) && Enterprise_IsPlayerNearWarehouse(playerid, entSlot))
+        {
+            Internal_CompleteCarryDropoff(playerid);
+            return 1;
+        }
+    }
     return 1;
 }

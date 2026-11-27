@@ -29,6 +29,8 @@ services:
       - ./sql/005_properties_and_armory.sql:/docker-entrypoint-initdb.d/005_properties_and_armory.sql:ro
       - ./sql/006_ballistics_ammo_armor.sql:/docker-entrypoint-initdb.d/006_ballistics_ammo_armor.sql:ro
       - ./backups:/backups
+      - ./sql/007_world_properties.sql:/docker-entrypoint-initdb.d/007_world_properties.sql:ro
+      - ./sql/008_enterprise_work_constructor.sql:/docker-entrypoint-initdb.d/008_enterprise_work_constructor.sql:ro
     networks:
       sar_network:
         aliases:

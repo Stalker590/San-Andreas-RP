@@ -21,7 +21,7 @@
 #define MAX_ADMIN_ROLES                         (64)
 #define MAX_ADMIN_ROLE_NAME                     (48)
 #define MAX_ADMIN_PERMISSIONS                   (64)
-#define ADMIN_PERM_TOTAL                        (53)
+#define ADMIN_PERM_TOTAL                        (55)
 #define ADMIN_INVALID_ROLE                      (-1)
 #define ADMIN_PERMISSION_KEY_LEN                (48)
 #define ADMIN_PERMISSION_NAME_LEN               (64)
@@ -70,6 +70,8 @@ enum E_ADMIN_PERM
     ADMIN_PERM_PROP_REMOVE,
     ADMIN_PERM_PROP_CREATE,
     ADMIN_PERM_PROP_EDIT,
+    ADMIN_PERM_ENT_CREATE,
+    ADMIN_PERM_ENT_EDIT,
     ADMIN_PERM_VEH_SPAWN,
     ADMIN_PERM_VEH_DELETE,
     ADMIN_PERM_VEH_KEYS,
@@ -170,6 +172,8 @@ static stock const sAdminPermMeta[ADMIN_PERM_TOTAL][E_ADMIN_PERM_META] =
     { "PROP_REMOVE", "Confiscate property", "Property" },
     { "PROP_CREATE", "Create property (/createprop)", "Property" },
     { "PROP_EDIT", "Edit and delete property (/editprop, /delprop)", "Property" },
+    { "ENT_CREATE", "Create enterprises and work zones (/createent)", "Economics" },
+    { "ENT_EDIT", "Edit and delete enterprises (/editent, /delent)", "Economics" },
     { "VEH_SPAWN", "Vehicle spawn", "Vehicle" },
     { "VEH_DELETE", "Removing and respawning vehicles", "Vehicle" },
     { "VEH_KEYS", "Give vehicle keys", "Vehicle" },
@@ -1344,6 +1348,37 @@ forward Admin_AuditPropertyAction(playerid, prop_db_id, const action[], amount, 
 public Admin_AuditPropertyAction(playerid, prop_db_id, const action[], amount, const details[])
 {
     Admin_Audit(playerid, 0, 0, action, 0, (amount != 0) ? amount : prop_db_id, details);
+    return 1;
+}
+
+forward bool:Admin_CheckEntCreatePerm(playerid, const action[]);
+public bool:Admin_CheckEntCreatePerm(playerid, const action[])
+{
+    if (Admin_HasPermission(playerid, ADMIN_PERM_ENT_CREATE))
+    {
+        return true;
+    }
+    SendClientMessage(playerid, COLOR_UI_ERROR, "Insufficient permissions for this action (ENT_CREATE required).");
+    Admin_LogDenied(playerid, action, "RBAC failure: ENT_CREATE required");
+    return false;
+}
+
+forward bool:Admin_CheckEntEditPerm(playerid, const action[]);
+public bool:Admin_CheckEntEditPerm(playerid, const action[])
+{
+    if (Admin_HasPermission(playerid, ADMIN_PERM_ENT_EDIT))
+    {
+        return true;
+    }
+    SendClientMessage(playerid, COLOR_UI_ERROR, "Insufficient permissions for this action (ENT_EDIT required).");
+    Admin_LogDenied(playerid, action, "RBAC failure: ENT_EDIT required");
+    return false;
+}
+
+forward Admin_AuditEnterpriseAction(playerid, ent_db_id, const action[], amount, const details[]);
+public Admin_AuditEnterpriseAction(playerid, ent_db_id, const action[], amount, const details[])
+{
+    Admin_Audit(playerid, 0, 0, action, 0, (amount != 0) ? amount : ent_db_id, details);
     return 1;
 }
 

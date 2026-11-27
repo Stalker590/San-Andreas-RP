@@ -927,6 +927,11 @@ stock Dialogs_OpenActMenu(playerid)
         SendClientMessage(playerid, COLOR_ERROR, "[Interaction]: Your character has not yet been loaded.");
         return 0;
     }
+    if (Economy_IsAdminPlacingWorkNodes(playerid))
+    {
+        Economy_PlaceWorkNodeAtPlayer(playerid);
+        return 1;
+    }
     if (Survival_IsCuffed(playerid))
     {
         SendClientMessage(playerid, COLOR_ERROR, "[Interaction]: Your hands are handcuffed!");
@@ -1177,8 +1182,37 @@ stock Dialogs_OpenActMenu(playerid)
         }
     }
 
-    // 5. Предприятия, шахты, заводы, магазины и АЗС
+    // 5. Предприятия, точки добычи (enterprise_work_points), шахты, заводы, магазины и АЗС
+    new const nearWp = WorkPoint_FindNearest(playerid, WORK_NODE_INTERACT_RADIUS);
+    if (nearWp != INVALID_WORK_POINT_SLOT)
+    {
+        new wpDbId, wpEntDbId, wpNodeIdx, wpCd;
+        WorkPoint_GetInfo(nearWp, wpDbId, wpEntDbId, wpNodeIdx, wpCd);
+        new wpEntName[64], wpLabel[96];
+        Enterprise_GetNameByDbId(wpEntDbId, wpEntName, sizeof(wpEntName));
+        format(wpLabel, sizeof(wpLabel), "%s (Node #%d)", wpEntName, wpNodeIdx);
+        Internal_AddActRow(
+            playerid, body, sizeof(body),
+            ACT_ENTRY_ENT_MINE, nearWp,
+            "{66CC66}[Work Node]",
+            wpLabel,
+            "Harvest / Extract Resource (/mine)"
+        );
+    }
+
     new const nearEnt = Enterprise_FindNearest(playerid, 15.0);
+    if (WorkPoint_IsPlayerCarrying(playerid) && nearEnt != INVALID_ENTERPRISE_ID)
+    {
+        new carryEntName[64];
+        Enterprise_GetName(nearEnt, carryEntName, sizeof(carryEntName));
+        Internal_AddActRow(
+            playerid, body, sizeof(body),
+            ACT_ENTRY_ENT_DELIVER, nearEnt,
+            "{66CC66}[Carry Drop-Off]",
+            carryEntName,
+            "Deliver Carried Cargo to Warehouse (/deliver)"
+        );
+    }
     if (nearEnt != INVALID_ENTERPRISE_ID)
     {
         new entName[64];

@@ -21,6 +21,7 @@
 #define MAX_ITEM_DEFS                           (128)
 #define MAX_ORGANIZATIONS                       (256)
 #define MAX_ENTERPRISES                         (512)
+#define MAX_ENTERPRISE_WORK_POINTS              (2048)
 #define MAX_VEHICLES_SERVER                     (4096)
 #define MAX_PROPERTIES                          (4096)
 

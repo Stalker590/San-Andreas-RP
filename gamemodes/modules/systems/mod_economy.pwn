@@ -41,7 +41,35 @@
 #define DIALOG_ECONOMY_CONTRACT_DEST            (1319)
 #define ECONOMY_CONTRACT_MAX_DESTS              (4)
 
+#define DIALOG_ENT_BUILDER_INSPECTOR            (1350)
+#define DIALOG_ENT_BUILDER_NAME                 (1351)
+#define DIALOG_ENT_BUILDER_TYPE                 (1352)
+#define DIALOG_ENT_BUILDER_OWNERSHIP            (1353)
+#define DIALOG_ENT_BUILDER_OWNER_ID             (1354)
+#define DIALOG_ENT_BUILDER_FINANCE              (1355)
+#define DIALOG_ENT_BUILDER_WAGE                 (1356)
+#define DIALOG_ENT_BUILDER_WAREHOUSE            (1357)
+#define DIALOG_ENT_BUILDER_WORK_MODE            (1358)
+#define DIALOG_ENT_BUILDER_PRESET               (1359)
+#define DIALOG_ENT_BUILDER_YIELD                (1360)
+#define DIALOG_ENT_BUILDER_DURATION             (1361)
+#define DIALOG_ENT_BUILDER_WORKPOINTS           (1362)
+#define DIALOG_ENT_BUILDER_SELECT_ENT           (1363)
+
+#define MAX_ENT_INSPECTOR_ROWS                  (20)
+#define ENT_WP_ROW_INTERACTIVE_MODE             (-10)
+#define ENT_WP_ROW_ADD_HERE                     (-11)
+#define ENT_WP_ROW_DEL_NEAREST                  (-12)
+#define ENT_WP_ROW_CLEAR_ALL                    (-13)
+#define ENT_SELECT_ROW_CREATE_NEW               (-20)
+
 #define TOTAL_BUILTIN_MARKET_ORDERS             (18)
+
+forward bool:Admin_CheckEntCreatePerm(playerid, const action[]);
+forward bool:Admin_CheckEntEditPerm(playerid, const action[]);
+forward Admin_AuditEnterpriseAction(playerid, ent_db_id, const action[], amount, const details[]);
+forward bool:Organizations_IsValidId(org_db_id);
+forward Organizations_CopyName(org_db_id, output[], len);
 
 // =============================================================================
 //  2. —“–” “”–€ Œ–ƒ≈–Œ¬ » —Œ—“ŒﬂÕ»≈ ƒ»¿ÀŒ√Œ¬
@@ -81,6 +109,57 @@ enum E_ECONOMY_ACTION
     ECON_ACTION_AUCTION
 };
 
+enum E_ENT_INSPECTOR_ROW
+{
+    ENT_ROW_NONE = 0,
+    ENT_ROW_COMMIT,
+    ENT_ROW_NAME,
+    ENT_ROW_TYPE,
+    ENT_ROW_OWNERSHIP,
+    ENT_ROW_FINANCE,
+    ENT_ROW_WAGE,
+    ENT_ROW_WAREHOUSE,
+    ENT_ROW_WORK_MODE,
+    ENT_ROW_VISUAL_PRESET,
+    ENT_ROW_YIELD,
+    ENT_ROW_DURATION,
+    ENT_ROW_REQUIRE_TOOL,
+    ENT_ROW_WORKPOINTS,
+    ENT_ROW_STOCK_GOODS,
+    ENT_ROW_RELOCATE_POS,
+    ENT_ROW_DELETE_ENT
+};
+
+enum E_ADMIN_ENT_EDITOR
+{
+    bool:E_AEE_ACTIVE,
+    bool:E_AEE_EDIT_MODE,
+    bool:E_AEE_PLACEMENT_MODE,
+    E_AEE_ENT_SLOT,
+    E_AEE_ENT_DB_ID,
+    E_AEE_NAME[64],
+    E_ENTERPRISE_TYPE:E_AEE_TYPE,
+    E_ENTERPRISE_OWNERSHIP:E_AEE_OWNERSHIP,
+    E_AEE_OWNER_CHAR_ID,
+    E_AEE_OWNER_ORG_ID,
+    E_AEE_RESERVE_USD,
+    E_AEE_AUCTION_PRICE_USD,
+    E_AEE_WAGE_PER_KG_USD,
+    E_AEE_MAX_WEIGHT_G,
+    E_AEE_MAX_VOLUME_ML,
+    E_ENTERPRISE_WORK_MODE:E_AEE_WORK_MODE,
+    E_AEE_VISUAL_PRESET,
+    bool:E_AEE_REQUIRE_TOOL,
+    E_AEE_WORK_DURATION_SEC,
+    E_AEE_YIELD_ITEM_DEF_ID,
+    E_AEE_YIELD_MIN_G,
+    E_AEE_YIELD_MAX_G,
+    bool:E_AEE_STOCK_INITIAL,
+    Float:E_AEE_POS_X,
+    Float:E_AEE_POS_Y,
+    Float:E_AEE_POS_Z
+};
+
 // =============================================================================
 //  3. »Õ ¿œ—”À»–Œ¬¿ÕÕ€≈ œ”À€ » —Œ—“ŒﬂÕ»≈ »√–Œ Œ¬ (static stock)
 // =============================================================================
@@ -105,6 +184,14 @@ static stock E_ECONOMY_ACTION:sEconomyMenuAction[MAX_PLAYERS][ECONOMY_MENU_MAX_A
 static stock sEconomyMenuActionCount[MAX_PLAYERS];
 static stock sLastEconomyCommandTick[MAX_PLAYERS];
 static stock sEconomyDialogBuffer[ECONOMY_DIALOG_BUFFER_LEN];
+
+static stock sAdminEntEditor[MAX_PLAYERS][E_ADMIN_ENT_EDITOR];
+static stock E_ENT_INSPECTOR_ROW:sAdminEntInspectorRowMap[MAX_PLAYERS][MAX_ENT_INSPECTOR_ROWS];
+static stock sAdminEntInspectorRowCount[MAX_PLAYERS];
+static stock sAdminEntListMap[MAX_PLAYERS][MAX_ECONOMY_DIALOG_ROWS];
+static stock sAdminEntListCount[MAX_PLAYERS];
+static stock sAdminEntWpMap[MAX_PLAYERS][MAX_ECONOMY_DIALOG_ROWS];
+static stock sAdminEntWpCount[MAX_PLAYERS];
 
 static stock const sBuiltinMarketOrders[TOTAL_BUILTIN_MARKET_ORDERS][E_MARKET_ORDER_DATA] =
 {
@@ -1955,6 +2042,1689 @@ CMD:auction(playerid, params[])
 //  8. Œ¡–¿¡Œ“ ¿ ƒ»¿ÀŒ√Œ¬ › ŒÕŒÃ» »
 // =============================================================================
 
+// =============================================================================
+//  8.1. IN-GAME ENTERPRISE & WORK ZONE CONSTRUCTOR (/createent, /editent, /delent)
+// =============================================================================
+
+static stock Internal_ResetAdminEntEditor(playerid)
+{
+    sAdminEntEditor[playerid][E_AEE_ACTIVE] = false;
+    sAdminEntEditor[playerid][E_AEE_EDIT_MODE] = false;
+    sAdminEntEditor[playerid][E_AEE_PLACEMENT_MODE] = false;
+    sAdminEntEditor[playerid][E_AEE_ENT_SLOT] = INVALID_ENTERPRISE_ID;
+    sAdminEntEditor[playerid][E_AEE_ENT_DB_ID] = 0;
+    format(sAdminEntEditor[playerid][E_AEE_NAME], 64, "Hunter Quarry");
+    sAdminEntEditor[playerid][E_AEE_TYPE] = ENTERPRISE_MINE_ORE;
+    sAdminEntEditor[playerid][E_AEE_OWNERSHIP] = ENTERPRISE_OWN_STATE;
+    sAdminEntEditor[playerid][E_AEE_OWNER_CHAR_ID] = 0;
+    sAdminEntEditor[playerid][E_AEE_OWNER_ORG_ID] = 1;
+    sAdminEntEditor[playerid][E_AEE_RESERVE_USD] = 50000;
+    sAdminEntEditor[playerid][E_AEE_AUCTION_PRICE_USD] = 250000;
+    sAdminEntEditor[playerid][E_AEE_WAGE_PER_KG_USD] = 8;
+    sAdminEntEditor[playerid][E_AEE_MAX_WEIGHT_G] = 500000000;
+    sAdminEntEditor[playerid][E_AEE_MAX_VOLUME_ML] = 500000000;
+    sAdminEntEditor[playerid][E_AEE_WORK_MODE] = ENT_WORK_CARRY_PROP;
+    sAdminEntEditor[playerid][E_AEE_VISUAL_PRESET] = ENT_VISUAL_PRESET_ORE;
+    sAdminEntEditor[playerid][E_AEE_REQUIRE_TOOL] = true;
+    sAdminEntEditor[playerid][E_AEE_WORK_DURATION_SEC] = 5;
+    sAdminEntEditor[playerid][E_AEE_YIELD_ITEM_DEF_ID] = 77;
+    sAdminEntEditor[playerid][E_AEE_YIELD_MIN_G] = 10;
+    sAdminEntEditor[playerid][E_AEE_YIELD_MAX_G] = 20;
+    sAdminEntEditor[playerid][E_AEE_STOCK_INITIAL] = false;
+    sAdminEntEditor[playerid][E_AEE_POS_X] = 0.0;
+    sAdminEntEditor[playerid][E_AEE_POS_Y] = 0.0;
+    sAdminEntEditor[playerid][E_AEE_POS_Z] = 0.0;
+    sAdminEntInspectorRowCount[playerid] = 0;
+    sAdminEntListCount[playerid] = 0;
+    sAdminEntWpCount[playerid] = 0;
+}
+
+static stock Internal_ApplyTypeDefaultsToEditor(playerid, E_ENTERPRISE_TYPE:type)
+{
+    sAdminEntEditor[playerid][E_AEE_TYPE] = type;
+
+    new wG = 100000000, vMl = 100000000;
+    Enterprise_GetDefaultStorageLimits(type, wG, vMl);
+    sAdminEntEditor[playerid][E_AEE_MAX_WEIGHT_G] = wG;
+    sAdminEntEditor[playerid][E_AEE_MAX_VOLUME_ML] = vMl;
+
+    switch (type)
+    {
+        case ENTERPRISE_MINE_ORE:
+        {
+            sAdminEntEditor[playerid][E_AEE_WORK_MODE] = ENT_WORK_CARRY_PROP;
+            sAdminEntEditor[playerid][E_AEE_VISUAL_PRESET] = ENT_VISUAL_PRESET_ORE;
+            sAdminEntEditor[playerid][E_AEE_REQUIRE_TOOL] = true;
+            sAdminEntEditor[playerid][E_AEE_WORK_DURATION_SEC] = 5;
+            sAdminEntEditor[playerid][E_AEE_YIELD_ITEM_DEF_ID] = 77;
+            sAdminEntEditor[playerid][E_AEE_YIELD_MIN_G] = 10;
+            sAdminEntEditor[playerid][E_AEE_YIELD_MAX_G] = 20;
+        }
+        case ENTERPRISE_OIL_RIG:
+        {
+            sAdminEntEditor[playerid][E_AEE_WORK_MODE] = ENT_WORK_INVENTORY;
+            sAdminEntEditor[playerid][E_AEE_VISUAL_PRESET] = ENT_VISUAL_PRESET_OIL;
+            sAdminEntEditor[playerid][E_AEE_REQUIRE_TOOL] = true;
+            sAdminEntEditor[playerid][E_AEE_WORK_DURATION_SEC] = 6;
+            sAdminEntEditor[playerid][E_AEE_YIELD_ITEM_DEF_ID] = 76;
+            sAdminEntEditor[playerid][E_AEE_YIELD_MIN_G] = 10;
+            sAdminEntEditor[playerid][E_AEE_YIELD_MAX_G] = 20;
+        }
+        case ENTERPRISE_SAWMILL:
+        {
+            sAdminEntEditor[playerid][E_AEE_WORK_MODE] = ENT_WORK_CARRY_PROP;
+            sAdminEntEditor[playerid][E_AEE_VISUAL_PRESET] = ENT_VISUAL_PRESET_TIMBER;
+            sAdminEntEditor[playerid][E_AEE_REQUIRE_TOOL] = true;
+            sAdminEntEditor[playerid][E_AEE_WORK_DURATION_SEC] = 5;
+            sAdminEntEditor[playerid][E_AEE_YIELD_ITEM_DEF_ID] = 78;
+            sAdminEntEditor[playerid][E_AEE_YIELD_MIN_G] = 10;
+            sAdminEntEditor[playerid][E_AEE_YIELD_MAX_G] = 20;
+        }
+        case ENTERPRISE_FARM:
+        {
+            sAdminEntEditor[playerid][E_AEE_WORK_MODE] = ENT_WORK_CARRY_PROP;
+            sAdminEntEditor[playerid][E_AEE_VISUAL_PRESET] = ENT_VISUAL_PRESET_HAY;
+            sAdminEntEditor[playerid][E_AEE_REQUIRE_TOOL] = false;
+            sAdminEntEditor[playerid][E_AEE_WORK_DURATION_SEC] = 4;
+            sAdminEntEditor[playerid][E_AEE_YIELD_ITEM_DEF_ID] = 80;
+            sAdminEntEditor[playerid][E_AEE_YIELD_MIN_G] = 10;
+            sAdminEntEditor[playerid][E_AEE_YIELD_MAX_G] = 20;
+        }
+        case ENTERPRISE_GAS_STATION, ENTERPRISE_REFINERY:
+        {
+            sAdminEntEditor[playerid][E_AEE_WORK_MODE] = ENT_WORK_NONE;
+            sAdminEntEditor[playerid][E_AEE_VISUAL_PRESET] = ENT_VISUAL_PRESET_OIL;
+            sAdminEntEditor[playerid][E_AEE_REQUIRE_TOOL] = false;
+            sAdminEntEditor[playerid][E_AEE_WORK_DURATION_SEC] = 5;
+            sAdminEntEditor[playerid][E_AEE_YIELD_ITEM_DEF_ID] = 90;
+        }
+        default:
+        {
+            sAdminEntEditor[playerid][E_AEE_WORK_MODE] = ENT_WORK_NONE;
+            sAdminEntEditor[playerid][E_AEE_VISUAL_PRESET] = ENT_VISUAL_PRESET_CRATE;
+            sAdminEntEditor[playerid][E_AEE_REQUIRE_TOOL] = false;
+            sAdminEntEditor[playerid][E_AEE_WORK_DURATION_SEC] = 5;
+            sAdminEntEditor[playerid][E_AEE_YIELD_ITEM_DEF_ID] = 82;
+        }
+    }
+}
+
+static stock Internal_LoadEnterpriseIntoEditor(playerid, enterprise_slot)
+{
+    if (!Enterprise_IsValid(enterprise_slot))
+    {
+        return 0;
+    }
+
+    Internal_ResetAdminEntEditor(playerid);
+    sAdminEntEditor[playerid][E_AEE_ACTIVE] = true;
+    sAdminEntEditor[playerid][E_AEE_EDIT_MODE] = true;
+    sAdminEntEditor[playerid][E_AEE_PLACEMENT_MODE] = false;
+    sAdminEntEditor[playerid][E_AEE_ENT_SLOT] = enterprise_slot;
+    sAdminEntEditor[playerid][E_AEE_ENT_DB_ID] = Enterprise_GetDbId(enterprise_slot);
+
+    Enterprise_GetName(enterprise_slot, sAdminEntEditor[playerid][E_AEE_NAME], 64);
+    sAdminEntEditor[playerid][E_AEE_TYPE] = Enterprise_GetType(enterprise_slot);
+    sAdminEntEditor[playerid][E_AEE_OWNERSHIP] = Enterprise_GetOwnership(enterprise_slot);
+    sAdminEntEditor[playerid][E_AEE_OWNER_CHAR_ID] = Enterprise_GetOwnerCharId(enterprise_slot);
+    sAdminEntEditor[playerid][E_AEE_OWNER_ORG_ID] = Enterprise_GetOwnerOrgId(enterprise_slot);
+    sAdminEntEditor[playerid][E_AEE_RESERVE_USD] = Enterprise_GetReserve(enterprise_slot);
+    sAdminEntEditor[playerid][E_AEE_AUCTION_PRICE_USD] = Enterprise_GetAuctionPrice(enterprise_slot);
+    sAdminEntEditor[playerid][E_AEE_WAGE_PER_KG_USD] = Enterprise_GetWagePerKg(enterprise_slot);
+
+    new const warehouseSlot = Enterprise_GetWarehouseSlot(enterprise_slot);
+    if (Storage_IsValidSlot(warehouseSlot))
+    {
+        sAdminEntEditor[playerid][E_AEE_MAX_WEIGHT_G] = Storage_GetMaxWeight(warehouseSlot);
+        sAdminEntEditor[playerid][E_AEE_MAX_VOLUME_ML] = Storage_GetMaxVolume(warehouseSlot);
+    }
+    else
+    {
+        new wG = 100000000, vMl = 100000000;
+        Enterprise_GetDefaultStorageLimits(sAdminEntEditor[playerid][E_AEE_TYPE], wG, vMl);
+        sAdminEntEditor[playerid][E_AEE_MAX_WEIGHT_G] = wG;
+        sAdminEntEditor[playerid][E_AEE_MAX_VOLUME_ML] = vMl;
+    }
+
+    sAdminEntEditor[playerid][E_AEE_WORK_MODE] = Enterprise_GetWorkMode(enterprise_slot);
+    sAdminEntEditor[playerid][E_AEE_VISUAL_PRESET] = Enterprise_GetVisualPreset(enterprise_slot);
+    sAdminEntEditor[playerid][E_AEE_REQUIRE_TOOL] = Enterprise_GetRequireTool(enterprise_slot);
+    sAdminEntEditor[playerid][E_AEE_WORK_DURATION_SEC] = Enterprise_GetWorkDurationSec(enterprise_slot);
+    sAdminEntEditor[playerid][E_AEE_YIELD_ITEM_DEF_ID] = Enterprise_GetResolvedYieldItem(enterprise_slot);
+
+    new minG = 10, maxG = 20;
+    Enterprise_GetYieldRange(enterprise_slot, minG, maxG);
+    sAdminEntEditor[playerid][E_AEE_YIELD_MIN_G] = minG;
+    sAdminEntEditor[playerid][E_AEE_YIELD_MAX_G] = maxG;
+
+    Enterprise_GetPos(
+        enterprise_slot,
+        sAdminEntEditor[playerid][E_AEE_POS_X],
+        sAdminEntEditor[playerid][E_AEE_POS_Y],
+        sAdminEntEditor[playerid][E_AEE_POS_Z]);
+    return 1;
+}
+
+static stock Internal_SyncEditSessionToEnterprise(playerid)
+{
+    if (!sAdminEntEditor[playerid][E_AEE_ACTIVE] || !sAdminEntEditor[playerid][E_AEE_EDIT_MODE])
+    {
+        return 0;
+    }
+    new const entSlot = sAdminEntEditor[playerid][E_AEE_ENT_SLOT];
+    if (!Enterprise_IsValid(entSlot))
+    {
+        return 0;
+    }
+
+    Enterprise_UpdateDynamic(
+        entSlot,
+        sAdminEntEditor[playerid][E_AEE_NAME],
+        sAdminEntEditor[playerid][E_AEE_TYPE],
+        sAdminEntEditor[playerid][E_AEE_OWNERSHIP],
+        sAdminEntEditor[playerid][E_AEE_OWNER_CHAR_ID],
+        sAdminEntEditor[playerid][E_AEE_OWNER_ORG_ID],
+        sAdminEntEditor[playerid][E_AEE_RESERVE_USD],
+        sAdminEntEditor[playerid][E_AEE_WAGE_PER_KG_USD],
+        sAdminEntEditor[playerid][E_AEE_AUCTION_PRICE_USD],
+        sAdminEntEditor[playerid][E_AEE_MAX_WEIGHT_G],
+        sAdminEntEditor[playerid][E_AEE_MAX_VOLUME_ML],
+        sAdminEntEditor[playerid][E_AEE_POS_X],
+        sAdminEntEditor[playerid][E_AEE_POS_Y],
+        sAdminEntEditor[playerid][E_AEE_POS_Z],
+        sAdminEntEditor[playerid][E_AEE_WORK_MODE],
+        sAdminEntEditor[playerid][E_AEE_VISUAL_PRESET],
+        sAdminEntEditor[playerid][E_AEE_REQUIRE_TOOL],
+        sAdminEntEditor[playerid][E_AEE_WORK_DURATION_SEC],
+        sAdminEntEditor[playerid][E_AEE_YIELD_ITEM_DEF_ID],
+        sAdminEntEditor[playerid][E_AEE_YIELD_MIN_G],
+        sAdminEntEditor[playerid][E_AEE_YIELD_MAX_G]);
+
+    new details[160];
+    format(details, sizeof(details), "Updated enterprise #%d (%s) via /editent",
+        sAdminEntEditor[playerid][E_AEE_ENT_DB_ID],
+        sAdminEntEditor[playerid][E_AEE_NAME]);
+    Admin_AuditEnterpriseAction(
+        playerid,
+        sAdminEntEditor[playerid][E_AEE_ENT_DB_ID],
+        "ADMIN_ENT_EDIT",
+        sAdminEntEditor[playerid][E_AEE_RESERVE_USD],
+        details);
+    return 1;
+}
+
+static stock Internal_StockInitialEnterpriseGoods(playerid, enterprise_slot)
+{
+    if (!Enterprise_IsValid(enterprise_slot))
+    {
+        return 0;
+    }
+
+    new const E_ENTERPRISE_TYPE:type = Enterprise_GetType(enterprise_slot);
+    if (type != ENTERPRISE_RETAIL_SHOP && type != ENTERPRISE_GAS_STATION)
+    {
+        SendClientMessage(playerid, COLOR_UI_WARNING,
+            "[Enterprise Constructor]: Initial retail/fuel goods stocking applies to RETAIL_SHOP and GAS_STATION.");
+        return 0;
+    }
+
+    new const warehouseSlot = Enterprise_GetWarehouseSlot(enterprise_slot);
+    if (!Storage_IsValidSlot(warehouseSlot))
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Enterprise Constructor]: Warehouse storage slot is not available.");
+        return 0;
+    }
+
+    new const E_ENTERPRISE_OWNERSHIP:own = Enterprise_GetOwnership(enterprise_slot);
+    new const wholesaleCost = (type == ENTERPRISE_GAS_STATION) ? 12000 : 10000;
+    if (own != ENTERPRISE_OWN_STATE)
+    {
+        if (Enterprise_GetReserve(enterprise_slot) < wholesaleCost)
+        {
+            new msg[192];
+            format(msg, sizeof(msg),
+                "[Enterprise Constructor]: Non-state enterprise requires at least $%d in reserve_usd to fund initial wholesale stock.",
+                wholesaleCost);
+            SendClientMessage(playerid, COLOR_UI_ERROR, msg);
+            return 0;
+        }
+        Enterprise_TakeReserve(enterprise_slot, wholesaleCost);
+        sAdminEntEditor[playerid][E_AEE_RESERVE_USD] = Enterprise_GetReserve(enterprise_slot);
+    }
+
+    new outSlot = INVALID_STORAGE_ITEM_SLOT;
+    if (type == ENTERPRISE_RETAIL_SHOP)
+    {
+        Storage_AddItem(warehouseSlot, 61, 50, 0, 100.0, 0, 0, "", outSlot);
+        Storage_AddItem(warehouseSlot, 63, 50, 0, 100.0, 0, 0, "", outSlot);
+        Storage_AddItem(warehouseSlot, 65, 50, 0, 100.0, 0, 0, "", outSlot);
+        Storage_AddItem(warehouseSlot, 58, 40, 0, 100.0, 0, 0, "", outSlot);
+        Storage_AddItem(warehouseSlot, 56, 20, 0, 100.0, 0, 0, "", outSlot);
+        Storage_AddItem(warehouseSlot, 50, 15, 0, 100.0, 0, 0, "", outSlot);
+        Storage_AddItem(warehouseSlot, 52, 30, 0, 100.0, 0, 0, "", outSlot);
+        Storage_AddItem(warehouseSlot, 41, 15, 0, 100.0, 0, 0, "", outSlot);
+        Storage_AddItem(warehouseSlot, 54, 15, 0, 100.0, 0, 0, "", outSlot);
+
+        Internal_CreateOrUpdateOrder(playerid, enterprise_slot, MARKET_ORDER_SELL_PRODUCT, 61, 15, 500);
+        Internal_CreateOrUpdateOrder(playerid, enterprise_slot, MARKET_ORDER_SELL_PRODUCT, 63, 20, 500);
+        Internal_CreateOrUpdateOrder(playerid, enterprise_slot, MARKET_ORDER_SELL_PRODUCT, 65, 25, 500);
+        Internal_CreateOrUpdateOrder(playerid, enterprise_slot, MARKET_ORDER_SELL_PRODUCT, 58, 35, 400);
+        Internal_CreateOrUpdateOrder(playerid, enterprise_slot, MARKET_ORDER_SELL_PRODUCT, 56, 120, 200);
+        Internal_CreateOrUpdateOrder(playerid, enterprise_slot, MARKET_ORDER_SELL_PRODUCT, 50, 350, 150);
+        Internal_CreateOrUpdateOrder(playerid, enterprise_slot, MARKET_ORDER_SELL_PRODUCT, 52, 50, 300);
+        Internal_CreateOrUpdateOrder(playerid, enterprise_slot, MARKET_ORDER_SELL_PRODUCT, 41, 280, 150);
+        Internal_CreateOrUpdateOrder(playerid, enterprise_slot, MARKET_ORDER_SELL_PRODUCT, 54, 220, 150);
+    }
+    else
+    {
+        Storage_AddItem(warehouseSlot, 48, 40, 0, 100.0, 0, 0, "", outSlot);
+        Storage_AddItem(warehouseSlot, 46, 20, 0, 100.0, 0, 0, "", outSlot);
+        Storage_AddItem(warehouseSlot, 90, 500, 0, 100.0, 0, 0, "", outSlot);
+        Storage_AddItem(warehouseSlot, 61, 40, 0, 100.0, 0, 0, "", outSlot);
+
+        Internal_CreateOrUpdateOrder(playerid, enterprise_slot, MARKET_ORDER_SELL_PRODUCT, 48, 110, 400);
+        Internal_CreateOrUpdateOrder(playerid, enterprise_slot, MARKET_ORDER_SELL_PRODUCT, 46, 240, 200);
+        Internal_CreateOrUpdateOrder(playerid, enterprise_slot, MARKET_ORDER_SELL_PRODUCT, 61, 15, 400);
+        Internal_CreateOrUpdateOrder(playerid, enterprise_slot, MARKET_ORDER_BUY_RAW, 90, 28, 4000);
+    }
+
+    new const entDbId = Enterprise_GetDbId(enterprise_slot);
+    new details[160];
+    format(details, sizeof(details), "Stocked initial retail/fuel goods for Enterprise #%d", entDbId);
+    Admin_AuditEnterpriseAction(playerid, entDbId, "ADMIN_ENT_STOCK", wholesaleCost, details);
+
+    SendClientMessage(playerid, COLOR_UI_SUCCESS,
+        "[Enterprise Constructor]: Stocked warehouse with initial retail/fuel goods and configured shelf sell orders.");
+    return 1;
+}
+
+static stock Internal_AddEntInspectorRow(
+    playerid,
+    body[],
+    body_size,
+    E_ENT_INSPECTOR_ROW:row_type,
+    const param_label[],
+    const value_label[],
+    const note_label[])
+{
+    new const idx = sAdminEntInspectorRowCount[playerid];
+    if (idx < 0 || idx >= MAX_ENT_INSPECTOR_ROWS)
+    {
+        return 0;
+    }
+    sAdminEntInspectorRowMap[playerid][idx] = row_type;
+    sAdminEntInspectorRowCount[playerid] = idx + 1;
+
+    new line[224];
+    format(line, sizeof(line), "%s\t%s\t%s\n", param_label, value_label, note_label);
+    strcat(body, line, body_size);
+    return 1;
+}
+
+static stock Internal_ShowEntBuilderDialog(playerid)
+{
+    if (!sAdminEntEditor[playerid][E_AEE_ACTIVE])
+    {
+        return 0;
+    }
+
+    sAdminEntInspectorRowCount[playerid] = 0;
+
+    new typeTitle[32], ownerSummary[64], workModeTitle[48], presetTitle[48], itemTitle[64];
+    Enterprise_GetTypeTitleRu(sAdminEntEditor[playerid][E_AEE_TYPE], typeTitle, sizeof(typeTitle));
+    Enterprise_GetWorkModeTitle(sAdminEntEditor[playerid][E_AEE_WORK_MODE], workModeTitle, sizeof(workModeTitle));
+    Enterprise_GetVisualPresetTitle(sAdminEntEditor[playerid][E_AEE_VISUAL_PRESET], presetTitle, sizeof(presetTitle));
+
+    switch (sAdminEntEditor[playerid][E_AEE_OWNERSHIP])
+    {
+        case ENTERPRISE_OWN_STATE:
+        {
+            format(ownerSummary, sizeof(ownerSummary), "STATE (Gov Org #%d)",
+                (sAdminEntEditor[playerid][E_AEE_OWNER_ORG_ID] > 0) ? sAdminEntEditor[playerid][E_AEE_OWNER_ORG_ID] : 1);
+        }
+        case ENTERPRISE_OWN_PRIVATE:
+        {
+            format(ownerSummary, sizeof(ownerSummary), "PRIVATE (Char #%d)",
+                sAdminEntEditor[playerid][E_AEE_OWNER_CHAR_ID]);
+        }
+        case ENTERPRISE_OWN_ORG_OWNED:
+        {
+            new orgName[40];
+            Organizations_CopyName(sAdminEntEditor[playerid][E_AEE_OWNER_ORG_ID], orgName, sizeof(orgName));
+            if (orgName[0] != EOS)
+                format(ownerSummary, sizeof(ownerSummary), "ORG_OWNED (%s #%d)", orgName, sAdminEntEditor[playerid][E_AEE_OWNER_ORG_ID]);
+            else
+                format(ownerSummary, sizeof(ownerSummary), "ORG_OWNED (Org #%d)", sAdminEntEditor[playerid][E_AEE_OWNER_ORG_ID]);
+        }
+        default:
+        {
+            format(ownerSummary, sizeof(ownerSummary), "UNOWNED (Public Auction)");
+        }
+    }
+
+    new const yieldDef = sAdminEntEditor[playerid][E_AEE_YIELD_ITEM_DEF_ID];
+    if (yieldDef > 0 && Item_IsValid(yieldDef))
+    {
+        Item_GetName(yieldDef, itemTitle, sizeof(itemTitle));
+    }
+    else
+    {
+        format(itemTitle, sizeof(itemTitle), "None");
+    }
+
+    new financeVal[64], wageVal[32], whVal[64], yieldVal[96], durVal[48], wpVal[48], posVal[64];
+    format(financeVal, sizeof(financeVal), "Reserve: $%d | Auction: $%d",
+        sAdminEntEditor[playerid][E_AEE_RESERVE_USD],
+        sAdminEntEditor[playerid][E_AEE_AUCTION_PRICE_USD]);
+    format(wageVal, sizeof(wageVal), "$%d / kg", sAdminEntEditor[playerid][E_AEE_WAGE_PER_KG_USD]);
+    format(whVal, sizeof(whVal), "%d kg / %d L",
+        sAdminEntEditor[playerid][E_AEE_MAX_WEIGHT_G] / 1000,
+        sAdminEntEditor[playerid][E_AEE_MAX_VOLUME_ML] / 1000);
+    format(yieldVal, sizeof(yieldVal), "%s (#%d) [%d..%d]",
+        itemTitle, yieldDef,
+        sAdminEntEditor[playerid][E_AEE_YIELD_MIN_G],
+        sAdminEntEditor[playerid][E_AEE_YIELD_MAX_G]);
+    format(durVal, sizeof(durVal), "%d sec", sAdminEntEditor[playerid][E_AEE_WORK_DURATION_SEC]);
+
+    new const wpCount = sAdminEntEditor[playerid][E_AEE_EDIT_MODE]
+        ? WorkPoint_CountForEnterprise(sAdminEntEditor[playerid][E_AEE_ENT_DB_ID])
+        : 0;
+    format(wpVal, sizeof(wpVal), "%d Active Node(s)", wpCount);
+    format(posVal, sizeof(posVal), "(%.1f, %.1f, %.1f)",
+        sAdminEntEditor[playerid][E_AEE_POS_X],
+        sAdminEntEditor[playerid][E_AEE_POS_Y],
+        sAdminEntEditor[playerid][E_AEE_POS_Z]);
+
+    static body[3072];
+    body[0] = EOS;
+    strcat(body, "Parameter\tCurrent Value\tNotes / Action\n", sizeof(body));
+
+    Internal_AddEntInspectorRow(
+        playerid, body, sizeof(body), ENT_ROW_COMMIT,
+        "{66CC66}[>>] CREATE / SAVE ENTERPRISE",
+        sAdminEntEditor[playerid][E_AEE_EDIT_MODE] ? ("{66CC66}Save Changes & Close") : ("{66CC66}Spawn Enterprise & Warehouse"),
+        "Commit to World & MySQL");
+
+    Internal_AddEntInspectorRow(
+        playerid, body, sizeof(body), ENT_ROW_NAME,
+        "Enterprise Name",
+        sAdminEntEditor[playerid][E_AEE_NAME],
+        "Click to set custom name");
+
+    Internal_AddEntInspectorRow(
+        playerid, body, sizeof(body), ENT_ROW_TYPE,
+        "Enterprise Type",
+        typeTitle,
+        "MINE_ORE, OIL_RIG, SAWMILL, FARM, ...");
+
+    Internal_AddEntInspectorRow(
+        playerid, body, sizeof(body), ENT_ROW_OWNERSHIP,
+        "Ownership Mode",
+        ownerSummary,
+        "STATE, UNOWNED, PRIVATE, ORG_OWNED");
+
+    Internal_AddEntInspectorRow(
+        playerid, body, sizeof(body), ENT_ROW_FINANCE,
+        "Initial Reserve & Auction ($ USD)",
+        financeVal,
+        "Working capital & auction price");
+
+    Internal_AddEntInspectorRow(
+        playerid, body, sizeof(body), ENT_ROW_WAGE,
+        "Wage per kg ($ USD)",
+        wageVal,
+        "Paid strictly from reserve_usd");
+
+    Internal_AddEntInspectorRow(
+        playerid, body, sizeof(body), ENT_ROW_WAREHOUSE,
+        "Warehouse Max Weight / Volume",
+        whVal,
+        "ENTERPRISE_WAREHOUSE capacity");
+
+    Internal_AddEntInspectorRow(
+        playerid, body, sizeof(body), ENT_ROW_WORK_MODE,
+        "Work Mode",
+        workModeTitle,
+        "NONE / INVENTORY / CARRY_PROP");
+
+    Internal_AddEntInspectorRow(
+        playerid, body, sizeof(body), ENT_ROW_VISUAL_PRESET,
+        "Visual Marker & Animation Preset",
+        presetTitle,
+        "3D pickup, carry prop & GTA SA anim");
+
+    Internal_AddEntInspectorRow(
+        playerid, body, sizeof(body), ENT_ROW_YIELD,
+        "Output Item & Yield Range",
+        yieldVal,
+        "Item ID (1..114) & min..max units");
+
+    Internal_AddEntInspectorRow(
+        playerid, body, sizeof(body), ENT_ROW_DURATION,
+        "Harvest Duration (sec)",
+        durVal,
+        "Work animation time (2..30 sec)");
+
+    Internal_AddEntInspectorRow(
+        playerid, body, sizeof(body), ENT_ROW_REQUIRE_TOOL,
+        "Require Tool",
+        sAdminEntEditor[playerid][E_AEE_REQUIRE_TOOL] ? ("{FFC800}Yes (Pickaxe/Chainsaw/etc.)") : ("{66CC66}No (Bare Hands)"),
+        "Click to toggle Yes / No");
+
+    Internal_AddEntInspectorRow(
+        playerid, body, sizeof(body), ENT_ROW_WORKPOINTS,
+        "{FFC800}[+] Place / Manage Work Checkpoints",
+        wpVal,
+        "Interactive [Y] / /addworkpoint mode");
+
+    Internal_AddEntInspectorRow(
+        playerid, body, sizeof(body), ENT_ROW_STOCK_GOODS,
+        "{81D4FA}[+] Stock Initial Retail/Fuel Goods",
+        sAdminEntEditor[playerid][E_AEE_EDIT_MODE]
+            ? ("Click to Seed Now")
+            : (sAdminEntEditor[playerid][E_AEE_STOCK_INITIAL] ? ("{66CC66}Enabled on Create") : ("Disabled")),
+        "For RETAIL_SHOP / GAS_STATION");
+
+    if (sAdminEntEditor[playerid][E_AEE_EDIT_MODE])
+    {
+        Internal_AddEntInspectorRow(
+            playerid, body, sizeof(body), ENT_ROW_RELOCATE_POS,
+            "{AED581}[+] Relocate Warehouse Point Here",
+            posVal,
+            "Move main delivery point to you");
+
+        Internal_AddEntInspectorRow(
+            playerid, body, sizeof(body), ENT_ROW_DELETE_ENT,
+            "{FF6666}[X] Delete Enterprise (/delent)",
+            "Permanent Removal",
+            "Cascades work nodes & warehouse");
+    }
+
+    new caption[144];
+    if (sAdminEntEditor[playerid][E_AEE_EDIT_MODE])
+    {
+        format(caption, sizeof(caption),
+            "{FFC800}Enterprise Inspector {FFFFFF}| Editing #%d: %s",
+            sAdminEntEditor[playerid][E_AEE_ENT_DB_ID],
+            sAdminEntEditor[playerid][E_AEE_NAME]);
+    }
+    else
+    {
+        format(caption, sizeof(caption),
+            "{FFC800}Enterprise & Work Constructor {FFFFFF}| New Enterprise (/createent)");
+    }
+
+    ShowPlayerDialog(
+        playerid,
+        DIALOG_ENT_BUILDER_INSPECTOR,
+        DIALOG_STYLE_TABLIST_HEADERS,
+        caption,
+        body,
+        "Select",
+        "Close");
+    return 1;
+}
+
+static stock Internal_FinalizeCreateEnterprise(playerid, bool:closeAfter = true)
+{
+    if (!sAdminEntEditor[playerid][E_AEE_ACTIVE])
+    {
+        return INVALID_ENTERPRISE_ID;
+    }
+
+    if (sAdminEntEditor[playerid][E_AEE_EDIT_MODE])
+    {
+        Internal_SyncEditSessionToEnterprise(playerid);
+        new const existingSlot = sAdminEntEditor[playerid][E_AEE_ENT_SLOT];
+        if (closeAfter)
+        {
+            SendClientMessage(playerid, COLOR_UI_SUCCESS,
+                "[Enterprise Constructor]: Enterprise parameters and work zone settings saved.");
+            Internal_ResetAdminEntEditor(playerid);
+        }
+        return existingSlot;
+    }
+
+    new const slotId = Enterprise_CreateDynamic(
+        sAdminEntEditor[playerid][E_AEE_NAME],
+        sAdminEntEditor[playerid][E_AEE_TYPE],
+        sAdminEntEditor[playerid][E_AEE_OWNERSHIP],
+        sAdminEntEditor[playerid][E_AEE_OWNER_CHAR_ID],
+        sAdminEntEditor[playerid][E_AEE_OWNER_ORG_ID],
+        sAdminEntEditor[playerid][E_AEE_RESERVE_USD],
+        sAdminEntEditor[playerid][E_AEE_WAGE_PER_KG_USD],
+        sAdminEntEditor[playerid][E_AEE_AUCTION_PRICE_USD],
+        sAdminEntEditor[playerid][E_AEE_MAX_WEIGHT_G],
+        sAdminEntEditor[playerid][E_AEE_MAX_VOLUME_ML],
+        sAdminEntEditor[playerid][E_AEE_POS_X],
+        sAdminEntEditor[playerid][E_AEE_POS_Y],
+        sAdminEntEditor[playerid][E_AEE_POS_Z],
+        sAdminEntEditor[playerid][E_AEE_WORK_MODE],
+        sAdminEntEditor[playerid][E_AEE_VISUAL_PRESET],
+        sAdminEntEditor[playerid][E_AEE_REQUIRE_TOOL],
+        sAdminEntEditor[playerid][E_AEE_WORK_DURATION_SEC],
+        sAdminEntEditor[playerid][E_AEE_YIELD_ITEM_DEF_ID],
+        sAdminEntEditor[playerid][E_AEE_YIELD_MIN_G],
+        sAdminEntEditor[playerid][E_AEE_YIELD_MAX_G]);
+
+    if (slotId == INVALID_ENTERPRISE_ID)
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR,
+            "[Enterprise Constructor]: Failed to create enterprise (MAX_ENTERPRISES or storage pool full).");
+        return INVALID_ENTERPRISE_ID;
+    }
+
+    new const entDbId = Enterprise_GetDbId(slotId);
+    sAdminEntEditor[playerid][E_AEE_EDIT_MODE] = true;
+    sAdminEntEditor[playerid][E_AEE_ENT_SLOT] = slotId;
+    sAdminEntEditor[playerid][E_AEE_ENT_DB_ID] = entDbId;
+
+    if (sAdminEntEditor[playerid][E_AEE_STOCK_INITIAL])
+    {
+        Internal_StockInitialEnterpriseGoods(playerid, slotId);
+    }
+
+    new typeTitle[32], msg[256], details[160];
+    Enterprise_GetTypeTitleRu(sAdminEntEditor[playerid][E_AEE_TYPE], typeTitle, sizeof(typeTitle));
+    format(msg, sizeof(msg),
+        "[Enterprise Constructor]: Created %s #%d \"%s\" (Warehouse #%d | Reserve: $%d | Wage: $%d/kg).",
+        typeTitle,
+        entDbId,
+        sAdminEntEditor[playerid][E_AEE_NAME],
+        Enterprise_GetWarehouseDbId(slotId),
+        sAdminEntEditor[playerid][E_AEE_RESERVE_USD],
+        sAdminEntEditor[playerid][E_AEE_WAGE_PER_KG_USD]);
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
+
+    format(details, sizeof(details), "Created enterprise #%d (%s - %s)",
+        entDbId, typeTitle, sAdminEntEditor[playerid][E_AEE_NAME]);
+    Admin_AuditEnterpriseAction(playerid, entDbId, "ADMIN_ENT_CREATE",
+        sAdminEntEditor[playerid][E_AEE_RESERVE_USD], details);
+
+    if (closeAfter)
+    {
+        Internal_ResetAdminEntEditor(playerid);
+    }
+    return slotId;
+}
+
+static stock Internal_ShowWorkPointsManager(playerid)
+{
+    if (!sAdminEntEditor[playerid][E_AEE_ACTIVE])
+    {
+        return 0;
+    }
+    if (!sAdminEntEditor[playerid][E_AEE_EDIT_MODE])
+    {
+        if (Internal_FinalizeCreateEnterprise(playerid, false) == INVALID_ENTERPRISE_ID)
+        {
+            return 0;
+        }
+    }
+
+    new const entDbId = sAdminEntEditor[playerid][E_AEE_ENT_DB_ID];
+    sAdminEntWpCount[playerid] = 0;
+
+    static body[3072];
+    body[0] = EOS;
+    strcat(body, "Action / Node\tCoordinates / Status\tCooldown / Hint\n", sizeof(body));
+
+    sAdminEntWpMap[playerid][sAdminEntWpCount[playerid]++] = ENT_WP_ROW_INTERACTIVE_MODE;
+    strcat(body, "{66CC66}[+] Enter Interactive Placement Mode\t{FFFFFF}Run around & press [Y] (/act)\t{66CC66}Or type /addworkpoint\n", sizeof(body));
+
+    sAdminEntWpMap[playerid][sAdminEntWpCount[playerid]++] = ENT_WP_ROW_ADD_HERE;
+    strcat(body, "{81D4FA}[+] Place Work Node at Current Position\t{FFFFFF}Add 1 node right here\t{81D4FA}Instant spawn\n", sizeof(body));
+
+    sAdminEntWpMap[playerid][sAdminEntWpCount[playerid]++] = ENT_WP_ROW_DEL_NEAREST;
+    strcat(body, "{FFB74D}[-] Delete Nearest Work Node\t{FFFFFF}Within 5.0m (/delworkpoint)\t{FFB74D}Removes closest node\n", sizeof(body));
+
+    sAdminEntWpMap[playerid][sAdminEntWpCount[playerid]++] = ENT_WP_ROW_CLEAR_ALL;
+    strcat(body, "{FF6666}[-] Clear All Work Nodes\t{FFFFFF}Delete all nodes for this site\t{FF6666}Reset work zone\n", sizeof(body));
+
+    new orderIdx = 0;
+    while (sAdminEntWpCount[playerid] < MAX_ECONOMY_DIALOG_ROWS)
+    {
+        new const wpSlot = WorkPoint_GetSlotByEnterpriseAndOrder(entDbId, orderIdx);
+        if (wpSlot == INVALID_WORK_POINT_SLOT)
+        {
+            break;
+        }
+        orderIdx++;
+
+        new wpDbId, wpEntId, nodeIdx, cdSec, interior, vw;
+        new Float:wx, Float:wy, Float:wz;
+        WorkPoint_GetInfo(wpSlot, wpDbId, wpEntId, nodeIdx, cdSec);
+        WorkPoint_GetPos(wpSlot, wx, wy, wz, interior, vw);
+
+        new line[192];
+        format(line, sizeof(line),
+            "Node #%d (DB #%d)\t(%.1f, %.1f, %.1f)\t%d sec [Click to Delete]\n",
+            nodeIdx, wpDbId, wx, wy, wz, cdSec);
+        strcat(body, line, sizeof(body));
+        sAdminEntWpMap[playerid][sAdminEntWpCount[playerid]++] = wpSlot;
+    }
+
+    new title[144];
+    format(title, sizeof(title),
+        "{FFC800}Work Zone Nodes {FFFFFF}| Enterprise #%d: %s (%d nodes)",
+        entDbId, sAdminEntEditor[playerid][E_AEE_NAME], orderIdx);
+
+    ShowPlayerDialog(
+        playerid,
+        DIALOG_ENT_BUILDER_WORKPOINTS,
+        DIALOG_STYLE_TABLIST_HEADERS,
+        title,
+        body,
+        "Select",
+        "Back");
+    return 1;
+}
+
+static stock Internal_DeleteEnterpriseOrders(enterprise_slot)
+{
+    if (!Enterprise_IsValid(enterprise_slot))
+    {
+        return 0;
+    }
+    new const entDbId = Enterprise_GetDbId(enterprise_slot);
+    for (new i = 0; i < MAX_MARKET_ORDERS; i++)
+    {
+        if (sMarketOrders[i][E_ORDER_VALID] &&
+            sMarketOrders[i][E_ORDER_ENTERPRISE_ID] == enterprise_slot)
+        {
+            Internal_ResetMarketOrder(i);
+            Iter_Remove(MarketOrderIter, i);
+        }
+    }
+    if (DB_IsConnected() && entDbId > 0)
+    {
+        new query[160];
+        mysql_format(gMySQL, query, sizeof(query),
+            "DELETE FROM `enterprise_market_orders` WHERE `enterprise_id` = %d;",
+            entDbId);
+        mysql_tquery(gMySQL, query);
+    }
+    return 1;
+}
+
+static stock bool:Internal_DeleteEnterpriseBySlot(playerid, enterprise_slot)
+{
+    if (!Enterprise_IsValid(enterprise_slot))
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Enterprise Constructor]: Enterprise not found.");
+        return false;
+    }
+
+    new const entDbId = Enterprise_GetDbId(enterprise_slot);
+    new entName[64];
+    Enterprise_GetName(enterprise_slot, entName, sizeof(entName));
+
+    Internal_DeleteEnterpriseOrders(enterprise_slot);
+    Enterprise_DeleteDynamic(enterprise_slot);
+
+    if (sAdminEntEditor[playerid][E_AEE_ACTIVE] &&
+        sAdminEntEditor[playerid][E_AEE_ENT_DB_ID] == entDbId)
+    {
+        Internal_ResetAdminEntEditor(playerid);
+    }
+
+    new msg[192], details[160];
+    format(msg, sizeof(msg),
+        "[Enterprise Constructor]: Deleted Enterprise #%d (\"%s\"), its warehouse, and all work checkpoints.",
+        entDbId, entName);
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
+
+    format(details, sizeof(details), "Deleted enterprise #%d (%s)", entDbId, entName);
+    Admin_AuditEnterpriseAction(playerid, entDbId, "ADMIN_ENT_DELETE", entDbId, details);
+    return true;
+}
+
+stock bool:Economy_IsAdminPlacingWorkNodes(playerid)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS)
+    {
+        return false;
+    }
+    return (sAdminEntEditor[playerid][E_AEE_ACTIVE] &&
+            sAdminEntEditor[playerid][E_AEE_PLACEMENT_MODE] &&
+            sAdminEntEditor[playerid][E_AEE_ENT_DB_ID] > 0);
+}
+
+stock Economy_PlaceWorkNodeAtPlayer(playerid)
+{
+    if (!Character_IsLoaded(playerid))
+    {
+        return 0;
+    }
+    if (!Admin_CheckEntEditPerm(playerid, "ADMIN_WORKPOINT_ADD"))
+    {
+        return 0;
+    }
+
+    new entDbId = 0;
+    if (sAdminEntEditor[playerid][E_AEE_ACTIVE] && sAdminEntEditor[playerid][E_AEE_ENT_DB_ID] > 0)
+    {
+        entDbId = sAdminEntEditor[playerid][E_AEE_ENT_DB_ID];
+    }
+    else
+    {
+        new const nearEnt = Enterprise_FindNearest(playerid, 100.0);
+        if (Enterprise_IsValid(nearEnt))
+        {
+            entDbId = Enterprise_GetDbId(nearEnt);
+        }
+    }
+
+    if (entDbId <= 0 || Enterprise_FindByDbId(entDbId) == INVALID_ENTERPRISE_ID)
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR,
+            "[Work Zone Editor]: Open /editent [ent_id] first or stand within 100m of an enterprise.");
+        return 0;
+    }
+
+    new Float:px, Float:py, Float:pz;
+    GetPlayerPos(playerid, px, py, pz);
+
+    new const wpSlot = WorkPoint_AddNode(
+        entDbId,
+        px, py, pz,
+        GetPlayerInterior(playerid),
+        GetPlayerVirtualWorld(playerid),
+        15);
+
+    if (wpSlot == INVALID_WORK_POINT_SLOT)
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR,
+            "[Work Zone Editor]: Failed to add work node (MAX_ENTERPRISE_WORK_POINTS reached).");
+        return 0;
+    }
+
+    new wpDbId, wpEntId, nodeIdx, cdSec;
+    WorkPoint_GetInfo(wpSlot, wpDbId, wpEntId, nodeIdx, cdSec);
+
+    new entName[64], msg[224], details[160];
+    Enterprise_GetNameByDbId(entDbId, entName, sizeof(entName));
+    format(msg, sizeof(msg),
+        "[Work Zone Editor]: Placed Node #%d (DB #%d) for \"%s\" (#%d) at (%.2f, %.2f, %.2f). Press [Y] for next or /enteditdone.",
+        nodeIdx, wpDbId, entName, entDbId, px, py, pz);
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
+    GameTextForPlayer(playerid, "~g~+ WORK NODE PLACED", 1800, 3);
+
+    format(details, sizeof(details), "Added work point #%d (node #%d) for enterprise #%d",
+        wpDbId, nodeIdx, entDbId);
+    Admin_AuditEnterpriseAction(playerid, entDbId, "ADMIN_WORKPOINT_ADD", nodeIdx, details);
+    return 1;
+}
+
+stock Economy_OpenAdminCreateConstructor(playerid)
+{
+    if (!Character_IsLoaded(playerid))
+    {
+        return 0;
+    }
+    if (!Admin_CheckEntCreatePerm(playerid, "ADMIN_ENT_CREATE"))
+    {
+        return 0;
+    }
+
+    Internal_ResetAdminEntEditor(playerid);
+    sAdminEntEditor[playerid][E_AEE_ACTIVE] = true;
+    sAdminEntEditor[playerid][E_AEE_EDIT_MODE] = false;
+    sAdminEntEditor[playerid][E_AEE_PLACEMENT_MODE] = false;
+    GetPlayerPos(
+        playerid,
+        sAdminEntEditor[playerid][E_AEE_POS_X],
+        sAdminEntEditor[playerid][E_AEE_POS_Y],
+        sAdminEntEditor[playerid][E_AEE_POS_Z]);
+
+    Internal_ShowEntBuilderDialog(playerid);
+    return 1;
+}
+
+stock Economy_OpenAdminEditBrowser(playerid)
+{
+    if (!Character_IsLoaded(playerid))
+    {
+        return 0;
+    }
+    if (!Admin_CheckEntEditPerm(playerid, "ADMIN_ENT_EDIT"))
+    {
+        return 0;
+    }
+
+    sAdminEntListCount[playerid] = 0;
+    static body[3584];
+    body[0] = EOS;
+    strcat(body, "ID & Enterprise Name\tType & Work Mode\tWork Nodes / Reserve\n", sizeof(body));
+
+    sAdminEntListMap[playerid][sAdminEntListCount[playerid]++] = ENT_SELECT_ROW_CREATE_NEW;
+    strcat(body, "{66CC66}[+] Create New Enterprise Here (/createent)\t{FFFFFF}Open Constructor at Current Pos\t{66CC66}New Site\n", sizeof(body));
+
+    new const total = Enterprise_GetCount();
+    for (new idx = 0; idx < total && sAdminEntListCount[playerid] < MAX_ECONOMY_DIALOG_ROWS; idx++)
+    {
+        new const dbId = Enterprise_GetDbIdByIndex(idx);
+        new const slot = Enterprise_FindByDbId(dbId);
+        if (!Enterprise_IsValid(slot))
+        {
+            continue;
+        }
+
+        new name[64], typeTitle[32], modeStr[20];
+        Enterprise_GetName(slot, name, sizeof(name));
+        Enterprise_GetTypeTitleRu(Enterprise_GetType(slot), typeTitle, sizeof(typeTitle));
+        switch (Enterprise_GetWorkMode(slot))
+        {
+            case ENT_WORK_INVENTORY:  format(modeStr, sizeof(modeStr), "INVENTORY");
+            case ENT_WORK_CARRY_PROP: format(modeStr, sizeof(modeStr), "CARRY_PROP");
+            default:                  format(modeStr, sizeof(modeStr), "NONE");
+        }
+
+        new line[192];
+        format(line, sizeof(line),
+            "#%d %s\t%s (%s)\t%d node(s) | $%d\n",
+            dbId, name, typeTitle, modeStr,
+            WorkPoint_CountForEnterprise(dbId),
+            Enterprise_GetReserve(slot));
+        strcat(body, line, sizeof(body));
+        sAdminEntListMap[playerid][sAdminEntListCount[playerid]++] = slot;
+    }
+
+    ShowPlayerDialog(
+        playerid,
+        DIALOG_ENT_BUILDER_SELECT_ENT,
+        DIALOG_STYLE_TABLIST_HEADERS,
+        "{FFC800}Enterprise & Work Zone Constructor {FFFFFF}| Select Enterprise",
+        body,
+        "Inspect",
+        "Close");
+    return 1;
+}
+
+CMD:createent(playerid, params[])
+{
+    #pragma unused params
+    Economy_OpenAdminCreateConstructor(playerid);
+    return 1;
+}
+alias:createent("newent", "addent");
+
+CMD:editent(playerid, params[])
+{
+    if (!Character_IsLoaded(playerid))
+    {
+        return 1;
+    }
+    if (!Admin_CheckEntEditPerm(playerid, "ADMIN_ENT_EDIT"))
+    {
+        return 1;
+    }
+
+    if (sAdminEntEditor[playerid][E_AEE_ACTIVE] &&
+        sAdminEntEditor[playerid][E_AEE_PLACEMENT_MODE] &&
+        params[0] == EOS)
+    {
+        sAdminEntEditor[playerid][E_AEE_PLACEMENT_MODE] = false;
+        Internal_ShowEntBuilderDialog(playerid);
+        return 1;
+    }
+
+    new entDbId = strval(params);
+    new entSlot = INVALID_ENTERPRISE_ID;
+    if (entDbId > 0)
+    {
+        entSlot = Enterprise_FindByDbId(entDbId);
+        if (!Enterprise_IsValid(entSlot))
+        {
+            SendClientMessage(playerid, COLOR_UI_ERROR, "[Enterprise Constructor]: Enterprise with that DB ID was not found.");
+            return 1;
+        }
+    }
+    else
+    {
+        entSlot = Enterprise_FindNearest(playerid, 25.0);
+        if (entSlot == INVALID_ENTERPRISE_ID)
+        {
+            Economy_OpenAdminEditBrowser(playerid);
+            return 1;
+        }
+    }
+
+    Internal_LoadEnterpriseIntoEditor(playerid, entSlot);
+    Internal_ShowEntBuilderDialog(playerid);
+    return 1;
+}
+alias:editent("entedit");
+
+CMD:delent(playerid, params[])
+{
+    if (!Character_IsLoaded(playerid))
+    {
+        return 1;
+    }
+    if (!Admin_CheckEntEditPerm(playerid, "ADMIN_ENT_DELETE"))
+    {
+        return 1;
+    }
+
+    new const entDbId = strval(params);
+    new entSlot = INVALID_ENTERPRISE_ID;
+    if (entDbId > 0)
+    {
+        entSlot = Enterprise_FindByDbId(entDbId);
+    }
+    else
+    {
+        entSlot = Enterprise_FindNearest(playerid, 10.0);
+    }
+
+    if (!Enterprise_IsValid(entSlot))
+    {
+        SendClientMessage(playerid, COLOR_UI_INFO,
+            "Usage: /delent [ent_id] (or stand within 10.0m of an enterprise warehouse point).");
+        return 1;
+    }
+
+    Internal_DeleteEnterpriseBySlot(playerid, entSlot);
+    return 1;
+}
+alias:delent("removeent", "deleteent");
+
+CMD:addworkpoint(playerid, params[])
+{
+    #pragma unused params
+    Economy_PlaceWorkNodeAtPlayer(playerid);
+    return 1;
+}
+alias:addworkpoint("addwp", "addworknode");
+
+CMD:delworkpoint(playerid, params[])
+{
+    if (!Character_IsLoaded(playerid))
+    {
+        return 1;
+    }
+    if (!Admin_CheckEntEditPerm(playerid, "ADMIN_WORKPOINT_DELETE"))
+    {
+        return 1;
+    }
+
+    new wpSlot = INVALID_WORK_POINT_SLOT;
+    new const argId = strval(params);
+    if (argId > 0)
+    {
+        for (new i = 0; i < MAX_ENTERPRISE_WORK_POINTS; i++)
+        {
+            new dbId, entId, nodeIdx, cdSec;
+            if (WorkPoint_GetInfo(i, dbId, entId, nodeIdx, cdSec) && dbId == argId)
+            {
+                wpSlot = i;
+                break;
+            }
+        }
+    }
+    else
+    {
+        wpSlot = WorkPoint_FindNearest(playerid, 6.0);
+    }
+
+    if (wpSlot == INVALID_WORK_POINT_SLOT)
+    {
+        SendClientMessage(playerid, COLOR_UI_INFO,
+            "Usage: /delworkpoint [workpoint_db_id] (or stand within 6.0m of a work checkpoint).");
+        return 1;
+    }
+
+    new dbId, entDbId, nodeIdx, cdSec;
+    WorkPoint_GetInfo(wpSlot, dbId, entDbId, nodeIdx, cdSec);
+    if (WorkPoint_DeleteNode(wpSlot))
+    {
+        new msg[160], details[144];
+        format(msg, sizeof(msg),
+            "[Work Zone Editor]: Deleted Work Node #%d (DB #%d) from Enterprise #%d.",
+            nodeIdx, dbId, entDbId);
+        SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
+
+        format(details, sizeof(details), "Deleted work point #%d (node #%d) from enterprise #%d",
+            dbId, nodeIdx, entDbId);
+        Admin_AuditEnterpriseAction(playerid, entDbId, "ADMIN_WORKPOINT_DELETE", nodeIdx, details);
+    }
+    return 1;
+}
+alias:delworkpoint("delwp", "removeworkpoint");
+
+CMD:enteditdone(playerid, params[])
+{
+    #pragma unused params
+    if (!Character_IsLoaded(playerid))
+    {
+        return 1;
+    }
+    if (!sAdminEntEditor[playerid][E_AEE_ACTIVE])
+    {
+        SendClientMessage(playerid, COLOR_UI_INFO,
+            "[Work Zone Editor]: You do not have an active enterprise editor session. Use /editent or /createent.");
+        return 1;
+    }
+    sAdminEntEditor[playerid][E_AEE_PLACEMENT_MODE] = false;
+    Internal_ShowEntBuilderDialog(playerid);
+    return 1;
+}
+alias:enteditdone("doneworkpoints", "wpfinish");
+
+static stock Internal_HandleEntBuilderDialog(playerid, dialogid, response, listitem, const inputtext[])
+{
+
+    switch (dialogid)
+    {
+        case DIALOG_ENT_BUILDER_SELECT_ENT:
+        {
+            if (!response || listitem < 0 || listitem >= sAdminEntListCount[playerid])
+            {
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+            new const mapped = sAdminEntListMap[playerid][listitem];
+            if (mapped == ENT_SELECT_ROW_CREATE_NEW)
+            {
+                Economy_OpenAdminCreateConstructor(playerid);
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+            if (!Enterprise_IsValid(mapped))
+            {
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+            Internal_LoadEnterpriseIntoEditor(playerid, mapped);
+            Internal_ShowEntBuilderDialog(playerid);
+            return Y_HOOKS_BREAK_RETURN_1;
+        }
+
+        case DIALOG_ENT_BUILDER_INSPECTOR:
+        {
+            if (!response)
+            {
+                if (!sAdminEntEditor[playerid][E_AEE_PLACEMENT_MODE])
+                {
+                    Internal_ResetAdminEntEditor(playerid);
+                }
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+            if (listitem < 0 || listitem >= sAdminEntInspectorRowCount[playerid])
+            {
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+
+            switch (sAdminEntInspectorRowMap[playerid][listitem])
+            {
+                case ENT_ROW_COMMIT:
+                {
+                    Internal_FinalizeCreateEnterprise(playerid, true);
+                }
+                case ENT_ROW_NAME:
+                {
+                    ShowPlayerDialog(
+                        playerid,
+                        DIALOG_ENT_BUILDER_NAME,
+                        DIALOG_STYLE_INPUT,
+                        "{FFC800}Enterprise Name",
+                        "Enter the display name for this enterprise (3..60 characters, e.g. \"Hunter Quarry\"):",
+                        "Save",
+                        "Back");
+                }
+                case ENT_ROW_TYPE:
+                {
+                    ShowPlayerDialog(
+                        playerid,
+                        DIALOG_ENT_BUILDER_TYPE,
+                        DIALOG_STYLE_LIST,
+                        "{FFC800}Select Enterprise Type",
+                        "1. MINE_ORE (Iron Ore Quarry)\n" \
+                        "2. OIL_RIG (Crude Oil Field)\n" \
+                        "3. SAWMILL (Timber & Logging Camp)\n" \
+                        "4. FARM (Agricultural Grain Farm)\n" \
+                        "5. REFINERY (Fuel & Plastic Refinery)\n" \
+                        "6. METALLURGY (Steel & Metal Smelting Mill)\n" \
+                        "7. FACTORY (Industrial Assembly Plant)\n" \
+                        "8. RETAIL_SHOP (24/7 Supermarket / Store)\n" \
+                        "9. GAS_STATION (Fuel Service Station)\n" \
+                        "10. CHOP_SHOP (Underground Vehicle Dismantling)",
+                        "Select",
+                        "Back");
+                }
+                case ENT_ROW_OWNERSHIP:
+                {
+                    ShowPlayerDialog(
+                        playerid,
+                        DIALOG_ENT_BUILDER_OWNERSHIP,
+                        DIALOG_STYLE_LIST,
+                        "{FFC800}Select Ownership Mode",
+                        "1. STATE (State Government Owned)\n" \
+                        "2. UNOWNED (Available for Public Auction)\n" \
+                        "3. PRIVATE (Owned by Character DB ID)\n" \
+                        "4. ORG_OWNED (Owned by Organization DB ID)",
+                        "Select",
+                        "Back");
+                }
+                case ENT_ROW_FINANCE:
+                {
+                    ShowPlayerDialog(
+                        playerid,
+                        DIALOG_ENT_BUILDER_FINANCE,
+                        DIALOG_STYLE_INPUT,
+                        "{FFC800}Reserve & Auction Price ($ USD)",
+                        "Enter Initial Reserve (USD) and optional Auction Price (USD) separated by a space\n(Example: 50000 250000):",
+                        "Save",
+                        "Back");
+                }
+                case ENT_ROW_WAGE:
+                {
+                    ShowPlayerDialog(
+                        playerid,
+                        DIALOG_ENT_BUILDER_WAGE,
+                        DIALOG_STYLE_INPUT,
+                        "{FFC800}Worker Wage per kg ($ USD)",
+                        "Enter piece-rate worker wage in whole USD per 1 kg delivered (1..1000, default: 8):",
+                        "Save",
+                        "Back");
+                }
+                case ENT_ROW_WAREHOUSE:
+                {
+                    ShowPlayerDialog(
+                        playerid,
+                        DIALOG_ENT_BUILDER_WAREHOUSE,
+                        DIALOG_STYLE_INPUT,
+                        "{FFC800}Warehouse Max Weight (kg) & Volume (L)",
+                        "Enter Max Weight in kg and Max Volume in L separated by a space\n(Example: 500000 500000):",
+                        "Save",
+                        "Back");
+                }
+                case ENT_ROW_WORK_MODE:
+                {
+                    ShowPlayerDialog(
+                        playerid,
+                        DIALOG_ENT_BUILDER_WORK_MODE,
+                        DIALOG_STYLE_LIST,
+                        "{FFC800}Select Worker Extraction Mode",
+                        "1. NONE (No manual harvesting nodes)\n" \
+                        "2. INVENTORY (Harvest directly into PLAYER_LAYER1 with gram weight)\n" \
+                        "3. CARRY_PROP (Attach 3D crate/sack/log to hands, block sprint/jump, deliver to checkpoint)",
+                        "Select",
+                        "Back");
+                }
+                case ENT_ROW_VISUAL_PRESET:
+                {
+                    ShowPlayerDialog(
+                        playerid,
+                        DIALOG_ENT_BUILDER_PRESET,
+                        DIALOG_STYLE_LIST,
+                        "{FFC800}Select Visual Marker & Animation Preset",
+                        "1. Ore / Rock (Pickaxe mining animation + rock prop)\n" \
+                        "2. Timber / Log (Logging swing animation + wood log prop)\n" \
+                        "3. Hay / Crop (Farm harvesting animation + grain sack prop)\n" \
+                        "4. Oil Barrel / Canister (Rig maintenance animation + canister prop)\n" \
+                        "5. Industrial Crate / Parts (Handling animation + industrial crate prop)",
+                        "Select",
+                        "Back");
+                }
+                case ENT_ROW_YIELD:
+                {
+                    ShowPlayerDialog(
+                        playerid,
+                        DIALOG_ENT_BUILDER_YIELD,
+                        DIALOG_STYLE_INPUT,
+                        "{FFC800}Output Item ID & Yield Range (min max)",
+                        "Enter Item Definition ID (1..114, e.g. 77=Iron Ore, 76=Crude Oil, 78=Raw Log, 80=Grain)\nfollowed by min and max yield units separated by spaces (Example: 77 10 20):",
+                        "Save",
+                        "Back");
+                }
+                case ENT_ROW_DURATION:
+                {
+                    ShowPlayerDialog(
+                        playerid,
+                        DIALOG_ENT_BUILDER_DURATION,
+                        DIALOG_STYLE_INPUT,
+                        "{FFC800}Harvest Duration (2..30 sec)",
+                        "Enter the work animation duration in seconds (2..30, default: 5):",
+                        "Save",
+                        "Back");
+                }
+                case ENT_ROW_REQUIRE_TOOL:
+                {
+                    sAdminEntEditor[playerid][E_AEE_REQUIRE_TOOL] = !sAdminEntEditor[playerid][E_AEE_REQUIRE_TOOL];
+                    Internal_SyncEditSessionToEnterprise(playerid);
+                    Internal_ShowEntBuilderDialog(playerid);
+                }
+                case ENT_ROW_WORKPOINTS:
+                {
+                    Internal_ShowWorkPointsManager(playerid);
+                }
+                case ENT_ROW_STOCK_GOODS:
+                {
+                    if (sAdminEntEditor[playerid][E_AEE_EDIT_MODE])
+                    {
+                        Internal_StockInitialEnterpriseGoods(playerid, sAdminEntEditor[playerid][E_AEE_ENT_SLOT]);
+                    }
+                    else
+                    {
+                        sAdminEntEditor[playerid][E_AEE_STOCK_INITIAL] = !sAdminEntEditor[playerid][E_AEE_STOCK_INITIAL];
+                    }
+                    Internal_ShowEntBuilderDialog(playerid);
+                }
+                case ENT_ROW_RELOCATE_POS:
+                {
+                    GetPlayerPos(
+                        playerid,
+                        sAdminEntEditor[playerid][E_AEE_POS_X],
+                        sAdminEntEditor[playerid][E_AEE_POS_Y],
+                        sAdminEntEditor[playerid][E_AEE_POS_Z]);
+                    Internal_SyncEditSessionToEnterprise(playerid);
+                    SendClientMessage(playerid, COLOR_UI_SUCCESS,
+                        "[Enterprise Constructor]: Relocated main warehouse/delivery point to your current position.");
+                    Internal_ShowEntBuilderDialog(playerid);
+                }
+                case ENT_ROW_DELETE_ENT:
+                {
+                    if (sAdminEntEditor[playerid][E_AEE_EDIT_MODE])
+                    {
+                        Internal_DeleteEnterpriseBySlot(playerid, sAdminEntEditor[playerid][E_AEE_ENT_SLOT]);
+                    }
+                }
+                default:
+                {
+                    Internal_ShowEntBuilderDialog(playerid);
+                }
+            }
+            return Y_HOOKS_BREAK_RETURN_1;
+        }
+
+        case DIALOG_ENT_BUILDER_NAME:
+        {
+            if (response)
+            {
+                new const len = strlen(inputtext);
+                if (len < 3 || len > 60)
+                {
+                    SendClientMessage(playerid, COLOR_UI_ERROR, "Enterprise name must be between 3 and 60 characters.");
+                }
+                else
+                {
+                    format(sAdminEntEditor[playerid][E_AEE_NAME], 64, "%s", inputtext);
+                    Internal_SyncEditSessionToEnterprise(playerid);
+                }
+            }
+            Internal_ShowEntBuilderDialog(playerid);
+            return Y_HOOKS_BREAK_RETURN_1;
+        }
+
+        case DIALOG_ENT_BUILDER_TYPE:
+        {
+            if (response && listitem >= 0 && listitem < 10)
+            {
+                new const E_ENTERPRISE_TYPE:newType = E_ENTERPRISE_TYPE:(listitem + 1);
+                Internal_ApplyTypeDefaultsToEditor(playerid, newType);
+                Internal_SyncEditSessionToEnterprise(playerid);
+            }
+            Internal_ShowEntBuilderDialog(playerid);
+            return Y_HOOKS_BREAK_RETURN_1;
+        }
+
+        case DIALOG_ENT_BUILDER_OWNERSHIP:
+        {
+            if (!response)
+            {
+                Internal_ShowEntBuilderDialog(playerid);
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+            switch (listitem)
+            {
+                case 0:
+                {
+                    sAdminEntEditor[playerid][E_AEE_OWNERSHIP] = ENTERPRISE_OWN_STATE;
+                    sAdminEntEditor[playerid][E_AEE_OWNER_CHAR_ID] = 0;
+                    sAdminEntEditor[playerid][E_AEE_OWNER_ORG_ID] = 1;
+                    Internal_SyncEditSessionToEnterprise(playerid);
+                    Internal_ShowEntBuilderDialog(playerid);
+                }
+                case 1:
+                {
+                    sAdminEntEditor[playerid][E_AEE_OWNERSHIP] = ENTERPRISE_OWN_UNOWNED;
+                    sAdminEntEditor[playerid][E_AEE_OWNER_CHAR_ID] = 0;
+                    sAdminEntEditor[playerid][E_AEE_OWNER_ORG_ID] = 0;
+                    if (sAdminEntEditor[playerid][E_AEE_AUCTION_PRICE_USD] <= 0)
+                    {
+                        sAdminEntEditor[playerid][E_AEE_AUCTION_PRICE_USD] = 250000;
+                    }
+                    Internal_SyncEditSessionToEnterprise(playerid);
+                    Internal_ShowEntBuilderDialog(playerid);
+                }
+                case 2:
+                {
+                    sAdminEntEditor[playerid][E_AEE_OWNERSHIP] = ENTERPRISE_OWN_PRIVATE;
+                    ShowPlayerDialog(
+                        playerid,
+                        DIALOG_ENT_BUILDER_OWNER_ID,
+                        DIALOG_STYLE_INPUT,
+                        "{FFC800}Assign Private Character Owner (Char DB ID)",
+                        "Enter the Character DB ID (characters.id) of the private owner:",
+                        "Assign",
+                        "Back");
+                }
+                case 3:
+                {
+                    sAdminEntEditor[playerid][E_AEE_OWNERSHIP] = ENTERPRISE_OWN_ORG_OWNED;
+                    ShowPlayerDialog(
+                        playerid,
+                        DIALOG_ENT_BUILDER_OWNER_ID,
+                        DIALOG_STYLE_INPUT,
+                        "{FFC800}Assign Organization Owner (Org DB ID)",
+                        "Enter the Organization ID (1=GOV, 2=LSPD, 16=Grove, 17=Ballas, 20=Triads, 21=Mafia, etc.):",
+                        "Assign",
+                        "Back");
+                }
+            }
+            return Y_HOOKS_BREAK_RETURN_1;
+        }
+
+        case DIALOG_ENT_BUILDER_OWNER_ID:
+        {
+            if (response)
+            {
+                new const targetId = strval(inputtext);
+                if (sAdminEntEditor[playerid][E_AEE_OWNERSHIP] == ENTERPRISE_OWN_ORG_OWNED)
+                {
+                    if (targetId <= 0 || !Organizations_IsValidId(targetId))
+                    {
+                        SendClientMessage(playerid, COLOR_UI_ERROR, "Invalid Organization ID.");
+                        sAdminEntEditor[playerid][E_AEE_OWNERSHIP] = ENTERPRISE_OWN_STATE;
+                        sAdminEntEditor[playerid][E_AEE_OWNER_ORG_ID] = 1;
+                    }
+                    else
+                    {
+                        sAdminEntEditor[playerid][E_AEE_OWNER_ORG_ID] = targetId;
+                        sAdminEntEditor[playerid][E_AEE_OWNER_CHAR_ID] = 0;
+                        Internal_SyncEditSessionToEnterprise(playerid);
+                    }
+                }
+                else
+                {
+                    if (targetId <= 0)
+                    {
+                        SendClientMessage(playerid, COLOR_UI_ERROR, "Character DB ID must be a positive integer.");
+                        sAdminEntEditor[playerid][E_AEE_OWNERSHIP] = ENTERPRISE_OWN_STATE;
+                    }
+                    else
+                    {
+                        sAdminEntEditor[playerid][E_AEE_OWNER_CHAR_ID] = targetId;
+                        sAdminEntEditor[playerid][E_AEE_OWNER_ORG_ID] = 0;
+                        Internal_SyncEditSessionToEnterprise(playerid);
+                    }
+                }
+            }
+            Internal_ShowEntBuilderDialog(playerid);
+            return Y_HOOKS_BREAK_RETURN_1;
+        }
+
+        case DIALOG_ENT_BUILDER_FINANCE:
+        {
+            if (response)
+            {
+                new reserveUsd = 0, auctionUsd = sAdminEntEditor[playerid][E_AEE_AUCTION_PRICE_USD];
+                new spaceIdx = -1;
+                for (new i = 0, len = strlen(inputtext); i < len; i++)
+                {
+                    if (inputtext[i] == ' ')
+                    {
+                        spaceIdx = i;
+                        break;
+                    }
+                }
+                reserveUsd = strval(inputtext);
+                if (spaceIdx > 0)
+                {
+                    auctionUsd = strval(inputtext[spaceIdx + 1]);
+                }
+                if (reserveUsd < 0 || reserveUsd > 500000000 || auctionUsd < 0 || auctionUsd > 500000000)
+                {
+                    SendClientMessage(playerid, COLOR_UI_ERROR, "Reserve and Auction Price must be between 0 and $500,000,000.");
+                }
+                else
+                {
+                    sAdminEntEditor[playerid][E_AEE_RESERVE_USD] = reserveUsd;
+                    sAdminEntEditor[playerid][E_AEE_AUCTION_PRICE_USD] = auctionUsd;
+                    Internal_SyncEditSessionToEnterprise(playerid);
+                }
+            }
+            Internal_ShowEntBuilderDialog(playerid);
+            return Y_HOOKS_BREAK_RETURN_1;
+        }
+
+        case DIALOG_ENT_BUILDER_WAGE:
+        {
+            if (response)
+            {
+                new const wage = strval(inputtext);
+                if (wage < 1 || wage > 1000)
+                {
+                    SendClientMessage(playerid, COLOR_UI_ERROR, "Wage per kg must be between $1 and $1,000.");
+                }
+                else
+                {
+                    sAdminEntEditor[playerid][E_AEE_WAGE_PER_KG_USD] = wage;
+                    Internal_SyncEditSessionToEnterprise(playerid);
+                }
+            }
+            Internal_ShowEntBuilderDialog(playerid);
+            return Y_HOOKS_BREAK_RETURN_1;
+        }
+
+        case DIALOG_ENT_BUILDER_WAREHOUSE:
+        {
+            if (response)
+            {
+                new weightKg = 0, volumeL = 0;
+                new spaceIdx = -1;
+                for (new i = 0, len = strlen(inputtext); i < len; i++)
+                {
+                    if (inputtext[i] == ' ')
+                    {
+                        spaceIdx = i;
+                        break;
+                    }
+                }
+                weightKg = strval(inputtext);
+                if (spaceIdx > 0)
+                {
+                    volumeL = strval(inputtext[spaceIdx + 1]);
+                }
+                else
+                {
+                    volumeL = weightKg;
+                }
+                if (weightKg < 100 || weightKg > 2000000 || volumeL < 100 || volumeL > 2000000)
+                {
+                    SendClientMessage(playerid, COLOR_UI_ERROR, "Warehouse limits must be between 100 and 2,000,000 kg/L.");
+                }
+                else
+                {
+                    sAdminEntEditor[playerid][E_AEE_MAX_WEIGHT_G] = weightKg * 1000;
+                    sAdminEntEditor[playerid][E_AEE_MAX_VOLUME_ML] = volumeL * 1000;
+                    Internal_SyncEditSessionToEnterprise(playerid);
+                }
+            }
+            Internal_ShowEntBuilderDialog(playerid);
+            return Y_HOOKS_BREAK_RETURN_1;
+        }
+
+        case DIALOG_ENT_BUILDER_WORK_MODE:
+        {
+            if (response && listitem >= 0 && listitem <= 2)
+            {
+                sAdminEntEditor[playerid][E_AEE_WORK_MODE] = E_ENTERPRISE_WORK_MODE:listitem;
+                Internal_SyncEditSessionToEnterprise(playerid);
+            }
+            Internal_ShowEntBuilderDialog(playerid);
+            return Y_HOOKS_BREAK_RETURN_1;
+        }
+
+        case DIALOG_ENT_BUILDER_PRESET:
+        {
+            if (response && listitem >= 0 && listitem < 5)
+            {
+                sAdminEntEditor[playerid][E_AEE_VISUAL_PRESET] = listitem + 1;
+                Internal_SyncEditSessionToEnterprise(playerid);
+            }
+            Internal_ShowEntBuilderDialog(playerid);
+            return Y_HOOKS_BREAK_RETURN_1;
+        }
+
+        case DIALOG_ENT_BUILDER_YIELD:
+        {
+            if (response)
+            {
+                new itemDef = 0, minG = sAdminEntEditor[playerid][E_AEE_YIELD_MIN_G], maxG = sAdminEntEditor[playerid][E_AEE_YIELD_MAX_G];
+                new s1 = -1, s2 = -1;
+                for (new i = 0, len = strlen(inputtext); i < len; i++)
+                {
+                    if (inputtext[i] == ' ')
+                    {
+                        if (s1 < 0) s1 = i;
+                        else if (s2 < 0) { s2 = i; break; }
+                    }
+                }
+                itemDef = strval(inputtext);
+                if (s1 > 0)
+                {
+                    minG = strval(inputtext[s1 + 1]);
+                    if (s2 > 0)
+                    {
+                        maxG = strval(inputtext[s2 + 1]);
+                    }
+                    else
+                    {
+                        maxG = minG;
+                    }
+                }
+
+                if (!Item_IsValid(itemDef) || minG < 1 || maxG < minG || maxG > 500)
+                {
+                    SendClientMessage(playerid, COLOR_UI_ERROR,
+                        "Invalid item ID or yield range. Format: [item_def_id 1..114] [min 1..500] [max >= min].");
+                }
+                else
+                {
+                    sAdminEntEditor[playerid][E_AEE_YIELD_ITEM_DEF_ID] = itemDef;
+                    sAdminEntEditor[playerid][E_AEE_YIELD_MIN_G] = minG;
+                    sAdminEntEditor[playerid][E_AEE_YIELD_MAX_G] = maxG;
+                    Internal_SyncEditSessionToEnterprise(playerid);
+                }
+            }
+            Internal_ShowEntBuilderDialog(playerid);
+            return Y_HOOKS_BREAK_RETURN_1;
+        }
+
+        case DIALOG_ENT_BUILDER_DURATION:
+        {
+            if (response)
+            {
+                new const dur = strval(inputtext);
+                if (dur < 2 || dur > 30)
+                {
+                    SendClientMessage(playerid, COLOR_UI_ERROR, "Harvest duration must be between 2 and 30 seconds.");
+                }
+                else
+                {
+                    sAdminEntEditor[playerid][E_AEE_WORK_DURATION_SEC] = dur;
+                    Internal_SyncEditSessionToEnterprise(playerid);
+                }
+            }
+            Internal_ShowEntBuilderDialog(playerid);
+            return Y_HOOKS_BREAK_RETURN_1;
+        }
+
+        case DIALOG_ENT_BUILDER_WORKPOINTS:
+        {
+            if (!response)
+            {
+                Internal_ShowEntBuilderDialog(playerid);
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+            if (listitem < 0 || listitem >= sAdminEntWpCount[playerid])
+            {
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+
+            new const mapped = sAdminEntWpMap[playerid][listitem];
+            new const entDbId = sAdminEntEditor[playerid][E_AEE_ENT_DB_ID];
+
+            if (mapped == ENT_WP_ROW_INTERACTIVE_MODE)
+            {
+                sAdminEntEditor[playerid][E_AEE_PLACEMENT_MODE] = true;
+                new msg[240];
+                format(msg, sizeof(msg),
+                    "[Work Zone Editor]: Interactive placement enabled for \"%s\" (#%d). Run to each spot and press [Y] (/act) or /addworkpoint. Type /enteditdone when finished.",
+                    sAdminEntEditor[playerid][E_AEE_NAME], entDbId);
+                SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
+                GameTextForPlayer(playerid, "~y~PRESS ~w~[Y] ~y~TO PLACE NODES", 4000, 3);
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+            if (mapped == ENT_WP_ROW_ADD_HERE)
+            {
+                Economy_PlaceWorkNodeAtPlayer(playerid);
+                Internal_ShowWorkPointsManager(playerid);
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+            if (mapped == ENT_WP_ROW_DEL_NEAREST)
+            {
+                new const nearWp = WorkPoint_FindNearest(playerid, 6.0);
+                if (nearWp == INVALID_WORK_POINT_SLOT)
+                {
+                    SendClientMessage(playerid, COLOR_UI_WARNING,
+                        "[Work Zone Editor]: No work checkpoint found within 6.0m.");
+                }
+                else
+                {
+                    new dbId, wpEntId, nodeIdx, cdSec;
+                    WorkPoint_GetInfo(nearWp, dbId, wpEntId, nodeIdx, cdSec);
+                    WorkPoint_DeleteNode(nearWp);
+                    new details[144];
+                    format(details, sizeof(details), "Deleted nearest work point #%d (node #%d)", dbId, nodeIdx);
+                    Admin_AuditEnterpriseAction(playerid, wpEntId, "ADMIN_WORKPOINT_DELETE", nodeIdx, details);
+                    SendClientMessage(playerid, COLOR_UI_SUCCESS, "[Work Zone Editor]: Nearest work checkpoint removed.");
+                }
+                Internal_ShowWorkPointsManager(playerid);
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+            if (mapped == ENT_WP_ROW_CLEAR_ALL)
+            {
+                new const removed = WorkPoint_DeleteAllForEnterprise(entDbId);
+                new msg[160], details[144];
+                format(msg, sizeof(msg), "[Work Zone Editor]: Cleared %d work checkpoint(s) for Enterprise #%d.",
+                    removed, entDbId);
+                SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
+                format(details, sizeof(details), "Cleared all (%d) work points for enterprise #%d", removed, entDbId);
+                Admin_AuditEnterpriseAction(playerid, entDbId, "ADMIN_WORKPOINT_CLEAR", removed, details);
+                Internal_ShowWorkPointsManager(playerid);
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+
+            if (mapped >= 0 && mapped < MAX_ENTERPRISE_WORK_POINTS)
+            {
+                new dbId, wpEntId, nodeIdx, cdSec;
+                if (WorkPoint_GetInfo(mapped, dbId, wpEntId, nodeIdx, cdSec) && WorkPoint_DeleteNode(mapped))
+                {
+                    new msg[160], details[144];
+                    format(msg, sizeof(msg), "[Work Zone Editor]: Deleted Node #%d (DB #%d).", nodeIdx, dbId);
+                    SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
+                    format(details, sizeof(details), "Deleted work point #%d (node #%d)", dbId, nodeIdx);
+                    Admin_AuditEnterpriseAction(playerid, wpEntId, "ADMIN_WORKPOINT_DELETE", nodeIdx, details);
+                }
+                Internal_ShowWorkPointsManager(playerid);
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+        }
+    }
+    return Y_HOOKS_BREAK_RETURN_1;
+}
+
 hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 {
     if (dialogid >= DIALOG_ECONOMY_MENU && dialogid <= DIALOG_ECONOMY_CONTRACT_DEST &&
@@ -2339,8 +4109,13 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             return Y_HOOKS_BREAK_RETURN_1;
         }
     }
+    if (dialogid >= DIALOG_ENT_BUILDER_INSPECTOR && dialogid <= DIALOG_ENT_BUILDER_SELECT_ENT)
+    {
+        return Internal_HandleEntBuilderDialog(playerid, dialogid, response, listitem, inputtext);
+    }
     return Y_HOOKS_CONTINUE_RETURN_0;
 }
+
 
 // =============================================================================
 //  9. —»—“≈ÃÕ€≈ ’” » (y_hooks)
@@ -2362,6 +4137,7 @@ hook OnGameModeInit()
         sEconomyRowCount[i] = 0;
         sEconomyMenuActionCount[i] = 0;
         sLastEconomyCommandTick[i] = 0;
+        Internal_ResetAdminEntEditor(i);
     }
 
     printf("%s [Systems/Economy] Economy module launched (orders: %d).",
@@ -2383,5 +4159,6 @@ hook OnPlayerDisconnect(playerid, reason)
     sEconomyRowCount[playerid] = 0;
     sEconomyMenuActionCount[playerid] = 0;
     sLastEconomyCommandTick[playerid] = 0;
+    Internal_ResetAdminEntEditor(playerid);
     return 1;
 }

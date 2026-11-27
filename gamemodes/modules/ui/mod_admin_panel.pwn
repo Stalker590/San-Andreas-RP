@@ -132,7 +132,10 @@ enum E_ADMIN_ECON_ACTION
     AE_CASH,
     AE_BANK,
     AE_DEBT,
-    AE_CLEAR_DEBT
+    AE_CLEAR_DEBT,
+    AE_ENT_CONSTRUCTOR,
+    AE_ENT_BROWSER,
+    AE_SELECT_TARGET
 };
 
 enum E_ADMIN_INV_ACTION
@@ -1965,9 +1968,11 @@ static stock AdminPanel_ShowMain(playerid)
     {
         AdminPanel_AddAction(playerid, body, sizeof(body), _:AM_MAIN_ORGS, "Factions\tFactions and ranks");
     }
-    if (AdminPanel_HasRange(playerid, _:ADMIN_PERM_ECON_GIVE_CASH, _:ADMIN_PERM_ECON_ISSUE_DEBT))
+    if (AdminPanel_HasRange(playerid, _:ADMIN_PERM_ECON_GIVE_CASH, _:ADMIN_PERM_ECON_ISSUE_DEBT) ||
+        Admin_HasPermission(playerid, ADMIN_PERM_ENT_CREATE) ||
+        Admin_HasPermission(playerid, ADMIN_PERM_ENT_EDIT))
     {
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AM_MAIN_ECONOMY, "Economy\tCash, bank and debt");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AM_MAIN_ECONOMY, "Economy\tEnterprise Constructor, cash, bank & debt");
     }
     if (AdminPanel_HasRange(playerid, _:ADMIN_PERM_INV_VIEW, _:ADMIN_PERM_INV_CLEAR))
     {
@@ -2152,23 +2157,37 @@ static stock AdminPanel_ShowPlayerActions(playerid)
 
 static stock AdminPanel_ShowEconomyActions(playerid)
 {
-    new const target = sAdminTarget[playerid];
-    if (!AdminPanel_ValidTarget(playerid, target)) return 0;
+    new target = sAdminTarget[playerid];
+    if (target < 0 || target >= MAX_PLAYERS || !IsPlayerConnected(target) || !Character_IsLoaded(target))
+    {
+        target = playerid;
+        sAdminTarget[playerid] = playerid;
+    }
+
+    new targetName[MAX_PLAYER_NAME + 1];
+    AdminPanel_GetTargetName(target, targetName, sizeof(targetName));
 
     AdminPanel_ResetMenu(playerid);
     new body[2048];
     strcat(body, "#\tAction\n", sizeof(body));
+    if (Admin_HasPermission(playerid, ADMIN_PERM_ENT_CREATE))
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AE_ENT_CONSTRUCTOR, "{FFC800}Enterprise & Work Constructor (/createent)");
+    if (Admin_HasPermission(playerid, ADMIN_PERM_ENT_EDIT))
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AE_ENT_BROWSER, "{81D4FA}Edit Enterprises & Work Checkpoints (/editent)");
     if (Admin_HasPermission(playerid, ADMIN_PERM_ECON_GIVE_CASH))
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AE_CASH, "Issue/withdraw cash");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AE_CASH, "Issue/withdraw cash (Target Player)");
     if (Admin_HasPermission(playerid, ADMIN_PERM_ECON_SET_BANK))
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AE_BANK, "Set bank balance");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AE_BANK, "Set bank balance (Target Player)");
     if (Admin_HasPermission(playerid, ADMIN_PERM_ECON_ISSUE_DEBT) || Admin_HasPermission(playerid, ADMIN_PERM_ECON_CLEAR_DEBT))
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AE_DEBT, "Set bank debt");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AE_DEBT, "Set bank debt (Target Player)");
     if (Admin_HasPermission(playerid, ADMIN_PERM_ECON_CLEAR_DEBT))
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AE_CLEAR_DEBT, "Pay off bank debt");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AE_CLEAR_DEBT, "Pay off bank debt (Target Player)");
+    AdminPanel_AddAction(playerid, body, sizeof(body), _:AE_SELECT_TARGET, "Select Target Player...");
 
+    new title[144];
+    format(title, sizeof(title), "Economy & Enterprises - Target: %s (ID %d)", targetName, target);
     ShowPlayerDialog(playerid, DIALOG_ADMIN_ECONOMY, DIALOG_STYLE_TABLIST_HEADERS,
-        "Player Economy", body, "Select", "Back");
+        title, body, "Select", "Back");
     return 1;
 }
 
@@ -2966,6 +2985,8 @@ static stock AdminPanel_ShowHelp(playerid)
     if (Admin_HasPermission(playerid, ADMIN_PERM_VEH_REFUEL)) strcat(body, "/vfuel\n", sizeof(body));
     if (Admin_HasPermission(playerid, ADMIN_PERM_VEH_DELETE)) strcat(body, "/vehdespawn | /vehrespawn\n", sizeof(body));
     if (Admin_HasPermission(playerid, ADMIN_PERM_VEH_TELEPORT)) strcat(body, "/vehtp\n", sizeof(body));
+    if (Admin_HasPermission(playerid, ADMIN_PERM_ENT_CREATE)) strcat(body, "/createent - in-game enterprise & work zone constructor\n", sizeof(body));
+    if (Admin_HasPermission(playerid, ADMIN_PERM_ENT_EDIT)) strcat(body, "/editent [id] | /delent [id] | /addworkpoint | /delworkpoint\n", sizeof(body));
     if (Admin_HasPermission(playerid, ADMIN_PERM_WORLD_TELEPORT)) strcat(body, "/atp [x] [y] [z]\n", sizeof(body));
     if (Admin_HasPermission(playerid, ADMIN_PERM_WORLD_WEATHER)) strcat(body, "/weather [id]\n", sizeof(body));
     if (Admin_HasPermission(playerid, ADMIN_PERM_WORLD_TIME)) strcat(body, "/time [0-23]\n", sizeof(body));
@@ -3173,7 +3194,11 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 case AM_MAIN_NONE: {}
                 case AM_MAIN_PLAYERS: AdminPanel_ShowTargets(playerid, ATM_PLAYER_ACTIONS, "Select a player");
                 case AM_MAIN_ORGS: AdminPanel_ShowTargets(playerid, ATM_ORG_TARGET, "Select a player to assign");
-                case AM_MAIN_ECONOMY: AdminPanel_ShowTargets(playerid, ATM_ECONOMY, "Economy: Select Player");
+                case AM_MAIN_ECONOMY:
+                {
+                    sAdminTarget[playerid] = playerid;
+                    AdminPanel_ShowEconomyActions(playerid);
+                }
                 case AM_MAIN_INVENTORY:
                 {
                     sAdminTarget[playerid] = playerid;
@@ -3304,13 +3329,25 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         {
             if (!response)
             {
-                AdminPanel_ShowTargets(playerid, ATM_ECONOMY, "Economy: Select Player");
+                AdminPanel_ShowMain(playerid);
                 return Y_HOOKS_BREAK_RETURN_1;
             }
             if (listitem < 0 || listitem >= sAdminMenuCount[playerid]) return Y_HOOKS_BREAK_RETURN_1;
             switch (E_ADMIN_ECON_ACTION:sAdminMenuAction[playerid][listitem])
             {
                 case AE_ACTION_NONE: {}
+                case AE_ENT_CONSTRUCTOR:
+                {
+                    Economy_OpenAdminCreateConstructor(playerid);
+                }
+                case AE_ENT_BROWSER:
+                {
+                    Economy_OpenAdminEditBrowser(playerid);
+                }
+                case AE_SELECT_TARGET:
+                {
+                    AdminPanel_ShowTargets(playerid, ATM_ECONOMY, "Economy: Select Target Player");
+                }
                 case AE_CASH: AdminPanel_ShowInput(playerid, AI_INPUT_CASH, "Cash", "Enter the amount: positive number - issue, negative number - withdraw:");
                 case AE_BANK: AdminPanel_ShowInput(playerid, AI_INPUT_BANK, "Bank balance", "Enter new bank balance USD:");
                 case AE_DEBT: AdminPanel_ShowInput(playerid, AI_INPUT_DEBT, "Bank debt", "Enter new bank debt USD:");
