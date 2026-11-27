@@ -26,6 +26,9 @@
 #define DIALOG_INV_SEARCH_INSPECT               (1105)
 #define DIALOG_ACT_PLAYER_CARD                  (1106)
 #define DIALOG_ACT_PAY_INPUT                    (1107)
+#define DIALOG_INV_FIREARM_SUBMENU              (1108)
+#define DIALOG_INV_FIREARM_ATTACH_LIST          (1109)
+#define DIALOG_INV_FIREARM_DETACH_LIST          (1110)
 
 #define MAX_DIALOG_INV_ROWS                     (64)
 #define MAX_ACT_MENU_ROWS                       (48)
@@ -153,6 +156,11 @@ static stock sPlayerActPlayerOpCount[MAX_PLAYERS];
 static stock sPlayerLastKeybindTick[MAX_PLAYERS];
 static stock sDialogEmptyCmdParams[4];
 
+// Phase 14: Ñåðâåðíûé ìàïïèíã äèàëîãîâ ìîäèôèêàöèé îðóæèÿ (çàùèòà îò ïîäìåíû listitem)
+static stock sPlayerFirearmModSlotMap[MAX_PLAYERS][16];
+static stock E_WEAPON_MOD_FLAGS:sPlayerFirearmDetachFlagMap[MAX_PLAYERS][16];
+static stock sPlayerFirearmModRowCount[MAX_PLAYERS];
+
 // =============================================================================
 //  3. ÂÍÓÒÐÅÍÍÈÅ ÔÓÍÊÖÈÈ ÑÁÐÎÑÀ È ÎÁÅÑÏÅ×ÅÍÈß ÂËÎÆÅÍÍÎÃÎ ÊÎÍÒÅÉÍÅÐÀ
 // =============================================================================
@@ -181,6 +189,7 @@ static stock Dialogs_ResetPlayerState(playerid)
     sPlayerActRowCount[playerid] = 0;
     sPlayerActSelectedPlayer[playerid] = INVALID_PLAYER_ID;
     sPlayerActPlayerOpCount[playerid] = 0;
+    sPlayerFirearmModRowCount[playerid] = 0;
 }
 
 static stock Internal_MergeSimilarStacks(storage_slot, item_slot)
@@ -419,17 +428,29 @@ stock Dialogs_OpenInventory(playerid, E_INV_VIEW_MODE:viewMode = INV_VIEW_LAYER_
             format(statusStr, sizeof(statusStr), "%d%%", floatround(dura, floatround_round));
         }
 
-        new totalWeightG = Item_CalculateInstanceWeight(defId, amount, ammo);
+        new const meta1 = Storage_GetItemMetaInt1(itemSlot);
+        new totalWeightG = Item_CalculateInstanceWeight(defId, amount, ammo, meta1);
         new totalVolumeMl = Item_CalculateInstanceVolume(defId, amount);
         if (Storage_IsValidSlot(nestedSlot))
         {
             totalWeightG += Storage_GetCurrentWeight(nestedSlot);
         }
 
-        new qtyStr[32];
-        if (Item_GetGtaWeaponId(defId) >= 22)
+        new qtyStr[48];
+        if (Item_GetCategory(defId) == ITEM_CAT_FIREARM)
         {
-            format(qtyStr, sizeof(qtyStr), "%d pcs. (%d rds.)", amount, ammo);
+            new const calDef = Item_GetCaliberDefIdForWeapon(defId);
+            new const calRds = (calDef > 0) ? Weapons_CountCaliberAmmo(playerid, calDef) : ammo;
+            if (meta1 != 0)
+            {
+                new modTag[32];
+                Weapons_FormatModFlagsShort(meta1, modTag, sizeof(modTag));
+                format(qtyStr, sizeof(qtyStr), "%d rds [%s]", calRds, modTag);
+            }
+            else
+            {
+                format(qtyStr, sizeof(qtyStr), "%d rds (Caliber)", calRds);
+            }
         }
         else if (defId == ITEM_ID_CASH_BUNDLE)
         {
@@ -546,7 +567,7 @@ stock Dialogs_OpenExternalContainer(playerid, ext_storage_slot)
             format(statusStr, sizeof(statusStr), "%d%%", floatround(dura, floatround_round));
         }
 
-        new totalW = Item_CalculateInstanceWeight(defId, amount, ammo);
+        new totalW = Item_CalculateInstanceWeight(defId, amount, ammo, Storage_GetItemMetaInt1(itemSlot));
         new totalV = Item_CalculateInstanceVolume(defId, amount);
 
         new qtyStr[32];
@@ -639,7 +660,7 @@ stock Dialogs_OpenSearchTarget(actorid, targetid, bool:includeLayer2, bool:allow
             new defId = Storage_GetItemDefId(itemSlot);
             new amount = Storage_GetItemAmount(itemSlot);
             new ammo = Storage_GetItemAmmo(itemSlot);
-            new itemW = Item_CalculateInstanceWeight(defId, amount, ammo);
+            new itemW = Item_CalculateInstanceWeight(defId, amount, ammo, Storage_GetItemMetaInt1(itemSlot));
 
             new itemName[ITEM_DISPLAY_NAME_LEN];
             Item_GetName(defId, itemName, sizeof(itemName));
@@ -1388,6 +1409,223 @@ hook OnPlayerKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
     return 1;
 }
 
+static stock Internal_ShowFirearmSubMenu(playerid, item_slot)
+{
+    if (!Storage_IsValidItemSlot(item_slot))
+    {
+        return 0;
+    }
+
+    sPlayerSelectedItemSlot[playerid] = item_slot;
+    new const defId = Storage_GetItemDefId(item_slot);
+    if (Item_GetCategory(defId) != ITEM_CAT_FIREARM)
+    {
+        return 0;
+    }
+
+    new itemName[ITEM_DISPLAY_NAME_LEN];
+    Item_GetName(defId, itemName, sizeof(itemName));
+
+    new const meta1 = Storage_GetItemMetaInt1(item_slot);
+    new const serial = Storage_GetItemMetaInt2(item_slot);
+    new const Float:dura = Storage_GetItemDurability(item_slot);
+    new const calDef = Item_GetCaliberDefIdForWeapon(defId);
+    new const calRounds = (calDef > 0) ? Weapons_CountCaliberAmmo(playerid, calDef) : Storage_GetItemAmmo(item_slot);
+
+    new calName[ITEM_DISPLAY_NAME_LEN];
+    if (calDef > 0)
+    {
+        Item_GetName(calDef, calName, sizeof(calName));
+    }
+    else
+    {
+        format(calName, sizeof(calName), "Standard");
+    }
+
+    new modsSummary[48];
+    Weapons_FormatModFlagsShort(meta1, modsSummary, sizeof(modsSummary));
+
+    new serialSummary[48];
+    if (Weapons_IsSerialFiledOff(item_slot))
+    {
+        format(serialSummary, sizeof(serialSummary), "{FF4444}FILED OFF (Contraband){FFFFFF}");
+    }
+    else
+    {
+        format(serialSummary, sizeof(serialSummary), "SN-%d", serial);
+    }
+
+    new title[144];
+    format(title, sizeof(title), "Firearm Sub-Menu: %s | %s (%d rds) | %.0f%%",
+        itemName, calName, calRounds, dura);
+
+    new const bool:isEquipped = (Weapons_GetEquippedFirearmSlot(playerid) == item_slot);
+    new body[640];
+    format(body, sizeof(body),
+        "1. %s\n" \
+        "2. Attach Modification (Installed: %s)\n" \
+        "3. Detach Modification\n" \
+        "4. Clean & Oil Weapon (Condition: %.0f%%)\n" \
+        "5. Clear Jam (%s)\n" \
+        "6. File Off Serial Number (%s)\n" \
+        "7. Disassemble for Parts (Requires Gunsmithing 500+)",
+        isEquipped ? ("{FFC800}Holster Firearm{FFFFFF}") : ("{66CC66}Equip Firearm{FFFFFF}"),
+        modsSummary,
+        dura,
+        Weapons_IsJammed(playerid) ? ("{FF4444}BOLT JAMMED{FFFFFF}") : ("Bolt Clear"),
+        serialSummary);
+
+    ShowPlayerDialog(
+        playerid,
+        DIALOG_INV_FIREARM_SUBMENU,
+        DIALOG_STYLE_LIST,
+        title,
+        body,
+        "Execute",
+        "Back"
+    );
+    return 1;
+}
+
+static stock Internal_ShowFirearmAttachList(playerid, weapon_item_slot)
+{
+    if (!Storage_IsValidItemSlot(weapon_item_slot))
+    {
+        return 0;
+    }
+
+    new const layer1Slot = Character_GetLayer1Slot(playerid);
+    if (!Storage_IsValidSlot(layer1Slot))
+    {
+        return 0;
+    }
+
+    new const weaponDefId = Storage_GetItemDefId(weapon_item_slot);
+    new const currentMeta1 = Storage_GetItemMetaInt1(weapon_item_slot);
+    sPlayerFirearmModRowCount[playerid] = 0;
+
+    static body[1024];
+    body[0] = EOS;
+    strcat(body, "Modification in Layer 1\tCompatibility / Slot Status\tWeight\n", sizeof(body));
+
+    new iter = Storage_GetFirstItemSlot(layer1Slot);
+    while (iter != INVALID_STORAGE_ITEM_SLOT && sPlayerFirearmModRowCount[playerid] < 16)
+    {
+        new const dId = Storage_GetItemDefId(iter);
+        if (Item_IsWeaponAttachment(dId) && Storage_GetItemAmount(iter) > 0)
+        {
+            if (Weapons_IsModCompatible(weaponDefId, dId))
+            {
+                new const E_WEAPON_MOD_FLAGS:flag = Weapons_GetModFlagForDefId(dId);
+                new const bool:alreadyInstalled = ((currentMeta1 & _:flag) != 0);
+                new modName[ITEM_DISPLAY_NAME_LEN];
+                Item_GetName(dId, modName, sizeof(modName));
+                new const wG = Item_GetBaseWeight(dId);
+
+                new row[160];
+                format(row, sizeof(row), "%s\t%s\t%d g\n",
+                    modName,
+                    alreadyInstalled ? ("{FFAA00}Already Installed{FFFFFF}") : ("{66CC66}Compatible (Ready){FFFFFF}"),
+                    wG);
+                strcat(body, row, sizeof(body));
+                sPlayerFirearmModSlotMap[playerid][sPlayerFirearmModRowCount[playerid]++] = iter;
+            }
+        }
+        iter = Storage_GetNextItemSlot(iter);
+    }
+
+    if (sPlayerFirearmModRowCount[playerid] == 0)
+    {
+        SendClientMessage(playerid, COLOR_WARNING,
+            "[Weapon]: No compatible weapon modifications were found in your Layer 1 inventory.");
+        Internal_ShowFirearmSubMenu(playerid, weapon_item_slot);
+        return 0;
+    }
+
+    ShowPlayerDialog(
+        playerid,
+        DIALOG_INV_FIREARM_ATTACH_LIST,
+        DIALOG_STYLE_TABLIST_HEADERS,
+        "Attach Tactical Modification",
+        body,
+        "Attach",
+        "Back"
+    );
+    return 1;
+}
+
+static stock Internal_ShowFirearmDetachList(playerid, weapon_item_slot)
+{
+    if (!Storage_IsValidItemSlot(weapon_item_slot))
+    {
+        return 0;
+    }
+
+    new const currentMeta1 = Storage_GetItemMetaInt1(weapon_item_slot);
+    if (currentMeta1 == 0)
+    {
+        SendClientMessage(playerid, COLOR_INFO,
+            "[Weapon]: This firearm has no installed modifications to detach.");
+        Internal_ShowFirearmSubMenu(playerid, weapon_item_slot);
+        return 0;
+    }
+
+    sPlayerFirearmModRowCount[playerid] = 0;
+    static body[1024];
+    body[0] = EOS;
+    strcat(body, "Installed Modification\tMechanical Effect\tWeight\n", sizeof(body));
+
+    new const E_WEAPON_MOD_FLAGS:allFlags[6] =
+    {
+        WEAPON_MOD_SUPPRESSOR,
+        WEAPON_MOD_OPTICAL_SCOPE,
+        WEAPON_MOD_TACTICAL_STOCK,
+        WEAPON_MOD_FOREGRIP,
+        WEAPON_MOD_EXTENDED_MAG,
+        WEAPON_MOD_TACTICAL_SLING
+    };
+
+    for (new i = 0; i < sizeof(allFlags); i++)
+    {
+        new const E_WEAPON_MOD_FLAGS:flag = allFlags[i];
+        if ((currentMeta1 & _:flag) != 0)
+        {
+            new const modDefId = Weapons_GetDefIdForModFlag(flag);
+            new modName[ITEM_DISPLAY_NAME_LEN];
+            Item_GetName(modDefId, modName, sizeof(modName));
+
+            new effectDesc[48];
+            switch (flag)
+            {
+                case WEAPON_MOD_SUPPRESSOR:     format(effectDesc, sizeof(effectDesc), "Blocks shell casings & muzzles report");
+                case WEAPON_MOD_OPTICAL_SCOPE:  format(effectDesc, sizeof(effectDesc), "4x Zoom (/scope) & +35%% range");
+                case WEAPON_MOD_TACTICAL_STOCK: format(effectDesc, sizeof(effectDesc), "-30%% recoil & -25%% arm drop chance");
+                case WEAPON_MOD_FOREGRIP:       format(effectDesc, sizeof(effectDesc), "-35%% recoil & -30%% arm drop chance");
+                case WEAPON_MOD_EXTENDED_MAG:   format(effectDesc, sizeof(effectDesc), "45-rnd feed & -15%% jam chance");
+                case WEAPON_MOD_TACTICAL_SLING: format(effectDesc, sizeof(effectDesc), "-25%% carried firearm weight");
+                default:                        format(effectDesc, sizeof(effectDesc), "Tactical attachment");
+            }
+
+            new row[160];
+            format(row, sizeof(row), "%s\t%s\t%d g\n",
+                modName, effectDesc, Item_GetBaseWeight(modDefId));
+            strcat(body, row, sizeof(body));
+            sPlayerFirearmDetachFlagMap[playerid][sPlayerFirearmModRowCount[playerid]++] = flag;
+        }
+    }
+
+    ShowPlayerDialog(
+        playerid,
+        DIALOG_INV_FIREARM_DETACH_LIST,
+        DIALOG_STYLE_TABLIST_HEADERS,
+        "Detach Tactical Modification",
+        body,
+        "Detach",
+        "Back"
+    );
+    return 1;
+}
+
 static stock Internal_ShowItemActionMenu(playerid, item_slot)
 {
     if (!Storage_IsValidItemSlot(item_slot))
@@ -1417,6 +1655,10 @@ static stock Internal_ShowItemActionMenu(playerid, item_slot)
         {
             strcat(actions, "1. {66CC66}Put on {FFFFFF}\n", sizeof(actions));
         }
+    }
+    else if (Item_GetCategory(defId) == ITEM_CAT_FIREARM)
+    {
+        strcat(actions, "1. {FFC800}Firearm Sub-Menu (Equip / Mods / Clean / Serial){FFFFFF}\n", sizeof(actions));
     }
     else
     {
@@ -1869,10 +2111,17 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 
             switch (listitem)
             {
-                case 0: // 1. Èñïîëüçîâàòü / Ýêèïèðîâàòü
+                case 0: // 1. Èñïîëüçîâàòü / Ýêèïèðîâàòü (èëè Îðóæåéíîå ïîäìåíþ äëÿ FIREARM)
                 {
-                    Survival_UseInventoryItem(playerid, srcSlot, itemSlot);
-                    Dialogs_OpenInventory(playerid, sPlayerInvViewMode[playerid]);
+                    if (Item_GetCategory(defId) == ITEM_CAT_FIREARM)
+                    {
+                        Internal_ShowFirearmSubMenu(playerid, itemSlot);
+                    }
+                    else
+                    {
+                        Survival_UseInventoryItem(playerid, srcSlot, itemSlot);
+                        Dialogs_OpenInventory(playerid, sPlayerInvViewMode[playerid]);
+                    }
                 }
                 case 1: // 2. Îòêðûòü (äëÿ âëîæåííîãî ðþêçàêà / ñóìêè)
                 {
@@ -2057,6 +2306,124 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     Dialogs_OpenInventory(playerid, sPlayerInvViewMode[playerid]);
                 }
             }
+            return Y_HOOKS_BREAK_RETURN_1;
+        }
+        case DIALOG_INV_FIREARM_SUBMENU:
+        {
+            new const itemSlot = sPlayerSelectedItemSlot[playerid];
+            if (!response)
+            {
+                if (Storage_IsValidItemSlot(itemSlot))
+                {
+                    Internal_ShowItemActionMenu(playerid, itemSlot);
+                }
+                else
+                {
+                    Dialogs_OpenInventory(playerid, sPlayerInvViewMode[playerid]);
+                }
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+
+            if (!Storage_IsValidItemSlot(itemSlot))
+            {
+                Dialogs_OpenInventory(playerid, sPlayerInvViewMode[playerid]);
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+
+            switch (listitem)
+            {
+                case 0: // 1. Equip / Holster
+                {
+                    Weapons_ToggleEquipFirearm(playerid, itemSlot);
+                    Internal_ShowFirearmSubMenu(playerid, itemSlot);
+                }
+                case 1: // 2. Attach Modification
+                {
+                    Internal_ShowFirearmAttachList(playerid, itemSlot);
+                }
+                case 2: // 3. Detach Modification
+                {
+                    Internal_ShowFirearmDetachList(playerid, itemSlot);
+                }
+                case 3: // 4. Clean & Oil Weapon
+                {
+                    Weapons_CleanAndOilFirearm(playerid, itemSlot);
+                    Internal_ShowFirearmSubMenu(playerid, itemSlot);
+                }
+                case 4: // 5. Clear Jam
+                {
+                    Weapons_ClearFirearmJam(playerid, itemSlot);
+                    Internal_ShowFirearmSubMenu(playerid, itemSlot);
+                }
+                case 5: // 6. File Off Serial Number
+                {
+                    Weapons_FileOffSerialNumber(playerid, itemSlot);
+                    Internal_ShowFirearmSubMenu(playerid, itemSlot);
+                }
+                case 6: // 7. Disassemble for Parts
+                {
+                    if (Weapons_DisassembleFirearm(playerid, itemSlot))
+                    {
+                        Dialogs_OpenInventory(playerid, sPlayerInvViewMode[playerid]);
+                    }
+                    else
+                    {
+                        Internal_ShowFirearmSubMenu(playerid, itemSlot);
+                    }
+                }
+            }
+            return Y_HOOKS_BREAK_RETURN_1;
+        }
+        case DIALOG_INV_FIREARM_ATTACH_LIST:
+        {
+            new const weaponSlot = sPlayerSelectedItemSlot[playerid];
+            if (!response)
+            {
+                if (Storage_IsValidItemSlot(weaponSlot))
+                {
+                    Internal_ShowFirearmSubMenu(playerid, weaponSlot);
+                }
+                else
+                {
+                    Dialogs_OpenInventory(playerid, sPlayerInvViewMode[playerid]);
+                }
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+
+            if (listitem < 0 || listitem >= sPlayerFirearmModRowCount[playerid])
+            {
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+
+            new const modSlot = sPlayerFirearmModSlotMap[playerid][listitem];
+            Weapons_AttachModification(playerid, weaponSlot, modSlot);
+            Internal_ShowFirearmSubMenu(playerid, weaponSlot);
+            return Y_HOOKS_BREAK_RETURN_1;
+        }
+        case DIALOG_INV_FIREARM_DETACH_LIST:
+        {
+            new const weaponSlot = sPlayerSelectedItemSlot[playerid];
+            if (!response)
+            {
+                if (Storage_IsValidItemSlot(weaponSlot))
+                {
+                    Internal_ShowFirearmSubMenu(playerid, weaponSlot);
+                }
+                else
+                {
+                    Dialogs_OpenInventory(playerid, sPlayerInvViewMode[playerid]);
+                }
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+
+            if (listitem < 0 || listitem >= sPlayerFirearmModRowCount[playerid])
+            {
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+
+            new const E_WEAPON_MOD_FLAGS:flag = sPlayerFirearmDetachFlagMap[playerid][listitem];
+            Weapons_DetachModification(playerid, weaponSlot, flag);
+            Internal_ShowFirearmSubMenu(playerid, weaponSlot);
             return Y_HOOKS_BREAK_RETURN_1;
         }
         case DIALOG_INV_INPUT_AMOUNT:

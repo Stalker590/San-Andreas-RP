@@ -482,22 +482,46 @@ stock bool:Survival_UseInventoryItem(playerid, storage_slot, item_slot)
             Survival_RecalculateEncumbrance(playerid);
             return true;
         }
-        case ITEM_ID_BODY_ARMOR:
+        case ITEM_ID_BODY_ARMOR, ITEM_ID_ARMOR_CLASS_II, ITEM_ID_ARMOR_CLASS_IIIA, ITEM_ID_ARMOR_CLASS_IV:
         {
             new Float:itemDurability = Storage_GetItemDurability(item_slot);
             if (!Storage_RemoveItem(storage_slot, item_slot, 1))
             {
                 return false;
             }
-            new Float:targetArmour = itemDurability;
-            if (Roles_HasPerk(roleId, PERK_ARMOR_BONUS_20))
+            new E_ARMOR_CLASS:armorClass = ARMOR_CLASS_IIIA;
+            if (defId == ITEM_ID_ARMOR_CLASS_II)
             {
-                targetArmour = (targetArmour * 1.2 > 120.0) ? 120.0 : (targetArmour * 1.2);
+                armorClass = ARMOR_CLASS_II;
             }
-            SetPlayerArmour(playerid, targetArmour);
-            SendClientMessage(playerid, COLOR_SUCCESS, "[Equipment]: You are wearing heavy body armor.");
+            else if (defId == ITEM_ID_ARMOR_CLASS_IV)
+            {
+                armorClass = ARMOR_CLASS_IV;
+            }
+            CallLocalFunction("Medical_EquipBodyArmor", "ddf", playerid, _:armorClass, itemDurability);
             Survival_RecalculateEncumbrance(playerid);
             return true;
+        }
+        case ITEM_ID_BALLISTIC_HELMET:
+        {
+            new Float:helmetDurability = Storage_GetItemDurability(item_slot);
+            if (!Storage_RemoveItem(storage_slot, item_slot, 1))
+            {
+                return false;
+            }
+            CallLocalFunction("Medical_EquipBallisticHelmet", "df", playerid, helmetDurability);
+            Survival_RecalculateEncumbrance(playerid);
+            return true;
+        }
+        case ITEM_ID_WEAPON_OIL:
+        {
+            if (CallLocalFunction("Weapons_UseOilFromInventory", "d", playerid) != 0)
+            {
+                return true;
+            }
+            SendClientMessage(playerid, COLOR_INFO,
+                "[Weapon]: Select a firearm in /inv and choose '4. Clean & Oil Weapon' to lubricate it.");
+            return false;
         }
         case ITEM_ID_BALACLAVA:
         {

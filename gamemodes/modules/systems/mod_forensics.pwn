@@ -963,8 +963,14 @@ hook OnPlayerWeaponShot(playerid, WEAPON:weaponid, BULLET_HIT_TYPE:hittype, hiti
         return 1;
     }
 
-    new const itemSlot = Weapons_GetItemSlot(playerid, weaponid, true);
+    new const itemSlot = Weapons_GetItemSlot(playerid, weaponid, false);
     if (itemSlot == INVALID_STORAGE_ITEM_SLOT)
+    {
+        return 1;
+    }
+
+    // Phase 14: Установленный глушитель (Suppressor) блокирует выброс/обнаружение гильз
+    if (Weapons_IsFirearmSuppressed(itemSlot))
     {
         return 1;
     }

@@ -2,7 +2,7 @@
  * =============================================================================
  *  SAN ANDREAS RP — Модуль глобальных констант, пулов, перечислений и макросов
  *  Файл:      gamemodes/modules/core/mod_config.pwn
- *  Пункт:     ROADMAP [1.1] — Модуль констант и конфигурации (core/mod_config.pwn)
+ *  Пункт:     ROADMAP [1.1, 14.1] — Модуль констант и конфигурации (core/mod_config.pwn)
  *  Кодировка: Windows-1251 (CP1251) без BOM
  * =============================================================================
  */
@@ -45,10 +45,12 @@
 #define DEFAULT_PLAYER_LAYER2_WEIGHT_G          (5000)
 #define DEFAULT_PLAYER_LAYER2_VOLUME_ML         (5000)
 
-// Коды калибров и ключевых предметов из мастер-реестра (ID 1..91)
+// Коды калибров и ключевых предметов из мастер-реестра (ID 1..114)
+#define ITEM_ID_BODY_ARMOR                      (40)
 #define ITEM_ID_BACKPACK                        (41)
 #define ITEM_ID_DUFFLE_BAG                      (42)
 #define ITEM_ID_WRENCH_KIT                      (46)
+#define ITEM_ID_GUNSMITH_KIT                    (47)
 #define ITEM_ID_PASSPORT                        (68)
 #define ITEM_ID_WEAPON_LICENSE                  (69)
 #define ITEM_ID_VEHICLE_TITLE                   (70)
@@ -56,6 +58,35 @@
 #define ITEM_ID_PHYSICAL_KEYS                   (72)
 #define ITEM_ID_CASH_BUNDLE                     (73)
 #define ITEM_ID_CLOTHING_OUTFIT                 (91)
+
+// Phase 14: Physical Caliber Ammunition & Ordnance (ID 92..101)
+#define ITEM_ID_AMMO_9X19                       (92)
+#define ITEM_ID_AMMO_50AE                       (93)
+#define ITEM_ID_AMMO_12GAUGE                    (94)
+#define ITEM_ID_AMMO_545X39                     (95)
+#define ITEM_ID_AMMO_762X39                     (96)
+#define ITEM_ID_AMMO_556X45                     (97)
+#define ITEM_ID_AMMO_762X51                     (98)
+#define ITEM_ID_AMMO_PG7V_ROCKET                (99)
+#define ITEM_ID_AMMO_FIM92_MISSILE              (100)
+#define ITEM_ID_AMMO_NAPALM_FUEL                (101)
+
+// Phase 14: AK-74, Weapon Maintenance & Tactical Modifications (ID 102..109)
+#define ITEM_ID_WEAPON_AK74                     (102)
+#define ITEM_ID_WEAPON_OIL                      (103)
+#define ITEM_ID_MOD_SUPPRESSOR                  (104)
+#define ITEM_ID_MOD_OPTICAL_SCOPE               (105)
+#define ITEM_ID_MOD_TACTICAL_STOCK              (106)
+#define ITEM_ID_MOD_FOREGRIP                    (107)
+#define ITEM_ID_MOD_EXTENDED_MAG                (108)
+#define ITEM_ID_MOD_TACTICAL_SLING              (109)
+
+// Phase 14: Multi-Class Body Armor, Ballistic Helmet & Ceramic Plate (ID 110..114)
+#define ITEM_ID_ARMOR_CLASS_II                  (110)
+#define ITEM_ID_ARMOR_CLASS_IIIA                (111)
+#define ITEM_ID_ARMOR_CLASS_IV                  (112)
+#define ITEM_ID_BALLISTIC_HELMET                (113)
+#define ITEM_ID_CERAMIC_PLATE                   (114)
 
 // Номиналы валют для предмета ITEM_ID_CASH_BUNDLE (meta_int2)
 #define CURRENCY_USD                            (1)
@@ -201,6 +232,27 @@ enum E_DIRTY_ENTITY_TYPE
     DIRTY_ENTITY_ENTERPRISE,
     DIRTY_ENTITY_STORAGE,
     DIRTY_ENTITY_INJURY
+};
+
+// Phase 14: Битовая маска тактических модификаций оружия (хранится в meta_int1 ствола)
+enum E_WEAPON_MOD_FLAGS (<<= 1)
+{
+    WEAPON_MOD_NONE                         = 0,
+    WEAPON_MOD_SUPPRESSOR                   = 1,    // 0x01: Suppressor (blocks casings, reduces sound radius)
+    WEAPON_MOD_OPTICAL_SCOPE                = 2,    // 0x02: 4x ACOG / PSO-1 Optical Scope (/scope zoom & range)
+    WEAPON_MOD_TACTICAL_STOCK               = 4,    // 0x04: Tactical Stock (-30% recoil, -25% arm-hit drop)
+    WEAPON_MOD_FOREGRIP                     = 8,    // 0x08: Vertical Foregrip (-35% recoil, -30% arm-hit drop)
+    WEAPON_MOD_EXTENDED_MAG                 = 16,   // 0x10: Extended 45-Rnd Magazine (-15% jam chance)
+    WEAPON_MOD_TACTICAL_SLING               = 32    // 0x20: Tactical Sling (-25% effective firearm weight)
+};
+
+// Phase 14: Классы баллистической защиты бронежилетов
+enum E_ARMOR_CLASS
+{
+    ARMOR_CLASS_NONE = 0,
+    ARMOR_CLASS_II = 1,                             // Concealed Kevlar Vest (Class II, 2200g, can_layer2 = 1)
+    ARMOR_CLASS_IIIA = 2,                           // Tactical Plate Carrier (Class IIIA, 5500g)
+    ARMOR_CLASS_IV = 3                              // Heavy Ceramic Armor (Class IV, 11500g)
 };
 
 // =============================================================================

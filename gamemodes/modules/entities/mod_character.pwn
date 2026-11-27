@@ -2207,7 +2207,7 @@ stock Character_AdminSetSkin(playerid, skinId)
     return Internal_ApplyPlayerSkin(playerid, skinId, true);
 }
 
-// Синхронизация оружия в руках игрока с предметами в Слое 1 (и бронежилета)
+// Синхронизация оружия в руках игрока с предметами и калибровыми патронами в Слое 1 (Phase 14)
 stock Character_SyncLayer1Weapons(playerid)
 {
     if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid))
@@ -2221,27 +2221,79 @@ stock Character_SyncLayer1Weapons(playerid)
         return 0;
     }
 
+    // 1. Автоматическая миграция legacy ammo_count стволов в физические пачки патронов в Слое 1
+    new itemIter = Storage_GetFirstItemSlot(layer1Slot);
+    while (itemIter != INVALID_STORAGE_ITEM_SLOT)
+    {
+        new const dId = Storage_GetItemDefId(itemIter);
+        new const legacyAmmo = Storage_GetItemAmmo(itemIter);
+        if (legacyAmmo > 0)
+        {
+            new const calId = Item_GetCaliberDefIdForWeapon(dId);
+            if (calId > 0)
+            {
+                Storage_UpdateWeaponState(itemIter, 0, Storage_GetItemDurability(itemIter), true);
+                new dummySlot = INVALID_STORAGE_ITEM_SLOT;
+                Storage_AddItem(layer1Slot, calId, legacyAmmo, 0, 100.0, 0, 0, "", dummySlot);
+            }
+        }
+        itemIter = Storage_GetNextItemSlot(itemIter);
+    }
+
+    // 2. Суммирование доступных патронов по каждому калибру в Слое 1
+    new caliberTotals[MAX_ITEM_DEFS];
+    itemIter = Storage_GetFirstItemSlot(layer1Slot);
+    while (itemIter != INVALID_STORAGE_ITEM_SLOT)
+    {
+        new const dId = Storage_GetItemDefId(itemIter);
+        if (Item_IsCaliberAmmo(dId))
+        {
+            new const amt = Storage_GetItemAmount(itemIter);
+            if (amt > 0)
+            {
+                caliberTotals[dId] += amt;
+            }
+        }
+        itemIter = Storage_GetNextItemSlot(itemIter);
+    }
+
     ResetPlayerWeapons(playerid);
 
     new currItem = Storage_GetFirstItemSlot(layer1Slot);
     while (currItem != INVALID_STORAGE_ITEM_SLOT)
     {
         new const defId = Storage_GetItemDefId(currItem);
-        new const gtaWeaponId = Item_GetGtaWeaponId(defId);
+        new gtaWeaponId = Item_GetGtaWeaponId(defId);
 
         if (gtaWeaponId > 0)
         {
-            if (Item_GetCategory(defId) == ITEM_CAT_FIREARM)
+            new const caliberDefId = Item_GetCaliberDefIdForWeapon(defId);
+            if (Item_GetCategory(defId) == ITEM_CAT_FIREARM || caliberDefId > 0)
             {
-                // Пустой ствол остается физическим предметом в инвентаре ("0 M4"),
-                // но не выдается клиенту до объединения боезапаса (/unload, /combine).
-                new ammo = Storage_GetItemAmmo(currItem);
-                if (ammo <= 0)
+                // Пустой ствол (0 патронов данного калибра в Слое 1) остается в инвентаре, но не выдается в руки
+                new const totalCaliberAmmo = (caliberDefId > 0)
+                    ? caliberTotals[caliberDefId]
+                    : Storage_GetItemAmmo(currItem);
+                if (totalCaliberAmmo <= 0)
                 {
                     currItem = Storage_GetNextItemSlot(currItem);
                     continue;
                 }
-                GivePlayerWeapon(playerid, WEAPON:gtaWeaponId, ammo);
+
+                new const meta1 = Storage_GetItemMetaInt1(currItem);
+                // 9mm Pistol с установленным глушителем использует клиентскую модель Silenced 9mm (23)
+                if (defId == 13 && (meta1 & _:WEAPON_MOD_SUPPRESSOR) != 0)
+                {
+                    gtaWeaponId = 23;
+                }
+                // Если активен режим оптического прицела (/scope) и установлен 4x Optical Scope -> Sniper Rifle (34)
+                if (CallLocalFunction("Weapons_IsScopeZoomActive", "d", playerid) != 0 &&
+                    (meta1 & _:WEAPON_MOD_OPTICAL_SCOPE) != 0)
+                {
+                    gtaWeaponId = 34;
+                }
+
+                GivePlayerWeapon(playerid, WEAPON:gtaWeaponId, totalCaliberAmmo);
             }
             else
             {
@@ -2250,9 +2302,12 @@ stock Character_SyncLayer1Weapons(playerid)
                 GivePlayerWeapon(playerid, WEAPON:gtaWeaponId, ammo);
             }
         }
-        else if (defId == 40 && sCharacters[playerid][E_CHAR_ARMOUR] < 10.0)
+        else if ((defId == ITEM_ID_BODY_ARMOR ||
+                  defId == ITEM_ID_ARMOR_CLASS_II ||
+                  defId == ITEM_ID_ARMOR_CLASS_IIIA ||
+                  defId == ITEM_ID_ARMOR_CLASS_IV) &&
+                 sCharacters[playerid][E_CHAR_ARMOUR] < 10.0)
         {
-            // Тяжелый бронежилет в Слое 1
             new const Float:armorDurability = Storage_GetItemDurability(currItem);
             sCharacters[playerid][E_CHAR_ARMOUR] = armorDurability;
             SetPlayerArmour(playerid, armorDurability);

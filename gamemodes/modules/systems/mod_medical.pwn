@@ -14,9 +14,12 @@
 
 #include <YSI_Coding\y_hooks>
 
-// Публичные точки интеграции с mod_survival (вызываются через CallLocalFunction)
+// Публичные точки интеграции с mod_survival и mod_weapons (вызываются через CallLocalFunction)
 forward Medical_CanUseMedicalItem(playerid, def_id);
 forward Medical_OnItemUsed(playerid, def_id);
+forward Medical_EquipBodyArmor(playerid, armor_class, Float:durability);
+forward Medical_EquipBallisticHelmet(playerid, Float:durability);
+forward Medical_ApplyExplosionTrauma(playerid, attackerid, Float:distance_m, Float:lethal_radius_m, Float:shrapnel_radius_m, explosive_mass_g);
 
 // =============================================================================
 //  1. КОНСТАНТЫ МЕДИЦИНЫ, ИДЕНТИФИКАТОРЫ ДИАЛОГОВ И ПРЕДМЕТОВ
@@ -105,6 +108,8 @@ static stock bool:sDeathHandled[MAX_PLAYERS];
 static stock sLastFractureNoticeTick[MAX_PLAYERS];
 static stock sMedicalSqlBuffer[1024];
 static stock sLastMedicalCommandTick[MAX_PLAYERS];
+static stock E_ARMOR_CLASS:sPlayerArmorClass[MAX_PLAYERS];
+static stock Float:sPlayerHelmetDurability[MAX_PLAYERS];
 
 // =============================================================================
 //  3. ВНУТРЕННИЕ ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ (static stock)
@@ -188,6 +193,8 @@ static stock Internal_ResetRuntime(playerid)
     sDeathHandled[playerid] = false;
     sLastFractureNoticeTick[playerid] = 0;
     sLastMedicalCommandTick[playerid] = 0;
+    sPlayerArmorClass[playerid] = ARMOR_CLASS_NONE;
+    sPlayerHelmetDurability[playerid] = 0.0;
 }
 
 static stock Internal_SaveInjuries(playerid)
@@ -396,13 +403,21 @@ static stock Internal_NotifyFracture(playerid, const bodyName[])
 
 static stock Internal_DropHeldWeapon(playerid)
 {
+    // Phase 14: Tactical Stock (-25%) и Vertical Foregrip (-30%) снижают шанс выронить оружие при ранении руки
+    if (random(100) >= Weapons_GetArmDropChancePercent(playerid))
+    {
+        SendClientMessage(playerid, COLOR_UI_WARNING,
+            "[Medicine]: Your wounded arm trembles, but the tactical stock/foregrip helped you keep hold of your firearm!");
+        return 0;
+    }
+
     new const WEAPON:heldWeapon = GetPlayerWeapon(playerid);
     if (!Weapons_IsTrackedFirearm(_:heldWeapon))
     {
         return 0;
     }
 
-    new const itemSlot = Weapons_GetItemSlot(playerid, heldWeapon, true);
+    new const itemSlot = Weapons_GetItemSlot(playerid, heldWeapon, false);
     if (itemSlot == INVALID_STORAGE_ITEM_SLOT)
     {
         return 0;
@@ -755,6 +770,208 @@ public Medical_OnItemUsed(playerid, def_id)
     return 1;
 }
 
+stock E_ARMOR_CLASS:Medical_GetArmorClass(playerid)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS)
+    {
+        return ARMOR_CLASS_NONE;
+    }
+    return sPlayerArmorClass[playerid];
+}
+
+stock Float:Medical_GetHelmetDurability(playerid)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS)
+    {
+        return 0.0;
+    }
+    return sPlayerHelmetDurability[playerid];
+}
+
+public Medical_EquipBodyArmor(playerid, armor_class, Float:durability)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !Character_IsLoaded(playerid))
+    {
+        return 0;
+    }
+    if (durability <= 0.0)
+    {
+        durability = 100.0;
+    }
+
+    new const roleId = Character_GetRoleId(playerid);
+    new Float:maxPool = 100.0;
+    switch (E_ARMOR_CLASS:armor_class)
+    {
+        case ARMOR_CLASS_II:   maxPool = 65.0;
+        case ARMOR_CLASS_IIIA: maxPool = 100.0;
+        case ARMOR_CLASS_IV:   maxPool = 150.0;
+        default:               maxPool = 100.0;
+    }
+
+    new Float:targetArmour = (durability / 100.0) * maxPool;
+    if (Roles_HasPerk(roleId, PERK_ARMOR_BONUS_20))
+    {
+        targetArmour *= 1.20;
+    }
+
+    sPlayerArmorClass[playerid] = E_ARMOR_CLASS:armor_class;
+    SetPlayerArmour(playerid, (targetArmour > 100.0) ? 100.0 : targetArmour);
+
+    switch (E_ARMOR_CLASS:armor_class)
+    {
+        case ARMOR_CLASS_II:
+        {
+            SendClientMessage(playerid, COLOR_UI_SUCCESS,
+                "[Armor]: Equipped Concealed Kevlar Vest (Class II, stops 9x19mm / buckshot; worn under clothing).");
+        }
+        case ARMOR_CLASS_IV:
+        {
+            SendClientMessage(playerid, COLOR_UI_SUCCESS,
+                "[Armor]: Equipped Heavy Ceramic Armor (Class IV, stops 5.45 / 5.56 / 7.62x39 rifle rounds).");
+        }
+        default:
+        {
+            SendClientMessage(playerid, COLOR_UI_SUCCESS,
+                "[Armor]: Equipped Tactical Plate Carrier (Class IIIA, high pistol/SMG protection and rifle mitigation).");
+        }
+    }
+    Internal_NotifyHud(playerid);
+    return 1;
+}
+
+public Medical_EquipBallisticHelmet(playerid, Float:durability)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !Character_IsLoaded(playerid))
+    {
+        return 0;
+    }
+    if (durability < 10.0)
+    {
+        durability = 100.0;
+    }
+    sPlayerHelmetDurability[playerid] = durability;
+    SendClientMessage(playerid, COLOR_UI_SUCCESS,
+        "[Armor]: Equipped Ballistic Helmet (absorbs pistol rounds and glancing shrapnel to the head).");
+    Internal_NotifyHud(playerid);
+    return 1;
+}
+
+public Medical_ApplyExplosionTrauma(
+    playerid,
+    attackerid,
+    Float:distance_m,
+    Float:lethal_radius_m,
+    Float:shrapnel_radius_m,
+    explosive_mass_g)
+{
+    #pragma unused attackerid
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !Character_IsLoaded(playerid))
+    {
+        return 0;
+    }
+    if (distance_m > shrapnel_radius_m || shrapnel_radius_m <= 0.1)
+    {
+        return 0;
+    }
+
+    Medical_EnsureInjuriesLoaded(playerid);
+
+    new Float:blastDamage = 0.0;
+    if (distance_m <= lethal_radius_m)
+    {
+        // Эпицентр ударной волны: мгновенная летальная баротравма (125..220 HP)
+        blastDamage = 135.0 + (float(explosive_mass_g) / 250.0);
+    }
+    else
+    {
+        // Зона разлета осколков и ударной волны (до 300 м): квадратично-линейное затухание
+        new const Float:span = (shrapnel_radius_m - lethal_radius_m);
+        new Float:ratio = 1.0 - ((distance_m - lethal_radius_m) / ((span > 1.0) ? span : 1.0));
+        if (ratio < 0.05)
+        {
+            ratio = 0.05;
+        }
+        blastDamage = 95.0 * ratio;
+    }
+
+    // Бронежилет и шлем поглощают часть осколков
+    new Float:armour = 0.0;
+    GetPlayerArmour(playerid, armour);
+    if (armour > 0.0 && distance_m > (lethal_radius_m * 0.6))
+    {
+        new Float:absorbRatio = 0.45;
+        if (sPlayerArmorClass[playerid] == ARMOR_CLASS_IV)
+        {
+            absorbRatio = 0.65;
+        }
+        else if (sPlayerArmorClass[playerid] == ARMOR_CLASS_II)
+        {
+            absorbRatio = 0.30;
+        }
+        new Float:absorbed = blastDamage * absorbRatio;
+        if (absorbed > armour)
+        {
+            absorbed = armour;
+        }
+        armour -= absorbed;
+        blastDamage -= absorbed;
+        SetPlayerArmour(playerid, armour);
+        if (armour <= 0.1)
+        {
+            sPlayerArmorClass[playerid] = ARMOR_CLASS_NONE;
+        }
+    }
+
+    if (sPlayerHelmetDurability[playerid] > 0.0)
+    {
+        sPlayerHelmetDurability[playerid] -= 25.0;
+        if (sPlayerHelmetDurability[playerid] < 0.0)
+        {
+            sPlayerHelmetDurability[playerid] = 0.0;
+        }
+        blastDamage *= 0.85;
+    }
+
+    new Float:hp = 100.0;
+    GetPlayerHealth(playerid, hp);
+    new Float:newHp = hp - blastDamage;
+    if (newHp < 0.0)
+    {
+        newHp = 0.0;
+    }
+
+    Internal_ApplyBodyPartDamage(playerid, _:BODY_PART_TORSO, blastDamage);
+    if (blastDamage > 40.0)
+    {
+        Internal_StartBleeding(playerid, BLEEDING_ARTERIAL);
+    }
+    else if (blastDamage > 18.0)
+    {
+        Internal_StartBleeding(playerid, BLEEDING_VENOUS);
+    }
+
+    // Контузия и звон в ушах от ударной волны (у Ветерана длится вдвое дольше)
+    new const roleId = Character_GetRoleId(playerid);
+    if (!Roles_HasPerk(roleId, PERK_SHOCK_IMMUNE))
+    {
+        sInjuries[playerid][E_INJ_PAIN_SHOCK] = true;
+        new const drunkLevel = Roles_HasPerk(roleId, PERK_RIFLE_WEAR_MINUS_30) ? 7000 : 4000;
+        SetPlayerDrunkLevel(playerid, drunkLevel);
+    }
+
+    SetPlayerHealth(playerid, newHp);
+    Internal_SaveInjuries(playerid);
+    Internal_NotifyHud(playerid);
+
+    new msg[192];
+    format(msg, sizeof(msg),
+        "[Explosion]: Hit by explosive shockwave & shrapnel at %.1fm (charge: %.1f kg, damage: %.0f HP)!",
+        distance_m, float(explosive_mass_g) / 1000.0, blastDamage);
+    SendClientMessage(playerid, COLOR_UI_ERROR, msg);
+    return 1;
+}
+
 stock Medical_ShowTriageDialog(viewerid, targetid)
 {
     if (viewerid < 0 || viewerid >= MAX_PLAYERS || targetid < 0 || targetid >= MAX_PLAYERS)
@@ -958,7 +1175,7 @@ hook OnPlayerSpawn(playerid)
     return 1;
 }
 
-// Серверный расчет урона: множители по зонам, броня, кровотечения и переломы
+// Phase 14: Серверная калибровая баллистика, классы бронежилетов (II / IIIA / IV), баллистический шлем и взрывчатка
 hook OnPlayerTakeDamage(playerid, issuerid, Float:amount, WEAPON:weaponid, bodypart)
 {
     if (!Character_IsLoaded(playerid))
@@ -972,62 +1189,314 @@ hook OnPlayerTakeDamage(playerid, issuerid, Float:amount, WEAPON:weaponid, bodyp
 
     Medical_EnsureInjuriesLoaded(playerid);
 
+    new const wid = _:weaponid;
     new const roleId = Character_GetRoleId(playerid);
-    new Float:finalDamage = amount;
-    new Float:injuryDamage = amount;
+
+    // 1. Взрывчатка и гранаты (Frag Grenade ID 16, Satchel/Explosion ID 39/51, RPG ID 35, HS Rocket ID 36):
+    // Масштабируем радиус ударной волны и осколков по массе ВВ (Phase 14.3)
+    if (wid == 16 || wid == 35 || wid == 36 || wid == 39 || wid == 51)
+    {
+        new explosiveMassG = 400; // Frag Grenade 0.4 kg -> 35m
+        if (wid == 35)      explosiveMassG = 2200; // PG-7V Rocket 2.2 kg
+        else if (wid == 36) explosiveMassG = 3000; // FIM-92 Missile 3.0 kg
+        else if (wid == 39 || wid == 51) explosiveMassG = 3000; // Satchel Charge 3.0 kg
+
+        new Float:px = 0.0, Float:py = 0.0, Float:pz = 0.0;
+        GetPlayerPos(playerid, px, py, pz);
+        Medical_ApplyExplosionTrauma(
+            playerid,
+            issuerid,
+            2.5,
+            (explosiveMassG <= 500) ? 9.0 : 25.0,
+            (explosiveMassG <= 500) ? 35.0 : 90.0,
+            explosiveMassG);
+        return ~0;
+    }
+
+    // 2. Определение калибра, дистанции и установленных модификаций оружия стрелка
+    new caliberDefId = 0;
+    new shooterWeaponDefId = 0;
+    new shooterModMask = 0;
+    new Float:shotDistanceM = 10.0;
+
+    if (issuerid != INVALID_PLAYER_ID && IsPlayerConnected(issuerid) && Character_IsLoaded(issuerid))
+    {
+        shotDistanceM = Utils_GetDistanceBetweenPlayers(issuerid, playerid);
+        new const shooterItemSlot = Weapons_GetItemSlot(issuerid, weaponid, false);
+        if (Storage_IsValidItemSlot(shooterItemSlot))
+        {
+            shooterWeaponDefId = Storage_GetItemDefId(shooterItemSlot);
+            shooterModMask = Storage_GetItemMetaInt1(shooterItemSlot);
+            caliberDefId = Item_GetCaliberDefIdForWeapon(shooterWeaponDefId);
+        }
+    }
+
+    if (caliberDefId == 0)
+    {
+        switch (wid)
+        {
+            case 22, 23, 28, 29, 32: caliberDefId = ITEM_ID_AMMO_9X19;
+            case 24:                 caliberDefId = ITEM_ID_AMMO_50AE;
+            case 25, 26, 27:         caliberDefId = ITEM_ID_AMMO_12GAUGE;
+            case 30:                 caliberDefId = (shooterWeaponDefId == ITEM_ID_WEAPON_AK74) ? ITEM_ID_AMMO_545X39 : ITEM_ID_AMMO_762X39;
+            case 31, 38:             caliberDefId = ITEM_ID_AMMO_556X45;
+            case 33, 34:             caliberDefId = ITEM_ID_AMMO_762X51;
+        }
+    }
+
+    // 3. Расчет базового урона по калибру (Phase 14.3)
+    new Float:baseDamage = amount;
+    new bool:isHighVelocityRifle = false;
+    new bool:isArmorPiercingSniper = false;
+    new bool:highArterialChance = false;
+    new bool:highLimbFracture = false;
+
+    switch (caliberDefId)
+    {
+        case ITEM_ID_AMMO_9X19:
+        {
+            baseDamage = 24.0;
+        }
+        case ITEM_ID_AMMO_50AE:
+        {
+            baseDamage = 48.0;
+            highLimbFracture = true;
+        }
+        case ITEM_ID_AMMO_12GAUGE:
+        {
+            // 12 Gauge Buckshot: 8 картечин x 14 HP = 112 HP вблизи, резкое падение > 35м
+            if (shotDistanceM <= 8.0)
+            {
+                baseDamage = 112.0;
+            }
+            else if (shotDistanceM <= 20.0)
+            {
+                baseDamage = 72.0;
+            }
+            else if (shotDistanceM <= 35.0)
+            {
+                baseDamage = 38.0;
+            }
+            else
+            {
+                baseDamage = 12.0;
+            }
+            highLimbFracture = true;
+        }
+        case ITEM_ID_AMMO_545X39:
+        {
+            baseDamage = 42.0;
+            isHighVelocityRifle = true;
+            highArterialChance = true;
+        }
+        case ITEM_ID_AMMO_556X45:
+        {
+            baseDamage = 48.0;
+            isHighVelocityRifle = true;
+            highArterialChance = true;
+        }
+        case ITEM_ID_AMMO_762X39:
+        {
+            baseDamage = 55.0;
+            isHighVelocityRifle = true;
+            highLimbFracture = true;
+        }
+        case ITEM_ID_AMMO_762X51:
+        {
+            baseDamage = 90.0;
+            isHighVelocityRifle = true;
+            isArmorPiercingSniper = true;
+            highArterialChance = true;
+            highLimbFracture = true;
+        }
+    }
+
+    // Эффективная дальность: 4x Optical Scope увеличивает дистанцию без падения урона на 35%
+    new Float:effectiveRangeM = 45.0;
+    if (isHighVelocityRifle)
+    {
+        effectiveRangeM = 85.0;
+    }
+    if (isArmorPiercingSniper)
+    {
+        effectiveRangeM = 160.0;
+    }
+    if (shooterModMask & _:WEAPON_MOD_OPTICAL_SCOPE)
+    {
+        effectiveRangeM *= 1.35;
+    }
+    if (caliberDefId != 0 && caliberDefId != ITEM_ID_AMMO_12GAUGE && shotDistanceM > effectiveRangeM)
+    {
+        baseDamage *= 0.78;
+    }
 
     // Перк «Сектант»: -50% урона от огня (огнемет и коктейль Молотова)
-    if (Roles_HasPerk(roleId, PERK_FIRE_RESIST_50) && (_:weaponid == 18 || _:weaponid == 37))
+    if (Roles_HasPerk(roleId, PERK_FIRE_RESIST_50) && (wid == 18 || wid == 37))
     {
-        finalDamage *= 0.50;
+        baseDamage *= 0.50;
     }
 
-    // Голова: множитель x3.5
+    new Float:finalDamage = baseDamage;
+    new Float:injuryDamage = baseDamage;
+
+    // 4. Попадание в голову (Head = 9) и механика Ballistic Helmet (ID 113)
     if (bodypart == (_:BODY_PART_HEAD))
     {
-        finalDamage *= MED_HEAD_MULTIPLIER;
-        injuryDamage *= MED_HEAD_MULTIPLIER;
-    }
-
-    new Float:armour = 0.0;
-    GetPlayerArmour(playerid, armour);
-    new const bool:hadArmour = (armour > 0.0);
-
-    if (armour > 0.0)
-    {
-        new Float:absorbed = finalDamage * MED_ARMOUR_ABSORB_PERCENT;
-        if (absorbed > armour)
+        if (sPlayerHelmetDurability[playerid] > 0.0)
         {
-            absorbed = armour;
+            // Высокоскоростные винтовочные калибры (5.45, 5.56, 7.62) пробивают шлем на близкой дистанции (< 45м), а 7.62x51 — всегда
+            new const bool:riflePenetratesHelmet = isArmorPiercingSniper || (isHighVelocityRifle && shotDistanceM <= 45.0);
+            if (!riflePenetratesHelmet)
+            {
+                // Шлем останавливает пистолетную пулю / картечь / винтовочную пулю на излете: контузия вместо смерти
+                sPlayerHelmetDurability[playerid] -= 45.0;
+                if (sPlayerHelmetDurability[playerid] <= 0.0)
+                {
+                    sPlayerHelmetDurability[playerid] = 0.0;
+                    SendClientMessage(playerid, COLOR_UI_ERROR,
+                        "[Helmet]: Your Ballistic Helmet saved your life from a headshot but shattered on impact!");
+                }
+                else
+                {
+                    SendClientMessage(playerid, COLOR_UI_WARNING,
+                        "[Helmet]: Your Ballistic Helmet deflected a headshot! You suffer a severe concussion.");
+                }
+                finalDamage = 18.0;
+                injuryDamage = 22.0;
+                if (!Roles_HasPerk(roleId, PERK_SHOCK_IMMUNE))
+                {
+                    sInjuries[playerid][E_INJ_PAIN_SHOCK] = true;
+                    SetPlayerDrunkLevel(playerid, 4500);
+                }
+            }
+            else
+            {
+                sPlayerHelmetDurability[playerid] = 0.0;
+                finalDamage = 200.0;
+                injuryDamage = 100.0;
+                SendClientMessage(playerid, COLOR_UI_ERROR,
+                    "[Helmet]: High-velocity rifle round penetrated your Ballistic Helmet!");
+            }
         }
-        armour -= absorbed;
-        finalDamage -= absorbed;
-        SetPlayerArmour(playerid, armour);
+        else if (caliberDefId > 0)
+        {
+            // Незащищенная голова при попадании пули — мгновенный летальный исход
+            finalDamage = 200.0;
+            injuryDamage = 100.0;
+        }
+        else
+        {
+            finalDamage *= MED_HEAD_MULTIPLIER;
+            injuryDamage *= MED_HEAD_MULTIPLIER;
+        }
+    }
+    else
+    {
+        // Зональные множители для торса и конечностей
+        if (bodypart >= (_:BODY_PART_LEFT_ARM) && bodypart <= (_:BODY_PART_RIGHT_LEG))
+        {
+            finalDamage *= 0.65;
+            if (highLimbFracture)
+            {
+                injuryDamage *= 1.45;
+            }
+        }
+
+        // 5. Многоклассовая баллистическая защита торса (Class II, Class IIIA, Class IV)
+        new Float:armour = 0.0;
+        GetPlayerArmour(playerid, armour);
+        if (armour > 0.0 && (bodypart == (_:BODY_PART_TORSO) || bodypart == (_:BODY_PART_GROIN)))
+        {
+            if (sPlayerArmorClass[playerid] == ARMOR_CLASS_NONE)
+            {
+                sPlayerArmorClass[playerid] = ARMOR_CLASS_IIIA;
+            }
+
+            new Float:absorbRatio = 0.65;
+            new Float:armorWearMult = 1.0;
+
+            switch (sPlayerArmorClass[playerid])
+            {
+                case ARMOR_CLASS_II:
+                {
+                    // Class II (Concealed Kevlar): держит 9x19 и дробь (75%), слабо держит винтовки (25%)
+                    if (isArmorPiercingSniper)      { absorbRatio = 0.10; armorWearMult = 1.8; }
+                    else if (isHighVelocityRifle)   { absorbRatio = 0.25; armorWearMult = 1.4; }
+                    else                            { absorbRatio = 0.75; armorWearMult = 0.9; }
+                }
+                case ARMOR_CLASS_IIIA:
+                {
+                    // Class IIIA (Tactical Plate Carrier): отлично держит пистолеты/.50 AE (85%), средне винтовки (55%)
+                    if (isArmorPiercingSniper)      { absorbRatio = 0.25; armorWearMult = 1.5; }
+                    else if (isHighVelocityRifle)   { absorbRatio = 0.55; armorWearMult = 1.1; }
+                    else                            { absorbRatio = 0.85; armorWearMult = 0.75; }
+                }
+                case ARMOR_CLASS_IV:
+                {
+                    // Class IV (Heavy Ceramic Armor): держит 5.45/5.56/7.62x39 (90%), пробивается 7.62x51 NATO (45%)
+                    if (isArmorPiercingSniper)      { absorbRatio = 0.45; armorWearMult = 1.35; }
+                    else if (isHighVelocityRifle)   { absorbRatio = 0.88; armorWearMult = 0.80; }
+                    else                            { absorbRatio = 0.95; armorWearMult = 0.50; }
+                }
+                default:
+                {
+                    absorbRatio = 0.65;
+                    armorWearMult = 1.0;
+                }
+            }
+
+            new Float:absorbed = finalDamage * absorbRatio;
+            new Float:armorLoss = absorbed * armorWearMult;
+            if (armorLoss > armour)
+            {
+                absorbed = armour / armorWearMult;
+                armour = 0.0;
+                sPlayerArmorClass[playerid] = ARMOR_CLASS_NONE;
+            }
+            else
+            {
+                armour -= armorLoss;
+            }
+
+            finalDamage -= absorbed;
+            injuryDamage -= (absorbed * 0.80);
+            SetPlayerArmour(playerid, armour);
+        }
     }
 
     if (finalDamage < 0.0)
     {
         finalDamage = 0.0;
     }
+    if (injuryDamage < 1.0)
+    {
+        injuryDamage = 1.0;
+    }
 
     new Float:hp = 100.0;
     GetPlayerHealth(playerid, hp);
     new Float:newHp = hp - finalDamage;
 
-    // Выстрел в голову без шлема/брони — мгновенная смерть
-    if (bodypart == (_:BODY_PART_HEAD) && !hadArmour)
+    // Выстрел в голову без шлема — гарантированная мгновенная смерть
+    if (bodypart == (_:BODY_PART_HEAD) && caliberDefId > 0 && finalDamage >= 100.0)
     {
         newHp = 0.0;
     }
 
     Internal_ApplyBodyPartDamage(playerid, bodypart, injuryDamage);
 
-    // Порог кровотечений: > 25 HP — венозное, > 55 HP — артериальное
-    if (finalDamage > MED_BLEEDING_DAMAGE_THRESHOLD_ARTERIAL)
+    // 6. Кровотечения: 5.56x45mm / 5.45x39mm / 7.62x51mm имеют повышенный шанс артериального кровотечения
+    new Float:arterialThreshold = MED_BLEEDING_DAMAGE_THRESHOLD_ARTERIAL;
+    if (highArterialChance)
+    {
+        arterialThreshold = 34.0;
+    }
+
+    if (finalDamage > arterialThreshold)
     {
         Internal_StartBleeding(playerid, BLEEDING_ARTERIAL);
     }
-    else if (finalDamage > MED_BLEEDING_DAMAGE_THRESHOLD_VENOUS)
+    else if (finalDamage > MED_BLEEDING_DAMAGE_THRESHOLD_VENOUS || (highArterialChance && finalDamage >= 18.0))
     {
         Internal_StartBleeding(playerid, BLEEDING_VENOUS);
     }
@@ -1041,7 +1510,7 @@ hook OnPlayerTakeDamage(playerid, issuerid, Float:amount, WEAPON:weaponid, bodyp
 
     // Роль «Качок-Вышибала»: сбивает с ног ударом кулака
     if (issuerid != INVALID_PLAYER_ID && Character_IsLoaded(issuerid) &&
-        _:weaponid == 0 && Roles_HasPerk(Character_GetRoleId(issuerid), PERK_HIGH_METABOLISM))
+        wid == 0 && Roles_HasPerk(Character_GetRoleId(issuerid), PERK_HIGH_METABOLISM))
     {
         ApplyAnimation(playerid, "PED", "FALL_back", 4.1, false, true, true, false, 1200, SYNC_ALL);
     }

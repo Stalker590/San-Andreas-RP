@@ -123,13 +123,17 @@
 
 ## 7. Extended Skill Matrix and Weapon Physics
 
-### 7.1. SA-MP / open.mp Weapon Logic (No Separate Ammo Items)
+### 7.1. Decoupled Caliber Ammunition & Tactical Weapon Modification Physics (Phase 14)
 
-* The game has **no separate "ammo box" or "magazine" items**. Every firearm is a single self-contained item instance storing its currently loaded cartridge count (`ammo_count`, e.g., `150 AK-47`, `200 M4`, `60 Pistol 9mm`, `30 Tec-9`).
-
-* **Weapon Weight Physics:** Each firearm has a fixed base unloaded weight (e.g., an M4 weighs $3.4\text{ kg}$ / $3400\text{ g}$), and every loaded cartridge adds its exact unit mass (`ammo_unit_weight_g`) to the item (e.g., `200 M4` = $3.4 + (200 \times 0.012) = 5.8\text{ kg}$ / $5800\text{ g}$). Firing rounds dynamically lightens the character's carried weight, and reaching `0` rounds leaves the empty weapon (`0 M4`) intact in the inventory.
-
-* **Unloading and Combining (`/unload` & `/combine`):** Players can unload or split cartridges between two firearms of the same model or transfer rounds to another weapon of the same caliber.
+* **Physical Caliber Ammunition (`item_def_id` 92–101):** Firearms consume physical caliber rounds stored as stackable items in `PLAYER_LAYER1`: `9x19mm Parabellum` ($8\text{ g}$), `.50 Action Express` ($20\text{ g}$), `12 Gauge Buckshot` ($45\text{ g}$), `5.45x39mm Soviet` ($11\text{ g}$, for `AK-74`), `7.62x39mm Soviet` ($16\text{ g}$, for `AK-47`), `5.56x45mm NATO` ($12\text{ g}$, for `M4` / `Minigun`), `7.62x51mm NATO` ($24\text{ g}$, for `Hunting Rifle` / `Sniper Rifle`), `PG-7V Rocket` ($2200\text{ g}$), `FIM-92 Missile` ($3000\text{ g}$), and `Napalm Fuel Can` ($100\text{ g}$).
+* **Dynamic Mass & Disarm on Depletion:** Equipping a firearm sums all matching caliber rounds in `PLAYER_LAYER1` and synchronizes the client weapon slot (`GivePlayerWeapon` / `SetPlayerAmmo`). Every shot in `OnPlayerWeaponShot` decrements 1 round from the player's physical caliber stack in `PLAYER_LAYER1` and recalculates carried mass (e.g., firing 200 rounds of `5.56x45mm NATO` lightens the player by $2400\text{ g}$ / $2.4\text{ kg}$). When caliber rounds reach `0`, the client weapon model is disarmed while the empty firearm item remains intact in `PLAYER_LAYER1`.
+* **Detachable Weapon Modifications (`meta_int1` Bitmask & `/inv` Firearm Sub-Menu):** Firearms store installed attachment bitflags in `meta_int1`:
+  * `Suppressor` (`0x01`, `ID 104`): Blocks `BULLET_CASING` forensic evidence spawns and reduces gunfire sound radius.
+  * `4x ACOG / PSO-1 Optical Scope` (`0x02`, `ID 105`): Toggles zoomed optical reticle mode via `/scope` (`/optic`, `/zoom`) and extends effective ballistic range by $+35\%$.
+  * `Tactical Stock` (`0x04`, `ID 106`) & `Vertical Foregrip` (`0x08`, `ID 107`): Reduce recoil and lower arm-hit weapon drop probability by $25\%\text{–}30\%$.
+  * `Extended 45-Rnd Magazine` (`0x10`, `ID 108`): Increases feeding reliability ($-15\%$ bolt jam probability).
+  * `Tactical Sling` (`0x20`, `ID 109`): Reduces the effective carried mass of the firearm by $25\%$.
+* **Firearm Sub-Menu in `/inv`:** Clicking a firearm in `PLAYER_LAYER1` opens the interactive sub-menu: *Equip / Holster*, *Attach Modification*, *Detach Modification*, *Clean & Oil Weapon* (consumes `Weapon Oil` `ID 103` or `Gunsmith Kit` durability to restore condition and clear jam risk), *Clear Jam* (`/clearjam`), *File Off Serial Number* (requires `GUNSMITHING >= 400` + `Gunsmith Kit`, zeroing `meta_int2` into untraceable contraband), and *Disassemble for Parts* (requires `GUNSMITHING >= 500`, salvaging steel sheets and springs).
 
 ### 7.2. Complete Weapon Skill Matrix (0–1000 Scale)
 
@@ -294,6 +298,38 @@ The database seeds **91+ item definitions** (`item_definitions` IDs `1..91+`), s
 #### G. Character Wardrobe and Clothing Outfits (`item_def_id` 91)
 
 91. **Clothing Outfit (`GEAR_CLOTHING_OUTFIT`)** — $3.0\text{ kg}$ ($3000\text{ g}$) / $3.0\text{ L}$ ($3000\text{ mL}$), Layer 2 eligible *(Physical clothing outfit storing the GTA SA skin model ID `1..311` in `meta_int1` and equip state `0=In Bag` / `1=Equipped` in `meta_int2`; losing the equipped outfit reverts the character to the gender underwear skin `252` / `140`)*.
+
+#### H. Physical Caliber Ammunition & Heavy Ordnance Rounds (`item_def_id` 92–101, Phase 14)
+
+92. **9x19mm Parabellum (`AMMO_9X19_PARABELLUM`)** — $8\text{ g}$ / $5\text{ mL}$, stackable up to 500, Layer 2 eligible *(Recipe: 1 Steel Sheet + 1 Smokeless Gunpowder → 60 rounds)*
+93. **.50 Action Express (`AMMO_50_AE`)** — $20\text{ g}$ / $12\text{ mL}$, stackable up to 300, Layer 2 eligible *(Recipe: 1 Steel Sheet + 2 Smokeless Gunpowder → 35 rounds)*
+94. **12 Gauge Buckshot (`AMMO_12_GAUGE_BUCKSHOT`)** — $45\text{ g}$ / $30\text{ mL}$, stackable up to 200 *(Recipe: 1 Steel Sheet + 1 Synthetic Plastic + 1 Smokeless Gunpowder → 24 shells)*
+95. **5.45x39mm Soviet (`AMMO_545X39_SOVIET`)** — $11\text{ g}$ / $8\text{ mL}$, stackable up to 600 *(Recipe: 1 Steel Sheet + 2 Smokeless Gunpowder → 60 rounds)*
+96. **7.62x39mm Soviet (`AMMO_762X39_SOVIET`)** — $16\text{ g}$ / $11\text{ mL}$, stackable up to 600 *(Recipe: 2 Steel Sheets + 2 Smokeless Gunpowder → 60 rounds)*
+97. **5.56x45mm NATO (`AMMO_556X45_NATO`)** — $12\text{ g}$ / $9\text{ mL}$, stackable up to 600 *(Recipe: 1 Steel Sheet + 2 Smokeless Gunpowder → 60 rounds)*
+98. **7.62x51mm NATO (`AMMO_762X51_NATO`)** — $24\text{ g}$ / $16\text{ mL}$, stackable up to 400 *(Recipe: 2 Steel Sheets + 2 Smokeless Gunpowder → 30 rounds)*
+99. **PG-7V Rocket (`AMMO_PG7V_ROCKET`)** — $2.2\text{ kg}$ ($2200\text{ g}$) / $3.5\text{ L}$, stackable up to 10 *(Recipe: 2 Steel Sheets + 3 Smokeless Gunpowder + 1 Chemical Precursors → 1 rocket)*
+100. **FIM-92 Missile (`AMMO_FIM92_MISSILE`)** — $3.0\text{ kg}$ ($3000\text{ g}$) / $4.5\text{ L}$, stackable up to 10 *(Recipe: 3 Steel Sheets + 4 Smokeless Gunpowder + 1 Synthetic Plastic → 1 missile)*
+101. **Napalm Fuel Can (`AMMO_NAPALM_FUEL_CAN`)** — $100\text{ g}$ / $100\text{ mL}$, stackable up to 500 *(Recipe: 2 Refined Fuel + 1 Chemical Precursors → 50 units)*
+
+#### I. AK-74 Assault Rifle, Weapon Maintenance & Tactical Modifications (`item_def_id` 102–109, Phase 14)
+
+102. **AK-74 Assault Rifle (`WEAPON_AK74`)** — $3.6\text{ kg}$ ($3600\text{ g}$) / $4.2\text{ L}$, chambered in `5.45x39mm Soviet` ($11\text{ g}$) *(Recipe: 3 Steel Sheets + 1 Synthetic Plastic + 2 Springs & Pins + 2 Smokeless Gunpowder)*
+103. **Weapon Oil (`TOOL_WEAPON_OIL`)** — $0.25\text{ kg}$ ($250\text{ g}$) / $0.25\text{ L}$, Layer 2 eligible *(Recipe: 1 Crude Oil + 1 Chemical Precursors → 2 bottles)*
+104. **Suppressor (9mm / 5.45 / 5.56 / 7.62) (`MOD_SUPPRESSOR`)** — $0.45\text{ kg}$ ($450\text{ g}$) / $0.35\text{ L}$, Layer 2 eligible *(Recipe: 1 Steel Sheet + 1 Springs & Pins)*
+105. **4x ACOG / PSO-1 Optical Scope (`MOD_OPTICAL_SCOPE_4X`)** — $0.60\text{ kg}$ ($600\text{ g}$) / $0.50\text{ L}$, Layer 2 eligible *(Recipe: 1 Steel Sheet + 1 Synthetic Plastic + 1 Bearings)*
+106. **Tactical Stock (`MOD_TACTICAL_STOCK`)** — $0.55\text{ kg}$ ($550\text{ g}$) / $0.60\text{ L}$ *(Recipe: 1 Synthetic Plastic + 1 Springs & Pins)*
+107. **Vertical Foregrip (`MOD_VERTICAL_FOREGRIP`)** — $0.25\text{ kg}$ ($250\text{ g}$) / $0.20\text{ L}$, Layer 2 eligible *(Recipe: 1 Synthetic Plastic + 1 Nails & Fasteners)*
+108. **Extended 45-Rnd Magazine (`MOD_EXTENDED_MAG_45`)** — $0.40\text{ kg}$ ($400\text{ g}$) / $0.35\text{ L}$, Layer 2 eligible *(Recipe: 1 Steel Sheet + 1 Springs & Pins)*
+109. **Tactical Sling (`MOD_TACTICAL_SLING`)** — $0.30\text{ kg}$ ($300\text{ g}$) / $0.25\text{ L}$, Layer 2 eligible *(Recipe: 2 Fabric + 1 Nails & Fasteners)*
+
+#### J. Multi-Class Body Armor, Ballistic Helmet & Ceramic Plate (`item_def_id` 110–114, Phase 14)
+
+110. **Concealed Kevlar Vest (Class II) (`GEAR_ARMOR_CLASS_II`)** — $2.2\text{ kg}$ ($2200\text{ g}$) / $2.5\text{ L}$, `can_layer2 = 1` *(Stops `9x19mm` and `12 Gauge` buckshot; worn under clothing; Recipe: 3 Fabric + 1 Synthetic Plastic)*
+111. **Tactical Plate Carrier (Class IIIA) (`GEAR_ARMOR_CLASS_IIIA`)** — $5.5\text{ kg}$ ($5500\text{ g}$) / $6.5\text{ L}$ *(Stops pistol/SMG/`.50 AE` rounds and mitigates intermediate rifle rounds; Recipe: 4 Fabric + 2 Steel Sheets + 1 Ceramic Armor Plate)*
+112. **Heavy Ceramic Armor (Class IV) (`GEAR_ARMOR_CLASS_IV`)** — $11.5\text{ kg}$ ($11500\text{ g}$) / $12.0\text{ L}$ *(Stops `5.45x39mm`, `5.56x45mm`, and `7.62x39mm` rifle rounds; penetrated by `7.62x51mm NATO`; Recipe: 4 Fabric + 3 Steel Sheets + 3 Ceramic Armor Plates)*
+113. **Ballistic Helmet (`GEAR_BALLISTIC_HELMET`)** — $2.0\text{ kg}$ ($2000\text{ g}$) / $3.0\text{ L}$ *(Absorbs pistol rounds and glancing shrapnel to the head with a concussion effect; penetrated by close-range high-velocity rifle rounds; Recipe: 2 Fabric + 1 Steel Sheet + 1 Synthetic Plastic)*
+114. **Ceramic Armor Plate (`INT_CERAMIC_PLATE`)** — $1.5\text{ kg}$ ($1500\text{ g}$) / $1.0\text{ L}$ *(Sintered ballistic plate intermediate; Recipe: 2 Iron Ore + 1 Chemical Precursors)*
 
 ---
 

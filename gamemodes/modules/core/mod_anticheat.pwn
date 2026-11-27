@@ -1704,7 +1704,11 @@ IPacket:204(playerid, BitStream:bs)
         sAcPlayers[playerid][E_AC_WEAPON_STREAK] = 0;
 
         new const clientAmmo = weaponData[PR_slotWeaponAmmo][slotId];
-        new const serverAmmo = Storage_GetItemAmmo(itemSlot);
+        new const defId = Storage_GetItemDefId(itemSlot);
+        new const calDefId = Item_GetCaliberDefIdForWeapon(defId);
+        new const serverAmmo = (calDefId > 0)
+            ? Weapons_CountCaliberAmmo(playerid, calDefId)
+            : Storage_GetItemAmmo(itemSlot);
         if (clientAmmo > (serverAmmo + AC_AMMO_TOLERANCE))
         {
             new details[176];

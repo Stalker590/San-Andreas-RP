@@ -2705,6 +2705,7 @@ static stock Internal_ExecuteVaultHeist(playerid)
     {
         new const layer1 = Character_GetLayer1Slot(playerid);
         Storage_RemoveItemInTree(layer1, ITEM_ID_SATCHEL_CHARGE, 1);
+        Weapons_DetonateExplosive(vx, vy, vz, vVw, vInterior, 3000, playerid);
     }
 
     Storage_SetLocked(vaultSlot, false);
@@ -2845,9 +2846,13 @@ static stock bool:Internal_IsArmoryEquipmentDef(defId)
     {
         return true;
     }
+    if (defId >= ITEM_ID_AMMO_9X19 && defId <= ITEM_ID_BALLISTIC_HELMET)
+    {
+        return true;
+    }
     switch (defId)
     {
-        case 43, 44, 53, 55, 56, 57, 58, 59, 60, 62:
+        case 43, 44, 47, 53, 55, 56, 57, 58, 59, 60, 62:
         {
             return true;
         }
@@ -2857,7 +2862,7 @@ static stock bool:Internal_IsArmoryEquipmentDef(defId)
 
 static stock bool:Internal_IsHeavyArmoryEquipmentDef(defId)
 {
-    return (defId >= 22 && defId <= 39);
+    return ((defId >= 22 && defId <= 39) || defId == ITEM_ID_WEAPON_AK74 || defId == ITEM_ID_ARMOR_CLASS_IV);
 }
 
 static stock Internal_OpenOrgArmory(playerid)

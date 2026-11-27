@@ -1,8 +1,9 @@
 /*
  * =============================================================================
- *  SAN ANDREAS RP — Оружейная физика без отдельных предметов патронов
+ *  SAN ANDREAS RP — Декаплированная калибровая система боеприпасов,
+ *                   тактические модификации оружия и обслуживание стволов
  *  Файл:      gamemodes/modules/systems/mod_weapons.pwn
- *  Пункт:     ROADMAP [5.1] — Оружейная логика без отдельных патронов
+ *  Пункт:     ROADMAP [5.1, 14.2] — Физика оружия, калибровые патроны и обвесы
  *  Кодировка: Windows-1251 (CP1251) без BOM
  * =============================================================================
  */
@@ -15,7 +16,7 @@
 #include <YSI_Coding\y_hooks>
 
 // =============================================================================
-//  1. КОНСТАНТЫ ОРУЖЕЙНОЙ СИСТЕМЫ
+//  1. КОНСТАНТЫ ОРУЖЕЙНОЙ СИСТЕМЫ И МОДИФИКАЦИЙ (PHASE 14)
 // =============================================================================
 
 #define WEAPON_MAX_AMMO_COUNT                   (9999)
@@ -29,6 +30,12 @@
 #define WEAPON_PERSIST_AMMO_STEP                (5)
 #define WEAPON_SLOT_CACHE_SIZE                  (47)
 
+// Требования к навыку GUNSMITHING для операций со стволом (Phase 14)
+#define WEAPON_GUNSMITH_FILE_SERIAL_SKILL       (400)
+#define WEAPON_GUNSMITH_DISASSEMBLE_SKILL       (500)
+#define WEAPON_GUNSMITH_KIT_WEAR_CLEAN          (10.0)
+#define WEAPON_GUNSMITH_KIT_WEAR_SERIAL         (20.0)
+
 // =============================================================================
 //  2. ИНКАПСУЛИРОВАННОЕ СОСТОЯНИЕ ОРУЖЕЙНЫХ СЛОТОВ (static stock)
 // =============================================================================
@@ -36,11 +43,18 @@
 // Кэш соответствия GTA-слота оружия (ID 0..46) экземпляру предмета в Слое 1
 static stock sWeaponItemSlot[MAX_PLAYERS][WEAPON_SLOT_CACHE_SIZE];
 
+// Выбранный (экипированный) пользователем ствол в Слое 1 (INVALID_STORAGE_ITEM_SLOT = все стволы)
+static stock sPlayerEquippedFirearmSlot[MAX_PLAYERS];
+
+// Активный режим оптического прицела (/scope или прицеливание с установленным 4x Optical Scope)
+static stock bool:sPlayerScopeZoomActive[MAX_PLAYERS];
+static stock sPlayerScopeBaseWeapon[MAX_PLAYERS];
+
 // Серверная блокировка стрельбы после заклинивания затвора
 static stock sWeaponJamUntil[MAX_PLAYERS];
 static stock sLastJamNoticeTick[MAX_PLAYERS];
 
-// Антифлуд команд /unload и /combine
+// Антифлуд команд оружейного модуля
 static stock sLastWeaponCommandTick[MAX_PLAYERS];
 
 // =============================================================================
@@ -49,7 +63,7 @@ static stock sLastWeaponCommandTick[MAX_PLAYERS];
 
 stock bool:Weapons_IsTrackedFirearm(weaponid)
 {
-    return (weaponid >= 22 && weaponid <= 34);
+    return ((weaponid >= 22 && weaponid <= 38) && weaponid != 34) || (weaponid == 34);
 }
 
 static stock E_SKILL_TYPE:Internal_GetSkillForWeapon(WEAPON:weaponid)
@@ -77,7 +91,273 @@ static stock E_SKILL_TYPE:Internal_GetSkillForWeapon(WEAPON:weaponid)
     return SKILL_MELEE_BLUNT;
 }
 
-// Поиск экземпляра оружия в Слое 1 с валидацией кэша и требованием боезапаса
+// Phase 14: Конвертация устаревшего внутреннего ammo_count ствола в физическую пачку калибра в Слое 1
+stock Weapons_MigrateLegacyAmmoInStorage(storage_slot)
+{
+    if (!Storage_IsValidSlot(storage_slot))
+    {
+        return 0;
+    }
+
+    new migratedTotal = 0;
+    new itemSlot = Storage_GetFirstItemSlot(storage_slot);
+    while (itemSlot != INVALID_STORAGE_ITEM_SLOT)
+    {
+        new const defId = Storage_GetItemDefId(itemSlot);
+        new const legacyAmmo = Storage_GetItemAmmo(itemSlot);
+        if (legacyAmmo > 0)
+        {
+            new const caliberDefId = Item_GetCaliberDefIdForWeapon(defId);
+            if (caliberDefId > 0)
+            {
+                // Сначала обнуляем внутренний счетчик патронов на стволе, освобождая вес под пачку патронов
+                Storage_UpdateWeaponState(itemSlot, 0, Storage_GetItemDurability(itemSlot), true);
+                new dummyOut = INVALID_STORAGE_ITEM_SLOT;
+                Storage_AddItem(storage_slot, caliberDefId, legacyAmmo, 0, 100.0, 0, 0, "", dummyOut);
+                migratedTotal += legacyAmmo;
+            }
+        }
+        itemSlot = Storage_GetNextItemSlot(itemSlot);
+    }
+    return migratedTotal;
+}
+
+// Phase 14: Подсчет общего количества патронов указанного калибра в Слое 1
+stock Weapons_CountCaliberAmmo(playerid, caliber_def_id)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || caliber_def_id <= 0)
+    {
+        return 0;
+    }
+
+    new const layer1Slot = Character_GetLayer1Slot(playerid);
+    if (!Storage_IsValidSlot(layer1Slot))
+    {
+        return 0;
+    }
+
+    new totalRounds = 0;
+    new itemSlot = Storage_GetFirstItemSlot(layer1Slot);
+    while (itemSlot != INVALID_STORAGE_ITEM_SLOT)
+    {
+        if (Storage_GetItemDefId(itemSlot) == caliber_def_id)
+        {
+            new const amt = Storage_GetItemAmount(itemSlot);
+            if (amt > 0)
+            {
+                totalRounds += amt;
+            }
+        }
+        itemSlot = Storage_GetNextItemSlot(itemSlot);
+    }
+    return totalRounds;
+}
+
+// Phase 14: Списание патронов физического калибра из Слоя 1 при выстреле
+stock bool:Weapons_ConsumeCaliberAmmo(playerid, caliber_def_id, count = 1, &remaining_out = 0)
+{
+    remaining_out = 0;
+    if (playerid < 0 || playerid >= MAX_PLAYERS || caliber_def_id <= 0 || count <= 0)
+    {
+        return false;
+    }
+
+    new const layer1Slot = Character_GetLayer1Slot(playerid);
+    if (!Storage_IsValidSlot(layer1Slot))
+    {
+        return false;
+    }
+
+    new toRemove = count;
+    new itemSlot = Storage_GetFirstItemSlot(layer1Slot);
+    while (itemSlot != INVALID_STORAGE_ITEM_SLOT && toRemove > 0)
+    {
+        new const nextSlot = Storage_GetNextItemSlot(itemSlot);
+        if (Storage_GetItemDefId(itemSlot) == caliber_def_id)
+        {
+            new const amt = Storage_GetItemAmount(itemSlot);
+            if (amt > 0)
+            {
+                new const take = (amt > toRemove) ? toRemove : amt;
+                if (Storage_RemoveItem(layer1Slot, itemSlot, take))
+                {
+                    toRemove -= take;
+                }
+            }
+        }
+        itemSlot = nextSlot;
+    }
+
+    remaining_out = Weapons_CountCaliberAmmo(playerid, caliber_def_id);
+    return (toRemove == 0);
+}
+
+// Phase 14: Сопоставление item_def_id обвеса и битового флага E_WEAPON_MOD_FLAGS
+stock E_WEAPON_MOD_FLAGS:Weapons_GetModFlagForDefId(mod_def_id)
+{
+    switch (mod_def_id)
+    {
+        case ITEM_ID_MOD_SUPPRESSOR:     return WEAPON_MOD_SUPPRESSOR;
+        case ITEM_ID_MOD_OPTICAL_SCOPE:  return WEAPON_MOD_OPTICAL_SCOPE;
+        case ITEM_ID_MOD_TACTICAL_STOCK: return WEAPON_MOD_TACTICAL_STOCK;
+        case ITEM_ID_MOD_FOREGRIP:       return WEAPON_MOD_FOREGRIP;
+        case ITEM_ID_MOD_EXTENDED_MAG:   return WEAPON_MOD_EXTENDED_MAG;
+        case ITEM_ID_MOD_TACTICAL_SLING: return WEAPON_MOD_TACTICAL_SLING;
+    }
+    return WEAPON_MOD_NONE;
+}
+
+stock Weapons_GetDefIdForModFlag(E_WEAPON_MOD_FLAGS:flag)
+{
+    switch (flag)
+    {
+        case WEAPON_MOD_SUPPRESSOR:     return ITEM_ID_MOD_SUPPRESSOR;
+        case WEAPON_MOD_OPTICAL_SCOPE:  return ITEM_ID_MOD_OPTICAL_SCOPE;
+        case WEAPON_MOD_TACTICAL_STOCK: return ITEM_ID_MOD_TACTICAL_STOCK;
+        case WEAPON_MOD_FOREGRIP:       return ITEM_ID_MOD_FOREGRIP;
+        case WEAPON_MOD_EXTENDED_MAG:   return ITEM_ID_MOD_EXTENDED_MAG;
+        case WEAPON_MOD_TACTICAL_SLING: return ITEM_ID_MOD_TACTICAL_SLING;
+        default:                        return 0;
+    }
+    return 0;
+}
+
+// Phase 14: Проверка совместимости тактического обвеса с конкретным огнестрельным оружием
+stock bool:Weapons_IsModCompatible(weapon_def_id, mod_def_id)
+{
+    if (Item_GetCategory(weapon_def_id) != ITEM_CAT_FIREARM)
+    {
+        return false;
+    }
+
+    new const E_WEAPON_MOD_FLAGS:flag = Weapons_GetModFlagForDefId(mod_def_id);
+    if (flag == WEAPON_MOD_NONE)
+    {
+        return false;
+    }
+
+    switch (flag)
+    {
+        case WEAPON_MOD_SUPPRESSOR:
+        {
+            // Глушители (9mm / 5.45 / 5.56 / 7.62): пистолеты 9мм, ПП, автоматы и винтовки (кроме дробовиков и .50 AE)
+            switch (weapon_def_id)
+            {
+                case 13, 19, 20, 21, 22, 23, 24, 25, ITEM_ID_WEAPON_AK74: return true;
+            }
+            return false;
+        }
+        case WEAPON_MOD_OPTICAL_SCOPE:
+        {
+            // Оптический прицел 4x ACOG / PSO-1: MP5, AK-47, AK-74, M4, Hunting Rifle, Sniper Rifle
+            switch (weapon_def_id)
+            {
+                case 21, 22, 23, 24, 25, ITEM_ID_WEAPON_AK74: return true;
+            }
+            return false;
+        }
+        case WEAPON_MOD_TACTICAL_STOCK:
+        {
+            // Тактический приклад: дробовики, ПП, автоматы, винтовки
+            switch (weapon_def_id)
+            {
+                case 16, 18, 19, 20, 21, 22, 23, 24, 25, ITEM_ID_WEAPON_AK74: return true;
+            }
+            return false;
+        }
+        case WEAPON_MOD_FOREGRIP:
+        {
+            // Вертикальная рукоятка: ПП, дробовики, автоматы
+            switch (weapon_def_id)
+            {
+                case 16, 18, 21, 22, 23, ITEM_ID_WEAPON_AK74: return true;
+            }
+            return false;
+        }
+        case WEAPON_MOD_EXTENDED_MAG:
+        {
+            // Увеличенный магазин на 45 патронов: пистолеты 9мм, ПП, AK-47, AK-74, M4
+            switch (weapon_def_id)
+            {
+                case 13, 14, 19, 20, 21, 22, 23, ITEM_ID_WEAPON_AK74: return true;
+            }
+            return false;
+        }
+        case WEAPON_MOD_TACTICAL_SLING:
+        {
+            // Тактический оружейный ремень: любое длинноствольное оружие и ПП
+            switch (weapon_def_id)
+            {
+                case 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, ITEM_ID_WEAPON_AK74: return true;
+            }
+            return false;
+        }
+        default:
+        {
+            return false;
+        }
+    }
+    return false;
+}
+
+stock bool:Weapons_ItemHasMod(item_slot, E_WEAPON_MOD_FLAGS:flag)
+{
+    if (!Storage_IsValidItemSlot(item_slot))
+    {
+        return false;
+    }
+    return ((Storage_GetItemMetaInt1(item_slot) & _:flag) != 0);
+}
+
+// Форматирование краткой строки установленных модификаций ствола (например: "[Supp|4xScope|Sling]")
+stock Weapons_FormatModFlagsShort(meta_int1, output[], len = sizeof(output))
+{
+    output[0] = EOS;
+    if (meta_int1 == 0)
+    {
+        format(output, len, "Stock");
+        return 0;
+    }
+
+    new count = 0;
+    if (meta_int1 & _:WEAPON_MOD_SUPPRESSOR)     { strcat(output, count ? "|Supp"  : "Supp",  len); count++; }
+    if (meta_int1 & _:WEAPON_MOD_OPTICAL_SCOPE)  { strcat(output, count ? "|4xOpt" : "4xOpt", len); count++; }
+    if (meta_int1 & _:WEAPON_MOD_TACTICAL_STOCK) { strcat(output, count ? "|Stock" : "Stock", len); count++; }
+    if (meta_int1 & _:WEAPON_MOD_FOREGRIP)       { strcat(output, count ? "|Grip"  : "Grip",  len); count++; }
+    if (meta_int1 & _:WEAPON_MOD_EXTENDED_MAG)   { strcat(output, count ? "|45Mag" : "45Mag", len); count++; }
+    if (meta_int1 & _:WEAPON_MOD_TACTICAL_SLING) { strcat(output, count ? "|Sling" : "Sling", len); count++; }
+    return count;
+}
+
+// Определение эффективного GTA weapon ID с учетом глушителя и оптического прицела
+stock Weapons_GetEffectiveGtaWeaponId(playerid, item_slot)
+{
+    if (!Storage_IsValidItemSlot(item_slot))
+    {
+        return 0;
+    }
+    new const defId = Storage_GetItemDefId(item_slot);
+    new gtaWid = Item_GetGtaWeaponId(defId);
+    new const meta1 = Storage_GetItemMetaInt1(item_slot);
+
+    // 9mm Pistol (Colt 45, ID 22) с установленным глушителем превращается в Silenced 9mm (ID 23)
+    if (defId == 13 && (meta1 & _:WEAPON_MOD_SUPPRESSOR) != 0)
+    {
+        gtaWid = 23;
+    }
+
+    // Если у игрока включен режим оптического зума (/scope) и на оружии установлен 4x Optical Scope,
+    // выдается клиентская модель Sniper Rifle (ID 34) для прицельной сетки с зумом
+    if (playerid >= 0 && playerid < MAX_PLAYERS &&
+        sPlayerScopeZoomActive[playerid] &&
+        (meta1 & _:WEAPON_MOD_OPTICAL_SCOPE) != 0)
+    {
+        gtaWid = 34;
+    }
+    return gtaWid;
+}
+
+// Поиск экземпляра оружия в Слое 1 с валидацией кэша и проверкой физического боезапаса калибра
 static stock Internal_FindItemSlotForWeapon(playerid, WEAPON:weaponid, bool:requireAmmo)
 {
     new const wid = _:weaponid;
@@ -92,18 +372,45 @@ static stock Internal_FindItemSlotForWeapon(playerid, WEAPON:weaponid, bool:requ
         return INVALID_STORAGE_ITEM_SLOT;
     }
 
-    // Сканирование Слоя 1: выбираем последний экземпляр, как это делает
-    // Character_SyncLayer1Weapons при последовательном GivePlayerWeapon.
-    // Кэш обновляется, но не является источником истины: предмет мог быть
-    // перемещен, объединен или изъят другим модулем.
+    // 1. Если у игрока явно экипирован конкретный ствол и его эффективный GTA ID совпадает — возвращаем его
+    new const equippedSlot = sPlayerEquippedFirearmSlot[playerid];
+    if (Storage_IsValidItemSlot(equippedSlot) &&
+        Storage_GetItemStorageSlot(equippedSlot) == layer1Slot)
+    {
+        new const eqDefId = Storage_GetItemDefId(equippedSlot);
+        new const eqGtaId = Weapons_GetEffectiveGtaWeaponId(playerid, equippedSlot);
+        if (eqGtaId == wid || Item_GetGtaWeaponId(eqDefId) == wid)
+        {
+            new const calDef = Item_GetCaliberDefIdForWeapon(eqDefId);
+            new const availAmmo = (calDef > 0)
+                ? Weapons_CountCaliberAmmo(playerid, calDef)
+                : Storage_GetItemAmmo(equippedSlot);
+            if (!requireAmmo || availAmmo > 0)
+            {
+                sWeaponItemSlot[playerid][wid] = equippedSlot;
+                return equippedSlot;
+            }
+        }
+    }
+
+    // 2. Сканирование Слоя 1: ищем ствол с совпадающим эффективным или базовым GTA weapon ID
     new foundSlot = INVALID_STORAGE_ITEM_SLOT;
     new itemSlot = Storage_GetFirstItemSlot(layer1Slot);
     while (itemSlot != INVALID_STORAGE_ITEM_SLOT)
     {
-        if (Item_GetGtaWeaponId(Storage_GetItemDefId(itemSlot)) == wid &&
-            (!requireAmmo || Storage_GetItemAmmo(itemSlot) > 0))
+        new const defId = Storage_GetItemDefId(itemSlot);
+        new const effWid = Weapons_GetEffectiveGtaWeaponId(playerid, itemSlot);
+        new const baseWid = Item_GetGtaWeaponId(defId);
+        if (effWid == wid || baseWid == wid)
         {
-            foundSlot = itemSlot;
+            new const calDef = Item_GetCaliberDefIdForWeapon(defId);
+            new const availAmmo = (calDef > 0)
+                ? Weapons_CountCaliberAmmo(playerid, calDef)
+                : Storage_GetItemAmmo(itemSlot);
+            if (!requireAmmo || availAmmo > 0)
+            {
+                foundSlot = itemSlot;
+            }
         }
         itemSlot = Storage_GetNextItemSlot(itemSlot);
     }
@@ -112,31 +419,8 @@ static stock Internal_FindItemSlotForWeapon(playerid, WEAPON:weaponid, bool:requ
     return foundSlot;
 }
 
-// Поиск второго экземпляра того же оружия для /unload
-static stock Internal_FindSecondSameWeapon(playerid, def_id, src_item_slot)
-{
-    new const layer1Slot = Character_GetLayer1Slot(playerid);
-    if (!Storage_IsValidSlot(layer1Slot))
-    {
-        return INVALID_STORAGE_ITEM_SLOT;
-    }
-
-    new itemSlot = Storage_GetFirstItemSlot(layer1Slot);
-    while (itemSlot != INVALID_STORAGE_ITEM_SLOT)
-    {
-        if (itemSlot != src_item_slot &&
-            Storage_GetItemDefId(itemSlot) == def_id &&
-            Storage_GetItemNestedSlot(itemSlot) == INVALID_STORAGE_SLOT)
-        {
-            return itemSlot;
-        }
-        itemSlot = Storage_GetNextItemSlot(itemSlot);
-    }
-    return INVALID_STORAGE_ITEM_SLOT;
-}
-
-// Пространственная отыгровка /me для свидетелей заклинивания
-static stock Internal_SendProximityRoleplay(playerid, const action[])
+// Пространственная отыгровка /me для свидетелей
+static stock Internal_SendProximityRoleplay(playerid, const action[], Float:radius = 12.0)
 {
     new actorName[MAX_PLAYER_NAME + 1];
     GetPlayerName(playerid, actorName, sizeof(actorName));
@@ -162,7 +446,7 @@ static stock Internal_SendProximityRoleplay(playerid, const action[])
         {
             continue;
         }
-        if (Utils_IsPlayerNearPoint(targetid, 12.0, x, y, z, interiorId, worldId))
+        if (Utils_IsPlayerNearPoint(targetid, radius, x, y, z, interiorId, worldId))
         {
             SendClientMessage(targetid, COLOR_UI_ROLEPLAY_ME, message);
         }
@@ -170,7 +454,7 @@ static stock Internal_SendProximityRoleplay(playerid, const action[])
 }
 
 // =============================================================================
-//  4. ПУБЛИЧНЫЙ API ОРУЖЕЙНОЙ СИСТЕМЫ (Weapons_*)
+//  4. ПУБЛИЧНЫЙ API ОРУЖЕЙНОЙ СИСТЕМЫ И ВЗРЫВЧАТКИ (Weapons_*)
 // =============================================================================
 
 stock Weapons_SyncPlayer(playerid)
@@ -196,10 +480,23 @@ stock Weapons_SyncPlayer(playerid)
         return 0;
     }
 
+    // Конвертируем возможные legacy ammo_count стволов в физические пачки патронов
+    Weapons_MigrateLegacyAmmoInStorage(layer1Slot);
+
+    if (sPlayerEquippedFirearmSlot[playerid] != INVALID_STORAGE_ITEM_SLOT)
+    {
+        if (!Storage_IsValidItemSlot(sPlayerEquippedFirearmSlot[playerid]) ||
+            Storage_GetItemStorageSlot(sPlayerEquippedFirearmSlot[playerid]) != layer1Slot)
+        {
+            sPlayerEquippedFirearmSlot[playerid] = INVALID_STORAGE_ITEM_SLOT;
+            sPlayerScopeZoomActive[playerid] = false;
+        }
+    }
+
     new itemSlot = Storage_GetFirstItemSlot(layer1Slot);
     while (itemSlot != INVALID_STORAGE_ITEM_SLOT)
     {
-        new const gtaWeaponId = Item_GetGtaWeaponId(Storage_GetItemDefId(itemSlot));
+        new const gtaWeaponId = Weapons_GetEffectiveGtaWeaponId(playerid, itemSlot);
         if (gtaWeaponId > 0 && gtaWeaponId < WEAPON_SLOT_CACHE_SIZE)
         {
             sWeaponItemSlot[playerid][gtaWeaponId] = itemSlot;
@@ -214,10 +511,95 @@ stock Weapons_GetItemSlot(playerid, WEAPON:weaponid, bool:require_ammo = true)
     return Internal_FindItemSlotForWeapon(playerid, weaponid, require_ammo);
 }
 
-// Гарантирует наличие уникального серийного номера ствола (meta_int2)
+stock Weapons_GetEquippedFirearmSlot(playerid)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS)
+    {
+        return INVALID_STORAGE_ITEM_SLOT;
+    }
+    return sPlayerEquippedFirearmSlot[playerid];
+}
+
+stock Weapons_SetEquippedFirearmSlot(playerid, item_slot)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS)
+    {
+        return 0;
+    }
+    sPlayerEquippedFirearmSlot[playerid] = item_slot;
+    if (item_slot == INVALID_STORAGE_ITEM_SLOT)
+    {
+        sPlayerScopeZoomActive[playerid] = false;
+    }
+    return 1;
+}
+
+forward Weapons_IsScopeZoomActive(playerid);
+public Weapons_IsScopeZoomActive(playerid)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS)
+    {
+        return false;
+    }
+    return sPlayerScopeZoomActive[playerid] ? 1 : 0;
+}
+
+// Проверка наличия глушителя на текущем оружии (для блокировки гильз в mod_forensics и уменьшения звука)
+stock bool:Weapons_IsFirearmSuppressed(item_slot)
+{
+    if (!Storage_IsValidItemSlot(item_slot))
+    {
+        return false;
+    }
+    new const defId = Storage_GetItemDefId(item_slot);
+    if (defId == 14) // Silenced 9mm Pistol имеет интегрированный глушитель
+    {
+        return true;
+    }
+    return ((Storage_GetItemMetaInt1(item_slot) & _:WEAPON_MOD_SUPPRESSOR) != 0);
+}
+
+// Снижение шанса выбить оружие при попадании в руку за счет Tactical Stock (-25%) и Vertical Foregrip (-30%)
+stock Weapons_GetArmDropChancePercent(playerid)
+{
+    new chance = 100;
+    if (playerid < 0 || playerid >= MAX_PLAYERS)
+    {
+        return chance;
+    }
+
+    new const WEAPON:heldWeapon = GetPlayerWeapon(playerid);
+    new const itemSlot = Internal_FindItemSlotForWeapon(playerid, heldWeapon, false);
+    if (itemSlot != INVALID_STORAGE_ITEM_SLOT)
+    {
+        new const meta1 = Storage_GetItemMetaInt1(itemSlot);
+        if (meta1 & _:WEAPON_MOD_TACTICAL_STOCK)
+        {
+            chance -= 25;
+        }
+        if (meta1 & _:WEAPON_MOD_FOREGRIP)
+        {
+            chance -= 30;
+        }
+    }
+    if (chance < 20)
+    {
+        chance = 20;
+    }
+    return chance;
+}
+
+// Гарантирует наличие серийного номера ствола (meta_int2), если он не был спилен (meta_str == "FILED_SERIAL")
 stock Weapons_EnsureWeaponSerial(item_slot)
 {
     if (!Storage_IsValidItemSlot(item_slot))
+    {
+        return 0;
+    }
+
+    new metaStr[32];
+    Storage_GetItemMetaStr(item_slot, metaStr, sizeof(metaStr));
+    if (!strcmp(metaStr, "FILED_SERIAL", true))
     {
         return 0;
     }
@@ -229,6 +611,17 @@ stock Weapons_EnsureWeaponSerial(item_slot)
         Storage_SetItemMetaInt2(item_slot, serial);
     }
     return serial;
+}
+
+stock bool:Weapons_IsSerialFiledOff(item_slot)
+{
+    if (!Storage_IsValidItemSlot(item_slot))
+    {
+        return false;
+    }
+    new metaStr[32];
+    Storage_GetItemMetaStr(item_slot, metaStr, sizeof(metaStr));
+    return (!strcmp(metaStr, "FILED_SERIAL", true) || Storage_GetItemMetaInt2(item_slot) == 0);
 }
 
 stock bool:Weapons_IsJammed(playerid)
@@ -251,6 +644,646 @@ stock Weapons_GetDurability(playerid, WEAPON:weaponid)
 }
 
 // =============================================================================
+//  4.1. ОПЕРАЦИИ ИНТЕРАКТИВНОГО ОРУЖЕЙНОГО ПОДМЕНЮ (/inv -> Firearm Sub-Menu)
+// =============================================================================
+
+// 1. Equip / Holster Firearm
+stock bool:Weapons_ToggleEquipFirearm(playerid, item_slot)
+{
+    if (!Character_IsLoaded(playerid) || !Storage_IsValidItemSlot(item_slot))
+    {
+        return false;
+    }
+    new const layer1Slot = Character_GetLayer1Slot(playerid);
+    if (Storage_GetItemStorageSlot(item_slot) != layer1Slot)
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Weapon]: Move the firearm to Layer 1 before equipping it.");
+        return false;
+    }
+
+    new const defId = Storage_GetItemDefId(item_slot);
+    if (Item_GetCategory(defId) != ITEM_CAT_FIREARM && Item_GetCategory(defId) != ITEM_CAT_HEAVY_THROWABLE)
+    {
+        return false;
+    }
+
+    new itemName[ITEM_DISPLAY_NAME_LEN];
+    Item_GetName(defId, itemName, sizeof(itemName));
+
+    if (sPlayerEquippedFirearmSlot[playerid] == item_slot)
+    {
+        sPlayerEquippedFirearmSlot[playerid] = INVALID_STORAGE_ITEM_SLOT;
+        sPlayerScopeZoomActive[playerid] = false;
+        ResetPlayerWeapons(playerid);
+        SendClientMessage(playerid, COLOR_UI_INFO, "[Weapon]: You holstered your firearm.");
+        return true;
+    }
+
+    sPlayerEquippedFirearmSlot[playerid] = item_slot;
+    sPlayerScopeZoomActive[playerid] = false;
+    Character_SyncLayer1Weapons(playerid);
+
+    new const calDef = Item_GetCaliberDefIdForWeapon(defId);
+    new const rounds = (calDef > 0) ? Weapons_CountCaliberAmmo(playerid, calDef) : Storage_GetItemAmmo(item_slot);
+    new calName[ITEM_DISPLAY_NAME_LEN];
+    if (calDef > 0)
+    {
+        Item_GetName(calDef, calName, sizeof(calName));
+    }
+    else
+    {
+        format(calName, sizeof(calName), "Internal");
+    }
+
+    new msg[192];
+    if (rounds > 0)
+    {
+        format(msg, sizeof(msg),
+            "[Weapon]: Equipped \"%s\" (%d round(s) of %s available in Layer 1).",
+            itemName, rounds, calName);
+        SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
+    }
+    else
+    {
+        format(msg, sizeof(msg),
+            "[Weapon]: \"%s\" selected, but you have 0 rounds of %s in Layer 1 (weapon remains holstered).",
+            itemName, calName);
+        SendClientMessage(playerid, COLOR_UI_WARNING, msg);
+    }
+    return true;
+}
+
+// 2. Attach Modification (с защитой мьютексом хранилища Слоя 1)
+stock bool:Weapons_AttachModification(playerid, weapon_item_slot, mod_item_slot)
+{
+    if (!Character_IsLoaded(playerid) ||
+        !Storage_IsValidItemSlot(weapon_item_slot) ||
+        !Storage_IsValidItemSlot(mod_item_slot))
+    {
+        return false;
+    }
+
+    new const layer1Slot = Character_GetLayer1Slot(playerid);
+    if (!Storage_IsValidSlot(layer1Slot) ||
+        Storage_GetItemStorageSlot(weapon_item_slot) != layer1Slot ||
+        Storage_GetItemStorageSlot(mod_item_slot) != layer1Slot)
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Weapon]: Both the firearm and the attachment must be in Layer 1.");
+        return false;
+    }
+
+    new const weaponDefId = Storage_GetItemDefId(weapon_item_slot);
+    new const modDefId = Storage_GetItemDefId(mod_item_slot);
+    new const E_WEAPON_MOD_FLAGS:modFlag = Weapons_GetModFlagForDefId(modDefId);
+
+    if (modFlag == WEAPON_MOD_NONE || !Weapons_IsModCompatible(weaponDefId, modDefId))
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Weapon]: This modification is not compatible with the selected firearm.");
+        return false;
+    }
+
+    new const currentMeta1 = Storage_GetItemMetaInt1(weapon_item_slot);
+    if ((currentMeta1 & _:modFlag) != 0)
+    {
+        SendClientMessage(playerid, COLOR_UI_WARNING, "[Weapon]: This modification slot is already occupied on the firearm.");
+        return false;
+    }
+
+    if (!Storage_AcquireMutex(layer1Slot, playerid))
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Weapon]: Your inventory is busy with another transaction.");
+        return false;
+    }
+
+    if (!Storage_RemoveItem(layer1Slot, mod_item_slot, 1))
+    {
+        Storage_ReleaseMutex(layer1Slot);
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Weapon]: Failed to consume attachment item from Layer 1.");
+        return false;
+    }
+
+    new const newMeta1 = (currentMeta1 | _:modFlag);
+    Storage_SetItemMetaInt1(weapon_item_slot, newMeta1);
+    Storage_ReleaseMutex(layer1Slot);
+
+    Character_SyncLayer1Weapons(playerid);
+    Survival_RecalculateEncumbrance(playerid);
+    CallLocalFunction("OnPlayerHudNeedsUpdate", "d", playerid);
+
+    new weaponName[ITEM_DISPLAY_NAME_LEN], modName[ITEM_DISPLAY_NAME_LEN];
+    Item_GetName(weaponDefId, weaponName, sizeof(weaponName));
+    Item_GetName(modDefId, modName, sizeof(modName));
+
+    new msg[192];
+    format(msg, sizeof(msg), "[Weapon]: Attached \"%s\" onto \"%s\".", modName, weaponName);
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
+
+    new details[192];
+    format(details, sizeof(details), "Attached '%s' (def %d) to '%s' (new mask: %d)",
+        modName, modDefId, weaponName, newMeta1);
+    Audit_Log(Character_GetId(playerid), "WEAPON_MOD_ATTACH", "PLAYER_LAYER1", "FIREARM",
+        weaponDefId, modDefId, details);
+    return true;
+}
+
+// 3. Detach Modification (возвращает предмет модификации в Слой 1 с защитой мьютексом)
+stock bool:Weapons_DetachModification(playerid, weapon_item_slot, E_WEAPON_MOD_FLAGS:modFlag)
+{
+    if (!Character_IsLoaded(playerid) || !Storage_IsValidItemSlot(weapon_item_slot) || modFlag == WEAPON_MOD_NONE)
+    {
+        return false;
+    }
+
+    new const layer1Slot = Character_GetLayer1Slot(playerid);
+    if (!Storage_IsValidSlot(layer1Slot) || Storage_GetItemStorageSlot(weapon_item_slot) != layer1Slot)
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Weapon]: The firearm must be in your Layer 1 inventory.");
+        return false;
+    }
+
+    new const currentMeta1 = Storage_GetItemMetaInt1(weapon_item_slot);
+    if ((currentMeta1 & _:modFlag) == 0)
+    {
+        SendClientMessage(playerid, COLOR_UI_WARNING, "[Weapon]: This modification is not installed on the firearm.");
+        return false;
+    }
+
+    new const modDefId = Weapons_GetDefIdForModFlag(modFlag);
+    if (modDefId <= 0)
+    {
+        return false;
+    }
+
+    if (!Storage_AcquireMutex(layer1Slot, playerid))
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Weapon]: Your inventory is busy with another transaction.");
+        return false;
+    }
+
+    new outSlot = INVALID_STORAGE_ITEM_SLOT;
+    new const E_STORAGE_RESULT:addRes = Storage_AddItem(layer1Slot, modDefId, 1, 0, 100.0, 0, 0, "", outSlot);
+    if (addRes != STORAGE_RES_OK)
+    {
+        Storage_ReleaseMutex(layer1Slot);
+        SendClientMessage(playerid, COLOR_UI_ERROR,
+            "[Weapon]: Not enough free weight or volume in Layer 1 to detach this modification.");
+        return false;
+    }
+
+    new const newMeta1 = (currentMeta1 & ~(_:modFlag));
+    Storage_SetItemMetaInt1(weapon_item_slot, newMeta1);
+    if (modFlag == WEAPON_MOD_OPTICAL_SCOPE)
+    {
+        sPlayerScopeZoomActive[playerid] = false;
+    }
+    Storage_ReleaseMutex(layer1Slot);
+
+    Character_SyncLayer1Weapons(playerid);
+    Survival_RecalculateEncumbrance(playerid);
+    CallLocalFunction("OnPlayerHudNeedsUpdate", "d", playerid);
+
+    new weaponName[ITEM_DISPLAY_NAME_LEN], modName[ITEM_DISPLAY_NAME_LEN];
+    new const weaponDefId = Storage_GetItemDefId(weapon_item_slot);
+    Item_GetName(weaponDefId, weaponName, sizeof(weaponName));
+    Item_GetName(modDefId, modName, sizeof(modName));
+
+    new msg[192];
+    format(msg, sizeof(msg), "[Weapon]: Detached \"%s\" from \"%s\" and placed it in Layer 1.", modName, weaponName);
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
+
+    new details[192];
+    format(details, sizeof(details), "Detached '%s' (def %d) from '%s' (new mask: %d)",
+        modName, modDefId, weaponName, newMeta1);
+    Audit_Log(Character_GetId(playerid), "WEAPON_MOD_DETACH", "FIREARM", "PLAYER_LAYER1",
+        weaponDefId, modDefId, details);
+    return true;
+}
+
+// 4. Clean & Oil Weapon (расходует Weapon Oil или 10% износа Gunsmith Kit, восстанавливая прочность)
+stock bool:Weapons_CleanAndOilFirearm(playerid, weapon_item_slot)
+{
+    if (!Character_IsLoaded(playerid) || !Storage_IsValidItemSlot(weapon_item_slot))
+    {
+        return false;
+    }
+
+    new const layer1Slot = Character_GetLayer1Slot(playerid);
+    if (!Storage_IsValidSlot(layer1Slot) || Storage_GetItemStorageSlot(weapon_item_slot) != layer1Slot)
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Weapon]: The firearm must be in Layer 1 to clean and oil it.");
+        return false;
+    }
+
+    new const Float:curDura = Storage_GetItemDurability(weapon_item_slot);
+    if (curDura >= 99.9 && !Weapons_IsJammed(playerid))
+    {
+        SendClientMessage(playerid, COLOR_UI_INFO, "[Weapon]: This firearm is already in pristine condition (100%).");
+        return false;
+    }
+
+    // Ищем Weapon Oil (ID 103) или Gunsmith Kit (ID 47) в Слое 1
+    new oilSlot = INVALID_STORAGE_ITEM_SLOT;
+    new kitSlot = INVALID_STORAGE_ITEM_SLOT;
+    new iter = Storage_GetFirstItemSlot(layer1Slot);
+    while (iter != INVALID_STORAGE_ITEM_SLOT)
+    {
+        new const dId = Storage_GetItemDefId(iter);
+        if (dId == ITEM_ID_WEAPON_OIL && Storage_GetItemAmount(iter) > 0 && oilSlot == INVALID_STORAGE_ITEM_SLOT)
+        {
+            oilSlot = iter;
+        }
+        else if (dId == ITEM_ID_GUNSMITH_KIT && Storage_GetItemAmount(iter) > 0 && kitSlot == INVALID_STORAGE_ITEM_SLOT)
+        {
+            kitSlot = iter;
+        }
+        iter = Storage_GetNextItemSlot(iter);
+    }
+
+    if (oilSlot == INVALID_STORAGE_ITEM_SLOT && kitSlot == INVALID_STORAGE_ITEM_SLOT)
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR,
+            "[Weapon]: You need Weapon Oil or a Gunsmith Kit in Layer 1 to clean and lubricate this firearm.");
+        return false;
+    }
+
+    new const gunsmithSkill = Skills_Get(playerid, SKILL_GUNSMITHING);
+    new Float:restoreGain = 35.0 + (float(gunsmithSkill) * 0.065);
+    if (Roles_HasPerk(Character_GetRoleId(playerid), PERK_FIELD_GUNSMITH))
+    {
+        restoreGain = 100.0;
+    }
+
+    if (oilSlot != INVALID_STORAGE_ITEM_SLOT)
+    {
+        Storage_RemoveItem(layer1Slot, oilSlot, 1);
+    }
+    else
+    {
+        new Float:kitDura = Storage_GetItemDurability(kitSlot) - WEAPON_GUNSMITH_KIT_WEAR_CLEAN;
+        if (kitDura <= 0.0)
+        {
+            Storage_RemoveItem(layer1Slot, kitSlot, 1);
+            SendClientMessage(playerid, COLOR_UI_WARNING, "[Weapon]: Your Gunsmith Kit has worn out completely.");
+        }
+        else
+        {
+            Storage_UpdateWeaponState(kitSlot, Storage_GetItemAmmo(kitSlot), kitDura, true);
+        }
+    }
+
+    new Float:newDura = curDura + restoreGain;
+    if (newDura > 100.0)
+    {
+        newDura = 100.0;
+    }
+
+    Storage_UpdateWeaponState(weapon_item_slot, Storage_GetItemAmmo(weapon_item_slot), newDura, true);
+    sWeaponJamUntil[playerid] = 0;
+    Skills_Add(playerid, SKILL_GUNSMITHING, 3);
+    Survival_RecalculateEncumbrance(playerid);
+    CallLocalFunction("OnPlayerHudNeedsUpdate", "d", playerid);
+
+    Internal_SendProximityRoleplay(playerid, "cleans and oils the firearm mechanism.");
+    new msg[160];
+    format(msg, sizeof(msg),
+        "[Weapon]: Firearm cleaned and lubricated. Condition restored to %.0f%% and jam risk reset.",
+        newDura);
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
+    return true;
+}
+
+forward Weapons_UseOilFromInventory(playerid);
+public Weapons_UseOilFromInventory(playerid)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS)
+    {
+        return 0;
+    }
+    new const eqSlot = sPlayerEquippedFirearmSlot[playerid];
+    if (Storage_IsValidItemSlot(eqSlot))
+    {
+        return Weapons_CleanAndOilFirearm(playerid, eqSlot) ? 1 : 0;
+    }
+    return 0;
+}
+
+// 5. Clear Jam (устранение перекоса патрона и клина затвора с проверкой навыка)
+stock bool:Weapons_ClearFirearmJam(playerid, weapon_item_slot = INVALID_STORAGE_ITEM_SLOT)
+{
+    if (!Character_IsLoaded(playerid))
+    {
+        return false;
+    }
+
+    new const nowTick = GetTickCount();
+    if (nowTick >= sWeaponJamUntil[playerid] && weapon_item_slot == INVALID_STORAGE_ITEM_SLOT)
+    {
+        SendClientMessage(playerid, COLOR_UI_INFO, "[Weapon]: Your firearm bolt is not currently jammed.");
+        return false;
+    }
+
+    new const gunsmithSkill = Skills_Get(playerid, SKILL_GUNSMITHING);
+    new const successChance = 65 + (gunsmithSkill / 30);
+    if (random(100) < successChance)
+    {
+        sWeaponJamUntil[playerid] = 0;
+        Internal_SendProximityRoleplay(playerid, "racks the charging handle and clears the jammed cartridge.");
+        SendClientMessage(playerid, COLOR_UI_SUCCESS, "[Weapon]: Bolt jam cleared! The firearm is ready to fire.");
+        return true;
+    }
+
+    sWeaponJamUntil[playerid] = nowTick + 900;
+    Internal_SendProximityRoleplay(playerid, "struggles to clear a stubborn casing from the ejection port.");
+    SendClientMessage(playerid, COLOR_UI_WARNING, "[Weapon]: The spent casing is stuck tight! Try clearing the jam again.");
+    return false;
+}
+
+// 6. File Off Serial Number (требует GUNSMITHING >= 400 + Gunsmith Kit; обнуляет meta_int2, делая ствол нелегальным)
+stock bool:Weapons_FileOffSerialNumber(playerid, weapon_item_slot)
+{
+    if (!Character_IsLoaded(playerid) || !Storage_IsValidItemSlot(weapon_item_slot))
+    {
+        return false;
+    }
+
+    new const layer1Slot = Character_GetLayer1Slot(playerid);
+    if (!Storage_IsValidSlot(layer1Slot) || Storage_GetItemStorageSlot(weapon_item_slot) != layer1Slot)
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Weapon]: The firearm must be in Layer 1.");
+        return false;
+    }
+
+    new const defId = Storage_GetItemDefId(weapon_item_slot);
+    if (Item_GetCategory(defId) != ITEM_CAT_FIREARM)
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Weapon]: Only firearms carry a factory serial number.");
+        return false;
+    }
+
+    if (Weapons_IsSerialFiledOff(weapon_item_slot))
+    {
+        SendClientMessage(playerid, COLOR_UI_WARNING,
+            "[Weapon]: The serial number on this firearm has already been filed off (CONTRABAND).");
+        return false;
+    }
+
+    if (Skills_Get(playerid, SKILL_GUNSMITHING) < WEAPON_GUNSMITH_FILE_SERIAL_SKILL)
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR,
+            "[Weapon]: Filing off a firearm serial number requires Gunsmithing skill 400+.");
+        return false;
+    }
+
+    new kitSlot = INVALID_STORAGE_ITEM_SLOT;
+    new iter = Storage_GetFirstItemSlot(layer1Slot);
+    while (iter != INVALID_STORAGE_ITEM_SLOT)
+    {
+        if (Storage_GetItemDefId(iter) == ITEM_ID_GUNSMITH_KIT && Storage_GetItemAmount(iter) > 0)
+        {
+            kitSlot = iter;
+            break;
+        }
+        iter = Storage_GetNextItemSlot(iter);
+    }
+
+    if (kitSlot == INVALID_STORAGE_ITEM_SLOT)
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR,
+            "[Weapon]: You need a Gunsmith Kit in Layer 1 to grind off the receiver serial number.");
+        return false;
+    }
+
+    new const oldSerial = Storage_GetItemMetaInt2(weapon_item_slot);
+    new Float:kitDura = Storage_GetItemDurability(kitSlot) - WEAPON_GUNSMITH_KIT_WEAR_SERIAL;
+    if (kitDura <= 0.0)
+    {
+        Storage_RemoveItem(layer1Slot, kitSlot, 1);
+    }
+    else
+    {
+        Storage_UpdateWeaponState(kitSlot, Storage_GetItemAmmo(kitSlot), kitDura, true);
+    }
+
+    Storage_SetItemMetaInt2(weapon_item_slot, 0);
+    Storage_SetItemMetaStr(weapon_item_slot, "FILED_SERIAL");
+    Skills_Add(playerid, SKILL_GUNSMITHING, 6);
+
+    Internal_SendProximityRoleplay(playerid, "files the serial number off a firearm receiver with a gunsmith file.");
+    SendClientMessage(playerid, COLOR_UI_WARNING,
+        "[Weapon]: You filed off the factory serial number! The firearm is now untraceable contraband.");
+
+    new weaponName[ITEM_DISPLAY_NAME_LEN];
+    Item_GetName(defId, weaponName, sizeof(weaponName));
+    new details[192];
+    format(details, sizeof(details), "Filed off serial number (was SN-%d) on '%s'", oldSerial, weaponName);
+    Audit_Log(Character_GetId(playerid), "WEAPON_FILE_SERIAL", "PLAYER_LAYER1", "FIREARM",
+        defId, 0, details);
+    return true;
+}
+
+// 7. Disassemble for Parts (требует GUNSMITHING >= 500; разбирает ствол на Steel Sheet ID 82 и Springs ID 83)
+stock bool:Weapons_DisassembleFirearm(playerid, weapon_item_slot)
+{
+    if (!Character_IsLoaded(playerid) || !Storage_IsValidItemSlot(weapon_item_slot))
+    {
+        return false;
+    }
+
+    new const layer1Slot = Character_GetLayer1Slot(playerid);
+    if (!Storage_IsValidSlot(layer1Slot) || Storage_GetItemStorageSlot(weapon_item_slot) != layer1Slot)
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Weapon]: The firearm must be in Layer 1 to disassemble it.");
+        return false;
+    }
+
+    new const defId = Storage_GetItemDefId(weapon_item_slot);
+    if (Item_GetCategory(defId) != ITEM_CAT_FIREARM)
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Weapon]: Only firearms can be disassembled into gunsmithing parts.");
+        return false;
+    }
+
+    if (Skills_Get(playerid, SKILL_GUNSMITHING) < WEAPON_GUNSMITH_DISASSEMBLE_SKILL)
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR,
+            "[Weapon]: Disassembling a firearm for parts requires Gunsmithing skill 500+.");
+        return false;
+    }
+
+    new const meta1 = Storage_GetItemMetaInt1(weapon_item_slot);
+    if (meta1 != 0)
+    {
+        SendClientMessage(playerid, COLOR_UI_WARNING,
+            "[Weapon]: Detach all installed modifications before disassembling the firearm.");
+        return false;
+    }
+
+    if (!Storage_AcquireMutex(layer1Slot, playerid))
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Weapon]: Inventory is busy with another transaction.");
+        return false;
+    }
+
+    new weaponName[ITEM_DISPLAY_NAME_LEN];
+    Item_GetName(defId, weaponName, sizeof(weaponName));
+
+    // Определяем выход деталей (Zero-Faucet: не превышает затраты на сборку)
+    new steelCount = 1;
+    new springsCount = 1;
+    if (Item_GetBaseWeight(defId) >= 3400)
+    {
+        steelCount = 2;
+    }
+
+    if (!Storage_RemoveItem(layer1Slot, weapon_item_slot, 1))
+    {
+        Storage_ReleaseMutex(layer1Slot);
+        return false;
+    }
+
+    if (sPlayerEquippedFirearmSlot[playerid] == weapon_item_slot)
+    {
+        sPlayerEquippedFirearmSlot[playerid] = INVALID_STORAGE_ITEM_SLOT;
+        sPlayerScopeZoomActive[playerid] = false;
+    }
+
+    new dummySlot = INVALID_STORAGE_ITEM_SLOT;
+    Storage_AddItem(layer1Slot, 82, steelCount, 0, 100.0, 0, 0, "", dummySlot);   // Steel Sheet
+    Storage_AddItem(layer1Slot, 83, springsCount, 0, 100.0, 0, 0, "", dummySlot); // Springs and Pins
+    Storage_ReleaseMutex(layer1Slot);
+
+    Character_SyncLayer1Weapons(playerid);
+    Survival_RecalculateEncumbrance(playerid);
+    Skills_Add(playerid, SKILL_GUNSMITHING, 8);
+    CallLocalFunction("OnPlayerHudNeedsUpdate", "d", playerid);
+
+    new msg[192];
+    format(msg, sizeof(msg),
+        "[Weapon]: You disassembled \"%s\" and salvaged %dx Steel Sheet and %dx Springs & Pins.",
+        weaponName, steelCount, springsCount);
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
+
+    new details[192];
+    format(details, sizeof(details), "Disassembled '%s' into %dx Steel Sheet + %dx Springs",
+        weaponName, steelCount, springsCount);
+    Audit_Log(Character_GetId(playerid), "WEAPON_DISASSEMBLE", "FIREARM", "PLAYER_LAYER1",
+        defId, steelCount + springsCount, details);
+    return true;
+}
+
+// =============================================================================
+//  4.2. МАССШТАБИРУЕМАЯ ФИЗИКА ВЗРЫВНОЙ ВОЛНЫ И ОСКОЛКОВ (Phase 14.3)
+// =============================================================================
+
+/*
+ * Weapons_DetonateExplosive:
+ * Рассчитывает радиус ударной волны и разлета осколков (до 100м-300м) на основе массы ВВ в граммах:
+ * - Осколочная граната (400 г): летальный радиус ~10 м, радиус осколков/контузии ~35 м.
+ * - Заряд C4 / Satchel Charge (2 кг .. 50+ кг): летальный радиус до 100-150 м,
+ *   осколочно-контузионный радиус до 250-300 м.
+ */
+stock Weapons_DetonateExplosive(
+    Float:x,
+    Float:y,
+    Float:z,
+    virtual_world,
+    interior,
+    explosive_mass_g,
+    attackerid = INVALID_PLAYER_ID)
+{
+    if (explosive_mass_g < 100)
+    {
+        explosive_mass_g = 400;
+    }
+
+    // Визуальный каскад взрывов GTA SA
+    CreateExplosion(x, y, z, 7, 10.0);
+    if (explosive_mass_g >= 2000)
+    {
+        CreateExplosion(x + 2.5, y - 2.0, z + 0.5, 6, 12.0);
+        CreateExplosion(x - 2.5, y + 2.0, z + 0.5, 6, 12.0);
+    }
+    if (explosive_mass_g >= 10000)
+    {
+        CreateExplosion(x + 5.0, y + 4.0, z + 1.0, 7, 15.0);
+        CreateExplosion(x - 5.0, y - 4.0, z + 1.0, 7, 15.0);
+    }
+
+    // Расчет радиусов поражения (в метрах) от массы взрывчатого вещества
+    new Float:lethalRadiusM = 8.0;
+    new Float:shrapnelRadiusM = 35.0;
+
+    if (explosive_mass_g <= 500)
+    {
+        // Осколочная граната (0.4 кг -> 35 м осколки)
+        lethalRadiusM = 9.0;
+        shrapnelRadiusM = 35.0;
+    }
+    else
+    {
+        // Заряды 2 кг .. 50 кг+: масштабирование до 150 м летального и 300 м осколочного радиуса
+        new const Float:massKg = float(explosive_mass_g) / 1000.0;
+        lethalRadiusM = 18.0 + (massKg * 2.65);
+        if (lethalRadiusM > 150.0)
+        {
+            lethalRadiusM = 150.0;
+        }
+        shrapnelRadiusM = 65.0 + (massKg * 4.70);
+        if (shrapnelRadiusM > 300.0)
+        {
+            shrapnelRadiusM = 300.0;
+        }
+    }
+
+    new affectedPlayers = 0;
+    foreach (new targetid : Player)
+    {
+        if (!Character_IsLoaded(targetid))
+        {
+            continue;
+        }
+        if (GetPlayerVirtualWorld(targetid) != virtual_world ||
+            GetPlayerInterior(targetid) != interior)
+        {
+            continue;
+        }
+
+        new Float:tx = 0.0, Float:ty = 0.0, Float:tz = 0.0;
+        GetPlayerPos(targetid, tx, ty, tz);
+        new const Float:dist = Utils_GetDistance3D(x, y, z, tx, ty, tz);
+        if (dist > shrapnelRadiusM)
+        {
+            continue;
+        }
+
+        CallLocalFunction(
+            "Medical_ApplyExplosionTrauma",
+            "ddfffd",
+            targetid,
+            attackerid,
+            dist,
+            lethalRadiusM,
+            shrapnelRadiusM,
+            explosive_mass_g);
+        affectedPlayers++;
+    }
+
+    new details[192];
+    format(details, sizeof(details),
+        "Explosive detonation (%d g) at (%.1f, %.1f, %.1f) | Lethal: %.0fm | Shrapnel: %.0fm | Hit: %d",
+        explosive_mass_g, x, y, z, lethalRadiusM, shrapnelRadiusM, affectedPlayers);
+    Audit_Log(
+        (attackerid != INVALID_PLAYER_ID && Character_IsLoaded(attackerid)) ? Character_GetId(attackerid) : 0,
+        "EXPLOSIVE_DETONATE",
+        "WORLD",
+        "BLAST_WAVE",
+        0,
+        explosive_mass_g,
+        details);
+    return affectedPlayers;
+}
+
+// =============================================================================
 //  5. ХУКИ СИСТЕМНЫХ СОБЫТИЙ (y_hooks)
 // =============================================================================
 
@@ -260,6 +1293,9 @@ hook OnPlayerConnect(playerid)
     {
         sWeaponItemSlot[playerid][slotIdx] = INVALID_STORAGE_ITEM_SLOT;
     }
+    sPlayerEquippedFirearmSlot[playerid] = INVALID_STORAGE_ITEM_SLOT;
+    sPlayerScopeZoomActive[playerid] = false;
+    sPlayerScopeBaseWeapon[playerid] = 0;
     sWeaponJamUntil[playerid] = 0;
     sLastJamNoticeTick[playerid] = 0;
     sLastWeaponCommandTick[playerid] = 0;
@@ -273,6 +1309,9 @@ hook OnPlayerDisconnect(playerid, reason)
     {
         sWeaponItemSlot[playerid][slotIdx] = INVALID_STORAGE_ITEM_SLOT;
     }
+    sPlayerEquippedFirearmSlot[playerid] = INVALID_STORAGE_ITEM_SLOT;
+    sPlayerScopeZoomActive[playerid] = false;
+    sPlayerScopeBaseWeapon[playerid] = 0;
     sWeaponJamUntil[playerid] = 0;
     sLastJamNoticeTick[playerid] = 0;
     sLastWeaponCommandTick[playerid] = 0;
@@ -294,22 +1333,22 @@ hook OnPlayerWeaponShot(playerid, WEAPON:weaponid, BULLET_HIT_TYPE:hittype, hiti
         return 1;
     }
 
-    // Метательное, холодное и спецсредства не расходуют ammo_count
-    if (!Weapons_IsTrackedFirearm(_:weaponid))
+    new const wid = _:weaponid;
+    if (wid < 22 || wid > 38)
     {
         return 1;
     }
 
     new const nowTick = GetTickCount();
 
-    // Затвор заклинен: сервер отклоняет выстрел до истечения таймера
+    // Затвор заклинен: сервер отклоняет выстрел до истечения таймера или /clearjam
     if (nowTick < sWeaponJamUntil[playerid])
     {
         if ((nowTick - sLastJamNoticeTick[playerid]) >= 800)
         {
             sLastJamNoticeTick[playerid] = nowTick;
             SendClientMessage(playerid, COLOR_UI_ERROR,
-                "[Weapon]: The bolt is jammed. Jerk it and try again in a moment.");
+                "[Weapon]: The bolt is jammed! Clear the jam via /inv -> Clear Jam (/clearjam) or wait.");
         }
         return 0;
     }
@@ -317,19 +1356,38 @@ hook OnPlayerWeaponShot(playerid, WEAPON:weaponid, BULLET_HIT_TYPE:hittype, hiti
     new const itemSlot = Internal_FindItemSlotForWeapon(playerid, weaponid, true);
     if (itemSlot == INVALID_STORAGE_ITEM_SLOT)
     {
-        // Server-Authoritative: оружия нет в Слое 1 — выстрел блокируется
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Anticheat]: This weapon is missing from your inventory. Shot blocked.");
+            "[Anticheat]: This firearm or its caliber ammunition is missing from Layer 1. Shot blocked.");
+        SetPlayerAmmo(playerid, weaponid, 0);
         return 0;
     }
 
-    new ammo = Storage_GetItemAmmo(itemSlot);
-    if (ammo <= 0)
+    new const defId = Storage_GetItemDefId(itemSlot);
+    new const caliberDefId = Item_GetCaliberDefIdForWeapon(defId);
+    new remainingAmmo = 0;
+
+    if (caliberDefId > 0)
     {
-        SetPlayerAmmo(playerid, weaponid, 0);
-        SendClientMessage(playerid, COLOR_UI_WARNING,
-            "[Weapon]: This barrel is depleted of ammunition. Combine cartridges with the /combine command.");
-        return 0;
+        // Phase 14: Списываем 1 физический патрон соответствующего калибра из Слоя 1
+        if (!Weapons_ConsumeCaliberAmmo(playerid, caliberDefId, 1, remainingAmmo))
+        {
+            SetPlayerAmmo(playerid, weaponid, 0);
+            Character_SyncLayer1Weapons(playerid);
+            SendClientMessage(playerid, COLOR_UI_WARNING,
+                "[Weapon]: Out of caliber ammunition in Layer 1! The empty firearm remains in your inventory.");
+            return 0;
+        }
+    }
+    else
+    {
+        // Резервная ветка для спецсредств
+        remainingAmmo = Storage_GetItemAmmo(itemSlot);
+        if (remainingAmmo <= 0)
+        {
+            SetPlayerAmmo(playerid, weaponid, 0);
+            return 0;
+        }
+        remainingAmmo--;
     }
 
     // Износ: 0.05% за выстрел, снижается навыком владения (до -50%) и перком Ветерана (-30%)
@@ -346,30 +1404,37 @@ hook OnPlayerWeaponShot(playerid, WEAPON:weaponid, BULLET_HIT_TYPE:hittype, hiti
         durability = 0.0;
     }
 
-    ammo--;
-    if (ammo < 0)
-    {
-        ammo = 0;
-    }
+    new const meta1 = Storage_GetItemMetaInt1(itemSlot);
 
-    // Заклинивание рассчитывается до записи нового состояния
+    // Вероятность заклинивания при износе < 30.0% (Extended Mag снижает риск клина на 15%)
     new bool:jammed = false;
     if (durability < WEAPON_JAM_DURABILITY_THRESHOLD)
     {
-        new const jamChance = floatround((WEAPON_JAM_DURABILITY_THRESHOLD - durability) * WEAPON_JAM_CHANCE_PER_POINT);
+        new jamChance = floatround((WEAPON_JAM_DURABILITY_THRESHOLD - durability) * WEAPON_JAM_CHANCE_PER_POINT);
+        if (meta1 & _:WEAPON_MOD_EXTENDED_MAG)
+        {
+            jamChance = (jamChance * 85) / 100;
+        }
         if (random(10000) < jamChance)
         {
             jammed = true;
         }
     }
 
-    new const bool:persist = (ammo <= 0) || (jammed) || ((ammo % WEAPON_PERSIST_AMMO_STEP) == 0);
-    Storage_UpdateWeaponState(itemSlot, ammo, durability, persist);
+    new const bool:persist = (remainingAmmo <= 0) || (jammed) || ((remainingAmmo % WEAPON_PERSIST_AMMO_STEP) == 0);
+    Storage_UpdateWeaponState(itemSlot, 0, durability, persist);
     Weapons_EnsureWeaponSerial(itemSlot);
 
-    if (ammo <= 0)
+    // Если физические патроны калибра в Слое 1 закончились — убираем модель из рук, сохраняя пустой ствол в Слое 1
+    if (remainingAmmo <= 0)
     {
         SetPlayerAmmo(playerid, weaponid, 0);
+        Character_SyncLayer1Weapons(playerid);
+        Survival_RecalculateEncumbrance(playerid);
+        CallLocalFunction("OnPlayerHudNeedsUpdate", "d", playerid);
+        SendClientMessage(playerid, COLOR_UI_WARNING,
+            "[Weapon]: Magazine empty! All matching caliber rounds in Layer 1 have been expended.");
+        return 1;
     }
 
     // Прокачка профильного навыка за результативные выстрелы
@@ -378,8 +1443,10 @@ hook OnPlayerWeaponShot(playerid, WEAPON:weaponid, BULLET_HIT_TYPE:hittype, hiti
         Skills_Add(playerid, Internal_GetSkillForWeapon(weaponid), 1);
     }
 
-    if ((ammo % WEAPON_HUD_REFRESH_AMMO_STEP) == 0)
+    // Пересчет массы (каждый отстрелянный патрон облегчает инвентарь на массу патрона)
+    if ((remainingAmmo % WEAPON_HUD_REFRESH_AMMO_STEP) == 0)
     {
+        Survival_RecalculateEncumbrance(playerid);
         CallLocalFunction("OnPlayerHudNeedsUpdate", "d", playerid);
     }
 
@@ -388,9 +1455,9 @@ hook OnPlayerWeaponShot(playerid, WEAPON:weaponid, BULLET_HIT_TYPE:hittype, hiti
         sWeaponJamUntil[playerid] = nowTick + WEAPON_JAM_BLOCK_MS;
         sLastJamNoticeTick[playerid] = nowTick;
 
-        Internal_SendProximityRoleplay(playerid, "Jerks the bolt of a jammed weapon.");
+        Internal_SendProximityRoleplay(playerid, "racks the bolt of a jammed firearm.");
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Weapon]: The cartridge is skewed, the bolt is jammed! Shooting is blocked for 1.5 seconds.");
+            "[Weapon]: Cartridge feed malfunction! Bolt jammed for 1.5s (use /clearjam or clean weapon with Weapon Oil).");
         return 0;
     }
 
@@ -398,11 +1465,81 @@ hook OnPlayerWeaponShot(playerid, WEAPON:weaponid, BULLET_HIT_TYPE:hittype, hiti
 }
 
 // =============================================================================
-//  6. КОМАНДЫ РАЗРЯДКИ И ОБЪЕДИНЕНИЯ БОЕЗАПАСА
+//  6. КОМАНДЫ МОДУЛЯ ОРУЖИЯ (/scope, /clearjam, /unload, /combine, /detonate)
 // =============================================================================
+
+CMD:scope(playerid, params[])
+{
+    #pragma unused params
+
+    if (!Character_IsLoaded(playerid))
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Weapon]: Your character has not yet been loaded.");
+        return 1;
+    }
+
+    new const nowTick = GetTickCount();
+    if ((nowTick - sLastWeaponCommandTick[playerid]) < WEAPON_COMMAND_COOLDOWN_MS)
+    {
+        return 1;
+    }
+    sLastWeaponCommandTick[playerid] = nowTick;
+
+    new itemSlot = sPlayerEquippedFirearmSlot[playerid];
+    if (!Storage_IsValidItemSlot(itemSlot))
+    {
+        new const WEAPON:heldWeapon = GetPlayerWeapon(playerid);
+        itemSlot = Internal_FindItemSlotForWeapon(playerid, heldWeapon, false);
+    }
+
+    if (!Storage_IsValidItemSlot(itemSlot))
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR,
+            "[Weapon]: Equip a firearm with an installed 4x ACOG / PSO-1 Optical Scope first.");
+        return 1;
+    }
+
+    if (!Weapons_ItemHasMod(itemSlot, WEAPON_MOD_OPTICAL_SCOPE))
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR,
+            "[Weapon]: This firearm does not have a 4x ACOG / PSO-1 Optical Scope attached.");
+        return 1;
+    }
+
+    sPlayerEquippedFirearmSlot[playerid] = itemSlot;
+    sPlayerScopeZoomActive[playerid] = !sPlayerScopeZoomActive[playerid];
+    Character_SyncLayer1Weapons(playerid);
+
+    if (sPlayerScopeZoomActive[playerid])
+    {
+        SendClientMessage(playerid, COLOR_UI_SUCCESS,
+            "[Weapon]: 4x Optical Scope zoom mode ENABLED (aim to use magnified reticle; effective range +35%).");
+    }
+    else
+    {
+        SendClientMessage(playerid, COLOR_UI_INFO,
+            "[Weapon]: 4x Optical Scope zoom mode DISABLED (iron sights / standard shoulder aim).");
+    }
+    return 1;
+}
+alias:scope("optic", "zoom");
+
+CMD:clearjam(playerid, params[])
+{
+    #pragma unused params
+    if (!Character_IsLoaded(playerid))
+    {
+        return 1;
+    }
+    Weapons_ClearFirearmJam(playerid);
+    return 1;
+}
+alias:clearjam("unjam");
 
 CMD:unload(playerid, params[])
 {
+    #pragma unused params
+
     if (!Character_IsLoaded(playerid))
     {
         SendClientMessage(playerid, COLOR_UI_ERROR, "[Weapon]: Your character has not yet been loaded.");
@@ -417,74 +1554,29 @@ CMD:unload(playerid, params[])
     }
     sLastWeaponCommandTick[playerid] = nowTick;
 
-    new const WEAPON:heldWeapon = GetPlayerWeapon(playerid);
-    if (!Weapons_IsTrackedFirearm(_:heldWeapon))
+    new const layer1Slot = Character_GetLayer1Slot(playerid);
+    if (!Storage_IsValidSlot(layer1Slot))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Weapon]: Pick up a firearm to share its ammo.");
         return 1;
     }
 
-    new const srcItemSlot = Internal_FindItemSlotForWeapon(playerid, heldWeapon, true);
-    if (srcItemSlot == INVALID_STORAGE_ITEM_SLOT)
+    new const migrated = Weapons_MigrateLegacyAmmoInStorage(layer1Slot);
+    if (migrated > 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Weapon]: This gun was not found in your inventory.");
+        Character_SyncLayer1Weapons(playerid);
+        Survival_RecalculateEncumbrance(playerid);
+        CallLocalFunction("OnPlayerHudNeedsUpdate", "d", playerid);
+
+        new msg[160];
+        format(msg, sizeof(msg),
+            "[Weapon]: Unloaded %d round(s) into physical caliber ammunition stacks in Layer 1.",
+            migrated);
+        SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
         return 1;
     }
 
-    new const ammo = Storage_GetItemAmmo(srcItemSlot);
-    if (ammo <= 0)
-    {
-        SendClientMessage(playerid, COLOR_UI_WARNING, "[Weapon]: There are no bullets in this barrel.");
-        return 1;
-    }
-
-    new const defId = Storage_GetItemDefId(srcItemSlot);
-    new const dstItemSlot = Internal_FindSecondSameWeapon(playerid, defId, srcItemSlot);
-    if (dstItemSlot == INVALID_STORAGE_ITEM_SLOT)
-    {
-        SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Weapon]: To unload, you need a second barrel of the same type in your inventory. Ammo does not exist as a separate item.");
-        return 1;
-    }
-
-    new amount = (params[0] != EOS) ? strval(params) : (ammo / 2);
-    if (amount <= 0)
-    {
-        amount = 1;
-    }
-    if (amount > ammo)
-    {
-        amount = ammo;
-    }
-
-    new const dstAmmo = Storage_GetItemAmmo(dstItemSlot);
-    new const newSrcAmmo = ammo - amount;
-    new const newDstAmmo = dstAmmo + amount;
-
-    Storage_UpdateWeaponState(srcItemSlot, newSrcAmmo, Storage_GetItemDurability(srcItemSlot), true);
-    Storage_UpdateWeaponState(dstItemSlot, newDstAmmo, Storage_GetItemDurability(dstItemSlot), true);
-    Weapons_EnsureWeaponSerial(srcItemSlot);
-    Weapons_EnsureWeaponSerial(dstItemSlot);
-
-    Character_SyncLayer1Weapons(playerid);
-    Survival_RecalculateEncumbrance(playerid);
-    CallLocalFunction("OnPlayerHudNeedsUpdate", "d", playerid);
-
-    new itemName[ITEM_DISPLAY_NAME_LEN];
-    Item_GetName(defId, itemName, sizeof(itemName));
-    new message[192];
-    format(message, sizeof(message),
-        "[Weapon]: You have unloaded %d cartridge(s) from \"%s\" into the second identical barrel (remaining: %d / %d).",
-        amount, itemName, newSrcAmmo, newDstAmmo);
-    SendClientMessage(playerid, COLOR_UI_SUCCESS, message);
-
-    new details[192];
-    format(details, sizeof(details),
-        "Barrel unloading: moved %d cartridge(s) between two copies of '%s'",
-        amount, itemName);
-    Audit_Log(Character_GetId(playerid), "WEAPON_AMMO", "PLAYER_LAYER1", "PLAYER_LAYER1",
-        defId, amount, details);
+    SendClientMessage(playerid, COLOR_UI_INFO,
+        "[Weapon]: All ammunition is already stored as physical caliber stacks in Layer 1. Use /inv to split or drop ammo.");
     return 1;
 }
 
@@ -506,91 +1598,19 @@ CMD:combine(playerid, params[])
     }
     sLastWeaponCommandTick[playerid] = nowTick;
 
-    new const WEAPON:heldWeapon = GetPlayerWeapon(playerid);
-    if (!Weapons_IsTrackedFirearm(_:heldWeapon))
-    {
-        SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Weapon]: Pick up a firearm to combine ammo.");
-        return 1;
-    }
-
-    new const dstItemSlot = Internal_FindItemSlotForWeapon(playerid, heldWeapon, true);
-    if (dstItemSlot == INVALID_STORAGE_ITEM_SLOT)
-    {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Weapon]: This gun was not found in your inventory.");
-        return 1;
-    }
-
     new const layer1Slot = Character_GetLayer1Slot(playerid);
     if (!Storage_IsValidSlot(layer1Slot))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Weapons]: Error accessing Inventory Layer 1.");
         return 1;
     }
 
-    new const defId = Storage_GetItemDefId(dstItemSlot);
-    new heldAmmo = Storage_GetItemAmmo(dstItemSlot);
-    new totalMoved = 0;
-    new mergedWeapons = 0;
-
-    new itemSlot = Storage_GetFirstItemSlot(layer1Slot);
-    while (itemSlot != INVALID_STORAGE_ITEM_SLOT)
-    {
-        if (itemSlot != dstItemSlot &&
-            Storage_GetItemDefId(itemSlot) == defId &&
-            Storage_GetItemNestedSlot(itemSlot) == INVALID_STORAGE_SLOT)
-        {
-            new const otherAmmo = Storage_GetItemAmmo(itemSlot);
-            if (otherAmmo > 0)
-            {
-                new const freeCapacity = WEAPON_MAX_AMMO_COUNT - heldAmmo;
-                new transfer = otherAmmo;
-                if (transfer > freeCapacity)
-                {
-                    transfer = freeCapacity;
-                }
-
-                if (transfer > 0)
-                {
-                    heldAmmo += transfer;
-                    totalMoved += transfer;
-                    mergedWeapons++;
-                    Storage_UpdateWeaponState(itemSlot, otherAmmo - transfer, Storage_GetItemDurability(itemSlot), true);
-                }
-            }
-            Weapons_EnsureWeaponSerial(itemSlot);
-        }
-        itemSlot = Storage_GetNextItemSlot(itemSlot);
-    }
-
-    if (totalMoved <= 0)
-    {
-        SendClientMessage(playerid, COLOR_UI_WARNING,
-            "[Weapon]: No second barrel with ammunition of the same model was found, or the ammunition is already full.");
-        return 1;
-    }
-
-    Storage_UpdateWeaponState(dstItemSlot, heldAmmo, Storage_GetItemDurability(dstItemSlot), true);
-    Weapons_EnsureWeaponSerial(dstItemSlot);
-
+    Weapons_MigrateLegacyAmmoInStorage(layer1Slot);
     Character_SyncLayer1Weapons(playerid);
     Survival_RecalculateEncumbrance(playerid);
     CallLocalFunction("OnPlayerHudNeedsUpdate", "d", playerid);
 
-    new itemName[ITEM_DISPLAY_NAME_LEN];
-    Item_GetName(defId, itemName, sizeof(itemName));
-    new message[192];
-    format(message, sizeof(message),
-        "[Weapon]: You combined ammunition %d barrel(s) \"%s\": transferred %d cartridge(s), total - %d.",
-        mergedWeapons, itemName, totalMoved, heldAmmo);
-    SendClientMessage(playerid, COLOR_UI_SUCCESS, message);
-
-    new details[192];
-    format(details, sizeof(details),
-        "'%s' ammo consolidation: moved %d cartridge(s) from %d barrels",
-        itemName, totalMoved, mergedWeapons);
-    Audit_Log(Character_GetId(playerid), "WEAPON_AMMO", "PLAYER_LAYER1", "PLAYER_LAYER1",
-        defId, totalMoved, details);
+    SendClientMessage(playerid, COLOR_UI_SUCCESS,
+        "[Weapon]: Caliber ammunition stacks in Layer 1 synchronized with your equipped firearms.");
     return 1;
 }
 
@@ -606,16 +1626,21 @@ hook OnGameModeInit()
         {
             sWeaponItemSlot[playerid][slotIdx] = INVALID_STORAGE_ITEM_SLOT;
         }
+        sPlayerEquippedFirearmSlot[playerid] = INVALID_STORAGE_ITEM_SLOT;
+        sPlayerScopeZoomActive[playerid] = false;
+        sPlayerScopeBaseWeapon[playerid] = 0;
         sWeaponJamUntil[playerid] = 0;
         sLastJamNoticeTick[playerid] = 0;
         sLastWeaponCommandTick[playerid] = 0;
     }
 
-    // Контрольная формула DoD 5.1: 200 патронов M4 = 2.4 кг боезапаса
-    new const m4AmmoWeight = Item_GetAmmoUnitWeight(23) * 200;
-    printf("%s [Systems/Weapons] Weapon physics initialized (200 rounds of M4 = %d g: %s).",
+    // Контрольная формула DoD 5.1 & Phase 14: 200 патронов 5.56x45mm NATO (ID 97, 12 г) = 2400 г (2.4 кг)
+    new const m4AmmoWeight = Item_GetBaseWeight(ITEM_ID_AMMO_556X45) * 200;
+    new const ak74AmmoWeight = Item_GetBaseWeight(ITEM_ID_AMMO_545X39) * 180;
+    printf("%s [Systems/Weapons] Phase 14 caliber weapon physics initialized (200x 5.56 NATO = %d g, 180x 5.45 Soviet = %d g: %s).",
         SERVER_LOG_PREFIX,
         m4AmmoWeight,
-        (m4AmmoWeight == 2400) ? ("SUCCESS") : ("ERROR"));
+        ak74AmmoWeight,
+        (m4AmmoWeight == 2400 && ak74AmmoWeight == 1980) ? ("SUCCESS") : ("ERROR"));
     return 1;
 }

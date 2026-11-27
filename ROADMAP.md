@@ -59,6 +59,9 @@ In Pawn, the entire gamemode compiles into a single binary file (`main.amx`). Co
                                       │
                                       ▼
 [Phase 13: Universal Real Estate Constructor, Interior Presets, Green House Pickups & Organization Vault/Armory Points]
+                                      │
+                                      ▼
+[Phase 14: Caliber-Based Ammunition, Tactical Weapon Modifications, Multi-Class Body Armor & Helmets, Caliber Ballistics & Mass-Scaled Explosives]
 ```
 
 ## Phase 0: Infrastructure, Build Environment, SQL Schema, and Seed Data
@@ -1110,6 +1113,66 @@ In Pawn, the entire gamemode compiles into a single binary file (`main.amx`). Co
     * Implement `/armory` and integrate it into `/act`: interacting at the Armory Marker opens a Zero-Faucet equipment requisition dialog where faction members draw weapons (with loaded ammo), body armor, walkie-talkies, handcuffs, tasers/nightsticks, and medical kits **directly from the organization's `vault_storage_id`** via `Storage_TransferItem` with `gStorageMutex` safety and `Audit_Log` tracking.
 
   * **Definition of Done (DoD):** A faction leader relocates their vault and armory inside their HQ using `/orgsetpoint`, and officers draw equipment at the armory marker via `/act` or `/armory` strictly from the faction's `vault_storage_id`.
+
+## Phase 14: Caliber-Based Ammunition, Tactical Weapon Modifications, Multi-Class Body Armor & Helmets, Caliber Ballistics, and Mass-Scaled Explosives
+
+**Phase Goal:** Transition firearms to physical caliber ammunition stacks in `PLAYER_LAYER1`, introduce the `AK-74` (`5.45x39mm Soviet`), implement an interactive Firearm Sub-Menu in `/inv` for installing/detaching tactical weapon modifications (`meta_int1` bitmask), cleaning, unjamming, filing off serial numbers, and disassembling firearms, replace flat weapon damage with caliber-driven ballistics and multi-class body armor (`Class II`, `Class IIIA`, `Class IV`, and `Ballistic Helmet`), and implement mass-scaled explosive shockwave & shrapnel physics (`35m` up to `300m`).
+
+**Phase Dependencies:** Phase 1 (`mod_config`, `mod_audit`), Phase 2 (`mod_items`, `mod_storage`), Phase 3 (`mod_roles`, `mod_character`, `mod_skills`), Phase 4 (`mod_survival`, `mod_dialogs`), Phase 5 (`mod_weapons`, `mod_medical`, `mod_forensics`), Phase 6 (`mod_crafting`), Phase 7 (`mod_organizations`), Phase 11 (`docker-compose.yml`).
+
+* \[x\] **14.1. Database Migration for Physical Caliber Ammunition, `AK-74`, Attachments, and Multi-Class Armor (`sql/006_ballistics_ammo_armor.sql`, `docker-compose.yml`, `entities/mod_items.pwn`)**
+
+  * **Dependencies:** `0.4`, `2.1`, `6.1`, `11.2`.
+
+  * **Files:** `sql/006_ballistics_ammo_armor.sql`, `docker-compose.yml`, `core/mod_config.pwn`, `entities/mod_items.pwn`, `systems/mod_crafting.pwn`.
+
+  * **DB Tables:** `item_definitions`, `craft_recipes`, `craft_recipe_inputs`, `port_market_quotes`, `storage_items`.
+
+  * **Tasks:**
+
+    * Seed 10 physical ammunition & ordnance items (`item_def_id` `92..101`): `9x19mm Parabellum` (8g), `.50 Action Express` (20g), `12 Gauge Buckshot` (45g), `5.45x39mm Soviet` (11g), `7.62x39mm Soviet` (16g), `5.56x45mm NATO` (12g), `7.62x51mm NATO` (24g), `PG-7V Rocket` (2200g), `FIM-92 Missile` (3000g), and `Napalm Fuel Can` (100g).
+
+    * Seed the `AK-74 Assault Rifle` (`ID 102`, chambered in `5.45x39mm Soviet`), `Weapon Oil` (`ID 103`), and 6 detachable tactical modifications (`ID 104..109`): `Suppressor (9mm / 5.45 / 5.56 / 7.62)`, `4x ACOG / PSO-1 Optical Scope`, `Tactical Stock`, `Vertical Foregrip`, `Extended 45-Rnd Magazine`, and `Tactical Sling`.
+
+    * Seed graded ballistic protection items (`ID 110..114`): `Concealed Kevlar Vest (Class II, 2200g, can_layer2 = 1)`, `Tactical Plate Carrier (Class IIIA, 5500g)`, `Heavy Ceramic Armor (Class IV, 11500g)`, `Ballistic Helmet (2000g)`, and `Ceramic Armor Plate (1500g)`, plus Zero-Faucet crafting recipes (`ID 70..92`) and faction armory stocks.
+
+    * Mount `sql/006_ballistics_ammo_armor.sql` into `/docker-entrypoint-initdb.d/` in `docker-compose.yml`.
+
+  * **Definition of Done (DoD):** All 114 item definitions and 92 crafting recipes load cleanly into RAM and MySQL, and `docker compose config --quiet` validates with zero errors.
+
+* \[x\] **14.2. Decoupled Caliber Ammunition & Interactive Firearm Modification Sub-Menu (`systems/mod_weapons.pwn`, `ui/mod_dialogs.pwn`, `entities/mod_character.pwn`, `entities/mod_roles.pwn`)**
+
+  * **Dependencies:** `14.1`, `4.3`, `5.1`, `5.4`.
+
+  * **Files:** `systems/mod_weapons.pwn`, `ui/mod_dialogs.pwn`, `entities/mod_character.pwn`, `entities/mod_roles.pwn`, `systems/mod_forensics.pwn`.
+
+  * **Tasks:**
+
+    * Transition firearms from internal `ammo_count` to physical caliber stacks in `PLAYER_LAYER1`: `Character_SyncLayer1Weapons` sums matching caliber rounds in `PLAYER_LAYER1` and calls `GivePlayerWeapon`; every shot in `OnPlayerWeaponShot` consumes 1 physical round from `PLAYER_LAYER1` and recalculates weight. When caliber rounds reach `0`, disarm the client weapon model while keeping the empty firearm item intact in `PLAYER_LAYER1`.
+
+    * Store installed attachment bitflags in `meta_int1` (`E_WEAPON_MOD_FLAGS`: Suppressor, Optical Scope, Tactical Stock, Vertical Foregrip, Extended Mag, Tactical Sling).
+
+    * Implement the interactive Firearm Sub-Menu in `/inv` (`DIALOG_INV_FIREARM_SUBMENU`): *Equip / Holster*, *Attach Modification*, *Detach Modification*, *Clean & Oil Weapon* (consumes `Weapon Oil` or `Gunsmith Kit` durability), *Clear Jam* (`/clearjam`), *File Off Serial Number* (`GUNSMITHING >= 400` + `Gunsmith Kit`, zeroing `meta_int2`), and *Disassemble for Parts* (`GUNSMITHING >= 500`, salvaging steel sheets and springs).
+
+    * Implement attachment mechanics: Suppressors block `BULLET_CASING` forensic spawns; Optical Scopes toggle zoomed aiming via `/scope` (`/optic`, `/zoom`) and extend effective range by $+35\%$; Stocks and Foregrips reduce recoil and arm-fracture weapon drop probability; Tactical Slings reduce carried firearm weight by $25\%$.
+
+  * **Definition of Done (DoD):** Firing rounds consumes physical caliber cartridges from `PLAYER_LAYER1`; attaching a Suppressor stops shell casing evidence; attaching a Tactical Sling reduces an AK-74's weight from $3600\text{ g}$ to $2700\text{ g}$; filing off a serial number marks the weapon as untraceable contraband.
+
+* \[x\] **14.3. Server-Authoritative Caliber Ballistics, Multi-Class Body Armor & Helmets, and Mass-Scaled Explosives (`systems/mod_medical.pwn`, `systems/mod_weapons.pwn`, `systems/mod_survival.pwn`)**
+
+  * **Dependencies:** `14.1`, `14.2`, `5.2`.
+
+  * **Files:** `systems/mod_medical.pwn`, `systems/mod_weapons.pwn`, `systems/mod_survival.pwn`, `systems/mod_organizations.pwn`.
+
+  * **Tasks:**
+
+    * Replace flat damage in `OnPlayerTakeDamage` with caliber-based ballistics: unprotected `Head (9)` shots deal instant lethal headshot damage; `Ballistic Helmet` absorbs pistol/buckshot and long-range hits with a concussion effect while close-range high-velocity rifle rounds (`5.45`, `5.56`, `7.62`) penetrate.
+
+    * Implement caliber torso damage and penetration profiles (`9x19mm` 24 HP, `.50 AE` 48 HP, `5.45x39mm` 42 HP, `5.56x45mm` 48 HP, `7.62x39mm` 55 HP, `7.62x51mm` 90 HP, `12 Gauge` $8 \times 14\text{ HP}$ close range with $>35\text{ m}$ falloff) against graded `Class II`, `Class IIIA`, and `Class IV` body armors.
+
+    * Implement `Weapons_DetonateExplosive` and `Medical_ApplyExplosionTrauma` with mass-scaled blast and shrapnel radii up to `100m–300m` based on explosive charge mass in grams (Frag Grenade `0.4kg` $\rightarrow$ `35m`; Satchel/C4 charges `2kg..50kg+` $\rightarrow$ `100–150m` lethal blast radius and `250–300m` shrapnel/concussion radius).
+
+  * **Definition of Done (DoD):** Armor classes mitigate incoming caliber damage according to ballistic ratings; headshots without a helmet are lethal; explosive detonations apply distance-scaled barotrauma, shrapnel bleeding, and concussion across their mass-scaled radius.
 
 ## AI Assistant Workflow Protocol for This Roadmap
 

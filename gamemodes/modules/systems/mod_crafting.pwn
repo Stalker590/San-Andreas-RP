@@ -35,8 +35,8 @@
 #define INVALID_ENTERPRISE_ID                   (-1)
 #define INVALID_CRAFT_RECIPE_SLOT               (-1)
 
-#define TOTAL_FALLBACK_RECIPES                  (69)
-#define TOTAL_FALLBACK_RECIPE_INPUTS            (166)
+#define TOTAL_FALLBACK_RECIPES                  (92)
+#define TOTAL_FALLBACK_RECIPE_INPUTS            (221)
 #define TOTAL_BUILTIN_ENTERPRISES               (16)
 
 // =============================================================================
@@ -246,7 +246,30 @@ static stock const sFallbackRecipeMeta[TOTAL_FALLBACK_RECIPES][E_FALLBACK_RECIPE
     { 66, 63, 2, CRAFT_STATION_HAND, SKILL_SURVIVALISM, 0, 5 },
     { 67, 64, 1, CRAFT_STATION_WORKBENCH_CHEM, SKILL_CHEMISTRY, 100, 10 },
     { 68, 66, 3, CRAFT_STATION_WORKBENCH_CHEM, SKILL_CHEMISTRY, 500, 25 },
-    { 69, 67, 1, CRAFT_STATION_WORKBENCH_CHEM, SKILL_CHEMISTRY, 200, 15 }
+    { 69, 67, 1, CRAFT_STATION_WORKBENCH_CHEM, SKILL_CHEMISTRY, 200, 15 },
+    { 70, 92, 60, CRAFT_STATION_WORKBENCH_WEAPON, SKILL_GUNSMITHING, 100, 10 },
+    { 71, 93, 35, CRAFT_STATION_WORKBENCH_WEAPON, SKILL_GUNSMITHING, 250, 12 },
+    { 72, 94, 24, CRAFT_STATION_WORKBENCH_WEAPON, SKILL_GUNSMITHING, 200, 12 },
+    { 73, 95, 60, CRAFT_STATION_WORKBENCH_WEAPON, SKILL_GUNSMITHING, 450, 15 },
+    { 74, 96, 60, CRAFT_STATION_WORKBENCH_WEAPON, SKILL_GUNSMITHING, 500, 16 },
+    { 75, 97, 60, CRAFT_STATION_WORKBENCH_WEAPON, SKILL_GUNSMITHING, 500, 16 },
+    { 76, 98, 30, CRAFT_STATION_WORKBENCH_WEAPON, SKILL_GUNSMITHING, 600, 18 },
+    { 77, 99, 1, CRAFT_STATION_WORKBENCH_WEAPON, SKILL_DEMOLITIONS, 700, 25 },
+    { 78, 100, 1, CRAFT_STATION_FACTORY_ASSEMBLY, SKILL_DEMOLITIONS, 850, 35 },
+    { 79, 101, 50, CRAFT_STATION_WORKBENCH_CHEM, SKILL_CHEMISTRY, 300, 15 },
+    { 80, 102, 1, CRAFT_STATION_WORKBENCH_WEAPON, SKILL_GUNSMITHING, 580, 28 },
+    { 81, 103, 2, CRAFT_STATION_WORKBENCH_CHEM, SKILL_CHEMISTRY, 100, 8 },
+    { 82, 104, 1, CRAFT_STATION_WORKBENCH_WEAPON, SKILL_GUNSMITHING, 400, 18 },
+    { 83, 105, 1, CRAFT_STATION_FACTORY_ASSEMBLY, SKILL_GUNSMITHING, 500, 22 },
+    { 84, 106, 1, CRAFT_STATION_WORKBENCH_WEAPON, SKILL_GUNSMITHING, 250, 14 },
+    { 85, 107, 1, CRAFT_STATION_WORKBENCH_WEAPON, SKILL_GUNSMITHING, 200, 12 },
+    { 86, 108, 1, CRAFT_STATION_WORKBENCH_WEAPON, SKILL_GUNSMITHING, 350, 15 },
+    { 87, 109, 1, CRAFT_STATION_HAND, SKILL_SURVIVALISM, 150, 10 },
+    { 88, 114, 1, CRAFT_STATION_FACTORY_METALLURGY, SKILL_METALLURGY, 400, 16 },
+    { 89, 110, 1, CRAFT_STATION_WORKBENCH_WEAPON, SKILL_GUNSMITHING, 250, 16 },
+    { 90, 111, 1, CRAFT_STATION_WORKBENCH_WEAPON, SKILL_GUNSMITHING, 450, 22 },
+    { 91, 112, 1, CRAFT_STATION_FACTORY_ASSEMBLY, SKILL_GUNSMITHING, 700, 32 },
+    { 92, 113, 1, CRAFT_STATION_WORKBENCH_WEAPON, SKILL_GUNSMITHING, 400, 18 }
 };
 
 static stock const sFallbackRecipeInputs[TOTAL_FALLBACK_RECIPE_INPUTS][3] =
@@ -416,7 +439,30 @@ static stock const sFallbackRecipeInputs[TOTAL_FALLBACK_RECIPE_INPUTS][3] =
     { 68, 81, 3 },
     { 68, 79, 1 },
     { 69, 80, 1 },
-    { 69, 81, 1 }
+    { 69, 81, 1 },
+    { 70, 82, 1 }, { 70, 87, 1 },
+    { 71, 82, 1 }, { 71, 87, 2 },
+    { 72, 82, 1 }, { 72, 86, 1 }, { 72, 87, 1 },
+    { 73, 82, 1 }, { 73, 87, 2 },
+    { 74, 82, 2 }, { 74, 87, 2 },
+    { 75, 82, 1 }, { 75, 87, 2 },
+    { 76, 82, 2 }, { 76, 87, 2 },
+    { 77, 82, 2 }, { 77, 87, 3 }, { 77, 81, 1 },
+    { 78, 82, 3 }, { 78, 87, 4 }, { 78, 86, 1 },
+    { 79, 90, 2 }, { 79, 81, 1 },
+    { 80, 82, 3 }, { 80, 86, 1 }, { 80, 83, 2 }, { 80, 87, 2 },
+    { 81, 76, 1 }, { 81, 81, 1 },
+    { 82, 82, 1 }, { 82, 83, 1 },
+    { 83, 82, 1 }, { 83, 86, 1 }, { 83, 84, 1 },
+    { 84, 86, 1 }, { 84, 83, 1 },
+    { 85, 86, 1 }, { 85, 85, 1 },
+    { 86, 82, 1 }, { 86, 83, 1 },
+    { 87, 89, 2 }, { 87, 85, 1 },
+    { 88, 77, 2 }, { 88, 81, 1 },
+    { 89, 89, 3 }, { 89, 86, 1 },
+    { 90, 89, 4 }, { 90, 82, 2 }, { 90, 114, 1 },
+    { 91, 89, 4 }, { 91, 82, 3 }, { 91, 114, 3 },
+    { 92, 89, 2 }, { 92, 82, 1 }, { 92, 86, 1 }
 };
 
 // =============================================================================

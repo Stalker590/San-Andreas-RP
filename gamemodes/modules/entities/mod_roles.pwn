@@ -462,12 +462,15 @@ static stock Internal_IssueStarterItem(
         targetSlot = layer2_slot;
     }
 
+    new const caliberDefId = Item_GetCaliberDefIdForWeapon(def_id);
+    new const weaponStoredAmmo = (caliberDefId > 0) ? 0 : ammo_count;
+
     new itemSlot = INVALID_STORAGE_ITEM_SLOT;
     new E_STORAGE_RESULT:res = Storage_AddItem(
         targetSlot,
         def_id,
         amount,
-        ammo_count,
+        weaponStoredAmmo,
         100.0,
         metaInt1,
         metaInt2,
@@ -480,12 +483,27 @@ static stock Internal_IssueStarterItem(
             layer1_slot,
             def_id,
             amount,
-            ammo_count,
+            weaponStoredAmmo,
             100.0,
             metaInt1,
             metaInt2,
             metaStr,
             itemSlot);
+    }
+
+    if (caliberDefId > 0 && ammo_count > 0 && Storage_IsValidSlot(layer1_slot))
+    {
+        new ammoItemSlot = INVALID_STORAGE_ITEM_SLOT;
+        Storage_AddItem(
+            layer1_slot,
+            caliberDefId,
+            ammo_count,
+            0,
+            100.0,
+            0,
+            0,
+            "",
+            ammoItemSlot);
     }
     return 1;
 }

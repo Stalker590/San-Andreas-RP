@@ -987,7 +987,7 @@ stock Storage_GetCurrentWeight(slot_id, depth = 0)
             new const amount = sStorageItems[currItem][E_SITEM_AMOUNT];
             new const ammo = sStorageItems[currItem][E_SITEM_AMMO_COUNT];
 
-            totalWeightG += Item_CalculateInstanceWeight(defId, amount, ammo);
+            totalWeightG += Item_CalculateInstanceWeight(defId, amount, ammo, sStorageItems[currItem][E_SITEM_META_INT1]);
 
             new const nestedSlot = sStorageItems[currItem][E_SITEM_NESTED_STORAGE_SLOT];
             if (nestedSlot != INVALID_STORAGE_SLOT && depth < MAX_NESTING_DEPTH)
@@ -1159,7 +1159,7 @@ stock E_STORAGE_RESULT:Storage_AddItem(
         }
     }
 
-    new const addedWeightG = Item_CalculateInstanceWeight(def_id, amount, ammo_count);
+    new const addedWeightG = Item_CalculateInstanceWeight(def_id, amount, ammo_count, meta_int1);
     new const addedVolumeMl = Item_CalculateInstanceVolume(def_id, amount);
 
     new const currentWeightG = Storage_GetCurrentWeight(storage_slot);
@@ -1540,7 +1540,7 @@ stock E_STORAGE_RESULT:Storage_TransferItem(
     }
 
     // 5. Расчет перемещаемой массы и объема (включая внутреннее содержимое рюкзака)
-    new transferWeightG = Item_CalculateInstanceWeight(defId, amount, (amount == sStorageItems[item_slot][E_SITEM_AMOUNT]) ? itemAmmo : 0);
+    new transferWeightG = Item_CalculateInstanceWeight(defId, amount, (amount == sStorageItems[item_slot][E_SITEM_AMOUNT]) ? itemAmmo : 0, metaInt1);
     new const transferVolumeMl = Item_CalculateInstanceVolume(defId, amount);
 
     if (nestedSlot != INVALID_STORAGE_SLOT && Storage_IsValidSlot(nestedSlot))
