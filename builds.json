@@ -1,0 +1,7218 @@
+{
+  "schema_version": "1.0.0",
+  "project": "SAN_ANDREAS_RP",
+  "defaults": {
+    "virtual_world_offset": 10000,
+    "storage_limits": {
+      "TRAILER": {
+        "max_weight_g": 80000,
+        "max_volume_ml": 100000,
+        "lock_level": 1
+      },
+      "APARTMENT": {
+        "max_weight_g": 120000,
+        "max_volume_ml": 150000,
+        "lock_level": 2
+      },
+      "HOUSE": {
+        "max_weight_g": 250000,
+        "max_volume_ml": 300000,
+        "lock_level": 2
+      },
+      "MANSION": {
+        "max_weight_g": 600000,
+        "max_volume_ml": 750000,
+        "lock_level": 4
+      },
+      "COMMERCIAL": {
+        "max_weight_g": 500000,
+        "max_volume_ml": 600000,
+        "lock_level": 3
+      },
+      "WAREHOUSE": {
+        "max_weight_g": 2000000,
+        "max_volume_ml": 2500000,
+        "lock_level": 4
+      },
+      "GARAGE": {
+        "max_weight_g": 400000,
+        "max_volume_ml": 500000,
+        "lock_level": 3
+      },
+      "ORG_HQ": {
+        "max_weight_g": 1500000,
+        "max_volume_ml": 2000000,
+        "lock_level": 5
+      }
+    }
+  },
+  "factions_hq": [
+    {
+      "org_id": 1,
+      "tag": "GOV",
+      "name": "Los Santos City Hall & State Capitol",
+      "prop_type": "ORG_HQ",
+      "preset_id": 22,
+      "ext": [
+        1481.03,
+        -1771.25,
+        18.79
+      ],
+      "vault": {
+        "pos": [
+          359.71,
+          173.62,
+          1008.38
+        ],
+        "interior": 3,
+        "vw": 10001
+      },
+      "armory": {
+        "pos": [
+          364.12,
+          173.62,
+          1008.38
+        ],
+        "interior": 3,
+        "vw": 10001
+      },
+      "garage": [
+        1465.2,
+        -1785.4,
+        13.54,
+        180.0
+      ]
+    },
+    {
+      "org_id": 2,
+      "tag": "LSPD",
+      "name": "LSPD Central Precinct",
+      "prop_type": "ORG_HQ",
+      "preset_id": 19,
+      "ext": [
+        1555.49,
+        -1675.61,
+        16.19
+      ],
+      "vault": {
+        "pos": [
+          254.21,
+          77.45,
+          1003.64
+        ],
+        "interior": 6,
+        "vw": 10002
+      },
+      "armory": {
+        "pos": [
+          258.1,
+          73.12,
+          1003.64
+        ],
+        "interior": 6,
+        "vw": 10002
+      },
+      "garage": [
+        1588.12,
+        -1638.01,
+        13.41,
+        90.0
+      ]
+    },
+    {
+      "org_id": 3,
+      "tag": "SFPD",
+      "name": "SFPD Headquarters",
+      "prop_type": "ORG_HQ",
+      "preset_id": 20,
+      "ext": [
+        -1605.55,
+        710.31,
+        13.86
+      ],
+      "vault": {
+        "pos": [
+          215.4,
+          118.2,
+          1003.21
+        ],
+        "interior": 10,
+        "vw": 10003
+      },
+      "armory": {
+        "pos": [
+          219.85,
+          118.2,
+          1003.21
+        ],
+        "interior": 10,
+        "vw": 10003
+      },
+      "garage": [
+        -1632.4,
+        688.15,
+        7.18,
+        90.0
+      ]
+    },
+    {
+      "org_id": 4,
+      "tag": "LVPD",
+      "name": "LVPD Headquarters",
+      "prop_type": "ORG_HQ",
+      "preset_id": 21,
+      "ext": [
+        2287.07,
+        2432.35,
+        10.82
+      ],
+      "vault": {
+        "pos": [
+          288.74,
+          167.65,
+          1007.17
+        ],
+        "interior": 3,
+        "vw": 10004
+      },
+      "armory": {
+        "pos": [
+          293.1,
+          167.65,
+          1007.17
+        ],
+        "interior": 3,
+        "vw": 10004
+      },
+      "garage": [
+        2290.15,
+        2468.5,
+        10.82,
+        180.0
+      ]
+    },
+    {
+      "org_id": 5,
+      "tag": "SASD",
+      "name": "Dillimore Sheriff Station",
+      "prop_type": "ORG_HQ",
+      "preset_id": 19,
+      "ext": [
+        624.51,
+        -571.32,
+        16.33
+      ],
+      "vault": {
+        "pos": [
+          254.21,
+          77.45,
+          1003.64
+        ],
+        "interior": 6,
+        "vw": 10005
+      },
+      "armory": {
+        "pos": [
+          258.1,
+          73.12,
+          1003.64
+        ],
+        "interior": 6,
+        "vw": 10005
+      },
+      "garage": [
+        612.8,
+        -588.9,
+        17.22,
+        270.0
+      ]
+    },
+    {
+      "org_id": 6,
+      "tag": "LSa",
+      "name": "Ocean Docks Military Depot",
+      "prop_type": "ORG_HQ",
+      "preset_id": 16,
+      "ext": [
+        2756.3,
+        -2454.12,
+        13.64
+      ],
+      "vault": {
+        "pos": [
+          2752.1,
+          -2462.4,
+          13.64
+        ],
+        "interior": 0,
+        "vw": 0
+      },
+      "armory": {
+        "pos": [
+          2748.5,
+          -2462.4,
+          13.64
+        ],
+        "interior": 0,
+        "vw": 0
+      },
+      "garage": [
+        2770.1,
+        -2440.2,
+        13.64,
+        90.0
+      ]
+    },
+    {
+      "org_id": 7,
+      "tag": "SFA",
+      "name": "Easter Basin Naval Station",
+      "prop_type": "ORG_HQ",
+      "preset_id": 16,
+      "ext": [
+        -1526.4,
+        482.15,
+        7.18
+      ],
+      "vault": {
+        "pos": [
+          -1532.1,
+          475.2,
+          7.18
+        ],
+        "interior": 0,
+        "vw": 0
+      },
+      "armory": {
+        "pos": [
+          -1536.4,
+          475.2,
+          7.18
+        ],
+        "interior": 0,
+        "vw": 0
+      },
+      "garage": [
+        -1510.2,
+        495.3,
+        7.18,
+        0.0
+      ]
+    },
+    {
+      "org_id": 8,
+      "tag": "LVA",
+      "name": "Area 69 Restricted Garrison",
+      "prop_type": "ORG_HQ",
+      "preset_id": 16,
+      "ext": [
+        213.45,
+        1875.12,
+        13.14
+      ],
+      "vault": {
+        "pos": [
+          205.2,
+          1868.4,
+          13.14
+        ],
+        "interior": 0,
+        "vw": 0
+      },
+      "armory": {
+        "pos": [
+          201.1,
+          1868.4,
+          13.14
+        ],
+        "interior": 0,
+        "vw": 0
+      },
+      "garage": [
+        225.6,
+        1890.3,
+        17.64,
+        180.0
+      ]
+    },
+    {
+      "org_id": 9,
+      "tag": "FBI",
+      "name": "FBI San Fierro Field Office",
+      "prop_type": "ORG_HQ",
+      "preset_id": 22,
+      "ext": [
+        -2455.38,
+        503.85,
+        30.07
+      ],
+      "vault": {
+        "pos": [
+          359.71,
+          173.62,
+          1008.38
+        ],
+        "interior": 3,
+        "vw": 10009
+      },
+      "armory": {
+        "pos": [
+          364.12,
+          173.62,
+          1008.38
+        ],
+        "interior": 3,
+        "vw": 10009
+      },
+      "garage": [
+        -2438.1,
+        520.4,
+        29.91,
+        270.0
+      ]
+    },
+    {
+      "org_id": 10,
+      "tag": "CIA",
+      "name": "CIA Mulholland Covert Facility",
+      "prop_type": "ORG_HQ",
+      "preset_id": 15,
+      "ext": [
+        1124.3,
+        -834.15,
+        108.05
+      ],
+      "vault": {
+        "pos": [
+          1494.32,
+          1304.94,
+          1093.28
+        ],
+        "interior": 3,
+        "vw": 10010
+      },
+      "armory": {
+        "pos": [
+          1498.1,
+          1304.94,
+          1093.28
+        ],
+        "interior": 3,
+        "vw": 10010
+      },
+      "garage": [
+        1110.5,
+        -825.4,
+        107.8,
+        90.0
+      ]
+    },
+    {
+      "org_id": 11,
+      "tag": "ICE",
+      "name": "ICE Border & Customs HQ",
+      "prop_type": "ORG_HQ",
+      "preset_id": 14,
+      "ext": [
+        55.12,
+        -1531.4,
+        5.18
+      ],
+      "vault": {
+        "pos": [
+          50.4,
+          -1538.2,
+          5.18
+        ],
+        "interior": 0,
+        "vw": 0
+      },
+      "armory": {
+        "pos": [
+          47.1,
+          -1538.2,
+          5.18
+        ],
+        "interior": 0,
+        "vw": 0
+      },
+      "garage": [
+        62.3,
+        -1520.1,
+        4.95,
+        80.0
+      ]
+    },
+    {
+      "org_id": 12,
+      "tag": "EMS",
+      "name": "All Saints General Hospital",
+      "prop_type": "ORG_HQ",
+      "preset_id": 14,
+      "ext": [
+        1172.85,
+        -1323.31,
+        15.4
+      ],
+      "vault": {
+        "pos": [
+          1178.4,
+          -1328.1,
+          14.12
+        ],
+        "interior": 0,
+        "vw": 0
+      },
+      "armory": {
+        "pos": [
+          1182.1,
+          -1328.1,
+          14.12
+        ],
+        "interior": 0,
+        "vw": 0
+      },
+      "garage": [
+        1155.2,
+        -1338.5,
+        13.98,
+        270.0
+      ]
+    },
+    {
+      "org_id": 13,
+      "tag": "PMC",
+      "name": "SecureCorp Tactical Compound",
+      "prop_type": "ORG_HQ",
+      "preset_id": 16,
+      "ext": [
+        1632.45,
+        745.18,
+        10.82
+      ],
+      "vault": {
+        "pos": [
+          1626.1,
+          738.5,
+          10.82
+        ],
+        "interior": 0,
+        "vw": 0
+      },
+      "armory": {
+        "pos": [
+          1622.3,
+          738.5,
+          10.82
+        ],
+        "interior": 0,
+        "vw": 0
+      },
+      "garage": [
+        1648.2,
+        760.4,
+        10.82,
+        180.0
+      ]
+    },
+    {
+      "org_id": 14,
+      "tag": "PORT",
+      "name": "San Andreas Port Authority",
+      "prop_type": "ORG_HQ",
+      "preset_id": 14,
+      "ext": [
+        2482.15,
+        -2648.3,
+        13.65
+      ],
+      "vault": {
+        "pos": [
+          2476.4,
+          -2655.1,
+          13.65
+        ],
+        "interior": 0,
+        "vw": 0
+      },
+      "armory": {
+        "pos": [
+          2472.8,
+          -2655.1,
+          13.65
+        ],
+        "interior": 0,
+        "vw": 0
+      },
+      "garage": [
+        2495.1,
+        -2635.2,
+        13.65,
+        90.0
+      ]
+    },
+    {
+      "org_id": 15,
+      "tag": "NEWS",
+      "name": "SAN News Broadcasting Center",
+      "prop_type": "ORG_HQ",
+      "preset_id": 15,
+      "ext": [
+        736.12,
+        -1348.55,
+        13.52
+      ],
+      "vault": {
+        "pos": [
+          1494.32,
+          1304.94,
+          1093.28
+        ],
+        "interior": 3,
+        "vw": 10015
+      },
+      "armory": {
+        "pos": [
+          1498.1,
+          1304.94,
+          1093.28
+        ],
+        "interior": 3,
+        "vw": 10015
+      },
+      "garage": [
+        752.4,
+        -1336.2,
+        13.52,
+        180.0
+      ]
+    },
+    {
+      "org_id": 16,
+      "tag": "GROVE",
+      "name": "Grove Street Families Cul-de-Sac",
+      "prop_type": "ORG_HQ",
+      "preset_id": 12,
+      "ext": [
+        2495.32,
+        -1690.75,
+        14.76
+      ],
+      "vault": {
+        "pos": [
+          2495.98,
+          -1692.08,
+          1014.74
+        ],
+        "interior": 3,
+        "vw": 10016
+      },
+      "armory": {
+        "pos": [
+          2492.4,
+          -1695.1,
+          1014.74
+        ],
+        "interior": 3,
+        "vw": 10016
+      },
+      "garage": [
+        2505.8,
+        -1678.4,
+        13.38,
+        90.0
+      ]
+    },
+    {
+      "org_id": 17,
+      "tag": "BALLAS",
+      "name": "Ballas Idlewood Crack Den",
+      "prop_type": "ORG_HQ",
+      "preset_id": 11,
+      "ext": [
+        2145.62,
+        -1808.44,
+        16.14
+      ],
+      "vault": {
+        "pos": [
+          2468.84,
+          -1698.24,
+          1013.51
+        ],
+        "interior": 2,
+        "vw": 10017
+      },
+      "armory": {
+        "pos": [
+          2464.1,
+          -1701.5,
+          1013.51
+        ],
+        "interior": 2,
+        "vw": 10017
+      },
+      "garage": [
+        2132.4,
+        -1815.2,
+        13.55,
+        270.0
+      ]
+    },
+    {
+      "org_id": 18,
+      "tag": "VAGOS",
+      "name": "Los Santos Vagos Las Colinas HQ",
+      "prop_type": "ORG_HQ",
+      "preset_id": 5,
+      "ext": [
+        2785.4,
+        -1185.22,
+        69.4
+      ],
+      "vault": {
+        "pos": [
+          2365.25,
+          -1135.58,
+          1050.87
+        ],
+        "interior": 8,
+        "vw": 10018
+      },
+      "armory": {
+        "pos": [
+          2361.4,
+          -1132.1,
+          1050.87
+        ],
+        "interior": 8,
+        "vw": 10018
+      },
+      "garage": [
+        2774.1,
+        -1198.5,
+        69.4,
+        180.0
+      ]
+    },
+    {
+      "org_id": 19,
+      "tag": "AZTECAS",
+      "name": "Varrios Los Aztecas El Corona HQ",
+      "prop_type": "ORG_HQ",
+      "preset_id": 4,
+      "ext": [
+        1672.18,
+        -2112.45,
+        13.54
+      ],
+      "vault": {
+        "pos": [
+          2233.69,
+          -1115.26,
+          1050.88
+        ],
+        "interior": 5,
+        "vw": 10019
+      },
+      "armory": {
+        "pos": [
+          2230.1,
+          -1112.4,
+          1050.88
+        ],
+        "interior": 5,
+        "vw": 10019
+      },
+      "garage": [
+        1685.3,
+        -2102.1,
+        13.54,
+        90.0
+      ]
+    },
+    {
+      "org_id": 20,
+      "tag": "TRIADS",
+      "name": "San Fierro Triads Chinatown HQ",
+      "prop_type": "ORG_HQ",
+      "preset_id": 9,
+      "ext": [
+        -2185.42,
+        698.15,
+        53.89
+      ],
+      "vault": {
+        "pos": [
+          2324.41,
+          -1149.54,
+          1050.71
+        ],
+        "interior": 12,
+        "vw": 10020
+      },
+      "armory": {
+        "pos": [
+          2320.2,
+          -1146.1,
+          1050.71
+        ],
+        "interior": 12,
+        "vw": 10020
+      },
+      "garage": [
+        -2198.1,
+        685.4,
+        53.89,
+        270.0
+      ]
+    },
+    {
+      "org_id": 21,
+      "tag": "MAFIA",
+      "name": "Las Venturas Crime Syndicate HQ",
+      "prop_type": "ORG_HQ",
+      "preset_id": 10,
+      "ext": [
+        2195.88,
+        1677.12,
+        12.36
+      ],
+      "vault": {
+        "pos": [
+          1261.11,
+          -785.4,
+          1091.9
+        ],
+        "interior": 5,
+        "vw": 10021
+      },
+      "armory": {
+        "pos": [
+          1257.4,
+          -782.1,
+          1091.9
+        ],
+        "interior": 5,
+        "vw": 10021
+      },
+      "garage": [
+        2180.4,
+        1662.3,
+        11.04,
+        180.0
+      ]
+    }
+  ],
+  "residential_seed": [
+    {
+      "name": "Ganton Bungalow #1",
+      "prop_type": "HOUSE",
+      "preset_id": 2,
+      "price_usd": 18000,
+      "rent_usd": 120,
+      "garage_cap": 1,
+      "ext": [
+        2486.41,
+        -1645.12,
+        14.07
+      ]
+    },
+    {
+      "name": "Ganton Bungalow #2",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 21000,
+      "rent_usd": 140,
+      "garage_cap": 1,
+      "ext": [
+        2512.88,
+        -1673.44,
+        13.85
+      ]
+    },
+    {
+      "name": "Idlewood House #1",
+      "prop_type": "HOUSE",
+      "preset_id": 2,
+      "price_usd": 19500,
+      "rent_usd": 130,
+      "garage_cap": 0,
+      "ext": [
+        2068.14,
+        -1703.52,
+        14.14
+      ]
+    },
+    {
+      "name": "Willowfield Shack #1",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 12000,
+      "rent_usd": 80,
+      "garage_cap": 0,
+      "ext": [
+        2438.92,
+        -1976.18,
+        13.54
+      ]
+    },
+    {
+      "name": "Angel Pine Forest Cabin #1",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 14500,
+      "rent_usd": 95,
+      "garage_cap": 1,
+      "ext": [
+        -2162.45,
+        -2385.12,
+        30.62
+      ]
+    },
+    {
+      "name": "Shady Creeks Woods Cabin #2",
+      "prop_type": "HOUSE",
+      "preset_id": 2,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        -1635.2,
+        -2238.44,
+        31.47
+      ]
+    },
+    {
+      "name": "Palomino Creek House #1",
+      "prop_type": "HOUSE",
+      "preset_id": 4,
+      "price_usd": 42000,
+      "rent_usd": 280,
+      "garage_cap": 1,
+      "ext": [
+        2268.55,
+        -75.12,
+        26.77
+      ]
+    },
+    {
+      "name": "Blueberry Farm House #1",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 35000,
+      "rent_usd": 230,
+      "garage_cap": 1,
+      "ext": [
+        245.18,
+        -54.88,
+        1.57
+      ]
+    },
+    {
+      "name": "Fort Carson Desert Trailer #1",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 13500,
+      "rent_usd": 90,
+      "garage_cap": 1,
+      "ext": [
+        -342.15,
+        1185.4,
+        19.74
+      ]
+    },
+    {
+      "name": "Prickle Pine LV Residence #1",
+      "prop_type": "HOUSE",
+      "preset_id": 7,
+      "price_usd": 145000,
+      "rent_usd": 950,
+      "garage_cap": 2,
+      "ext": [
+        1398.45,
+        2758.12,
+        10.82
+      ]
+    },
+    {
+      "name": "Redsands West LV House #2",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 95000,
+      "rent_usd": 620,
+      "garage_cap": 2,
+      "ext": [
+        1325.18,
+        2124.66,
+        11.01
+      ]
+    },
+    {
+      "name": "Vinewood Hills Mansion #1",
+      "prop_type": "MANSION",
+      "preset_id": 10,
+      "price_usd": 480000,
+      "rent_usd": 3200,
+      "garage_cap": 4,
+      "ext": [
+        1298.75,
+        -798.42,
+        84.14
+      ]
+    },
+    {
+      "name": "Richman Estate Mansion #2",
+      "prop_type": "MANSION",
+      "preset_id": 9,
+      "price_usd": 420000,
+      "rent_usd": 2800,
+      "garage_cap": 3,
+      "ext": [
+        324.18,
+        -1188.55,
+        76.44
+      ]
+    },
+    {
+      "name": "Queens San Fierro House #1",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 720,
+      "garage_cap": 2,
+      "ext": [
+        -2522.4,
+        1216.85,
+        37.42
+      ]
+    },
+    {
+      "name": "County Rural House #1",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -184.885,
+        1165.57,
+        19.742
+      ]
+    },
+    {
+      "name": "County Rural House #2",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -310.461,
+        824.495,
+        14.242
+      ]
+    },
+    {
+      "name": "County Rural House #3",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -314.651,
+        830.114,
+        14.242
+      ]
+    },
+    {
+      "name": "Forest & Mountain Cabin #4",
+      "prop_type": "HOUSE",
+      "preset_id": 2,
+      "price_usd": 26000,
+      "rent_usd": 170,
+      "garage_cap": 1,
+      "ext": [
+        -109.515,
+        1001.52,
+        296.92
+      ]
+    },
+    {
+      "name": "County Rural House #5",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -201.185,
+        1134.83,
+        19.742
+      ]
+    },
+    {
+      "name": "County Rural House #6",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -72.246,
+        1155.31,
+        19.742
+      ]
+    },
+    {
+      "name": "County Rural House #7",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -140.199,
+        1206.01,
+        19.742
+      ]
+    },
+    {
+      "name": "County Rural House #8",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -140.245,
+        1215.67,
+        19.742
+      ]
+    },
+    {
+      "name": "County Rural House #9",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -208.158,
+        973.9,
+        18.84
+      ]
+    },
+    {
+      "name": "County Rural House #10",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -319.788,
+        1055.7,
+        19.318
+      ]
+    },
+    {
+      "name": "County Rural House #11",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -115.079,
+        1105.79,
+        19.134
+      ]
+    },
+    {
+      "name": "County Rural House #12",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -112.326,
+        1136.24,
+        19.742
+      ]
+    },
+    {
+      "name": "County Rural House #13",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -93.017,
+        1091.03,
+        19.742
+      ]
+    },
+    {
+      "name": "County Rural House #14",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -99.34,
+        1083.54,
+        19.742
+      ]
+    },
+    {
+      "name": "County Rural House #15",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -266.663,
+        1127.74,
+        19.742
+      ]
+    },
+    {
+      "name": "County Rural House #16",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -261.147,
+        1120.33,
+        20.94
+      ]
+    },
+    {
+      "name": "County Rural House #17",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -266.583,
+        1152.41,
+        19.742
+      ]
+    },
+    {
+      "name": "County Rural House #18",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -258.849,
+        1151.1,
+        20.94
+      ]
+    },
+    {
+      "name": "County Rural House #19",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -86.655,
+        1132.43,
+        19.593
+      ]
+    },
+    {
+      "name": "County Rural House #20",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        263.49,
+        1400.43,
+        10.5
+      ]
+    },
+    {
+      "name": "County Rural House #21",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -240.848,
+        1210.12,
+        20.382
+      ]
+    },
+    {
+      "name": "County Rural House #22",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        796.615,
+        1692.96,
+        5.281
+      ]
+    },
+    {
+      "name": "County Rural House #23",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -80.568,
+        1132.52,
+        19.8
+      ]
+    },
+    {
+      "name": "County Rural House #24",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -80.568,
+        1124.51,
+        19.8
+      ]
+    },
+    {
+      "name": "County Rural House #25",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -80.568,
+        1116.56,
+        19.8
+      ]
+    },
+    {
+      "name": "County Rural House #26",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        282.319,
+        1390.42,
+        11.641
+      ]
+    },
+    {
+      "name": "County Rural House #27",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        276.352,
+        1390.42,
+        11.641
+      ]
+    },
+    {
+      "name": "County Rural House #28",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        270.268,
+        1390.42,
+        11.641
+      ]
+    },
+    {
+      "name": "County Rural House #29",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        264.652,
+        1390.42,
+        11.641
+      ]
+    },
+    {
+      "name": "County Rural House #30",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -235.389,
+        1217.78,
+        19.938
+      ]
+    },
+    {
+      "name": "County Rural House #31",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -168.93,
+        1022.76,
+        19.617
+      ]
+    },
+    {
+      "name": "County Rural House #32",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -92.576,
+        1156.04,
+        19.742
+      ]
+    },
+    {
+      "name": "County Rural House #33",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -93.053,
+        1163.35,
+        19.742
+      ]
+    },
+    {
+      "name": "County Rural House #34",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -85.787,
+        1163.45,
+        19.742
+      ]
+    },
+    {
+      "name": "County Rural House #35",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -270.172,
+        1123.58,
+        19.503
+      ]
+    },
+    {
+      "name": "County Rural House #36",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -151.409,
+        1206.33,
+        19.742
+      ]
+    },
+    {
+      "name": "County Rural House #37",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -211.435,
+        1000.15,
+        19.672
+      ]
+    },
+    {
+      "name": "County Rural House #38",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -210.845,
+        995.489,
+        19.579
+      ]
+    },
+    {
+      "name": "County Rural House #39",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -210.43,
+        987.44,
+        19.416
+      ]
+    },
+    {
+      "name": "County Rural House #40",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -227.349,
+        999.704,
+        19.595
+      ]
+    },
+    {
+      "name": "County Rural House #41",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -227.893,
+        992.429,
+        19.527
+      ]
+    },
+    {
+      "name": "County Rural House #42",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -233.022,
+        983.654,
+        19.466
+      ]
+    },
+    {
+      "name": "County Rural House #43",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -247.051,
+        1130.66,
+        19.657
+      ]
+    },
+    {
+      "name": "County Rural House #44",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -252.786,
+        1134.22,
+        19.754
+      ]
+    },
+    {
+      "name": "Forest & Mountain Cabin #45",
+      "prop_type": "HOUSE",
+      "preset_id": 2,
+      "price_usd": 26000,
+      "rent_usd": 170,
+      "garage_cap": 1,
+      "ext": [
+        -331.993,
+        1052.57,
+        26.085
+      ]
+    },
+    {
+      "name": "County Rural House #46",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -304.844,
+        1036.22,
+        19.594
+      ]
+    },
+    {
+      "name": "County Rural House #47",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -304.472,
+        1027.97,
+        19.594
+      ]
+    },
+    {
+      "name": "County Rural House #48",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -305.087,
+        1019.83,
+        19.594
+      ]
+    },
+    {
+      "name": "County Rural House #49",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -304.673,
+        1011.88,
+        19.829
+      ]
+    },
+    {
+      "name": "County Rural House #50",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -305.267,
+        1007.39,
+        19.832
+      ]
+    },
+    {
+      "name": "County Rural House #51",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -129.332,
+        1111.28,
+        19.75
+      ]
+    },
+    {
+      "name": "County Rural House #52",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -119.577,
+        1111.26,
+        19.628
+      ]
+    },
+    {
+      "name": "County Rural House #53",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -112.995,
+        1119.99,
+        19.614
+      ]
+    },
+    {
+      "name": "County Rural House #54",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -113.131,
+        1112.45,
+        19.617
+      ]
+    },
+    {
+      "name": "County Rural House #55",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -87.252,
+        1077.57,
+        19.788
+      ]
+    },
+    {
+      "name": "County Rural House #56",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -80.55,
+        1077.68,
+        19.799
+      ]
+    },
+    {
+      "name": "San Fierro Residence #1",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1720.94,
+        1359.86,
+        7.185
+      ]
+    },
+    {
+      "name": "San Fierro Residence #2",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1676.13,
+        432.213,
+        7.18
+      ]
+    },
+    {
+      "name": "San Fierro Residence #3",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1676.57,
+        419.259,
+        7.798
+      ]
+    },
+    {
+      "name": "San Fierro Residence #4",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1669.92,
+        412.716,
+        7.798
+      ]
+    },
+    {
+      "name": "San Fierro Residence #5",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1662.04,
+        1205.78,
+        21.249
+      ]
+    },
+    {
+      "name": "San Fierro Residence #6",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1648.56,
+        1217.28,
+        7.188
+      ]
+    },
+    {
+      "name": "San Fierro Residence #7",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1694.2,
+        951.357,
+        24.891
+      ]
+    },
+    {
+      "name": "San Fierro Residence #8",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2442.72,
+        755.413,
+        35.172
+      ]
+    },
+    {
+      "name": "San Fierro Residence #9",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2420.14,
+        969.784,
+        45.297
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #10",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        2575.53,
+        -2161.04,
+        -0.219
+      ]
+    },
+    {
+      "name": "San Fierro Residence #11",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2411.21,
+        973.628,
+        45.861
+      ]
+    },
+    {
+      "name": "San Fierro Residence #12",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1974.1,
+        304.054,
+        35.172
+      ]
+    },
+    {
+      "name": "San Fierro Residence #13",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1966.24,
+        293.742,
+        47.703
+      ]
+    },
+    {
+      "name": "San Fierro Residence #14",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2033.72,
+        148.401,
+        28.836
+      ]
+    },
+    {
+      "name": "San Fierro Residence #15",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1962.75,
+        257.031,
+        35.265
+      ]
+    },
+    {
+      "name": "San Fierro Residence #16",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1946.74,
+        265.58,
+        34.911
+      ]
+    },
+    {
+      "name": "San Fierro Residence #17",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1955.75,
+        302.78,
+        36.248
+      ]
+    },
+    {
+      "name": "San Fierro Residence #18",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1956.2,
+        256.801,
+        41.648
+      ]
+    },
+    {
+      "name": "San Fierro Residence #19",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1961.77,
+        304.284,
+        41.699
+      ]
+    },
+    {
+      "name": "Forest & Mountain Cabin #20",
+      "prop_type": "HOUSE",
+      "preset_id": 2,
+      "price_usd": 26000,
+      "rent_usd": 170,
+      "garage_cap": 1,
+      "ext": [
+        265.403,
+        40.661,
+        90.8
+      ]
+    },
+    {
+      "name": "San Fierro Residence #21",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1947.67,
+        256.908,
+        36.3
+      ]
+    },
+    {
+      "name": "San Fierro Residence #22",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1956.58,
+        256.316,
+        35.171
+      ]
+    },
+    {
+      "name": "San Fierro Residence #23",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1963.3,
+        278.554,
+        40.706
+      ]
+    },
+    {
+      "name": "San Fierro Residence #24",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1947.31,
+        273.573,
+        36.437
+      ]
+    },
+    {
+      "name": "San Fierro Residence #25",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2032.95,
+        161.338,
+        29.046
+      ]
+    },
+    {
+      "name": "Forest & Mountain Cabin #26",
+      "prop_type": "HOUSE",
+      "preset_id": 2,
+      "price_usd": 26000,
+      "rent_usd": 170,
+      "garage_cap": 1,
+      "ext": [
+        -31.732,
+        1003.55,
+        356.739
+      ]
+    },
+    {
+      "name": "San Fierro Residence #27",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2015.26,
+        168.415,
+        27.688
+      ]
+    },
+    {
+      "name": "San Fierro Residence #28",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2026.64,
+        156.856,
+        29.439
+      ]
+    },
+    {
+      "name": "San Fierro Residence #29",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1949.06,
+        269.131,
+        41.047
+      ]
+    },
+    {
+      "name": "San Fierro Residence #30",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2373.78,
+        910.152,
+        45.445
+      ]
+    },
+    {
+      "name": "San Fierro Residence #31",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2672.24,
+        257.93,
+        4.633
+      ]
+    },
+    {
+      "name": "San Fierro Residence #32",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2626.56,
+        208.248,
+        4.812
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #33",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        358.171,
+        -2240.78,
+        137.188
+      ]
+    },
+    {
+      "name": "San Fierro Residence #34",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1808.77,
+        945.851,
+        24.891
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #35",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1966.092,
+        -1277.618,
+        25.234
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #36",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1507.418,
+        -1751.286,
+        13.547
+      ]
+    },
+    {
+      "name": "County Rural House #37",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "San Fierro Residence #38",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1630.92,
+        688.402,
+        7.188
+      ]
+    },
+    {
+      "name": "San Fierro Residence #39",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2284.73,
+        174.729,
+        36.273
+      ]
+    },
+    {
+      "name": "San Fierro Residence #40",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2284.83,
+        160.809,
+        36.303
+      ]
+    },
+    {
+      "name": "Las Venturas Residence #41",
+      "prop_type": "HOUSE",
+      "preset_id": 5,
+      "price_usd": 85000,
+      "rent_usd": 550,
+      "garage_cap": 1,
+      "ext": [
+        1962.62,
+        1337.81,
+        16.787
+      ]
+    },
+    {
+      "name": "Las Venturas Residence #42",
+      "prop_type": "HOUSE",
+      "preset_id": 5,
+      "price_usd": 85000,
+      "rent_usd": 550,
+      "garage_cap": 1,
+      "ext": [
+        1962.69,
+        1346.9,
+        16.672
+      ]
+    },
+    {
+      "name": "San Fierro Residence #43",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1711.77,
+        23.638,
+        3.51
+      ]
+    },
+    {
+      "name": "San Fierro Residence #44",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1647.75,
+        35.098,
+        3.555
+      ]
+    },
+    {
+      "name": "San Fierro Residence #45",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1634.07,
+        31.128,
+        3.555
+      ]
+    },
+    {
+      "name": "San Fierro Residence #46",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1640.4,
+        25.061,
+        3.926
+      ]
+    },
+    {
+      "name": "Forest & Mountain Cabin #47",
+      "prop_type": "HOUSE",
+      "preset_id": 2,
+      "price_usd": 26000,
+      "rent_usd": 170,
+      "garage_cap": 1,
+      "ext": [
+        -387.549,
+        -1415.09,
+        43.156
+      ]
+    },
+    {
+      "name": "Forest & Mountain Cabin #48",
+      "prop_type": "HOUSE",
+      "preset_id": 2,
+      "price_usd": 26000,
+      "rent_usd": 170,
+      "garage_cap": 1,
+      "ext": [
+        -362.294,
+        -1416.58,
+        28.427
+      ]
+    },
+    {
+      "name": "County Rural House #49",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -372.212,
+        -1436.14,
+        24.827
+      ]
+    },
+    {
+      "name": "San Fierro Residence #50",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1572.2,
+        658.631,
+        6.827
+      ]
+    },
+    {
+      "name": "San Fierro Residence #51",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1701.42,
+        687.707,
+        24.645
+      ]
+    },
+    {
+      "name": "Forest & Mountain Cabin #52",
+      "prop_type": "HOUSE",
+      "preset_id": 2,
+      "price_usd": 26000,
+      "rent_usd": 170,
+      "garage_cap": 1,
+      "ext": [
+        -371.403,
+        -1429.6,
+        26.283
+      ]
+    },
+    {
+      "name": "County Rural House #53",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -370.543,
+        -1423.99,
+        24.932
+      ]
+    },
+    {
+      "name": "Forest & Mountain Cabin #54",
+      "prop_type": "HOUSE",
+      "preset_id": 2,
+      "price_usd": 26000,
+      "rent_usd": 170,
+      "garage_cap": 1,
+      "ext": [
+        -367.55,
+        -1416.31,
+        27.962
+      ]
+    },
+    {
+      "name": "County Rural House #55",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -365.009,
+        -1418.4,
+        24.827
+      ]
+    },
+    {
+      "name": "Forest & Mountain Cabin #56",
+      "prop_type": "HOUSE",
+      "preset_id": 2,
+      "price_usd": 26000,
+      "rent_usd": 170,
+      "garage_cap": 1,
+      "ext": [
+        -366.904,
+        -1431.43,
+        35.63
+      ]
+    },
+    {
+      "name": "County Rural House #57",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -364.992,
+        -1426.39,
+        24.887
+      ]
+    },
+    {
+      "name": "San Fierro Residence #58",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1711.17,
+        15.2,
+        4.455
+      ]
+    },
+    {
+      "name": "San Fierro Residence #59",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1547.34,
+        105.948,
+        4.02
+      ]
+    },
+    {
+      "name": "San Fierro Residence #60",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2334.12,
+        -91.392,
+        30.758
+      ]
+    },
+    {
+      "name": "San Fierro Residence #61",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2327.94,
+        -78.008,
+        35.32
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #62",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        2581.77,
+        -2181.74,
+        -0.219
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #63",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        2576.02,
+        -2170.77,
+        -1.224
+      ]
+    },
+    {
+      "name": "San Fierro Residence #64",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2341.58,
+        -80.433,
+        36.787
+      ]
+    },
+    {
+      "name": "San Fierro Residence #65",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2341.57,
+        -80.433,
+        31.5
+      ]
+    },
+    {
+      "name": "Forest & Mountain Cabin #66",
+      "prop_type": "HOUSE",
+      "preset_id": 2,
+      "price_usd": 26000,
+      "rent_usd": 170,
+      "garage_cap": 1,
+      "ext": [
+        -2414.2,
+        -601.758,
+        135.517
+      ]
+    },
+    {
+      "name": "Forest & Mountain Cabin #67",
+      "prop_type": "HOUSE",
+      "preset_id": 2,
+      "price_usd": 26000,
+      "rent_usd": 170,
+      "garage_cap": 1,
+      "ext": [
+        -1779.3,
+        -1115.26,
+        57.011
+      ]
+    },
+    {
+      "name": "Forest & Mountain Cabin #68",
+      "prop_type": "HOUSE",
+      "preset_id": 2,
+      "price_usd": 26000,
+      "rent_usd": 170,
+      "garage_cap": 1,
+      "ext": [
+        -1780.72,
+        -1125.43,
+        54.322
+      ]
+    },
+    {
+      "name": "Forest & Mountain Cabin #69",
+      "prop_type": "HOUSE",
+      "preset_id": 2,
+      "price_usd": 26000,
+      "rent_usd": 170,
+      "garage_cap": 1,
+      "ext": [
+        -1815.63,
+        -1101.01,
+        54.738
+      ]
+    },
+    {
+      "name": "Forest & Mountain Cabin #70",
+      "prop_type": "HOUSE",
+      "preset_id": 2,
+      "price_usd": 26000,
+      "rent_usd": 170,
+      "garage_cap": 1,
+      "ext": [
+        -1786.7,
+        -1182.06,
+        53.589
+      ]
+    },
+    {
+      "name": "Forest & Mountain Cabin #71",
+      "prop_type": "HOUSE",
+      "preset_id": 2,
+      "price_usd": 26000,
+      "rent_usd": 170,
+      "garage_cap": 1,
+      "ext": [
+        -1760.67,
+        -1167.75,
+        54.533
+      ]
+    },
+    {
+      "name": "Forest & Mountain Cabin #72",
+      "prop_type": "HOUSE",
+      "preset_id": 2,
+      "price_usd": 26000,
+      "rent_usd": 170,
+      "garage_cap": 1,
+      "ext": [
+        -1792.21,
+        -1094.81,
+        70.12
+      ]
+    },
+    {
+      "name": "Forest & Mountain Cabin #73",
+      "prop_type": "HOUSE",
+      "preset_id": 2,
+      "price_usd": 26000,
+      "rent_usd": 170,
+      "garage_cap": 1,
+      "ext": [
+        -1815.5,
+        -1100.82,
+        70.906
+      ]
+    },
+    {
+      "name": "Forest & Mountain Cabin #74",
+      "prop_type": "HOUSE",
+      "preset_id": 2,
+      "price_usd": 26000,
+      "rent_usd": 170,
+      "garage_cap": 1,
+      "ext": [
+        -1779.31,
+        -1125.01,
+        70.804
+      ]
+    },
+    {
+      "name": "Forest & Mountain Cabin #75",
+      "prop_type": "HOUSE",
+      "preset_id": 2,
+      "price_usd": 26000,
+      "rent_usd": 170,
+      "garage_cap": 1,
+      "ext": [
+        -1760.61,
+        -1167.68,
+        70.756
+      ]
+    },
+    {
+      "name": "Forest & Mountain Cabin #76",
+      "prop_type": "HOUSE",
+      "preset_id": 2,
+      "price_usd": 26000,
+      "rent_usd": 170,
+      "garage_cap": 1,
+      "ext": [
+        -1786.26,
+        -1181.88,
+        69.662
+      ]
+    },
+    {
+      "name": "San Fierro Residence #77",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1741.41,
+        1233.11,
+        7.547
+      ]
+    },
+    {
+      "name": "Forest & Mountain Cabin #78",
+      "prop_type": "HOUSE",
+      "preset_id": 2,
+      "price_usd": 26000,
+      "rent_usd": 170,
+      "garage_cap": 1,
+      "ext": [
+        -1807.35,
+        -1135.5,
+        59.381
+      ]
+    },
+    {
+      "name": "Forest & Mountain Cabin #79",
+      "prop_type": "HOUSE",
+      "preset_id": 2,
+      "price_usd": 26000,
+      "rent_usd": 170,
+      "garage_cap": 1,
+      "ext": [
+        -1783.91,
+        -1157.12,
+        59.554
+      ]
+    },
+    {
+      "name": "Forest & Mountain Cabin #80",
+      "prop_type": "HOUSE",
+      "preset_id": 2,
+      "price_usd": 26000,
+      "rent_usd": 170,
+      "garage_cap": 1,
+      "ext": [
+        -1784.08,
+        -1155.7,
+        67.394
+      ]
+    },
+    {
+      "name": "San Fierro Residence #81",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1819.77,
+        162.484,
+        15.729
+      ]
+    },
+    {
+      "name": "San Fierro Residence #82",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1820.08,
+        171.269,
+        15.744
+      ]
+    },
+    {
+      "name": "San Fierro Residence #83",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1577.14,
+        684.625,
+        8.467
+      ]
+    },
+    {
+      "name": "Las Venturas Residence #84",
+      "prop_type": "HOUSE",
+      "preset_id": 5,
+      "price_usd": 85000,
+      "rent_usd": 550,
+      "garage_cap": 1,
+      "ext": [
+        1327.65,
+        728.942,
+        111.565
+      ]
+    },
+    {
+      "name": "San Fierro Residence #85",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1898.02,
+        277.733,
+        43.117
+      ]
+    },
+    {
+      "name": "Forest & Mountain Cabin #86",
+      "prop_type": "HOUSE",
+      "preset_id": 2,
+      "price_usd": 26000,
+      "rent_usd": 170,
+      "garage_cap": 1,
+      "ext": [
+        -1887.89,
+        -1156.4,
+        31.163
+      ]
+    },
+    {
+      "name": "Forest & Mountain Cabin #87",
+      "prop_type": "HOUSE",
+      "preset_id": 2,
+      "price_usd": 26000,
+      "rent_usd": 170,
+      "garage_cap": 1,
+      "ext": [
+        -1913.17,
+        -1156.15,
+        31.291
+      ]
+    },
+    {
+      "name": "San Fierro Residence #88",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2905.38,
+        457.482,
+        4.914
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #89",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1529.05,
+        -1688.03,
+        5.88
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #90",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        300.7,
+        -1490.81,
+        24.59
+      ]
+    },
+    {
+      "name": "San Fierro Residence #91",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2068.57,
+        360.04,
+        35.15
+      ]
+    },
+    {
+      "name": "County Rural House #92",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -789.07,
+        -1875.01,
+        6.86
+      ]
+    },
+    {
+      "name": "San Fierro Residence #93",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2489.28,
+        2254.26,
+        4.98
+      ]
+    },
+    {
+      "name": "San Fierro Residence #94",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1550.68,
+        400.51,
+        7.17
+      ]
+    },
+    {
+      "name": "Las Venturas Residence #95",
+      "prop_type": "HOUSE",
+      "preset_id": 5,
+      "price_usd": 85000,
+      "rent_usd": 550,
+      "garage_cap": 1,
+      "ext": [
+        1079.31,
+        1486.18,
+        5.82
+      ]
+    },
+    {
+      "name": "Forest & Mountain Cabin #96",
+      "prop_type": "HOUSE",
+      "preset_id": 2,
+      "price_usd": 26000,
+      "rent_usd": 170,
+      "garage_cap": 1,
+      "ext": [
+        -548.28,
+        -514.2,
+        33.34
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #97",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        612.82,
+        -588.59,
+        17.2
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #98",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1769.88,
+        -1915.28,
+        14.5
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #99",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1601.31,
+        -1691.9,
+        5.61
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #100",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1545.31,
+        -1684.4,
+        5.98
+      ]
+    },
+    {
+      "name": "San Fierro Residence #101",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1712.14,
+        6.07,
+        2.9
+      ]
+    },
+    {
+      "name": "San Fierro Residence #102",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2802.62,
+        418.69,
+        25.6
+      ]
+    },
+    {
+      "name": "County Rural House #103",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -90.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #104",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        2013.81,
+        -1410.64,
+        17.09
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #105",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        2038.38,
+        -1421.81,
+        16.95
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #106",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1178.31,
+        -1338.68,
+        14.02
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #107",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1178.81,
+        -1308.81,
+        13.93
+      ]
+    },
+    {
+      "name": "Las Venturas Residence #108",
+      "prop_type": "HOUSE",
+      "preset_id": 5,
+      "price_usd": 85000,
+      "rent_usd": 550,
+      "garage_cap": 1,
+      "ext": [
+        1600.77,
+        1831.31,
+        10.92
+      ]
+    },
+    {
+      "name": "Las Venturas Residence #109",
+      "prop_type": "HOUSE",
+      "preset_id": 5,
+      "price_usd": 85000,
+      "rent_usd": 550,
+      "garage_cap": 1,
+      "ext": [
+        1598.68,
+        1839.5,
+        11.02
+      ]
+    },
+    {
+      "name": "Las Venturas Residence #110",
+      "prop_type": "HOUSE",
+      "preset_id": 5,
+      "price_usd": 85000,
+      "rent_usd": 550,
+      "garage_cap": 1,
+      "ext": [
+        1594.68,
+        1830.88,
+        10.97
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #111",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1246.77,
+        -2024.68,
+        59.59
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #112",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1245.77,
+        -2016.41,
+        59.7
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #113",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1276.54,
+        -2023.51,
+        58.83
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #114",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1246.43,
+        -2041.68,
+        59.54
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #115",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1276.66,
+        -2011.13,
+        58.56
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #116",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1246.14,
+        -2033.31,
+        59.68
+      ]
+    },
+    {
+      "name": "San Fierro Residence #117",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1400.14,
+        2635.12,
+        55.88
+      ]
+    },
+    {
+      "name": "San Fierro Residence #118",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1394.25,
+        2625.51,
+        56.11
+      ]
+    },
+    {
+      "name": "San Fierro Residence #119",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1399.93,
+        2653.37,
+        55.75
+      ]
+    },
+    {
+      "name": "San Fierro Residence #120",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1400.31,
+        2642.37,
+        55.81
+      ]
+    },
+    {
+      "name": "San Fierro Residence #121",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1506.88,
+        2525.62,
+        55.77
+      ]
+    },
+    {
+      "name": "San Fierro Residence #122",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1522.56,
+        2525.51,
+        55.81
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #123",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        295.85,
+        -1540.93,
+        24.7
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #124",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        281.32,
+        -1530.93,
+        24.7
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #125",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        300.17,
+        -1503.9,
+        24.62
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #126",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        296.82,
+        -1508.43,
+        24.62
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #127",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        306.26,
+        -1481.39,
+        24.2
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #128",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        303.51,
+        -1485.64,
+        24.2
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #129",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        291.17,
+        -1517.53,
+        24.29
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #130",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        288.79,
+        -1522.5,
+        24.29
+      ]
+    },
+    {
+      "name": "San Fierro Residence #131",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1512.04,
+        462.42,
+        7.13
+      ]
+    },
+    {
+      "name": "San Fierro Residence #132",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1505.81,
+        462.42,
+        7.17
+      ]
+    },
+    {
+      "name": "County Rural House #133",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        273.72,
+        1949.54,
+        17.62
+      ]
+    },
+    {
+      "name": "County Rural House #134",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        273.07,
+        1960.31,
+        17.62
+      ]
+    },
+    {
+      "name": "County Rural House #135",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        207.21,
+        1902.04,
+        17.62
+      ]
+    },
+    {
+      "name": "County Rural House #136",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        272.38,
+        1986.31,
+        18.03
+      ]
+    },
+    {
+      "name": "County Rural House #137",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        272.5,
+        1992.43,
+        17.59
+      ]
+    },
+    {
+      "name": "County Rural House #138",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        273.85,
+        2019.88,
+        17.59
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #139",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        772.46,
+        -1334.03,
+        13.59
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #140",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        767.65,
+        -1334.43,
+        13.6
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #141",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        754.19,
+        -1334.81,
+        13.56
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #142",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        742.02,
+        -1370.92,
+        25.69
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #143",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1793.65,
+        -1931.89,
+        13.14
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #144",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1789.15,
+        -1931.81,
+        13.14
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #145",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1798.31,
+        -1931.89,
+        13.39
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #146",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1777.3,
+        -1928.27,
+        13.47
+      ]
+    },
+    {
+      "name": "San Fierro Residence #147",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1983.02,
+        145.52,
+        27.17
+      ]
+    },
+    {
+      "name": "San Fierro Residence #148",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1851.93,
+        164.69,
+        14.97
+      ]
+    },
+    {
+      "name": "San Fierro Residence #149",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2636.35,
+        585.33,
+        14.43
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #150",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        2560.08,
+        -2161.86,
+        -0.67
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #151",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        2560.87,
+        -2172.58,
+        -0.5
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #152",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        2591.12,
+        -2172.07,
+        -0.18
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #153",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        2571.79,
+        -2177.3,
+        0.15
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #154",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        2592.12,
+        -2161.62,
+        -0.56
+      ]
+    },
+    {
+      "name": "San Fierro Residence #155",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2585.77,
+        332.22,
+        4.94
+      ]
+    },
+    {
+      "name": "Las Venturas Residence #156",
+      "prop_type": "HOUSE",
+      "preset_id": 5,
+      "price_usd": 85000,
+      "rent_usd": 550,
+      "garage_cap": 1,
+      "ext": [
+        1356.13,
+        752.59,
+        111.3
+      ]
+    },
+    {
+      "name": "San Fierro Residence #157",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1844.81,
+        112.16,
+        15.1
+      ]
+    },
+    {
+      "name": "Forest & Mountain Cabin #158",
+      "prop_type": "HOUSE",
+      "preset_id": 2,
+      "price_usd": 26000,
+      "rent_usd": 170,
+      "garage_cap": 1,
+      "ext": [
+        2228.62,
+        -90.68,
+        26.29
+      ]
+    },
+    {
+      "name": "San Fierro Residence #159",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1288.18,
+        490.92,
+        11.18
+      ]
+    },
+    {
+      "name": "County Rural House #160",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -2879.31,
+        -761.986,
+        7.189
+      ]
+    },
+    {
+      "name": "County Rural House #161",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -2857.73,
+        -603.314,
+        7.192
+      ]
+    },
+    {
+      "name": "Las Venturas Residence #162",
+      "prop_type": "HOUSE",
+      "preset_id": 5,
+      "price_usd": 85000,
+      "rent_usd": 550,
+      "garage_cap": 1,
+      "ext": [
+        1743.9,
+        1467.25,
+        10.968
+      ]
+    },
+    {
+      "name": "Las Venturas Residence #163",
+      "prop_type": "HOUSE",
+      "preset_id": 5,
+      "price_usd": 85000,
+      "rent_usd": 550,
+      "garage_cap": 1,
+      "ext": [
+        1729.23,
+        1501.38,
+        11.047
+      ]
+    },
+    {
+      "name": "Las Venturas Residence #164",
+      "prop_type": "HOUSE",
+      "preset_id": 5,
+      "price_usd": 85000,
+      "rent_usd": 550,
+      "garage_cap": 1,
+      "ext": [
+        1720.08,
+        1485.3,
+        11.118
+      ]
+    },
+    {
+      "name": "Las Venturas Residence #165",
+      "prop_type": "HOUSE",
+      "preset_id": 5,
+      "price_usd": 85000,
+      "rent_usd": 550,
+      "garage_cap": 1,
+      "ext": [
+        1722.46,
+        1476.43,
+        10.672
+      ]
+    },
+    {
+      "name": "Las Venturas Residence #166",
+      "prop_type": "HOUSE",
+      "preset_id": 5,
+      "price_usd": 85000,
+      "rent_usd": 550,
+      "garage_cap": 1,
+      "ext": [
+        1705.47,
+        1511.7,
+        10.926
+      ]
+    },
+    {
+      "name": "Las Venturas Residence #167",
+      "prop_type": "HOUSE",
+      "preset_id": 5,
+      "price_usd": 85000,
+      "rent_usd": 550,
+      "garage_cap": 1,
+      "ext": [
+        1716.19,
+        1511.34,
+        10.665
+      ]
+    },
+    {
+      "name": "Las Venturas Residence #168",
+      "prop_type": "HOUSE",
+      "preset_id": 5,
+      "price_usd": 85000,
+      "rent_usd": 550,
+      "garage_cap": 1,
+      "ext": [
+        1728.73,
+        1488.72,
+        10.672
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #169",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        2114.36,
+        -1760.27,
+        13.407
+      ]
+    },
+    {
+      "name": "County Rural House #170",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -2856.96,
+        -444.047,
+        12.08
+      ]
+    },
+    {
+      "name": "County Rural House #171",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -2861.16,
+        -425.73,
+        11.402
+      ]
+    },
+    {
+      "name": "County Rural House #172",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -2863.07,
+        -417.649,
+        11.441
+      ]
+    },
+    {
+      "name": "San Fierro Residence #173",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2814.85,
+        -95.673,
+        7.188
+      ]
+    },
+    {
+      "name": "San Fierro Residence #174",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2816.61,
+        -88.262,
+        7.188
+      ]
+    },
+    {
+      "name": "County Rural House #175",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -2868.31,
+        -802.056,
+        7.047
+      ]
+    },
+    {
+      "name": "County Rural House #176",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -2877.8,
+        -796.535,
+        7.039
+      ]
+    },
+    {
+      "name": "County Rural House #177",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -2877.46,
+        -791.698,
+        7.039
+      ]
+    },
+    {
+      "name": "County Rural House #178",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -2873.38,
+        -771.165,
+        7.039
+      ]
+    },
+    {
+      "name": "County Rural House #179",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -2873.47,
+        -759.55,
+        7.039
+      ]
+    },
+    {
+      "name": "Las Venturas Residence #180",
+      "prop_type": "HOUSE",
+      "preset_id": 5,
+      "price_usd": 85000,
+      "rent_usd": 550,
+      "garage_cap": 1,
+      "ext": [
+        1713.12,
+        1447.62,
+        10.723
+      ]
+    },
+    {
+      "name": "Las Venturas Residence #181",
+      "prop_type": "HOUSE",
+      "preset_id": 5,
+      "price_usd": 85000,
+      "rent_usd": 550,
+      "garage_cap": 1,
+      "ext": [
+        1716.53,
+        1456.97,
+        10.798
+      ]
+    },
+    {
+      "name": "Las Venturas Residence #182",
+      "prop_type": "HOUSE",
+      "preset_id": 5,
+      "price_usd": 85000,
+      "rent_usd": 550,
+      "garage_cap": 1,
+      "ext": [
+        1720.08,
+        1468.36,
+        10.672
+      ]
+    },
+    {
+      "name": "Las Venturas Residence #183",
+      "prop_type": "HOUSE",
+      "preset_id": 5,
+      "price_usd": 85000,
+      "rent_usd": 550,
+      "garage_cap": 1,
+      "ext": [
+        1707.89,
+        1471.87,
+        10.802
+      ]
+    },
+    {
+      "name": "Las Venturas Residence #184",
+      "prop_type": "HOUSE",
+      "preset_id": 5,
+      "price_usd": 85000,
+      "rent_usd": 550,
+      "garage_cap": 1,
+      "ext": [
+        1713.04,
+        1478.78,
+        10.82
+      ]
+    },
+    {
+      "name": "Las Venturas Residence #185",
+      "prop_type": "HOUSE",
+      "preset_id": 5,
+      "price_usd": 85000,
+      "rent_usd": 550,
+      "garage_cap": 1,
+      "ext": [
+        1724.85,
+        1483.33,
+        10.672
+      ]
+    },
+    {
+      "name": "San Fierro Residence #186",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1753.39,
+        949.281,
+        24.724
+      ]
+    },
+    {
+      "name": "San Fierro Residence #187",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1976.16,
+        103.114,
+        27.393
+      ]
+    },
+    {
+      "name": "San Fierro Residence #188",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1594.18,
+        673.567,
+        6.904
+      ]
+    },
+    {
+      "name": "San Fierro Residence #189",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2113.17,
+        228.478,
+        34.45
+      ]
+    },
+    {
+      "name": "San Fierro Residence #190",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1809.92,
+        381.796,
+        16.759
+      ]
+    },
+    {
+      "name": "San Fierro Residence #191",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1749.77,
+        108.975,
+        3.271
+      ]
+    },
+    {
+      "name": "San Fierro Residence #192",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1814.89,
+        109.314,
+        14.826
+      ]
+    },
+    {
+      "name": "San Fierro Residence #193",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1559.15,
+        125.205,
+        3.07
+      ]
+    },
+    {
+      "name": "San Fierro Residence #194",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1996.78,
+        105.779,
+        27.219
+      ]
+    },
+    {
+      "name": "San Fierro Residence #195",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1728.5,
+        1361.46,
+        6.791
+      ]
+    },
+    {
+      "name": "Forest & Mountain Cabin #196",
+      "prop_type": "HOUSE",
+      "preset_id": 2,
+      "price_usd": 26000,
+      "rent_usd": 170,
+      "garage_cap": 1,
+      "ext": [
+        -2499.1,
+        -603.352,
+        132.279
+      ]
+    },
+    {
+      "name": "San Fierro Residence #197",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1496.9,
+        913.804,
+        6.796
+      ]
+    },
+    {
+      "name": "San Fierro Residence #198",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2268.93,
+        509.52,
+        34.601
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #199",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1787.69,
+        -1605.86,
+        13.175
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #200",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1060.49,
+        -1474.93,
+        13.191
+      ]
+    },
+    {
+      "name": "Las Venturas Residence #201",
+      "prop_type": "HOUSE",
+      "preset_id": 5,
+      "price_usd": 85000,
+      "rent_usd": 550,
+      "garage_cap": 1,
+      "ext": [
+        1729.02,
+        1456.41,
+        10.69
+      ]
+    },
+    {
+      "name": "San Fierro Residence #202",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2805.18,
+        -93.743,
+        7.039
+      ]
+    },
+    {
+      "name": "San Fierro Residence #203",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2816.14,
+        -104.941,
+        7.188
+      ]
+    },
+    {
+      "name": "San Fierro Residence #204",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2806.59,
+        -102.156,
+        7.031
+      ]
+    },
+    {
+      "name": "County Rural House #205",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -2867.15,
+        -454.506,
+        12.434
+      ]
+    },
+    {
+      "name": "County Rural House #206",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -2862.06,
+        -448.644,
+        12.208
+      ]
+    },
+    {
+      "name": "County Rural House #207",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -2856.73,
+        -452.882,
+        12.277
+      ]
+    },
+    {
+      "name": "Las Venturas Residence #208",
+      "prop_type": "HOUSE",
+      "preset_id": 5,
+      "price_usd": 85000,
+      "rent_usd": 550,
+      "garage_cap": 1,
+      "ext": [
+        1724.51,
+        1459.41,
+        10.728
+      ]
+    },
+    {
+      "name": "Las Venturas Residence #209",
+      "prop_type": "HOUSE",
+      "preset_id": 5,
+      "price_usd": 85000,
+      "rent_usd": 550,
+      "garage_cap": 1,
+      "ext": [
+        1698.53,
+        1468.49,
+        10.764
+      ]
+    },
+    {
+      "name": "Las Venturas Residence #210",
+      "prop_type": "HOUSE",
+      "preset_id": 5,
+      "price_usd": 85000,
+      "rent_usd": 550,
+      "garage_cap": 1,
+      "ext": [
+        1577.4,
+        1559.16,
+        10.82
+      ]
+    },
+    {
+      "name": "Las Venturas Residence #211",
+      "prop_type": "HOUSE",
+      "preset_id": 5,
+      "price_usd": 85000,
+      "rent_usd": 550,
+      "garage_cap": 1,
+      "ext": [
+        1574.42,
+        1573.37,
+        10.82
+      ]
+    },
+    {
+      "name": "Las Venturas Residence #212",
+      "prop_type": "HOUSE",
+      "preset_id": 5,
+      "price_usd": 85000,
+      "rent_usd": 550,
+      "garage_cap": 1,
+      "ext": [
+        1556.9,
+        1477.63,
+        10.828
+      ]
+    },
+    {
+      "name": "Las Venturas Residence #213",
+      "prop_type": "HOUSE",
+      "preset_id": 5,
+      "price_usd": 85000,
+      "rent_usd": 550,
+      "garage_cap": 1,
+      "ext": [
+        1577.51,
+        1567.44,
+        10.82
+      ]
+    },
+    {
+      "name": "Las Venturas Residence #214",
+      "prop_type": "HOUSE",
+      "preset_id": 5,
+      "price_usd": 85000,
+      "rent_usd": 550,
+      "garage_cap": 1,
+      "ext": [
+        1563.24,
+        1571.97,
+        10.82
+      ]
+    },
+    {
+      "name": "County Rural House #215",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -2864.11,
+        -463.418,
+        12.176
+      ]
+    },
+    {
+      "name": "Las Venturas Residence #216",
+      "prop_type": "HOUSE",
+      "preset_id": 5,
+      "price_usd": 85000,
+      "rent_usd": 550,
+      "garage_cap": 1,
+      "ext": [
+        1566.58,
+        1575.6,
+        10.82
+      ]
+    },
+    {
+      "name": "Las Venturas Residence #217",
+      "prop_type": "HOUSE",
+      "preset_id": 5,
+      "price_usd": 85000,
+      "rent_usd": 550,
+      "garage_cap": 1,
+      "ext": [
+        1543.34,
+        1461.9,
+        10.827
+      ]
+    },
+    {
+      "name": "Las Venturas Residence #218",
+      "prop_type": "HOUSE",
+      "preset_id": 5,
+      "price_usd": 85000,
+      "rent_usd": 550,
+      "garage_cap": 1,
+      "ext": [
+        1574.77,
+        1434.88,
+        10.844
+      ]
+    },
+    {
+      "name": "Forest & Mountain Cabin #219",
+      "prop_type": "HOUSE",
+      "preset_id": 2,
+      "price_usd": 26000,
+      "rent_usd": 170,
+      "garage_cap": 1,
+      "ext": [
+        -403.692,
+        12.774,
+        190.454
+      ]
+    },
+    {
+      "name": "County Rural House #220",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -2856.33,
+        -402.289,
+        12.892
+      ]
+    },
+    {
+      "name": "County Rural House #221",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -2858.93,
+        -398.527,
+        13.259
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #222",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        2092.91,
+        -1755.26,
+        13.405
+      ]
+    },
+    {
+      "name": "County Rural House #223",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -2854.2,
+        -422.196,
+        11.547
+      ]
+    },
+    {
+      "name": "San Fierro Residence #224",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2866.35,
+        -119.26,
+        7.911
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #225",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        2108.66,
+        -1771.51,
+        13.394
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #226",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        2116.19,
+        -1783.74,
+        13.388
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #227",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        2111.08,
+        -1780.81,
+        13.389
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #228",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        2106.2,
+        -1784.08,
+        13.387
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #229",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        2104.07,
+        -1777.93,
+        13.39
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #230",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        2119.33,
+        -1769.99,
+        13.394
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #231",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        2113.97,
+        -1775.5,
+        13.392
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #232",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        2124.37,
+        -1778.96,
+        13.565
+      ]
+    },
+    {
+      "name": "Las Venturas Residence #233",
+      "prop_type": "HOUSE",
+      "preset_id": 5,
+      "price_usd": 85000,
+      "rent_usd": 550,
+      "garage_cap": 1,
+      "ext": [
+        1580.73,
+        1576.54,
+        10.82
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #234",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        2123.75,
+        -1786.53,
+        13.555
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #235",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        2103.3,
+        -1751.62,
+        13.391
+      ]
+    },
+    {
+      "name": "Las Venturas Residence #236",
+      "prop_type": "HOUSE",
+      "preset_id": 5,
+      "price_usd": 85000,
+      "rent_usd": 550,
+      "garage_cap": 1,
+      "ext": [
+        1578.28,
+        1468.61,
+        10.833
+      ]
+    },
+    {
+      "name": "Las Venturas Residence #237",
+      "prop_type": "HOUSE",
+      "preset_id": 5,
+      "price_usd": 85000,
+      "rent_usd": 550,
+      "garage_cap": 1,
+      "ext": [
+        1572.92,
+        1568.12,
+        10.82
+      ]
+    },
+    {
+      "name": "County Rural House #238",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -2852.68,
+        -431.067,
+        13.33
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #239",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        2119.99,
+        -1765.37,
+        15.397
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #240",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        2112.34,
+        -1768.78,
+        13.445
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #241",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        2109.34,
+        -1753.62,
+        14.198
+      ]
+    },
+    {
+      "name": "San Fierro Residence #242",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1492.13,
+        920.156,
+        7.188
+      ]
+    },
+    {
+      "name": "San Fierro Residence #243",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1742.46,
+        1261.73,
+        7.587
+      ]
+    },
+    {
+      "name": "Forest & Mountain Cabin #244",
+      "prop_type": "HOUSE",
+      "preset_id": 2,
+      "price_usd": 26000,
+      "rent_usd": 170,
+      "garage_cap": 1,
+      "ext": [
+        -1778.34,
+        -1109.66,
+        55.228
+      ]
+    },
+    {
+      "name": "Las Venturas Residence #245",
+      "prop_type": "HOUSE",
+      "preset_id": 5,
+      "price_usd": 85000,
+      "rent_usd": 550,
+      "garage_cap": 1,
+      "ext": [
+        1321.55,
+        745.477,
+        111.32
+      ]
+    },
+    {
+      "name": "Las Venturas Residence #246",
+      "prop_type": "HOUSE",
+      "preset_id": 5,
+      "price_usd": 85000,
+      "rent_usd": 550,
+      "garage_cap": 1,
+      "ext": [
+        1321.65,
+        740.944,
+        111.32
+      ]
+    },
+    {
+      "name": "Las Venturas Residence #247",
+      "prop_type": "HOUSE",
+      "preset_id": 5,
+      "price_usd": 85000,
+      "rent_usd": 550,
+      "garage_cap": 1,
+      "ext": [
+        1321.65,
+        733.295,
+        111.32
+      ]
+    },
+    {
+      "name": "San Fierro Residence #248",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2548.63,
+        320.228,
+        19.607
+      ]
+    },
+    {
+      "name": "San Fierro Residence #249",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2335.48,
+        -76.626,
+        35.32
+      ]
+    },
+    {
+      "name": "Vinewood Hills Mansion #250",
+      "prop_type": "MANSION",
+      "preset_id": 9,
+      "price_usd": 420000,
+      "rent_usd": 2800,
+      "garage_cap": 3,
+      "ext": [
+        206.609,
+        -671.771,
+        350.628
+      ]
+    },
+    {
+      "name": "County Rural House #251",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        9.9,
+        0.182,
+        0.195
+      ]
+    },
+    {
+      "name": "County Rural House #252",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        91.5,
+        88.5,
+        1.5
+      ]
+    },
+    {
+      "name": "Forest & Mountain Cabin #253",
+      "prop_type": "HOUSE",
+      "preset_id": 2,
+      "price_usd": 26000,
+      "rent_usd": 170,
+      "garage_cap": 1,
+      "ext": [
+        0.015,
+        -0.006,
+        102.4
+      ]
+    },
+    {
+      "name": "San Fierro Residence #254",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2455.06,
+        2292.95,
+        4.981
+      ]
+    },
+    {
+      "name": "Forest & Mountain Cabin #255",
+      "prop_type": "HOUSE",
+      "preset_id": 2,
+      "price_usd": 26000,
+      "rent_usd": 170,
+      "garage_cap": 1,
+      "ext": [
+        -795.345,
+        1557.05,
+        27.124
+      ]
+    },
+    {
+      "name": "Forest & Mountain Cabin #256",
+      "prop_type": "HOUSE",
+      "preset_id": 2,
+      "price_usd": 26000,
+      "rent_usd": 170,
+      "garage_cap": 1,
+      "ext": [
+        -1448.95,
+        -1500.11,
+        101.758
+      ]
+    },
+    {
+      "name": "San Fierro Residence #257",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2535.09,
+        1228.06,
+        37.422
+      ]
+    },
+    {
+      "name": "San Fierro Residence #258",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2166.55,
+        -213.935,
+        35.327
+      ]
+    },
+    {
+      "name": "San Fierro Residence #259",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1869.71,
+        -201.253,
+        18.398
+      ]
+    },
+    {
+      "name": "San Fierro Residence #260",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2201.71,
+        639.546,
+        49.443
+      ]
+    },
+    {
+      "name": "San Fierro Residence #261",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1846.26,
+        118.212,
+        14.822
+      ]
+    },
+    {
+      "name": "San Fierro Residence #262",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1643.81,
+        1203.86,
+        7.25
+      ]
+    },
+    {
+      "name": "San Fierro Residence #263",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2544.91,
+        586.817,
+        14.052
+      ]
+    },
+    {
+      "name": "San Fierro Residence #264",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2444.56,
+        486.686,
+        29.707
+      ]
+    },
+    {
+      "name": "Forest & Mountain Cabin #265",
+      "prop_type": "HOUSE",
+      "preset_id": 2,
+      "price_usd": 26000,
+      "rent_usd": 170,
+      "garage_cap": 1,
+      "ext": [
+        -1765.62,
+        -1154.89,
+        55.515
+      ]
+    },
+    {
+      "name": "San Fierro Residence #266",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2447.55,
+        751.051,
+        35.172
+      ]
+    },
+    {
+      "name": "San Fierro Residence #267",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1928.69,
+        555.529,
+        34.749
+      ]
+    },
+    {
+      "name": "San Fierro Residence #268",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2221.37,
+        104.92,
+        34.989
+      ]
+    },
+    {
+      "name": "San Fierro Residence #269",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2105.48,
+        202.794,
+        34.882
+      ]
+    },
+    {
+      "name": "San Fierro Residence #270",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2430.26,
+        725.242,
+        34.616
+      ]
+    },
+    {
+      "name": "San Fierro Residence #271",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1986.48,
+        142.618,
+        27.302
+      ]
+    },
+    {
+      "name": "San Fierro Residence #272",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2153.77,
+        259.058,
+        34.869
+      ]
+    },
+    {
+      "name": "San Fierro Residence #273",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2439.42,
+        750.357,
+        35.172
+      ]
+    },
+    {
+      "name": "Forest & Mountain Cabin #274",
+      "prop_type": "HOUSE",
+      "preset_id": 2,
+      "price_usd": 26000,
+      "rent_usd": 170,
+      "garage_cap": 1,
+      "ext": [
+        -1430.18,
+        -1466.69,
+        101.364
+      ]
+    },
+    {
+      "name": "San Fierro Residence #275",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2443.85,
+        748.531,
+        35.172
+      ]
+    },
+    {
+      "name": "Forest & Mountain Cabin #276",
+      "prop_type": "HOUSE",
+      "preset_id": 2,
+      "price_usd": 26000,
+      "rent_usd": 170,
+      "garage_cap": 1,
+      "ext": [
+        304.01,
+        34.949,
+        86.12
+      ]
+    },
+    {
+      "name": "San Fierro Residence #277",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1719.33,
+        1364.03,
+        6.534
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #278",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        859.06,
+        -583.911,
+        18.25
+      ]
+    },
+    {
+      "name": "San Fierro Residence #279",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1615.42,
+        728.893,
+        13.603
+      ]
+    },
+    {
+      "name": "San Fierro Residence #280",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1601.11,
+        116.9,
+        2.998
+      ]
+    },
+    {
+      "name": "San Fierro Residence #281",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2069.66,
+        239.472,
+        35.631
+      ]
+    },
+    {
+      "name": "San Fierro Residence #282",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2078.16,
+        231.87,
+        35.302
+      ]
+    },
+    {
+      "name": "San Fierro Residence #283",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1602.77,
+        722.21,
+        10.96
+      ]
+    },
+    {
+      "name": "San Fierro Residence #284",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2053.74,
+        1155.72,
+        45.15
+      ]
+    },
+    {
+      "name": "Forest & Mountain Cabin #285",
+      "prop_type": "HOUSE",
+      "preset_id": 2,
+      "price_usd": 26000,
+      "rent_usd": 170,
+      "garage_cap": 1,
+      "ext": [
+        737.545,
+        35.016,
+        88.676
+      ]
+    },
+    {
+      "name": "San Fierro Residence #286",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1589.85,
+        723.803,
+        8.506
+      ]
+    },
+    {
+      "name": "Las Venturas Residence #287",
+      "prop_type": "HOUSE",
+      "preset_id": 5,
+      "price_usd": 85000,
+      "rent_usd": 550,
+      "garage_cap": 1,
+      "ext": [
+        1529.03,
+        837.758,
+        6.812
+      ]
+    },
+    {
+      "name": "San Fierro Residence #288",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1688.03,
+        18.462,
+        3.153
+      ]
+    },
+    {
+      "name": "San Fierro Residence #289",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1741.7,
+        1362.79,
+        6.807
+      ]
+    },
+    {
+      "name": "San Fierro Residence #290",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2664.72,
+        620.833,
+        14.27
+      ]
+    },
+    {
+      "name": "San Fierro Residence #291",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2433.52,
+        730.42,
+        34.684
+      ]
+    },
+    {
+      "name": "San Fierro Residence #292",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2622.22,
+        613.187,
+        14.158
+      ]
+    },
+    {
+      "name": "San Fierro Residence #293",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2002.25,
+        66.67,
+        28.627
+      ]
+    },
+    {
+      "name": "San Fierro Residence #294",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1608.01,
+        94.847,
+        3.064
+      ]
+    },
+    {
+      "name": "San Fierro Residence #295",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2676.14,
+        630.527,
+        14.328
+      ]
+    },
+    {
+      "name": "San Fierro Residence #296",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2429.73,
+        741.928,
+        34.726
+      ]
+    },
+    {
+      "name": "San Fierro Residence #297",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2653.73,
+        624.009,
+        14.052
+      ]
+    },
+    {
+      "name": "San Fierro Residence #298",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1626.33,
+        721.224,
+        14.131
+      ]
+    },
+    {
+      "name": "San Fierro Residence #299",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1618.59,
+        100.833,
+        2.9
+      ]
+    },
+    {
+      "name": "San Fierro Residence #300",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2075.65,
+        238.788,
+        35.613
+      ]
+    },
+    {
+      "name": "San Fierro Residence #301",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1611.06,
+        722.774,
+        12.988
+      ]
+    },
+    {
+      "name": "San Fierro Residence #302",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1792.32,
+        98.651,
+        14.826
+      ]
+    },
+    {
+      "name": "San Fierro Residence #303",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1531.88,
+        160.013,
+        3.112
+      ]
+    },
+    {
+      "name": "Forest & Mountain Cabin #304",
+      "prop_type": "HOUSE",
+      "preset_id": 2,
+      "price_usd": 26000,
+      "rent_usd": 170,
+      "garage_cap": 1,
+      "ext": [
+        -1780.03,
+        -1138.09,
+        56.064
+      ]
+    },
+    {
+      "name": "San Fierro Residence #305",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2428.77,
+        730.102,
+        34.582
+      ]
+    },
+    {
+      "name": "San Fierro Residence #306",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1597.56,
+        721.425,
+        10.312
+      ]
+    },
+    {
+      "name": "Forest & Mountain Cabin #307",
+      "prop_type": "HOUSE",
+      "preset_id": 2,
+      "price_usd": 26000,
+      "rent_usd": 170,
+      "garage_cap": 1,
+      "ext": [
+        722.423,
+        12.611,
+        268.63
+      ]
+    },
+    {
+      "name": "San Fierro Residence #308",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1788.69,
+        361.016,
+        16.726
+      ]
+    },
+    {
+      "name": "San Fierro Residence #309",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2427.63,
+        507.544,
+        29.761
+      ]
+    },
+    {
+      "name": "San Fierro Residence #310",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2707.21,
+        592.784,
+        14.239
+      ]
+    },
+    {
+      "name": "San Fierro Residence #311",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2451.53,
+        745.468,
+        34.83
+      ]
+    },
+    {
+      "name": "San Fierro Residence #312",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2558.39,
+        320.726,
+        15.652
+      ]
+    },
+    {
+      "name": "San Fierro Residence #313",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2544.8,
+        592.263,
+        14.265
+      ]
+    },
+    {
+      "name": "San Fierro Residence #314",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1579.68,
+        734.44,
+        7.417
+      ]
+    },
+    {
+      "name": "San Fierro Residence #315",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1869.38,
+        -188.882,
+        18.384
+      ]
+    },
+    {
+      "name": "Forest & Mountain Cabin #316",
+      "prop_type": "HOUSE",
+      "preset_id": 2,
+      "price_usd": 26000,
+      "rent_usd": 170,
+      "garage_cap": 1,
+      "ext": [
+        -952.188,
+        1822.76,
+        61.519
+      ]
+    },
+    {
+      "name": "County Rural House #317",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        594.751,
+        -518.996,
+        16.456
+      ]
+    },
+    {
+      "name": "San Fierro Residence #318",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1851.4,
+        130.434,
+        15.223
+      ]
+    },
+    {
+      "name": "San Fierro Residence #319",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2542.62,
+        598.929,
+        14.124
+      ]
+    },
+    {
+      "name": "Forest & Mountain Cabin #320",
+      "prop_type": "HOUSE",
+      "preset_id": 2,
+      "price_usd": 26000,
+      "rent_usd": 170,
+      "garage_cap": 1,
+      "ext": [
+        -1811.65,
+        -1125.09,
+        57.9
+      ]
+    },
+    {
+      "name": "Forest & Mountain Cabin #321",
+      "prop_type": "HOUSE",
+      "preset_id": 2,
+      "price_usd": 26000,
+      "rent_usd": 170,
+      "garage_cap": 1,
+      "ext": [
+        -1811.54,
+        -1119.87,
+        57.718
+      ]
+    },
+    {
+      "name": "San Fierro Residence #322",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1569.12,
+        121.593,
+        3.539
+      ]
+    },
+    {
+      "name": "San Fierro Residence #323",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1800.52,
+        114.848,
+        14.781
+      ]
+    },
+    {
+      "name": "San Fierro Residence #324",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1963.89,
+        99.835,
+        27.398
+      ]
+    },
+    {
+      "name": "San Fierro Residence #325",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1818.4,
+        -172.766,
+        9.103
+      ]
+    },
+    {
+      "name": "Forest & Mountain Cabin #326",
+      "prop_type": "HOUSE",
+      "preset_id": 2,
+      "price_usd": 26000,
+      "rent_usd": 170,
+      "garage_cap": 1,
+      "ext": [
+        -1421.37,
+        -1470.93,
+        101.337
+      ]
+    },
+    {
+      "name": "San Fierro Residence #327",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2436.35,
+        492.622,
+        29.801
+      ]
+    },
+    {
+      "name": "San Fierro Residence #328",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1700.91,
+        1348.26,
+        6.884
+      ]
+    },
+    {
+      "name": "Forest & Mountain Cabin #329",
+      "prop_type": "HOUSE",
+      "preset_id": 2,
+      "price_usd": 26000,
+      "rent_usd": 170,
+      "garage_cap": 1,
+      "ext": [
+        -1685.16,
+        -966.032,
+        69.747
+      ]
+    },
+    {
+      "name": "San Fierro Residence #330",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1963.98,
+        93.387,
+        27.335
+      ]
+    },
+    {
+      "name": "San Fierro Residence #331",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1964.02,
+        87.027,
+        27.226
+      ]
+    },
+    {
+      "name": "San Fierro Residence #332",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1620.66,
+        721.368,
+        14.201
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #333",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        -111.526,
+        -1185.5,
+        2.695
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #334",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1529.55,
+        -1677.22,
+        13.383
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #335",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1921.61,
+        -1922.51,
+        14.878
+      ]
+    },
+    {
+      "name": "San Fierro Residence #336",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1989.31,
+        292.158,
+        34.197
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #337",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1320.21,
+        -1509.98,
+        13.547
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #338",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1363.87,
+        -959.69,
+        33.821
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #339",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1525.52,
+        -1734.69,
+        13.383
+      ]
+    },
+    {
+      "name": "San Fierro Residence #340",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1981.86,
+        294.649,
+        34.87
+      ]
+    },
+    {
+      "name": "San Fierro Residence #341",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1941.14,
+        228.282,
+        34.061
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #342",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1689.71,
+        -1866.52,
+        13.531
+      ]
+    },
+    {
+      "name": "Vinewood Hills Mansion #343",
+      "prop_type": "MANSION",
+      "preset_id": 9,
+      "price_usd": 420000,
+      "rent_usd": 2800,
+      "garage_cap": 3,
+      "ext": [
+        1319.33,
+        -643.126,
+        108.832
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #344",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1507.51,
+        -1707.22,
+        13.854
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #345",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1711.46,
+        -1901.13,
+        13.567
+      ]
+    },
+    {
+      "name": "San Fierro Residence #346",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1999.35,
+        86.872,
+        27.688
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #347",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1512.84,
+        -1600.4,
+        13.547
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #348",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        -102.72,
+        -1189.11,
+        2.049
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #349",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1832.65,
+        -1866.97,
+        12.898
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #350",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1808.95,
+        -1837.59,
+        13.578
+      ]
+    },
+    {
+      "name": "San Fierro Residence #351",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1990.49,
+        65.612,
+        28.274
+      ]
+    },
+    {
+      "name": "San Fierro Residence #352",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2014.17,
+        177.9,
+        27.68
+      ]
+    },
+    {
+      "name": "San Fierro Residence #353",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1999.65,
+        170.194,
+        27.688
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #354",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1189.55,
+        -1325.42,
+        13.567
+      ]
+    },
+    {
+      "name": "San Fierro Residence #355",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2014.04,
+        140.411,
+        27.688
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #356",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1505.67,
+        -1585.99,
+        13.547
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #357",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1688.37,
+        -1857.8,
+        13.383
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #358",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1575.19,
+        -1626.9,
+        13.383
+      ]
+    },
+    {
+      "name": "County Rural House #359",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        154.647,
+        -69.195,
+        1.43
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #360",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1752.16,
+        -1599.88,
+        12.931
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #361",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1306.6,
+        -1528.29,
+        13.383
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #362",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1453.1,
+        -1609.03,
+        14.047
+      ]
+    },
+    {
+      "name": "Las Venturas Residence #363",
+      "prop_type": "HOUSE",
+      "preset_id": 5,
+      "price_usd": 85000,
+      "rent_usd": 550,
+      "garage_cap": 1,
+      "ext": [
+        1727.5,
+        1468.82,
+        10.82
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #364",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1574.72,
+        -1731.73,
+        13.383
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #365",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1315.68,
+        -1518.07,
+        13.547
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #366",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1328.19,
+        -1519.09,
+        15.99
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #367",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1510.21,
+        -1629.76,
+        14.047
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #368",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1527.6,
+        -1670.32,
+        13.041
+      ]
+    },
+    {
+      "name": "San Fierro Residence #369",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -2007.95,
+        338.059,
+        35.008
+      ]
+    },
+    {
+      "name": "San Fierro Residence #370",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1733.95,
+        332.169,
+        7.18
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #371",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        2190.65,
+        -1703.61,
+        13.46
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #372",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        294.618,
+        -1491.18,
+        32.641
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #373",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1097.54,
+        -1387.86,
+        13.713
+      ]
+    },
+    {
+      "name": "Las Venturas Residence #374",
+      "prop_type": "HOUSE",
+      "preset_id": 5,
+      "price_usd": 85000,
+      "rent_usd": 550,
+      "garage_cap": 1,
+      "ext": [
+        1533.71,
+        1750.56,
+        10.82
+      ]
+    },
+    {
+      "name": "Las Venturas Residence #375",
+      "prop_type": "HOUSE",
+      "preset_id": 5,
+      "price_usd": 85000,
+      "rent_usd": 550,
+      "garage_cap": 1,
+      "ext": [
+        1523.25,
+        1754.09,
+        10.82
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #376",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1485.1,
+        -1699.8,
+        14.047
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #377",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1527.26,
+        -1704.37,
+        13.383
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #378",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1136.43,
+        -1426.12,
+        15.797
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #379",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1520.15,
+        -1664.93,
+        13.547
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #380",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1448.03,
+        -1593.86,
+        13.383
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #381",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        -99.017,
+        -1179.92,
+        2.222
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #382",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1143.72,
+        -1376.51,
+        13.561
+      ]
+    },
+    {
+      "name": "San Fierro Residence #383",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1988.74,
+        189.931,
+        27.403
+      ]
+    },
+    {
+      "name": "San Fierro Residence #384",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1713.5,
+        691.929,
+        24.742
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #385",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1934.93,
+        -1774.41,
+        13.383
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #386",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1116.33,
+        -1387.5,
+        13.667
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #387",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1674.76,
+        -1870.55,
+        13.391
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #388",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        813.825,
+        -601.527,
+        16.043
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #389",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1842.94,
+        -1536.24,
+        13.547
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #390",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1289.99,
+        -1860.95,
+        13.114
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #391",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        -79.196,
+        -1120.2,
+        1.078
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #392",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1529.6,
+        -1691.2,
+        13.383
+      ]
+    },
+    {
+      "name": "San Fierro Residence #393",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1728.68,
+        1694.03,
+        1.711
+      ]
+    },
+    {
+      "name": "County Rural House #394",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -189.48,
+        -371.492,
+        6.135
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #395",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1643.29,
+        -1893.45,
+        13.555
+      ]
+    },
+    {
+      "name": "Las Venturas Residence #396",
+      "prop_type": "HOUSE",
+      "preset_id": 5,
+      "price_usd": 85000,
+      "rent_usd": 550,
+      "garage_cap": 1,
+      "ext": [
+        1501.75,
+        1754.88,
+        10.82
+      ]
+    },
+    {
+      "name": "Las Venturas Residence #397",
+      "prop_type": "HOUSE",
+      "preset_id": 5,
+      "price_usd": 85000,
+      "rent_usd": 550,
+      "garage_cap": 1,
+      "ext": [
+        1485.86,
+        1758.75,
+        10.812
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #398",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        -114.742,
+        -1178.21,
+        2.703
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #399",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1144.54,
+        -1357.92,
+        13.809
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #400",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1335.76,
+        -1440.91,
+        13.535
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #401",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        -123.203,
+        -1195.63,
+        2.695
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #402",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        825.119,
+        -595.117,
+        16.188
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #403",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1340.55,
+        -1453.84,
+        13.383
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #404",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1214.24,
+        -1399.89,
+        13.235
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #405",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1143.84,
+        -1399.33,
+        13.524
+      ]
+    },
+    {
+      "name": "San Fierro Residence #406",
+      "prop_type": "HOUSE",
+      "preset_id": 6,
+      "price_usd": 110000,
+      "rent_usd": 700,
+      "garage_cap": 2,
+      "ext": [
+        -1664.29,
+        14.309,
+        192.275
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #407",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1144.23,
+        -1302.57,
+        13.395
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #408",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1574.45,
+        -1848.3,
+        13.201
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #409",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1338.31,
+        -1434.79,
+        13.383
+      ]
+    },
+    {
+      "name": "County Rural House #410",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -292.089,
+        1164.27,
+        19.707
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #411",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        -131.027,
+        -1198.9,
+        2.695
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #412",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1312.06,
+        -1590.33,
+        13.383
+      ]
+    },
+    {
+      "name": "County Rural House #413",
+      "prop_type": "TRAILER",
+      "preset_id": 1,
+      "price_usd": 16000,
+      "rent_usd": 110,
+      "garage_cap": 1,
+      "ext": [
+        -299.471,
+        1162.23,
+        19.777
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #414",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        2172.68,
+        -1752.08,
+        13.385
+      ]
+    },
+    {
+      "name": "Forest & Mountain Cabin #415",
+      "prop_type": "HOUSE",
+      "preset_id": 2,
+      "price_usd": 26000,
+      "rent_usd": 170,
+      "garage_cap": 1,
+      "ext": [
+        -381.066,
+        2221.44,
+        42.094
+      ]
+    },
+    {
+      "name": "Vinewood Hills Mansion #416",
+      "prop_type": "MANSION",
+      "preset_id": 9,
+      "price_usd": 420000,
+      "rent_usd": 2800,
+      "garage_cap": 3,
+      "ext": [
+        1385.1,
+        -1324.83,
+        35.648
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #417",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        -106.315,
+        -1184.86,
+        2.491
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #418",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1949.81,
+        -1772.85,
+        13.547
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #419",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1471.32,
+        -1591.07,
+        12.945
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #420",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        -90.949,
+        -1191.9,
+        1.938
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #421",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        -111.253,
+        -1174.38,
+        2.703
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #422",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        1017.22,
+        -1041.65,
+        31.473
+      ]
+    },
+    {
+      "name": "Los Santos Neighborhood House #423",
+      "prop_type": "HOUSE",
+      "preset_id": 3,
+      "price_usd": 24000,
+      "rent_usd": 160,
+      "garage_cap": 1,
+      "ext": [
+        -118.75,
+        -1173.08,
+        2.695
+      ]
+    }
+  ]
+}
