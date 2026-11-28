@@ -47,6 +47,9 @@ forward pc_cmd_uncuff(playerid, params[]);
 forward pc_cmd_pay(playerid, params[]);
 forward pc_cmd_mm(playerid, params[]);
 forward pc_cmd_worktool(playerid, params[]);
+forward pc_cmd_foundbiz(playerid, params[]);
+forward pc_cmd_editbiz(playerid, params[]);
+forward pc_cmd_raidbiz(playerid, params[]);
 
 enum E_ACT_ENTRY_TYPE
 {
@@ -76,6 +79,9 @@ enum E_ACT_ENTRY_TYPE
     ACT_ENTRY_ENT_DELIVER,
     ACT_ENTRY_ENT_CRAFT,
     ACT_ENTRY_ENT_BIZ,
+    ACT_ENTRY_ENT_EDITBIZ,
+    ACT_ENTRY_ENT_RAIDBIZ,
+    ACT_ENTRY_ENT_FOUNDBIZ,
     ACT_ENTRY_ENT_MARKET,
     ACT_ENTRY_PORT_MENU,
     ACT_ENTRY_CONTRACTS,
@@ -1273,6 +1279,30 @@ stock Dialogs_OpenActMenu(playerid)
             entName,
             "Enterprise Desk & Shop (/biz)"
         );
+        if (Enterprise_IsOwnedByPlayer(playerid, nearEnt))
+        {
+            Internal_AddActRow(
+                playerid, body, sizeof(body),
+                ACT_ENTRY_ENT_EDITBIZ, nearEnt,
+                "{81D4FA}[Configurator]",
+                entName,
+                "Configure Layout & Work Nodes (/editbiz)"
+            );
+        }
+        new const actorOrgId = Character_GetOrgId(playerid);
+        if (!Enterprise_IsRegistered(nearEnt) &&
+            (actorOrgId == 2 || actorOrgId == 3 ||
+             actorOrgId == 4 || actorOrgId == 5 ||
+             actorOrgId == 9))
+        {
+            Internal_AddActRow(
+                playerid, body, sizeof(body),
+                ACT_ENTRY_ENT_RAIDBIZ, nearEnt,
+                "{FF6666}[Law Raid]",
+                entName,
+                "Raid & Dismantle Illegal Operation (/raidbiz)"
+            );
+        }
         Internal_AddActRow(
             playerid, body, sizeof(body),
             ACT_ENTRY_ENT_MARKET, nearEnt,
@@ -1375,6 +1405,13 @@ stock Dialogs_OpenActMenu(playerid)
     }
 
     // 10. Базовые быстрые действия персонажа (всегда доступны)
+    Internal_AddActRow(
+        playerid, body, sizeof(body),
+        ACT_ENTRY_ENT_FOUNDBIZ, 0,
+        "{AED581}[Entrepreneur]",
+        "Found Enterprise / Clandestine Lab",
+        "Open Enterprise Constructor (/foundbiz)"
+    );
     Internal_AddActRow(
         playerid, body, sizeof(body),
         ACT_ENTRY_SELF_INV, 0,
@@ -1990,6 +2027,9 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 case ACT_ENTRY_ENT_DELIVER:       pc_cmd_deliver(playerid, sDialogEmptyCmdParams);
                 case ACT_ENTRY_ENT_CRAFT:         pc_cmd_craft(playerid, sDialogEmptyCmdParams);
                 case ACT_ENTRY_ENT_BIZ:           pc_cmd_enterprise(playerid, sDialogEmptyCmdParams);
+                case ACT_ENTRY_ENT_EDITBIZ:       pc_cmd_editbiz(playerid, sDialogEmptyCmdParams);
+                case ACT_ENTRY_ENT_RAIDBIZ:       pc_cmd_raidbiz(playerid, sDialogEmptyCmdParams);
+                case ACT_ENTRY_ENT_FOUNDBIZ:      pc_cmd_foundbiz(playerid, sDialogEmptyCmdParams);
                 case ACT_ENTRY_ENT_MARKET:        pc_cmd_market(playerid, sDialogEmptyCmdParams);
                 case ACT_ENTRY_PORT_MENU:         pc_cmd_port(playerid, sDialogEmptyCmdParams);
                 case ACT_ENTRY_CONTRACTS:         pc_cmd_contracts(playerid, sDialogEmptyCmdParams);

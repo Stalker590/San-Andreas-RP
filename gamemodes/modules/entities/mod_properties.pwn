@@ -1891,6 +1891,36 @@ stock Properties_GetOwnerCharId(property_db_id)
     return sProperties[slot][E_PROP_OWNER_CHAR_ID];
 }
 
+stock E_PROPERTY_TYPE:Properties_GetType(property_db_id)
+{
+    new const slot = Properties_FindByDbId(property_db_id);
+    if (slot < 0)
+    {
+        return PROPERTY_TYPE_TRAILER;
+    }
+    return sProperties[slot][E_PROP_TYPE];
+}
+
+stock E_PROPERTY_OWNERSHIP:Properties_GetOwnership(property_db_id)
+{
+    new const slot = Properties_FindByDbId(property_db_id);
+    if (slot < 0)
+    {
+        return PROPERTY_OWN_STATE_FOR_SALE;
+    }
+    return sProperties[slot][E_PROP_OWNERSHIP];
+}
+
+stock Properties_GetOwnerOrgId(property_db_id)
+{
+    new const slot = Properties_FindByDbId(property_db_id);
+    if (slot < 0)
+    {
+        return 0;
+    }
+    return sProperties[slot][E_PROP_OWNER_ORG_ID];
+}
+
 stock Properties_GetTypeNameRu(property_db_id, output[], len = sizeof(output))
 {
     output[0] = EOS;

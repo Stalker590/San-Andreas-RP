@@ -60,6 +60,26 @@
 #define DIALOG_ENT_BUILDER_SELECT_ENT           (1363)
 #define DIALOG_ENT_BUILDER_COOLDOWN             (1364)
 
+#define DIALOG_FOUNDBIZ_MAIN                    (1365)
+#define DIALOG_FOUNDBIZ_REG_MODE                (1366)
+#define DIALOG_FOUNDBIZ_OWNER_MODE              (1367)
+#define DIALOG_FOUNDBIZ_TYPE                    (1368)
+#define DIALOG_FOUNDBIZ_NAME                    (1369)
+#define DIALOG_FOUNDBIZ_PICKUP                  (1370)
+#define DIALOG_FOUNDBIZ_WORK_MODE               (1371)
+#define DIALOG_FOUNDBIZ_RESERVE                 (1372)
+
+#define DIALOG_EDITBIZ_MAIN                     (1373)
+#define DIALOG_EDITBIZ_RENAME                   (1374)
+#define DIALOG_EDITBIZ_PICKUP_MODEL             (1375)
+#define DIALOG_EDITBIZ_WORK_MODE                (1376)
+#define DIALOG_EDITBIZ_NODES_MENU               (1377)
+#define DIALOG_EDITBIZ_NODE_SELECT              (1378)
+#define DIALOG_EDITBIZ_NODE_MODEL               (1379)
+#define DIALOG_EDITBIZ_NODE_OUTPUT              (1380)
+#define DIALOG_EDITBIZ_NODE_COOLDOWN            (1381)
+#define DIALOG_EDITBIZ_UPGRADE_CONFIRM          (1382)
+
 #define MAX_ENT_INSPECTOR_ROWS                  (20)
 #define ENT_WP_ROW_INTERACTIVE_MODE             (-10)
 #define ENT_WP_ROW_ADD_HERE                     (-11)
@@ -75,6 +95,8 @@ forward bool:Admin_CheckEntEditPerm(playerid, const action[]);
 forward Admin_AuditEnterpriseAction(playerid, ent_db_id, const action[], amount, const details[]);
 forward bool:Organizations_IsValidId(org_db_id);
 forward Organizations_CopyName(org_db_id, output[], len);
+forward Organizations_AddGovernmentFunds(amount, const details[]);
+forward bool:Organizations_CanManageEnterprise(playerid, org_db_id);
 
 // =============================================================================
 //  2. ÑÒÐÓÊÒÓÐÛ ÎÐÄÅÐÎÂ È ÑÎÑÒÎßÍÈÅ ÄÈÀËÎÃÎÂ
@@ -115,7 +137,8 @@ enum E_ECONOMY_ACTION
     ECON_ACTION_TRANSFER_BIZ,
     ECON_ACTION_SELL_BIZ,
     ECON_ACTION_MARKET_TRADE,
-    ECON_ACTION_AUCTION
+    ECON_ACTION_AUCTION,
+    ECON_ACTION_EDIT_BIZ
 };
 
 enum E_ENT_INSPECTOR_ROW
@@ -203,6 +226,40 @@ static stock sAdminEntListMap[MAX_PLAYERS][MAX_ECONOMY_DIALOG_ROWS];
 static stock sAdminEntListCount[MAX_PLAYERS];
 static stock sAdminEntWpMap[MAX_PLAYERS][MAX_ECONOMY_DIALOG_ROWS];
 static stock sAdminEntWpCount[MAX_PLAYERS];
+
+enum E_FOUNDBIZ_BUILDER
+{
+    bool:E_FBB_ACTIVE,
+    bool:E_FBB_IS_REGISTERED,
+    bool:E_FBB_FOR_ORG,
+    E_ENTERPRISE_TYPE:E_FBB_TYPE,
+    E_FBB_NAME[64],
+    E_FBB_PICKUP_MODEL,
+    E_ENTERPRISE_WORK_MODE:E_FBB_WORK_MODE,
+    E_FBB_RESERVE_USD
+};
+
+enum E_EDITBIZ_NODE_OP
+{
+    EDITBIZ_NODE_OP_NONE = 0,
+    EDITBIZ_NODE_OP_MOVE,
+    EDITBIZ_NODE_OP_MODEL_OUTPUT,
+    EDITBIZ_NODE_OP_COOLDOWN,
+    EDITBIZ_NODE_OP_DELETE
+};
+
+static stock sFoundBizBuilder[MAX_PLAYERS][E_FOUNDBIZ_BUILDER];
+static stock E_ENTERPRISE_TYPE:sFoundBizTypeMap[MAX_PLAYERS][12];
+static stock sFoundBizTypeCount[MAX_PLAYERS];
+
+static stock sEditBizEntSlot[MAX_PLAYERS];
+static stock E_EDITBIZ_NODE_OP:sEditBizNodeOp[MAX_PLAYERS];
+static stock sEditBizSelectedWpSlot[MAX_PLAYERS];
+static stock sEditBizPendingNodeModel[MAX_PLAYERS];
+static stock sEditBizNodeMap[MAX_PLAYERS][16];
+static stock sEditBizNodeCount[MAX_PLAYERS];
+static stock sEditBizOutputMap[MAX_PLAYERS][16];
+static stock sEditBizOutputCount[MAX_PLAYERS];
 
 static stock const sBuiltinMarketOrders[TOTAL_BUILTIN_MARKET_ORDERS][E_MARKET_ORDER_DATA] =
 {
@@ -719,14 +776,22 @@ static stock Internal_ShowEnterpriseInfo(playerid, enterprise_id)
         format(stockInfo, sizeof(stockInfo), "Warehouse: initializing");
     }
 
+    new const bool:isReg = Enterprise_IsRegistered(enterprise_id);
+    new const entDbId = Enterprise_GetDbId(enterprise_id);
+    new const activeNodes = WorkPoint_CountForEnterprise(entDbId);
+    new const maxNodes = Enterprise_GetMaxWorkNodes(enterprise_id);
+
     format(body, sizeof(body),
-        "Enterprise: %s (#%d)\nType: %s\nOwnership: %s\nWorking Capital Reserve: $%d USD\nWorker Wage per 1 kg: $%d USD\nActive Market Orders: %d\n%s\n\nLive Warehouse Inventory:%s",
+        "Enterprise: %s (#%d)\nType: %s\nRegistration Status: %s\nOwnership: %s\nWorking Capital Reserve: $%d USD\nWorker Wage per 1 kg: $%d USD\nWork Nodes: %d / %d\nActive Market Orders: %d\n%s\n\nLive Warehouse Inventory:%s",
         name,
-        Enterprise_GetDbId(enterprise_id),
+        entDbId,
         typeTitle,
+        isReg ? ("State-Registered (Legal Registry)") : ("Clandestine / Unregistered (Off-Grid)"),
         ownerTitle,
         Enterprise_GetReserve(enterprise_id),
         Enterprise_GetWagePerKg(enterprise_id),
+        activeNodes,
+        maxNodes,
         Internal_CountActiveOrdersForEnterprise(enterprise_id),
         stockInfo,
         stockContents);
@@ -800,6 +865,9 @@ static stock Internal_ShowEnterpriseMenu(playerid, enterprise_id)
 
     if (Enterprise_IsOwnedByPlayer(playerid, enterprise_id))
     {
+        strcat(menu, "{81D4FA}Open Layout & Work-Node Editor (/editbiz){FFFFFF}\n", sizeof(menu));
+        sEconomyMenuAction[playerid][sEconomyMenuActionCount[playerid]++] = ECON_ACTION_EDIT_BIZ;
+
         strcat(menu, "Create / Edit Raw Material Buy Order (BUY_RAW)\n", sizeof(menu));
         sEconomyMenuAction[playerid][sEconomyMenuActionCount[playerid]++] = ECON_ACTION_SET_BUY_ORDER;
 
@@ -834,8 +902,11 @@ static stock Internal_ShowEnterpriseMenu(playerid, enterprise_id)
         sEconomyMenuAction[playerid][sEconomyMenuActionCount[playerid]++] = ECON_ACTION_SELL_BIZ;
     }
 
-    new title[96];
-    format(title, sizeof(title), "Enterprise Management: %s (#%d)", name, Enterprise_GetDbId(enterprise_id));
+    new title[128];
+    format(title, sizeof(title), "Enterprise Management: %s (#%d) [%s]",
+        name,
+        Enterprise_GetDbId(enterprise_id),
+        Enterprise_IsRegistered(enterprise_id) ? ("State-Registered") : ("Clandestine / Unregistered"));
     ShowPlayerDialog(
         playerid,
         DIALOG_ECONOMY_MENU,
@@ -3717,7 +3788,8 @@ static stock Internal_HandleEntBuilderDialog(playerid, dialogid, response, listi
                         "7. FACTORY (Industrial Assembly Plant)\n" \
                         "8. RETAIL_SHOP (24/7 Supermarket / Store)\n" \
                         "9. GAS_STATION (Fuel Service Station)\n" \
-                        "10. CHOP_SHOP (Underground Vehicle Dismantling)",
+                        "10. CHOP_SHOP (Underground Vehicle Dismantling)\n" \
+                        "11. WORKBENCH_CHEM (Chemical Synthesis Lab)",
                         "Select",
                         "Back");
                 }
@@ -3899,7 +3971,7 @@ static stock Internal_HandleEntBuilderDialog(playerid, dialogid, response, listi
 
         case DIALOG_ENT_BUILDER_TYPE:
         {
-            if (response && listitem >= 0 && listitem < 10)
+            if (response && listitem >= 0 && listitem < 11)
             {
                 new const E_ENTERPRISE_TYPE:newType = E_ENTERPRISE_TYPE:(listitem + 1);
                 Internal_ApplyTypeDefaultsToEditor(playerid, newType);
@@ -4310,6 +4382,2191 @@ static stock Internal_HandleEntBuilderDialog(playerid, dialogid, response, listi
     return Y_HOOKS_BREAK_RETURN_1;
 }
 
+
+// =============================================================================
+//  8.2. PLAYER-DRIVEN ENTERPRISE CONSTRUCTOR (/foundbiz), EDITOR (/editbiz) & RAID (/raidbiz)
+// =============================================================================
+
+static stock const Float:sSensitiveCivPoints[15][3] =
+{
+    { 1481.0,  -1771.0, 18.8 }, // State Capitol & City Hall (Los Santos)
+    { 1554.9,  -1675.6, 16.2 }, // Los Santos Police Department (LSPD HQ)
+    { -1605.5,   710.8, 13.9 }, // San Fierro Police Department (SFPD HQ)
+    { 2287.0,   2431.8, 10.8 }, // Las Venturas Police Department (LVPD HQ)
+    {  627.6,   -571.8, 17.9 }, // County Sheriff Department (SASD HQ)
+    { -2442.2,   502.3, 30.1 }, // FBI Field Office (San Fierro)
+    { 1245.5,   -764.2, 92.1 }, // CIA Regional Facility
+    {   55.6,  -1531.9,  5.1 }, // ICE Border Control
+    { 1172.8,  -1323.4, 15.4 }, // All Saints General Hospital (EMS LS)
+    { 1461.5,  -1012.5, 26.8 }, // Central Bank of Los Santos
+    { -1981.5,   137.3, 27.7 }, // Bank of San Fierro
+    { 2134.2,   1990.1, 10.8 }, // Bank of Las Venturas
+    { 2746.1,  -2437.2, 13.6 }, // Port of Los Santos (Ocean Docks)
+    { -1510.0,   490.0,  7.1 }, // Port of San Fierro (Easter Basin)
+    { 2115.2,    920.1, 10.8 }  // Las Venturas Freight Terminal
+};
+
+static stock const Float:sCityCenterHubs[9][3] =
+{
+    { 1481.0,  -1771.0, 18.8 }, // LS Pershing Square
+    { 1461.5,  -1012.5, 26.8 }, // LS Market / Bank
+    { 1832.0,  -1682.0, 13.5 }, // LS Idlewood / Ganton Hub
+    { 1172.8,  -1323.4, 15.4 }, // LS Hospital Hub
+    { -1981.5,   137.3, 27.7 }, // SF Cranberry Station / Financial
+    { -1605.5,   710.8, 13.9 }, // SF Downtown / Police
+    { -2442.2,   502.3, 30.1 }, // SF Queens / Federal Hub
+    { 2134.2,   1990.1, 10.8 }, // LV The Strip
+    { 2287.0,   2431.8, 10.8 }  // LV Roca Escalante
+};
+
+static stock const sCuratedEntPickupModels[6] =
+{
+    1274, // Dollar ($)
+    1271, // Crate
+    1210, // Briefcase
+    3096, // Wrench
+    1225, // Barrel
+    804   // Plant / Bush
+};
+
+static stock Internal_GetPickupModelTitle(model_id, output[], len = sizeof(output))
+{
+    switch (model_id)
+    {
+        case 1274: format(output, len, "Dollar Icon ($ - Model 1274)");
+        case 1271: format(output, len, "Industrial Crate (Model 1271)");
+        case 1210: format(output, len, "Executive Briefcase (Model 1210)");
+        case 3096: format(output, len, "Mechanic Wrench (Model 3096)");
+        case 1225: format(output, len, "Industrial Barrel (Model 1225)");
+        case 804:  format(output, len, "Plant / Bush (Model 804)");
+        default:   format(output, len, "Custom Model (%d)", model_id);
+    }
+    return 1;
+}
+
+static stock Internal_GetNodeModelTitle(model_id, output[], len = sizeof(output))
+{
+    switch (model_id)
+    {
+        case 0:    format(output, len, "Enterprise Default Preset");
+        case 1279: format(output, len, "Ore / Mineral Package (Model 1279)");
+        case 1463: format(output, len, "Timber / Wood Logs (Model 1463)");
+        case 1454: format(output, len, "Agricultural Hay Bale (Model 1454)");
+        case 1650: format(output, len, "Fuel / Oil Canister (Model 1650)");
+        case 1271: format(output, len, "Industrial Crate (Model 1271)");
+        case 804:  format(output, len, "Botanical Plant / Bush (Model 804)");
+        case 1225: format(output, len, "Chemical / Oil Barrel (Model 1225)");
+        default:   format(output, len, "Prop Model #%d", model_id);
+    }
+    return 1;
+}
+
+static stock Internal_ResetFoundBizBuilder(playerid)
+{
+    sFoundBizBuilder[playerid][E_FBB_ACTIVE] = false;
+    sFoundBizBuilder[playerid][E_FBB_IS_REGISTERED] = (Character_GetCitizenship(playerid) == CITIZENSHIP_CITIZEN);
+    sFoundBizBuilder[playerid][E_FBB_FOR_ORG] = false;
+    sFoundBizBuilder[playerid][E_FBB_TYPE] = ENTERPRISE_FACTORY;
+    format(sFoundBizBuilder[playerid][E_FBB_NAME], 64, "San Andreas Enterprise");
+    sFoundBizBuilder[playerid][E_FBB_PICKUP_MODEL] = 1274;
+    sFoundBizBuilder[playerid][E_FBB_WORK_MODE] = ENT_WORK_INVENTORY;
+    sFoundBizBuilder[playerid][E_FBB_RESERVE_USD] = 1000;
+    sFoundBizTypeCount[playerid] = 0;
+
+    sEditBizEntSlot[playerid] = INVALID_ENTERPRISE_ID;
+    sEditBizNodeOp[playerid] = EDITBIZ_NODE_OP_NONE;
+    sEditBizSelectedWpSlot[playerid] = INVALID_WORK_POINT_SLOT;
+    sEditBizPendingNodeModel[playerid] = 0;
+    sEditBizNodeCount[playerid] = 0;
+    sEditBizOutputCount[playerid] = 0;
+}
+
+static stock Internal_GetLegalRegFeeUsd(playerid)
+{
+    if (Roles_HasPerk(Character_GetRoleId(playerid), PERK_CORP_DISCOUNT_25))
+    {
+        return PLAYER_ENT_OLIGARCH_REG_FEE_USD; // $7,500 USD (-25% Oligarch Exile discount)
+    }
+    return PLAYER_ENT_LEGAL_REG_FEE_USD; // $10,000 USD
+}
+
+static stock bool:Internal_IsNearSensitivePoint(Float:x, Float:y, Float:z, Float:min_dist)
+{
+    for (new i = 0; i < sizeof(sSensitiveCivPoints); i++)
+    {
+        new const Float:d = Utils_GetDistance3D(
+            x, y, z,
+            sSensitiveCivPoints[i][0],
+            sSensitiveCivPoints[i][1],
+            sSensitiveCivPoints[i][2]);
+        if (d < min_dist)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+static stock bool:Internal_IsNearCityCenterHub(Float:x, Float:y, Float:z, Float:min_dist)
+{
+    for (new i = 0; i < sizeof(sCityCenterHubs); i++)
+    {
+        new const Float:d = Utils_GetDistance3D(
+            x, y, z,
+            sCityCenterHubs[i][0],
+            sCityCenterHubs[i][1],
+            sCityCenterHubs[i][2]);
+        if (d < min_dist)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+static stock Internal_GetDefaultOutputForType(E_ENTERPRISE_TYPE:type, bool:is_registered)
+{
+    switch (type)
+    {
+        case ENTERPRISE_MINE_ORE:       return 77; // Iron Ore
+        case ENTERPRISE_OIL_RIG:        return 76; // Crude Oil
+        case ENTERPRISE_SAWMILL:        return 78; // Raw Log
+        case ENTERPRISE_FARM:           return is_registered ? 80 : 67; // Grain and Flour vs Marijuana Brick
+        case ENTERPRISE_WORKBENCH_CHEM: return 81; // Chemical Precursors
+        case ENTERPRISE_REFINERY:       return is_registered ? 76 : 81; // Crude Oil vs Chemical Precursors
+        case ENTERPRISE_METALLURGY:     return 77; // Iron Ore
+        case ENTERPRISE_FACTORY:        return is_registered ? 82 : 81; // Steel Sheet vs Chemical Precursors
+        case ENTERPRISE_CHOP_SHOP:      return 82; // Steel Sheet
+    }
+    return 0;
+}
+
+static stock Internal_GetDefaultPresetForType(E_ENTERPRISE_TYPE:type, bool:is_registered)
+{
+    switch (type)
+    {
+        case ENTERPRISE_MINE_ORE:       return ENT_VISUAL_PRESET_ORE;
+        case ENTERPRISE_SAWMILL:        return ENT_VISUAL_PRESET_TIMBER;
+        case ENTERPRISE_FARM:           return ENT_VISUAL_PRESET_HAY;
+        case ENTERPRISE_OIL_RIG,
+             ENTERPRISE_REFINERY,
+             ENTERPRISE_GAS_STATION,
+             ENTERPRISE_WORKBENCH_CHEM: return is_registered ? ENT_VISUAL_PRESET_OIL : ENT_VISUAL_PRESET_CRATE;
+        default:                        return ENT_VISUAL_PRESET_CRATE;
+    }
+    return ENT_VISUAL_PRESET_CRATE;
+}
+
+static stock Internal_ShowFoundBizDialog(playerid)
+{
+    if (!sFoundBizBuilder[playerid][E_FBB_ACTIVE])
+    {
+        return 0;
+    }
+
+    new const bool:isReg = sFoundBizBuilder[playerid][E_FBB_IS_REGISTERED];
+    new const bool:forOrg = sFoundBizBuilder[playerid][E_FBB_FOR_ORG];
+    new const E_ENTERPRISE_TYPE:eType = sFoundBizBuilder[playerid][E_FBB_TYPE];
+    new const E_ENTERPRISE_WORK_MODE:wMode = sFoundBizBuilder[playerid][E_FBB_WORK_MODE];
+
+    new typeTitle[32], pickupTitle[48], modeTitle[48], ownerLabel[64], costLabel[128];
+    Enterprise_GetTypeTitleRu(eType, typeTitle, sizeof(typeTitle));
+    Internal_GetPickupModelTitle(sFoundBizBuilder[playerid][E_FBB_PICKUP_MODEL], pickupTitle, sizeof(pickupTitle));
+
+    if (wMode == ENT_WORK_CARRY_PROP)
+    {
+        format(modeTitle, sizeof(modeTitle), "CARRY_PROP (3D Carry to Warehouse)");
+    }
+    else
+    {
+        format(modeTitle, sizeof(modeTitle), "MANUAL_EXTRACT (Into Layer 1)");
+    }
+
+    if (forOrg && Character_GetOrgId(playerid) > 0)
+    {
+        new orgName[40];
+        Organizations_CopyName(Character_GetOrgId(playerid), orgName, sizeof(orgName));
+        format(ownerLabel, sizeof(ownerLabel), "Organization (%s #%d) [Max 3]", orgName, Character_GetOrgId(playerid));
+    }
+    else
+    {
+        format(ownerLabel, sizeof(ownerLabel), "Personal Character (#%d) [Max 2]", Character_GetId(playerid));
+    }
+
+    new const feeUsd = isReg ? Internal_GetLegalRegFeeUsd(playerid) : PLAYER_ENT_CLANDESTINE_FEE_USD;
+    new const totalCash = feeUsd + sFoundBizBuilder[playerid][E_FBB_RESERVE_USD];
+
+    if (isReg)
+    {
+        format(costLabel, sizeof(costLabel), "$%d Fee + $%d Reserve = $%d USD",
+            feeUsd, sFoundBizBuilder[playerid][E_FBB_RESERVE_USD], totalCash);
+    }
+    else
+    {
+        new const bool:isOutdoorType = (eType == ENTERPRISE_FARM || eType == ENTERPRISE_SAWMILL);
+        format(costLabel, sizeof(costLabel), "$%d + %s + $%d Reserve",
+            feeUsd,
+            isOutdoorType ? ("2x Planks + 2x Raw Water") : ("2x Steel Sheet + 2x Synthetic Plastic"),
+            sFoundBizBuilder[playerid][E_FBB_RESERVE_USD]);
+    }
+
+    static body[2048];
+    body[0] = EOS;
+    strcat(body, "Parameter\tConfigured Value\tRequirement / Rule\n", sizeof(body));
+
+    new row[224];
+    format(row, sizeof(row),
+        "{66CC66}[>>] FOUND & ESTABLISH ENTERPRISE\t{66CC66}%s\t{FFFFFF}Spawn Warehouse & Save to DB\n",
+        costLabel);
+    strcat(body, row, sizeof(body));
+
+    format(row, sizeof(row),
+        "1. Registration Status\t%s\t%s\n",
+        isReg ? ("{66CC66}Legal State-Registered (Mode 1)") : ("{FF6666}Clandestine / Underground (Mode 2)"),
+        isReg ? ("Requires CITIZEN + SSN, notifies Gov/FBI") : ("Open to IMMIGRANT, off state registry"));
+    strcat(body, row, sizeof(body));
+
+    format(row, sizeof(row),
+        "2. Ownership Mode\t%s\t%s\n",
+        ownerLabel,
+        "Click to toggle Character vs. Organization");
+    strcat(body, row, sizeof(body));
+
+    format(row, sizeof(row),
+        "3. Enterprise Type\t%s\t%s\n",
+        typeTitle,
+        isReg ? ("FARM/SAWMILL/MINE/OIL/FACTORY/SHOP/etc.") : ("FACTORY/REFINERY/CHEM/CHOP/FARM/SAWMILL"));
+    strcat(body, row, sizeof(body));
+
+    format(row, sizeof(row),
+        "4. Enterprise Name\t%s\tCustom 3D label title (3..60 chars)\n",
+        sFoundBizBuilder[playerid][E_FBB_NAME]);
+    strcat(body, row, sizeof(body));
+
+    format(row, sizeof(row),
+        "5. Main Pickup Model\t%s\tCurated GTA SA pickup icon\n",
+        pickupTitle);
+    strcat(body, row, sizeof(body));
+
+    format(row, sizeof(row),
+        "6. Initial Work Mode\t%s\tMANUAL_EXTRACT vs. CARRY_PROP\n",
+        modeTitle);
+    strcat(body, row, sizeof(body));
+
+    format(row, sizeof(row),
+        "7. Initial Working Reserve ($ USD)\t$%d USD\tFunded from your physical pocket cash\n",
+        sFoundBizBuilder[playerid][E_FBB_RESERVE_USD]);
+    strcat(body, row, sizeof(body));
+
+    ShowPlayerDialog(
+        playerid,
+        DIALOG_FOUNDBIZ_MAIN,
+        DIALOG_STYLE_TABLIST_HEADERS,
+        "{FFC800}Player Enterprise Constructor {FFFFFF}| Found Business (/foundbiz)",
+        body,
+        "Select",
+        "Close");
+    return 1;
+}
+
+static stock Internal_ValidateAndCommitFoundBiz(playerid)
+{
+    if (!Character_IsLoaded(playerid) || !Character_IsAlive(playerid))
+    {
+        return 0;
+    }
+    if (IsPlayerInAnyVehicle(playerid) || Survival_IsCuffed(playerid))
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Found Business]: Exit your vehicle and ensure your hands are free.");
+        return 0;
+    }
+
+    new const bool:isReg = sFoundBizBuilder[playerid][E_FBB_IS_REGISTERED];
+    new const bool:forOrg = sFoundBizBuilder[playerid][E_FBB_FOR_ORG];
+    new const E_ENTERPRISE_TYPE:eType = sFoundBizBuilder[playerid][E_FBB_TYPE];
+    new const E_ENTERPRISE_WORK_MODE:wMode = sFoundBizBuilder[playerid][E_FBB_WORK_MODE];
+    new const reserveUsd = (sFoundBizBuilder[playerid][E_FBB_RESERVE_USD] >= 0) ? sFoundBizBuilder[playerid][E_FBB_RESERVE_USD] : 0;
+    new const pickupModel = (sFoundBizBuilder[playerid][E_FBB_PICKUP_MODEL] > 0) ? sFoundBizBuilder[playerid][E_FBB_PICKUP_MODEL] : 1274;
+
+    new const charId = Character_GetId(playerid);
+    new const orgId = Character_GetOrgId(playerid);
+
+    // 1. Ownership & Anti-Spam Caps (MAX_PLAYER_ENTERPRISES = 2 per char, 3 per org)
+    new E_ENTERPRISE_OWNERSHIP:ownership = ENTERPRISE_OWN_PRIVATE;
+    new ownerCharId = charId;
+    new ownerOrgId = 0;
+
+    if (forOrg)
+    {
+        if (orgId <= 0 || !Organizations_CanManageEnterprise(playerid, orgId))
+        {
+            SendClientMessage(playerid, COLOR_UI_ERROR,
+                "[Found Business]: You must be an authorized faction leader/officer to found an enterprise for your organization.");
+            return 0;
+        }
+        if (Enterprise_CountOwnedByOrg(orgId) >= MAX_ORG_ENTERPRISES)
+        {
+            new msg[160];
+            format(msg, sizeof(msg),
+                "[Found Business]: Your organization has reached the limit of %d enterprises.",
+                MAX_ORG_ENTERPRISES);
+            SendClientMessage(playerid, COLOR_UI_ERROR, msg);
+            return 0;
+        }
+        ownership = ENTERPRISE_OWN_ORG_OWNED;
+        ownerCharId = 0;
+        ownerOrgId = orgId;
+    }
+    else
+    {
+        if (Enterprise_CountOwnedByChar(charId) >= MAX_PLAYER_ENTERPRISES)
+        {
+            new msg[160];
+            format(msg, sizeof(msg),
+                "[Found Business]: You have reached the personal limit of %d enterprises per character.",
+                MAX_PLAYER_ENTERPRISES);
+            SendClientMessage(playerid, COLOR_UI_ERROR, msg);
+            return 0;
+        }
+    }
+
+    // 2. Minimum 25.0m clearance from any existing enterprise main pickup or work node
+    new Float:px, Float:py, Float:pz;
+    GetPlayerPos(playerid, px, py, pz);
+    new const pInt = GetPlayerInterior(playerid);
+    new const pVw = GetPlayerVirtualWorld(playerid);
+
+    if (!Enterprise_CheckClearance(px, py, pz, pInt, pVw, PLAYER_ENT_MIN_CLEARANCE_M, INVALID_ENTERPRISE_ID))
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR,
+            "[Found Business]: Too close to an existing enterprise or work node (minimum 25.0m clearance required).");
+        return 0;
+    }
+
+    new const insidePropDbId = Properties_GetInsideDbId(playerid);
+    new linkedPropId = 0;
+
+    // 3. Mode 1 (Legal State-Registered) vs Mode 2 (Clandestine / Underground) rules
+    if (isReg)
+    {
+        new ssnBuf[16];
+        Character_GetSSN(playerid, ssnBuf, sizeof(ssnBuf));
+        if (Character_GetCitizenship(playerid) != CITIZENSHIP_CITIZEN || ssnBuf[0] == EOS || !strcmp(ssnBuf, "NONE", true))
+        {
+            SendClientMessage(playerid, COLOR_UI_ERROR,
+                "[Found Business]: Legal state registration requires US CITIZEN status with a valid SSN. Switch to Clandestine Mode if undocumented.");
+            return 0;
+        }
+
+        if (eType == ENTERPRISE_CHOP_SHOP || eType == ENTERPRISE_WORKBENCH_CHEM)
+        {
+            SendClientMessage(playerid, COLOR_UI_ERROR,
+                "[Found Business]: Chop Shops and Clandestine Chemical Labs cannot be registered legally with the State.");
+            return 0;
+        }
+
+        new const bool:isRuralType = (eType == ENTERPRISE_FARM || eType == ENTERPRISE_SAWMILL ||
+                                      eType == ENTERPRISE_MINE_ORE || eType == ENTERPRISE_OIL_RIG);
+
+        if (insidePropDbId > 0)
+        {
+            if (!Properties_IsOwner(playerid, insidePropDbId))
+            {
+                SendClientMessage(playerid, COLOR_UI_ERROR,
+                    "[Found Business]: You must own or rent this property (or manage it for your faction) to register an enterprise inside.");
+                return 0;
+            }
+            new const E_PROPERTY_TYPE:pType = Properties_GetType(insidePropDbId);
+            if (pType != PROPERTY_TYPE_COMMERCIAL && pType != PROPERTY_TYPE_WAREHOUSE &&
+                pType != PROPERTY_TYPE_GARAGE && pType != PROPERTY_TYPE_ORG_HQ)
+            {
+                SendClientMessage(playerid, COLOR_UI_ERROR,
+                    "[Found Business]: Legal indoor enterprises must be placed inside an owned/rented COMMERCIAL, WAREHOUSE, GARAGE, or ORG_HQ property.");
+                return 0;
+            }
+            linkedPropId = insidePropDbId;
+        }
+        else
+        {
+            if (!isRuralType)
+            {
+                SendClientMessage(playerid, COLOR_UI_ERROR,
+                    "[Found Business]: Legal factories, refineries, shops, and stations must be placed inside an owned/rented COMMERCIAL, WAREHOUSE, GARAGE, or ORG_HQ property.");
+                return 0;
+            }
+            if (pInt != 0 || pVw != 0 ||
+                Internal_IsNearCityCenterHub(px, py, pz, PLAYER_ENT_RURAL_CLEARANCE_M) ||
+                Internal_IsNearSensitivePoint(px, py, pz, PLAYER_ENT_RURAL_CLEARANCE_M))
+            {
+                SendClientMessage(playerid, COLOR_UI_ERROR,
+                    "[Found Business]: Rural extraction enterprises (FARM, SAWMILL, MINE_ORE, OIL_RIG) must be founded at least 60.0m outside city centers and civic hubs.");
+                return 0;
+            }
+        }
+    }
+    else
+    {
+        // Mode 2: Clandestine / Underground Operation (is_registered = 0)
+        new const bool:isIndoorLab = (eType == ENTERPRISE_FACTORY || eType == ENTERPRISE_REFINERY ||
+                                      eType == ENTERPRISE_WORKBENCH_CHEM || eType == ENTERPRISE_CHOP_SHOP);
+        new const bool:isOutdoorPlant = (eType == ENTERPRISE_FARM || eType == ENTERPRISE_SAWMILL);
+
+        if (!isIndoorLab && !isOutdoorPlant)
+        {
+            SendClientMessage(playerid, COLOR_UI_ERROR,
+                "[Found Business]: Clandestine operations only support Indoor Labs (FACTORY, REFINERY, WORKBENCH_CHEM, CHOP_SHOP) or Outdoor Plantations (FARM, SAWMILL).");
+            return 0;
+        }
+
+        if (isIndoorLab)
+        {
+            if (insidePropDbId <= 0 || pVw <= 0)
+            {
+                SendClientMessage(playerid, COLOR_UI_ERROR,
+                    "[Found Business]: Clandestine indoor labs/chop shops must be placed inside an owned or rented GARAGE, TRAILER, HOUSE, WAREHOUSE, or APARTMENT (virtual_world > 0).");
+                return 0;
+            }
+            if (!Properties_IsOwner(playerid, insidePropDbId))
+            {
+                SendClientMessage(playerid, COLOR_UI_ERROR,
+                    "[Found Business]: You must own or rent this property (or have faction authority) to establish a clandestine lab inside.");
+                return 0;
+            }
+            new const E_PROPERTY_TYPE:pType = Properties_GetType(insidePropDbId);
+            if (pType != PROPERTY_TYPE_GARAGE && pType != PROPERTY_TYPE_TRAILER &&
+                pType != PROPERTY_TYPE_HOUSE && pType != PROPERTY_TYPE_WAREHOUSE &&
+                pType != PROPERTY_TYPE_APARTMENT && pType != PROPERTY_TYPE_ORG_HQ)
+            {
+                SendClientMessage(playerid, COLOR_UI_ERROR,
+                    "[Found Business]: Clandestine indoor labs must be inside a GARAGE, TRAILER, HOUSE, WAREHOUSE, or APARTMENT property.");
+                return 0;
+            }
+            linkedPropId = insidePropDbId;
+        }
+        else
+        {
+            // Outdoor Street / Wilderness Plantation (FARM / SAWMILL)
+            if (pInt != 0 || pVw != 0)
+            {
+                SendClientMessage(playerid, COLOR_UI_ERROR,
+                    "[Found Business]: Outdoor clandestine plantations (FARM / SAWMILL) must be placed outdoors (interior 0, virtual_world 0).");
+                return 0;
+            }
+            if (Internal_IsNearSensitivePoint(px, py, pz, PLAYER_ENT_CLANDESTINE_SAFE_M))
+            {
+                SendClientMessage(playerid, COLOR_UI_ERROR,
+                    "[Found Business]: Clandestine outdoor operations must be at least 80.0m away from any Government, Police, Hospital, Bank, or Port facility.");
+                return 0;
+            }
+        }
+    }
+
+    // 4. Verify & Atomically Consume Zero-Faucet Setup Costs
+    new const layer1Slot = Character_GetLayer1Slot(playerid);
+    if (!Storage_IsValidSlot(layer1Slot) || !Storage_AreItemsReady(layer1Slot))
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Found Business]: Your Layer 1 inventory is not ready.");
+        return 0;
+    }
+
+    new const feeUsd = isReg ? Internal_GetLegalRegFeeUsd(playerid) : PLAYER_ENT_CLANDESTINE_FEE_USD;
+    new const totalCashRequired = feeUsd + reserveUsd;
+
+    if (Character_GetPhysicalCashUsd(playerid) < totalCashRequired)
+    {
+        new msg[192];
+        format(msg, sizeof(msg),
+            "[Found Business]: Insufficient physical cash. Required: $%d USD ($%d setup/registration fee + $%d initial reserve).",
+            totalCashRequired, feeUsd, reserveUsd);
+        SendClientMessage(playerid, COLOR_UI_ERROR, msg);
+        return 0;
+    }
+
+    new matItem1 = 0, matQty1 = 0, matItem2 = 0, matQty2 = 0;
+    if (!isReg)
+    {
+        if (eType == ENTERPRISE_FARM || eType == ENTERPRISE_SAWMILL)
+        {
+            matItem1 = ITEM_ID_PLANKS;    // Planks (ID 88)
+            matQty1 = 2;
+            matItem2 = ITEM_ID_RAW_WATER; // Raw Water (ID 79)
+            matQty2 = 2;
+        }
+        else
+        {
+            matItem1 = ITEM_ID_STEEL_SHEET;       // Steel Sheet (ID 82)
+            matQty1 = 2;
+            matItem2 = ITEM_ID_SYNTHETIC_PLASTIC; // Synthetic Plastic (ID 86)
+            matQty2 = 2;
+        }
+
+        if (Storage_CountItemInTree(layer1Slot, matItem1) < matQty1 ||
+            Storage_CountItemInTree(layer1Slot, matItem2) < matQty2)
+        {
+            new matName1[48], matName2[48], msg[224];
+            Item_GetName(matItem1, matName1, sizeof(matName1));
+            Item_GetName(matItem2, matName2, sizeof(matName2));
+            format(msg, sizeof(msg),
+                "[Found Business]: Missing physical building materials in Layer 1: requires %dx %s (#%d) and %dx %s (#%d).",
+                matQty1, matName1, matItem1, matQty2, matName2, matItem2);
+            SendClientMessage(playerid, COLOR_UI_ERROR, msg);
+            return 0;
+        }
+    }
+
+    if (!Storage_AcquireMutex(layer1Slot, playerid))
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Found Business]: Your inventory is currently busy with another operation.");
+        return 0;
+    }
+
+    if (!isReg)
+    {
+        if (Storage_CountItemInTree(layer1Slot, matItem1) < matQty1 ||
+            Storage_CountItemInTree(layer1Slot, matItem2) < matQty2)
+        {
+            Storage_ReleaseMutex(layer1Slot);
+            SendClientMessage(playerid, COLOR_UI_ERROR, "[Found Business]: Building materials are no longer in your Layer 1 inventory.");
+            return 0;
+        }
+    }
+
+    if (!Character_RemovePhysicalCashUsd(playerid, totalCashRequired))
+    {
+        Storage_ReleaseMutex(layer1Slot);
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Found Business]: Failed to debit cash from your inventory.");
+        return 0;
+    }
+
+    if (!isReg)
+    {
+        Storage_RemoveItemInTree(layer1Slot, matItem1, matQty1);
+        Storage_RemoveItemInTree(layer1Slot, matItem2, matQty2);
+    }
+
+    Storage_ReleaseMutex(layer1Slot);
+    Survival_RecalculateEncumbrance(playerid);
+
+    if (isReg)
+    {
+        new taxDetails[160];
+        format(taxDetails, sizeof(taxDetails),
+            "State enterprise registration fee from Char #%d for '%s'",
+            charId, sFoundBizBuilder[playerid][E_FBB_NAME]);
+        Organizations_AddGovernmentFunds(feeUsd, taxDetails);
+    }
+
+    new const defaultYieldItem = Internal_GetDefaultOutputForType(eType, isReg);
+    new const defaultPreset = Internal_GetDefaultPresetForType(eType, isReg);
+    new const bool:reqTool = (eType == ENTERPRISE_MINE_ORE || eType == ENTERPRISE_OIL_RIG || eType == ENTERPRISE_SAWMILL);
+
+    // Player-founded enterprises start with 1,000 kg / 1,000 L warehouse capacity (upgradeable up to 5,000 kg via /editbiz)
+    new const initWeightG = 1000000;
+    new const initVolumeMl = 1000000;
+
+    new const entSlot = Enterprise_CreateDynamic(
+        sFoundBizBuilder[playerid][E_FBB_NAME],
+        eType,
+        ownership,
+        ownerCharId,
+        ownerOrgId,
+        reserveUsd,
+        8,
+        0,
+        initWeightG,
+        initVolumeMl,
+        px, py, pz,
+        wMode,
+        defaultPreset,
+        reqTool,
+        5,
+        defaultYieldItem,
+        8,
+        14,
+        isReg,
+        linkedPropId,
+        DEFAULT_PLAYER_ENT_MAX_NODES,
+        pInt,
+        pVw,
+        pickupModel);
+
+    if (entSlot == INVALID_ENTERPRISE_ID)
+    {
+        Character_AddPhysicalCashUsd(playerid, totalCashRequired, CASH_FLAG_CLEAN);
+        SendClientMessage(playerid, COLOR_UI_ERROR,
+            "[Found Business]: Failed to allocate enterprise slot (server pool full). Cash refunded.");
+        return 0;
+    }
+
+    new const entDbId = Enterprise_GetDbId(entSlot);
+    new typeTitle[32], rpName[MAX_PLAYER_NAME + 1];
+    Enterprise_GetTypeTitleRu(eType, typeTitle, sizeof(typeTitle));
+    Character_GetRpName(playerid, rpName, sizeof(rpName));
+
+    if (isReg)
+    {
+        // Broadcast State Registry dispatch to online Government (Org #1) and FBI (Org #9) members
+        new dispatchMsg[224];
+        format(dispatchMsg, sizeof(dispatchMsg),
+            "[State Registry]: Citizen %s registered enterprise '%s' (%s) [ID #%d].",
+            rpName,
+            sFoundBizBuilder[playerid][E_FBB_NAME],
+            typeTitle,
+            entDbId);
+
+        foreach (new p : Player)
+        {
+            if (Character_IsLoaded(p))
+            {
+                new const pOrg = Character_GetOrgId(p);
+                if (pOrg == 1 || pOrg == 9)
+                {
+                    SendClientMessage(p, COLOR_UI_INFO, dispatchMsg);
+                }
+            }
+        }
+
+        Audit_Log(
+            charId,
+            "ENTERPRISE_FOUND_LEGAL",
+            "CHARACTER",
+            "STATE_REGISTRY",
+            0,
+            totalCashRequired,
+            dispatchMsg);
+    }
+    else
+    {
+        // Zero notification to Government or FBI
+        new auditDetails[224];
+        format(auditDetails, sizeof(auditDetails),
+            "Founded clandestine enterprise '%s' (%s) [ID #%d] at (%.1f, %.1f, %.1f) vw=%d.",
+            sFoundBizBuilder[playerid][E_FBB_NAME],
+            typeTitle,
+            entDbId,
+            px, py, pz, pVw);
+        Audit_Log(
+            charId,
+            "ENTERPRISE_FOUND_ILLEGAL",
+            "CHARACTER",
+            "CLANDESTINE_BIZ",
+            matItem1,
+            totalCashRequired,
+            auditDetails);
+    }
+
+    new confirmMsg[240];
+    format(confirmMsg, sizeof(confirmMsg),
+        "[Found Business]: Established %s enterprise \"%s\" (#%d | Type: %s | Reserve: $%d USD). Use /editbiz to place work nodes and /biz to manage operations.",
+        isReg ? ("State-Registered") : ("Clandestine"),
+        sFoundBizBuilder[playerid][E_FBB_NAME],
+        entDbId,
+        typeTitle,
+        reserveUsd);
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, confirmMsg);
+
+    sFoundBizBuilder[playerid][E_FBB_ACTIVE] = false;
+    return 1;
+}
+
+stock Economy_OpenFoundBizConstructor(playerid)
+{
+    if (!Character_IsLoaded(playerid))
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Found Business]: Complete character login first.");
+        return 0;
+    }
+    if (!Character_IsAlive(playerid))
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Found Business]: A dead character cannot establish an enterprise.");
+        return 0;
+    }
+    if (IsPlayerInAnyVehicle(playerid))
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Found Business]: Exit your vehicle before founding an enterprise.");
+        return 0;
+    }
+    if (Survival_IsCuffed(playerid))
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Found Business]: You cannot found an enterprise while handcuffed.");
+        return 0;
+    }
+
+    Internal_ResetFoundBizBuilder(playerid);
+    sFoundBizBuilder[playerid][E_FBB_ACTIVE] = true;
+    if (Character_GetCitizenship(playerid) != CITIZENSHIP_CITIZEN)
+    {
+        sFoundBizBuilder[playerid][E_FBB_IS_REGISTERED] = false;
+        sFoundBizBuilder[playerid][E_FBB_TYPE] = ENTERPRISE_WORKBENCH_CHEM;
+        format(sFoundBizBuilder[playerid][E_FBB_NAME], 64, "Underground Workshop");
+    }
+    else
+    {
+        sFoundBizBuilder[playerid][E_FBB_IS_REGISTERED] = true;
+        sFoundBizBuilder[playerid][E_FBB_TYPE] = ENTERPRISE_FACTORY;
+        format(sFoundBizBuilder[playerid][E_FBB_NAME], 64, "San Andreas Industrial Co.");
+    }
+
+    Internal_ShowFoundBizDialog(playerid);
+    return 1;
+}
+
+static stock Internal_ShowEditBizMainDialog(playerid, enterprise_slot)
+{
+    if (!Enterprise_IsValid(enterprise_slot))
+    {
+        return 0;
+    }
+    if (!Enterprise_IsOwnedByPlayer(playerid, enterprise_slot))
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR,
+            "[Business Editor]: Only the enterprise owner or authorized faction leader can configure this enterprise.");
+        return 0;
+    }
+
+    sEditBizEntSlot[playerid] = enterprise_slot;
+    new const entDbId = Enterprise_GetDbId(enterprise_slot);
+    new entName[64], pickupTitle[48], modeTitle[48];
+    Enterprise_GetName(enterprise_slot, entName, sizeof(entName));
+    Internal_GetPickupModelTitle(Enterprise_GetPickupModel(enterprise_slot), pickupTitle, sizeof(pickupTitle));
+
+    new const E_ENTERPRISE_WORK_MODE:wMode = Enterprise_GetWorkMode(enterprise_slot);
+    if (wMode == ENT_WORK_CARRY_PROP)
+    {
+        format(modeTitle, sizeof(modeTitle), "CARRY_PROP (3D Carry to Warehouse)");
+    }
+    else
+    {
+        format(modeTitle, sizeof(modeTitle), "MANUAL_EXTRACT (Into Layer 1)");
+    }
+
+    new const nodeCount = WorkPoint_CountForEnterprise(entDbId);
+    new const maxNodes = Enterprise_GetMaxWorkNodes(enterprise_slot);
+
+    new const whSlot = Enterprise_GetWarehouseSlot(enterprise_slot);
+    new const curMaxKg = Storage_IsValidSlot(whSlot) ? (Storage_GetMaxWeight(whSlot) / 1000) : 1000;
+    new const curMaxL = Storage_IsValidSlot(whSlot) ? (Storage_GetMaxVolume(whSlot) / 1000) : 1000;
+
+    new body[1024];
+    format(body, sizeof(body),
+        "1. Rename Enterprise (Current: %s)\n" \
+        "2. Relocate Main Pickup to My Position (>= 25.0m clearance)\n" \
+        "3. Change Main Pickup Model (Current: %s)\n" \
+        "4. Configure Work Mode (Current: %s)\n" \
+        "5. Manage Work Nodes (%d / %d Active Nodes)\n" \
+        "6. Upgrade Warehouse Storage Capacity (%d kg / %d L -> +250 kg / +250 L for $2,500 + 2x Steel Sheet)",
+        entName,
+        pickupTitle,
+        modeTitle,
+        nodeCount,
+        maxNodes,
+        curMaxKg,
+        curMaxL);
+
+    new title[128];
+    format(title, sizeof(title),
+        "{FFC800}Enterprise Configurator {FFFFFF}| %s (#%d) [%s]",
+        entName,
+        entDbId,
+        Enterprise_IsRegistered(enterprise_slot) ? ("Legal") : ("Clandestine"));
+
+    ShowPlayerDialog(
+        playerid,
+        DIALOG_EDITBIZ_MAIN,
+        DIALOG_STYLE_LIST,
+        title,
+        body,
+        "Select",
+        "Close");
+    return 1;
+}
+
+static stock Internal_ShowEditBizNodesSubMenu(playerid, enterprise_slot)
+{
+    if (!Enterprise_IsValid(enterprise_slot) || !Enterprise_IsOwnedByPlayer(playerid, enterprise_slot))
+    {
+        return 0;
+    }
+
+    sEditBizEntSlot[playerid] = enterprise_slot;
+    new const entDbId = Enterprise_GetDbId(enterprise_slot);
+    new const nodeCount = WorkPoint_CountForEnterprise(entDbId);
+    new const maxNodes = Enterprise_GetMaxWorkNodes(enterprise_slot);
+    new entName[64];
+    Enterprise_GetName(enterprise_slot, entName, sizeof(entName));
+
+    new body[640];
+    format(body, sizeof(body),
+        "1. Add Work Node at My Position (%d / %d nodes | Within 45.0m | Costs $250 USD)\n" \
+        "2. Move Existing Node to My Position\n" \
+        "3. Change Node Object Model & Output Item\n" \
+        "4. Set Node Cooldown (15..300 sec)\n" \
+        "5. Delete Work Node",
+        nodeCount,
+        maxNodes);
+
+    new title[128];
+    format(title, sizeof(title),
+        "{FFC800}Manage Work Nodes {FFFFFF}| %s (#%d) [%d/%d]",
+        entName, entDbId, nodeCount, maxNodes);
+
+    ShowPlayerDialog(
+        playerid,
+        DIALOG_EDITBIZ_NODES_MENU,
+        DIALOG_STYLE_LIST,
+        title,
+        body,
+        "Select",
+        "Back");
+    return 1;
+}
+
+static stock Internal_ShowEditBizNodeSelector(playerid, enterprise_slot, E_EDITBIZ_NODE_OP:op)
+{
+    if (!Enterprise_IsValid(enterprise_slot) || !Enterprise_IsOwnedByPlayer(playerid, enterprise_slot))
+    {
+        return 0;
+    }
+
+    new const entDbId = Enterprise_GetDbId(enterprise_slot);
+    sEditBizNodeCount[playerid] = 0;
+    sEditBizNodeOp[playerid] = op;
+
+    static body[1536];
+    body[0] = EOS;
+    strcat(body, "Node\tCoordinates\tOutput Item & Model\tCooldown\n", sizeof(body));
+
+    new orderIdx = 0;
+    while (sEditBizNodeCount[playerid] < 16)
+    {
+        new const wpSlot = WorkPoint_GetSlotByEnterpriseAndOrder(entDbId, orderIdx);
+        if (wpSlot == INVALID_WORK_POINT_SLOT)
+        {
+            break;
+        }
+        orderIdx++;
+
+        new wpDbId, wpEntId, nodeIdx, cdSec, interior, vw;
+        new Float:wx, Float:wy, Float:wz;
+        WorkPoint_GetInfo(wpSlot, wpDbId, wpEntId, nodeIdx, cdSec);
+        WorkPoint_GetPos(wpSlot, wx, wy, wz, interior, vw);
+
+        new outItem = WorkPoint_GetOutputItemId(wpSlot);
+        if (outItem <= 0)
+        {
+            outItem = Enterprise_GetResolvedYieldItem(enterprise_slot);
+        }
+        new itemName[48];
+        if (outItem > 0 && Item_IsValid(outItem))
+        {
+            Item_GetName(outItem, itemName, sizeof(itemName));
+        }
+        else
+        {
+            format(itemName, sizeof(itemName), "Default Resource");
+        }
+
+        new const objModel = WorkPoint_GetObjectModel(wpSlot);
+        new line[192];
+        format(line, sizeof(line),
+            "Node #%d (DB #%d)\t(%.1f, %.1f, %.1f)\t%s (Model %d)\t%d sec\n",
+            nodeIdx, wpDbId, wx, wy, wz, itemName, objModel, cdSec);
+        strcat(body, line, sizeof(body));
+
+        sEditBizNodeMap[playerid][sEditBizNodeCount[playerid]++] = wpSlot;
+    }
+
+    if (sEditBizNodeCount[playerid] == 0)
+    {
+        SendClientMessage(playerid, COLOR_UI_WARNING,
+            "[Business Editor]: This enterprise has no work nodes yet. Select '1. Add Work Node at My Position' first.");
+        Internal_ShowEditBizNodesSubMenu(playerid, enterprise_slot);
+        return 0;
+    }
+
+    ShowPlayerDialog(
+        playerid,
+        DIALOG_EDITBIZ_NODE_SELECT,
+        DIALOG_STYLE_TABLIST_HEADERS,
+        "{FFC800}Select Work Node",
+        body,
+        "Select",
+        "Back");
+    return 1;
+}
+
+static stock Internal_ShowEditBizNodeOutputSelect(playerid, enterprise_slot)
+{
+    if (!Enterprise_IsValid(enterprise_slot))
+    {
+        return 0;
+    }
+
+    new const E_ENTERPRISE_TYPE:eType = Enterprise_GetType(enterprise_slot);
+    new const bool:isReg = Enterprise_IsRegistered(enterprise_slot);
+    sEditBizOutputCount[playerid] = 0;
+
+    new body[512];
+    body[0] = EOS;
+
+    new candidateItems[8];
+    new candidateCount = 0;
+
+    switch (eType)
+    {
+        case ENTERPRISE_MINE_ORE, ENTERPRISE_METALLURGY:
+        {
+            candidateItems[candidateCount++] = 77; // Iron Ore
+            candidateItems[candidateCount++] = 79; // Raw Water
+        }
+        case ENTERPRISE_OIL_RIG, ENTERPRISE_GAS_STATION:
+        {
+            candidateItems[candidateCount++] = 76; // Crude Oil
+            candidateItems[candidateCount++] = 79; // Raw Water
+        }
+        case ENTERPRISE_SAWMILL:
+        {
+            candidateItems[candidateCount++] = 78; // Raw Log
+            candidateItems[candidateCount++] = 88; // Planks
+            if (!isReg)
+            {
+                candidateItems[candidateCount++] = 67; // Marijuana Brick
+            }
+        }
+        case ENTERPRISE_FARM:
+        {
+            candidateItems[candidateCount++] = 80; // Grain and Flour
+            candidateItems[candidateCount++] = 79; // Raw Water
+            candidateItems[candidateCount++] = 78; // Raw Log
+            if (!isReg)
+            {
+                candidateItems[candidateCount++] = 67; // Marijuana Brick
+                candidateItems[candidateCount++] = 81; // Chemical Precursors
+            }
+        }
+        case ENTERPRISE_REFINERY, ENTERPRISE_WORKBENCH_CHEM, ENTERPRISE_FACTORY, ENTERPRISE_CHOP_SHOP:
+        {
+            candidateItems[candidateCount++] = 76; // Crude Oil
+            candidateItems[candidateCount++] = 81; // Chemical Precursors
+            candidateItems[candidateCount++] = 79; // Raw Water
+            if (!isReg)
+            {
+                candidateItems[candidateCount++] = 67; // Marijuana Brick
+            }
+        }
+        default:
+        {
+            candidateItems[candidateCount++] = 80; // Grain and Flour
+            candidateItems[candidateCount++] = 79; // Raw Water
+            candidateItems[candidateCount++] = 77; // Iron Ore
+            candidateItems[candidateCount++] = 78; // Raw Log
+            candidateItems[candidateCount++] = 76; // Crude Oil
+        }
+    }
+
+    for (new i = 0; i < candidateCount && sEditBizOutputCount[playerid] < 16; i++)
+    {
+        new const defId = candidateItems[i];
+        if (!Item_IsValid(defId))
+        {
+            continue;
+        }
+        new itemName[64], line[96];
+        Item_GetName(defId, itemName, sizeof(itemName));
+        format(line, sizeof(line), "%d. %s (Item ID #%d)\n", sEditBizOutputCount[playerid] + 1, itemName, defId);
+        strcat(body, line, sizeof(body));
+        sEditBizOutputMap[playerid][sEditBizOutputCount[playerid]++] = defId;
+    }
+
+    ShowPlayerDialog(
+        playerid,
+        DIALOG_EDITBIZ_NODE_OUTPUT,
+        DIALOG_STYLE_LIST,
+        "{FFC800}Select Node Output Resource",
+        body,
+        "Apply",
+        "Back");
+    return 1;
+}
+
+stock Economy_OpenPlayerEditBiz(playerid, enterprise_slot = INVALID_ENTERPRISE_ID)
+{
+    if (!Character_IsLoaded(playerid))
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Business Editor]: Complete character login first.");
+        return 0;
+    }
+    if (!Character_IsAlive(playerid))
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Business Editor]: A dead character cannot configure an enterprise.");
+        return 0;
+    }
+
+    if (!Enterprise_IsValid(enterprise_slot))
+    {
+        enterprise_slot = Enterprise_FindNearest(playerid, ENTERPRISE_WORK_RADIUS);
+    }
+    if (!Enterprise_IsValid(enterprise_slot))
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR,
+            "[Business Editor]: Stand within 45.0m of your enterprise pickup to open /editbiz.");
+        return 0;
+    }
+    if (!Enterprise_IsOwnedByPlayer(playerid, enterprise_slot))
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR,
+            "[Business Editor]: You do not own this enterprise (or lack organization permission ORG_PERM_MANAGE_POINTS).");
+        return 0;
+    }
+
+    Internal_ShowEditBizMainDialog(playerid, enterprise_slot);
+    return 1;
+}
+
+static stock bool:Internal_IsAuthorizedLawRaidOfficer(playerid)
+{
+    if (!Character_IsLoaded(playerid))
+    {
+        return false;
+    }
+    new const orgId = Character_GetOrgId(playerid);
+    // LSPD (2), SFPD (3), LVPD (4), SASD (5), FBI (9)
+    if (orgId == 2 || orgId == 3 || orgId == 4 || orgId == 5 || orgId == 9)
+    {
+        return true;
+    }
+    return false;
+}
+
+stock Economy_RaidClandestineEnterprise(playerid)
+{
+    if (!Character_IsLoaded(playerid) || !Character_IsAlive(playerid))
+    {
+        return 0;
+    }
+    if (IsPlayerInAnyVehicle(playerid) || Survival_IsCuffed(playerid))
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Law Raid]: You must be on foot and uncuffed to execute a raid.");
+        return 0;
+    }
+    if (!Internal_IsAuthorizedLawRaidOfficer(playerid))
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR,
+            "[Law Raid]: Only authorized LSPD, SFPD, LVPD, SASD, and FBI officers can execute /raidbiz.");
+        return 0;
+    }
+
+    new const entSlot = Enterprise_FindNearest(playerid, PLAYER_ENT_RAID_RADIUS_M);
+    if (!Enterprise_IsValid(entSlot))
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR,
+            "[Law Raid]: Stand within 4.0m of an unregistered clandestine enterprise pickup to execute /raidbiz.");
+        return 0;
+    }
+    if (Enterprise_IsRegistered(entSlot))
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR,
+            "[Law Raid]: This enterprise is legally registered with the State and cannot be dismantled without a court seizure order.");
+        return 0;
+    }
+
+    new const entDbId = Enterprise_GetDbId(entSlot);
+    new entName[64], typeTitle[32];
+    Enterprise_GetName(entSlot, entName, sizeof(entName));
+    Enterprise_GetTypeTitleRu(Enterprise_GetType(entSlot), typeTitle, sizeof(typeTitle));
+
+    new const whSlot = Enterprise_GetWarehouseSlot(entSlot);
+    new const officerOrgId = Character_GetOrgId(playerid);
+    new const orgVaultSlot = Organizations_GetVaultStorage(officerOrgId);
+    new const officerLayer1 = Character_GetLayer1Slot(playerid);
+
+    new seizedTotalUnits = 0;
+    new seizedStacks = 0;
+
+    if (Storage_IsValidSlot(whSlot) && Storage_AreItemsReady(whSlot))
+    {
+        new const dstStorage = Storage_IsValidSlot(orgVaultSlot) ? orgVaultSlot : officerLayer1;
+        if (Storage_IsValidSlot(dstStorage))
+        {
+            new itemSlot = Storage_GetFirstItemSlot(whSlot);
+            while (itemSlot != INVALID_STORAGE_ITEM_SLOT)
+            {
+                new const nextSlot = Storage_GetNextItemSlot(itemSlot);
+                new const defId = Storage_GetItemDefId(itemSlot);
+                new const amt = Storage_GetItemAmount(itemSlot);
+                if (defId > 0 && amt > 0)
+                {
+                    if (Storage_TransferItem(playerid, whSlot, itemSlot, dstStorage, amt, Character_GetId(playerid)) == STORAGE_RES_OK)
+                    {
+                        seizedTotalUnits += amt;
+                        seizedStacks++;
+                    }
+                }
+                itemSlot = nextSlot;
+            }
+        }
+    }
+
+    new const seizedReserveUsd = Enterprise_GetReserve(entSlot);
+    if (seizedReserveUsd > 0)
+    {
+        new raidDetails[160];
+        format(raidDetails, sizeof(raidDetails),
+            "Seized $%d USD reserve during law enforcement raid on clandestine enterprise #%d (%s)",
+            seizedReserveUsd, entDbId, entName);
+        Organizations_AddGovernmentFunds(seizedReserveUsd, raidDetails);
+    }
+
+    Internal_DeleteEnterpriseOrders(entSlot);
+    Enterprise_DeleteDynamic(entSlot);
+    Survival_RecalculateEncumbrance(playerid);
+
+    new officerName[MAX_PLAYER_NAME + 1], orgTag[16];
+    Character_GetRpName(playerid, officerName, sizeof(officerName));
+    Organizations_GetTag(officerOrgId, orgTag, sizeof(orgTag));
+
+    new dispatchMsg[240];
+    format(dispatchMsg, sizeof(dispatchMsg),
+        "[Law Enforcement Raid]: %s Officer %s raided and dismantled clandestine operation '%s' (%s #%d) — seized %d contraband units (%d stacks) and $%d USD.",
+        orgTag, officerName, entName, typeTitle, entDbId, seizedTotalUnits, seizedStacks, seizedReserveUsd);
+
+    foreach (new p : Player)
+    {
+        if (Character_IsLoaded(p))
+        {
+            new const pOrg = Character_GetOrgId(p);
+            if (pOrg == 1 || pOrg == 2 || pOrg == 3 || pOrg == 4 || pOrg == 5 || pOrg == 9)
+            {
+                SendClientMessage(p, COLOR_UI_SUCCESS, dispatchMsg);
+            }
+        }
+    }
+    if (Character_GetOrgId(playerid) != 1 && !Internal_IsAuthorizedLawRaidOfficer(playerid))
+    {
+        SendClientMessage(playerid, COLOR_UI_SUCCESS, dispatchMsg);
+    }
+
+    Audit_Log(
+        Character_GetId(playerid),
+        "ENTERPRISE_RAID_DISMANTLE",
+        "CLANDESTINE_BIZ",
+        "LAW_ENFORCEMENT",
+        0,
+        seizedTotalUnits,
+        dispatchMsg);
+    return 1;
+}
+
+CMD:foundbiz(playerid, params[])
+{
+    #pragma unused params
+    Economy_OpenFoundBizConstructor(playerid);
+    return 1;
+}
+alias:foundbiz("createbiz", "establishbiz");
+
+CMD:editbiz(playerid, params[])
+{
+    new entSlot = INVALID_ENTERPRISE_ID;
+    new const argDbId = strval(params);
+    if (argDbId > 0)
+    {
+        entSlot = Enterprise_FindByDbId(argDbId);
+    }
+    Economy_OpenPlayerEditBiz(playerid, entSlot);
+    return 1;
+}
+alias:editbiz("bizconfig", "bizedit");
+
+CMD:raidbiz(playerid, params[])
+{
+    #pragma unused params
+    Economy_RaidClandestineEnterprise(playerid);
+    return 1;
+}
+alias:raidbiz("seizebiz", "dismantlebiz");
+
+static stock Internal_HandleFoundAndEditBizDialog(playerid, dialogid, response, listitem, const inputtext[])
+{
+    switch (dialogid)
+    {
+        case DIALOG_FOUNDBIZ_MAIN:
+        {
+            if (!response)
+            {
+                sFoundBizBuilder[playerid][E_FBB_ACTIVE] = false;
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+            switch (listitem)
+            {
+                case 0: // Found & Establish Enterprise
+                {
+                    if (!Internal_ValidateAndCommitFoundBiz(playerid))
+                    {
+                        Internal_ShowFoundBizDialog(playerid);
+                    }
+                }
+                case 1: // Registration Status
+                {
+                    new const feeUsd = Internal_GetLegalRegFeeUsd(playerid);
+                    new body[512];
+                    format(body, sizeof(body),
+                        "1. {66CC66}Mode 1: Legal State-Registered Enterprise{FFFFFF} (Fee: $%d USD | Citizen + SSN | Notifies Gov/FBI)\n" \
+                        "2. {FF6666}Mode 2: Clandestine / Underground Operation{FFFFFF} (Fee: $2,500 + Materials | Open to Immigrants | Off-Grid)",
+                        feeUsd);
+                    ShowPlayerDialog(
+                        playerid,
+                        DIALOG_FOUNDBIZ_REG_MODE,
+                        DIALOG_STYLE_LIST,
+                        "{FFC800}Select Enterprise Registration Mode",
+                        body,
+                        "Select",
+                        "Back");
+                }
+                case 2: // Ownership Mode
+                {
+                    ShowPlayerDialog(
+                        playerid,
+                        DIALOG_FOUNDBIZ_OWNER_MODE,
+                        DIALOG_STYLE_LIST,
+                        "{FFC800}Select Enterprise Ownership",
+                        "1. Personal Character Ownership (Max 2 enterprises per character)\n" \
+                        "2. Organization / Faction Ownership (Max 3 enterprises per organization — requires leader/officer)",
+                        "Select",
+                        "Back");
+                }
+                case 3: // Enterprise Type
+                {
+                    sFoundBizTypeCount[playerid] = 0;
+                    new body[640];
+                    body[0] = EOS;
+
+                    if (sFoundBizBuilder[playerid][E_FBB_IS_REGISTERED])
+                    {
+                        new const E_ENTERPRISE_TYPE:legalTypes[9] =
+                        {
+                            ENTERPRISE_FARM,
+                            ENTERPRISE_SAWMILL,
+                            ENTERPRISE_MINE_ORE,
+                            ENTERPRISE_OIL_RIG,
+                            ENTERPRISE_REFINERY,
+                            ENTERPRISE_METALLURGY,
+                            ENTERPRISE_FACTORY,
+                            ENTERPRISE_RETAIL_SHOP,
+                            ENTERPRISE_GAS_STATION
+                        };
+                        for (new i = 0; i < sizeof(legalTypes); i++)
+                        {
+                            new tTitle[32], line[96];
+                            Enterprise_GetTypeTitleRu(legalTypes[i], tTitle, sizeof(tTitle));
+                            format(line, sizeof(line), "%d. %s\n", i + 1, tTitle);
+                            strcat(body, line, sizeof(body));
+                            sFoundBizTypeMap[playerid][sFoundBizTypeCount[playerid]++] = legalTypes[i];
+                        }
+                    }
+                    else
+                    {
+                        new const E_ENTERPRISE_TYPE:illegalTypes[6] =
+                        {
+                            ENTERPRISE_WORKBENCH_CHEM,
+                            ENTERPRISE_FACTORY,
+                            ENTERPRISE_REFINERY,
+                            ENTERPRISE_CHOP_SHOP,
+                            ENTERPRISE_FARM,
+                            ENTERPRISE_SAWMILL
+                        };
+                        for (new i = 0; i < sizeof(illegalTypes); i++)
+                        {
+                            new tTitle[32], line[96];
+                            Enterprise_GetTypeTitleRu(illegalTypes[i], tTitle, sizeof(tTitle));
+                            format(line, sizeof(line), "%d. %s (%s)\n",
+                                i + 1,
+                                tTitle,
+                                (illegalTypes[i] == ENTERPRISE_FARM || illegalTypes[i] == ENTERPRISE_SAWMILL)
+                                    ? ("Outdoor Plantation")
+                                    : ("Indoor Garage/Basement Lab"));
+                            strcat(body, line, sizeof(body));
+                            sFoundBizTypeMap[playerid][sFoundBizTypeCount[playerid]++] = illegalTypes[i];
+                        }
+                    }
+
+                    ShowPlayerDialog(
+                        playerid,
+                        DIALOG_FOUNDBIZ_TYPE,
+                        DIALOG_STYLE_LIST,
+                        "{FFC800}Select Enterprise Type",
+                        body,
+                        "Select",
+                        "Back");
+                }
+                case 4: // Enterprise Name
+                {
+                    ShowPlayerDialog(
+                        playerid,
+                        DIALOG_FOUNDBIZ_NAME,
+                        DIALOG_STYLE_INPUT,
+                        "{FFC800}Set Enterprise Name",
+                        "Enter the custom display name for your enterprise (3..60 characters):",
+                        "Save",
+                        "Back");
+                }
+                case 5: // Pickup Model
+                {
+                    ShowPlayerDialog(
+                        playerid,
+                        DIALOG_FOUNDBIZ_PICKUP,
+                        DIALOG_STYLE_LIST,
+                        "{FFC800}Select Main Pickup Model",
+                        "1. Dollar Icon ($ - Model 1274)\n" \
+                        "2. Industrial Crate (Model 1271)\n" \
+                        "3. Executive Briefcase (Model 1210)\n" \
+                        "4. Mechanic Wrench (Model 3096)\n" \
+                        "5. Industrial Barrel (Model 1225)\n" \
+                        "6. Plant / Bush (Model 804)",
+                        "Select",
+                        "Back");
+                }
+                case 6: // Work Mode
+                {
+                    ShowPlayerDialog(
+                        playerid,
+                        DIALOG_FOUNDBIZ_WORK_MODE,
+                        DIALOG_STYLE_LIST,
+                        "{FFC800}Select Initial Work Mode",
+                        "1. MANUAL_EXTRACT (Harvest resources directly into Layer 1 inventory)\n" \
+                        "2. CARRY_PROP (Attach 3D prop to hands and carry to warehouse checkpoint)",
+                        "Select",
+                        "Back");
+                }
+                case 7: // Initial Reserve
+                {
+                    ShowPlayerDialog(
+                        playerid,
+                        DIALOG_FOUNDBIZ_RESERVE,
+                        DIALOG_STYLE_INPUT,
+                        "{FFC800}Fund Initial Working Reserve ($ USD)",
+                        "Enter the initial working capital (reserve_usd) to fund from your pocket cash (0..5000000):",
+                        "Save",
+                        "Back");
+                }
+            }
+            return Y_HOOKS_BREAK_RETURN_1;
+        }
+
+        case DIALOG_FOUNDBIZ_REG_MODE:
+        {
+            if (response)
+            {
+                if (listitem == 0)
+                {
+                    sFoundBizBuilder[playerid][E_FBB_IS_REGISTERED] = true;
+                    if (sFoundBizBuilder[playerid][E_FBB_TYPE] == ENTERPRISE_CHOP_SHOP ||
+                        sFoundBizBuilder[playerid][E_FBB_TYPE] == ENTERPRISE_WORKBENCH_CHEM)
+                    {
+                        sFoundBizBuilder[playerid][E_FBB_TYPE] = ENTERPRISE_FACTORY;
+                    }
+                }
+                else
+                {
+                    sFoundBizBuilder[playerid][E_FBB_IS_REGISTERED] = false;
+                    if (sFoundBizBuilder[playerid][E_FBB_TYPE] != ENTERPRISE_FACTORY &&
+                        sFoundBizBuilder[playerid][E_FBB_TYPE] != ENTERPRISE_REFINERY &&
+                        sFoundBizBuilder[playerid][E_FBB_TYPE] != ENTERPRISE_WORKBENCH_CHEM &&
+                        sFoundBizBuilder[playerid][E_FBB_TYPE] != ENTERPRISE_CHOP_SHOP &&
+                        sFoundBizBuilder[playerid][E_FBB_TYPE] != ENTERPRISE_FARM &&
+                        sFoundBizBuilder[playerid][E_FBB_TYPE] != ENTERPRISE_SAWMILL)
+                    {
+                        sFoundBizBuilder[playerid][E_FBB_TYPE] = ENTERPRISE_WORKBENCH_CHEM;
+                    }
+                }
+            }
+            Internal_ShowFoundBizDialog(playerid);
+            return Y_HOOKS_BREAK_RETURN_1;
+        }
+
+        case DIALOG_FOUNDBIZ_OWNER_MODE:
+        {
+            if (response)
+            {
+                if (listitem == 1)
+                {
+                    new const orgId = Character_GetOrgId(playerid);
+                    if (orgId <= 0 || !Organizations_CanManageEnterprise(playerid, orgId))
+                    {
+                        SendClientMessage(playerid, COLOR_UI_ERROR,
+                            "[Found Business]: You do not have organization management authority to found an enterprise for a faction.");
+                    }
+                    else
+                    {
+                        sFoundBizBuilder[playerid][E_FBB_FOR_ORG] = true;
+                    }
+                }
+                else
+                {
+                    sFoundBizBuilder[playerid][E_FBB_FOR_ORG] = false;
+                }
+            }
+            Internal_ShowFoundBizDialog(playerid);
+            return Y_HOOKS_BREAK_RETURN_1;
+        }
+
+        case DIALOG_FOUNDBIZ_TYPE:
+        {
+            if (response && listitem >= 0 && listitem < sFoundBizTypeCount[playerid])
+            {
+                sFoundBizBuilder[playerid][E_FBB_TYPE] = sFoundBizTypeMap[playerid][listitem];
+            }
+            Internal_ShowFoundBizDialog(playerid);
+            return Y_HOOKS_BREAK_RETURN_1;
+        }
+
+        case DIALOG_FOUNDBIZ_NAME:
+        {
+            if (response)
+            {
+                new const len = strlen(inputtext);
+                if (len < 3 || len > 60)
+                {
+                    SendClientMessage(playerid, COLOR_UI_ERROR,
+                        "[Found Business]: Enterprise name must be between 3 and 60 characters.");
+                }
+                else
+                {
+                    format(sFoundBizBuilder[playerid][E_FBB_NAME], 64, "%s", inputtext);
+                }
+            }
+            Internal_ShowFoundBizDialog(playerid);
+            return Y_HOOKS_BREAK_RETURN_1;
+        }
+
+        case DIALOG_FOUNDBIZ_PICKUP:
+        {
+            if (response && listitem >= 0 && listitem < sizeof(sCuratedEntPickupModels))
+            {
+                sFoundBizBuilder[playerid][E_FBB_PICKUP_MODEL] = sCuratedEntPickupModels[listitem];
+            }
+            Internal_ShowFoundBizDialog(playerid);
+            return Y_HOOKS_BREAK_RETURN_1;
+        }
+
+        case DIALOG_FOUNDBIZ_WORK_MODE:
+        {
+            if (response)
+            {
+                sFoundBizBuilder[playerid][E_FBB_WORK_MODE] =
+                    (listitem == 1) ? ENT_WORK_CARRY_PROP : ENT_WORK_INVENTORY;
+            }
+            Internal_ShowFoundBizDialog(playerid);
+            return Y_HOOKS_BREAK_RETURN_1;
+        }
+
+        case DIALOG_FOUNDBIZ_RESERVE:
+        {
+            if (response)
+            {
+                new const val = strval(inputtext);
+                if (val < 0 || val > 5000000)
+                {
+                    SendClientMessage(playerid, COLOR_UI_ERROR,
+                        "[Found Business]: Reserve amount must be between $0 and $5,000,000 USD.");
+                }
+                else
+                {
+                    sFoundBizBuilder[playerid][E_FBB_RESERVE_USD] = val;
+                }
+            }
+            Internal_ShowFoundBizDialog(playerid);
+            return Y_HOOKS_BREAK_RETURN_1;
+        }
+
+        case DIALOG_EDITBIZ_MAIN:
+        {
+            if (!response)
+            {
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+            new const entSlot = sEditBizEntSlot[playerid];
+            if (!Enterprise_IsValid(entSlot) || !Enterprise_IsOwnedByPlayer(playerid, entSlot))
+            {
+                SendClientMessage(playerid, COLOR_UI_ERROR, "[Business Editor]: You no longer have access to this enterprise.");
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+
+            switch (listitem)
+            {
+                case 0: // 1. Rename Enterprise
+                {
+                    ShowPlayerDialog(
+                        playerid,
+                        DIALOG_EDITBIZ_RENAME,
+                        DIALOG_STYLE_INPUT,
+                        "{FFC800}Rename Enterprise",
+                        "Enter the new display name for your enterprise (3..60 characters):",
+                        "Save",
+                        "Back");
+                }
+                case 1: // 2. Relocate Main Pickup to My Position
+                {
+                    new const pInt = GetPlayerInterior(playerid);
+                    new const pVw = GetPlayerVirtualWorld(playerid);
+                    if (pInt != Enterprise_GetInterior(entSlot) || pVw != Enterprise_GetVirtualWorld(entSlot))
+                    {
+                        SendClientMessage(playerid, COLOR_UI_ERROR,
+                            "[Business Editor]: You must remain inside the same property/world zone as the enterprise to relocate its main pickup.");
+                        Internal_ShowEditBizMainDialog(playerid, entSlot);
+                        return Y_HOOKS_BREAK_RETURN_1;
+                    }
+
+                    new Float:px, Float:py, Float:pz;
+                    GetPlayerPos(playerid, px, py, pz);
+
+                    if (!Enterprise_CheckClearance(px, py, pz, pInt, pVw, PLAYER_ENT_MIN_CLEARANCE_M, entSlot))
+                    {
+                        SendClientMessage(playerid, COLOR_UI_ERROR,
+                            "[Business Editor]: Cannot relocate here: minimum 25.0m clearance from other enterprises is required.");
+                        Internal_ShowEditBizMainDialog(playerid, entSlot);
+                        return Y_HOOKS_BREAK_RETURN_1;
+                    }
+
+                    if (!Enterprise_IsRegistered(entSlot) && pInt == 0 && pVw == 0 &&
+                        Internal_IsNearSensitivePoint(px, py, pz, PLAYER_ENT_CLANDESTINE_SAFE_M))
+                    {
+                        SendClientMessage(playerid, COLOR_UI_ERROR,
+                            "[Business Editor]: Clandestine outdoor pickup must remain at least 80.0m away from civic/police/port hubs.");
+                        Internal_ShowEditBizMainDialog(playerid, entSlot);
+                        return Y_HOOKS_BREAK_RETURN_1;
+                    }
+
+                    Enterprise_SetPosition(entSlot, px, py, pz, pInt, pVw);
+                    SendClientMessage(playerid, COLOR_UI_SUCCESS,
+                        "[Business Editor]: Relocated main enterprise pickup and 3D label to your current position.");
+
+                    new auditDetails[160];
+                    format(auditDetails, sizeof(auditDetails),
+                        "Relocated Enterprise #%d main pickup to (%.2f, %.2f, %.2f)",
+                        Enterprise_GetDbId(entSlot), px, py, pz);
+                    Audit_Log(Character_GetId(playerid), "ENTERPRISE_RELOCATE", "CHARACTER", "ENTERPRISE",
+                        0, Enterprise_GetDbId(entSlot), auditDetails);
+
+                    Internal_ShowEditBizMainDialog(playerid, entSlot);
+                }
+                case 2: // 3. Change Main Pickup Model
+                {
+                    ShowPlayerDialog(
+                        playerid,
+                        DIALOG_EDITBIZ_PICKUP_MODEL,
+                        DIALOG_STYLE_LIST,
+                        "{FFC800}Change Main Pickup Model",
+                        "1. Dollar Icon ($ - Model 1274)\n" \
+                        "2. Industrial Crate (Model 1271)\n" \
+                        "3. Executive Briefcase (Model 1210)\n" \
+                        "4. Mechanic Wrench (Model 3096)\n" \
+                        "5. Industrial Barrel (Model 1225)\n" \
+                        "6. Plant / Bush (Model 804)",
+                        "Apply",
+                        "Back");
+                }
+                case 3: // 4. Configure Work Mode
+                {
+                    ShowPlayerDialog(
+                        playerid,
+                        DIALOG_EDITBIZ_WORK_MODE,
+                        DIALOG_STYLE_LIST,
+                        "{FFC800}Configure Enterprise Work Mode",
+                        "1. MANUAL_EXTRACT (Workers harvest resources directly into Layer 1 inventory)\n" \
+                        "2. CARRY_PROP (Workers carry 3D cargo prop to warehouse delivery checkpoint)",
+                        "Apply",
+                        "Back");
+                }
+                case 4: // 5. Manage Work Nodes
+                {
+                    Internal_ShowEditBizNodesSubMenu(playerid, entSlot);
+                }
+                case 5: // 6. Upgrade Warehouse Storage Capacity
+                {
+                    new const whSlot = Enterprise_GetWarehouseSlot(entSlot);
+                    if (!Storage_IsValidSlot(whSlot))
+                    {
+                        SendClientMessage(playerid, COLOR_UI_ERROR, "[Business Editor]: Warehouse storage is unavailable.");
+                        Internal_ShowEditBizMainDialog(playerid, entSlot);
+                        return Y_HOOKS_BREAK_RETURN_1;
+                    }
+                    new const curMaxW = Storage_GetMaxWeight(whSlot);
+                    new const curMaxV = Storage_GetMaxVolume(whSlot);
+                    if (curMaxW >= PLAYER_ENT_UPGRADE_MAX_WEIGHT_G)
+                    {
+                        SendClientMessage(playerid, COLOR_UI_INFO,
+                            "[Business Editor]: This player enterprise warehouse has already reached the 5,000 kg / 5,000 L upgrade cap.");
+                        Internal_ShowEditBizMainDialog(playerid, entSlot);
+                        return Y_HOOKS_BREAK_RETURN_1;
+                    }
+
+                    new body[384];
+                    format(body, sizeof(body),
+                        "Upgrade Warehouse Storage Capacity for Enterprise #%d?\n\n" \
+                        "Current Capacity: %d kg / %d L\n" \
+                        "New Capacity: %d kg / %d L (+250 kg / +250 L)\n\n" \
+                        "Zero-Faucet Upgrade Cost:\n" \
+                        "- $2,500 USD (from enterprise reserve or pocket cash)\n" \
+                        "- 2x Steel Sheet (Item ID #82 in Layer 1)",
+                        Enterprise_GetDbId(entSlot),
+                        curMaxW / 1000, curMaxV / 1000,
+                        (curMaxW + PLAYER_ENT_UPGRADE_STEP_WEIGHT_G) / 1000,
+                        (curMaxV + PLAYER_ENT_UPGRADE_STEP_VOLUME_ML) / 1000);
+
+                    ShowPlayerDialog(
+                        playerid,
+                        DIALOG_EDITBIZ_UPGRADE_CONFIRM,
+                        DIALOG_STYLE_MSGBOX,
+                        "{FFC800}Upgrade Warehouse Storage Capacity",
+                        body,
+                        "Upgrade",
+                        "Back");
+                }
+            }
+            return Y_HOOKS_BREAK_RETURN_1;
+        }
+
+        case DIALOG_EDITBIZ_RENAME:
+        {
+            new const entSlot = sEditBizEntSlot[playerid];
+            if (!Enterprise_IsValid(entSlot) || !Enterprise_IsOwnedByPlayer(playerid, entSlot))
+            {
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+            if (response)
+            {
+                new const len = strlen(inputtext);
+                if (len < 3 || len > 60)
+                {
+                    SendClientMessage(playerid, COLOR_UI_ERROR,
+                        "[Business Editor]: Enterprise name must be between 3 and 60 characters.");
+                }
+                else
+                {
+                    Enterprise_SetName(entSlot, inputtext);
+                    new msg[160];
+                    format(msg, sizeof(msg), "[Business Editor]: Enterprise renamed to \"%s\".", inputtext);
+                    SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
+
+                    new auditDetails[160];
+                    format(auditDetails, sizeof(auditDetails),
+                        "Renamed Enterprise #%d to '%s'", Enterprise_GetDbId(entSlot), inputtext);
+                    Audit_Log(Character_GetId(playerid), "ENTERPRISE_RENAME", "CHARACTER", "ENTERPRISE",
+                        0, Enterprise_GetDbId(entSlot), auditDetails);
+                }
+            }
+            Internal_ShowEditBizMainDialog(playerid, entSlot);
+            return Y_HOOKS_BREAK_RETURN_1;
+        }
+
+        case DIALOG_EDITBIZ_PICKUP_MODEL:
+        {
+            new const entSlot = sEditBizEntSlot[playerid];
+            if (!Enterprise_IsValid(entSlot) || !Enterprise_IsOwnedByPlayer(playerid, entSlot))
+            {
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+            if (response && listitem >= 0 && listitem < sizeof(sCuratedEntPickupModels))
+            {
+                new const modelId = sCuratedEntPickupModels[listitem];
+                Enterprise_SetPickupModel(entSlot, modelId);
+
+                new modelTitle[48], msg[160];
+                Internal_GetPickupModelTitle(modelId, modelTitle, sizeof(modelTitle));
+                format(msg, sizeof(msg), "[Business Editor]: Updated main pickup model to %s.", modelTitle);
+                SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
+            }
+            Internal_ShowEditBizMainDialog(playerid, entSlot);
+            return Y_HOOKS_BREAK_RETURN_1;
+        }
+
+        case DIALOG_EDITBIZ_WORK_MODE:
+        {
+            new const entSlot = sEditBizEntSlot[playerid];
+            if (!Enterprise_IsValid(entSlot) || !Enterprise_IsOwnedByPlayer(playerid, entSlot))
+            {
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+            if (response)
+            {
+                new const E_ENTERPRISE_WORK_MODE:newMode =
+                    (listitem == 1) ? ENT_WORK_CARRY_PROP : ENT_WORK_INVENTORY;
+                Enterprise_SetWorkMode(entSlot, newMode);
+                SendClientMessage(playerid, COLOR_UI_SUCCESS,
+                    (newMode == ENT_WORK_CARRY_PROP)
+                        ? ("[Business Editor]: Work mode set to CARRY_PROP (3D prop carry to warehouse).")
+                        : ("[Business Editor]: Work mode set to MANUAL_EXTRACT (direct Layer 1 extraction)."));
+            }
+            Internal_ShowEditBizMainDialog(playerid, entSlot);
+            return Y_HOOKS_BREAK_RETURN_1;
+        }
+
+        case DIALOG_EDITBIZ_NODES_MENU:
+        {
+            new const entSlot = sEditBizEntSlot[playerid];
+            if (!Enterprise_IsValid(entSlot) || !Enterprise_IsOwnedByPlayer(playerid, entSlot))
+            {
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+            if (!response)
+            {
+                Internal_ShowEditBizMainDialog(playerid, entSlot);
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+
+            switch (listitem)
+            {
+                case 0: // 1. Add Work Node at My Position
+                {
+                    new const entDbId = Enterprise_GetDbId(entSlot);
+                    new const currentNodes = WorkPoint_CountForEnterprise(entDbId);
+                    new const maxNodes = Enterprise_GetMaxWorkNodes(entSlot);
+                    if (currentNodes >= maxNodes)
+                    {
+                        new msg[160];
+                        format(msg, sizeof(msg),
+                            "[Business Editor]: Maximum work nodes reached (%d / %d).",
+                            currentNodes, maxNodes);
+                        SendClientMessage(playerid, COLOR_UI_ERROR, msg);
+                        Internal_ShowEditBizNodesSubMenu(playerid, entSlot);
+                        return Y_HOOKS_BREAK_RETURN_1;
+                    }
+
+                    new const pInt = GetPlayerInterior(playerid);
+                    new const pVw = GetPlayerVirtualWorld(playerid);
+                    if (pInt != Enterprise_GetInterior(entSlot) || pVw != Enterprise_GetVirtualWorld(entSlot))
+                    {
+                        SendClientMessage(playerid, COLOR_UI_ERROR,
+                            "[Business Editor]: Work nodes must be placed inside the same interior and virtual world as the enterprise.");
+                        Internal_ShowEditBizNodesSubMenu(playerid, entSlot);
+                        return Y_HOOKS_BREAK_RETURN_1;
+                    }
+
+                    new Float:px, Float:py, Float:pz, Float:ex, Float:ey, Float:ez;
+                    GetPlayerPos(playerid, px, py, pz);
+                    Enterprise_GetPos(entSlot, ex, ey, ez);
+
+                    if (Utils_GetDistance3D(px, py, pz, ex, ey, ez) > PLAYER_ENT_NODE_MAX_RADIUS_M)
+                    {
+                        SendClientMessage(playerid, COLOR_UI_ERROR,
+                            "[Business Editor]: Work nodes must be placed within 45.0m of the enterprise main pickup.");
+                        Internal_ShowEditBizNodesSubMenu(playerid, entSlot);
+                        return Y_HOOKS_BREAK_RETURN_1;
+                    }
+
+                    // Deduct $250 USD from reserve_usd or player pocket cash
+                    new bool:paidFromReserve = false;
+                    if (Enterprise_GetReserve(entSlot) >= PLAYER_ENT_NODE_ADD_COST_USD)
+                    {
+                        Enterprise_TakeReserve(entSlot, PLAYER_ENT_NODE_ADD_COST_USD);
+                        paidFromReserve = true;
+                    }
+                    else if (Character_GetPhysicalCashUsd(playerid) >= PLAYER_ENT_NODE_ADD_COST_USD &&
+                             Character_RemovePhysicalCashUsd(playerid, PLAYER_ENT_NODE_ADD_COST_USD))
+                    {
+                        paidFromReserve = false;
+                    }
+                    else
+                    {
+                        SendClientMessage(playerid, COLOR_UI_ERROR,
+                            "[Business Editor]: Adding a work node costs $250 USD (from enterprise reserve or pocket cash).");
+                        Internal_ShowEditBizNodesSubMenu(playerid, entSlot);
+                        return Y_HOOKS_BREAK_RETURN_1;
+                    }
+
+                    if (!paidFromReserve)
+                    {
+                        Survival_RecalculateEncumbrance(playerid);
+                    }
+
+                    new const defaultOut = Enterprise_GetResolvedYieldItem(entSlot);
+                    new const wpSlot = WorkPoint_AddNode(entDbId, px, py, pz, pInt, pVw, 30, 0, defaultOut);
+                    if (wpSlot == INVALID_WORK_POINT_SLOT)
+                    {
+                        if (paidFromReserve)
+                        {
+                            Enterprise_AddReserve(entSlot, PLAYER_ENT_NODE_ADD_COST_USD);
+                        }
+                        else
+                        {
+                            Character_AddPhysicalCashUsd(playerid, PLAYER_ENT_NODE_ADD_COST_USD, CASH_FLAG_CLEAN);
+                        }
+                        SendClientMessage(playerid, COLOR_UI_ERROR,
+                            "[Business Editor]: Failed to spawn work node (server work point pool full).");
+                        Internal_ShowEditBizNodesSubMenu(playerid, entSlot);
+                        return Y_HOOKS_BREAK_RETURN_1;
+                    }
+
+                    new wpDbId, wpEntId, nodeIdx, cdSec;
+                    WorkPoint_GetInfo(wpSlot, wpDbId, wpEntId, nodeIdx, cdSec);
+
+                    new msg[224];
+                    format(msg, sizeof(msg),
+                        "[Business Editor]: Added Work Node #%d at (%.1f, %.1f, %.1f) for $%d USD (%s).",
+                        nodeIdx, px, py, pz, PLAYER_ENT_NODE_ADD_COST_USD,
+                        paidFromReserve ? ("paid from enterprise reserve") : ("paid from pocket cash"));
+                    SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
+
+                    Audit_Log(
+                        Character_GetId(playerid),
+                        "ENTERPRISE_NODE_ADD",
+                        paidFromReserve ? "ENTERPRISE_RESERVE" : "PLAYER_CASH",
+                        "WORK_NODE",
+                        defaultOut,
+                        PLAYER_ENT_NODE_ADD_COST_USD,
+                        msg);
+
+                    Internal_ShowEditBizNodesSubMenu(playerid, entSlot);
+                }
+                case 1: // 2. Move Existing Node to My Position
+                {
+                    Internal_ShowEditBizNodeSelector(playerid, entSlot, EDITBIZ_NODE_OP_MOVE);
+                }
+                case 2: // 3. Change Node Object Model & Output Item
+                {
+                    Internal_ShowEditBizNodeSelector(playerid, entSlot, EDITBIZ_NODE_OP_MODEL_OUTPUT);
+                }
+                case 3: // 4. Set Node Cooldown (15..300 sec)
+                {
+                    Internal_ShowEditBizNodeSelector(playerid, entSlot, EDITBIZ_NODE_OP_COOLDOWN);
+                }
+                case 4: // 5. Delete Work Node
+                {
+                    Internal_ShowEditBizNodeSelector(playerid, entSlot, EDITBIZ_NODE_OP_DELETE);
+                }
+            }
+            return Y_HOOKS_BREAK_RETURN_1;
+        }
+
+        case DIALOG_EDITBIZ_NODE_SELECT:
+        {
+            new const entSlot = sEditBizEntSlot[playerid];
+            if (!Enterprise_IsValid(entSlot) || !Enterprise_IsOwnedByPlayer(playerid, entSlot))
+            {
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+            if (!response || listitem < 0 || listitem >= sEditBizNodeCount[playerid])
+            {
+                Internal_ShowEditBizNodesSubMenu(playerid, entSlot);
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+
+            new const wpSlot = sEditBizNodeMap[playerid][listitem];
+            new wpDbId, wpEntId, nodeIdx, cdSec;
+            if (!WorkPoint_GetInfo(wpSlot, wpDbId, wpEntId, nodeIdx, cdSec) ||
+                wpEntId != Enterprise_GetDbId(entSlot))
+            {
+                SendClientMessage(playerid, COLOR_UI_ERROR, "[Business Editor]: Selected work node is no longer valid.");
+                Internal_ShowEditBizNodesSubMenu(playerid, entSlot);
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+
+            sEditBizSelectedWpSlot[playerid] = wpSlot;
+
+            switch (sEditBizNodeOp[playerid])
+            {
+                case EDITBIZ_NODE_OP_NONE:
+                {
+                    Internal_ShowEditBizNodesSubMenu(playerid, entSlot);
+                }
+                case EDITBIZ_NODE_OP_MOVE:
+                {
+                    new const pInt = GetPlayerInterior(playerid);
+                    new const pVw = GetPlayerVirtualWorld(playerid);
+                    if (pInt != Enterprise_GetInterior(entSlot) || pVw != Enterprise_GetVirtualWorld(entSlot))
+                    {
+                        SendClientMessage(playerid, COLOR_UI_ERROR,
+                            "[Business Editor]: You must be inside the same interior and virtual world as the enterprise.");
+                        Internal_ShowEditBizNodesSubMenu(playerid, entSlot);
+                        return Y_HOOKS_BREAK_RETURN_1;
+                    }
+
+                    new Float:px, Float:py, Float:pz, Float:ex, Float:ey, Float:ez;
+                    GetPlayerPos(playerid, px, py, pz);
+                    Enterprise_GetPos(entSlot, ex, ey, ez);
+
+                    if (Utils_GetDistance3D(px, py, pz, ex, ey, ez) > PLAYER_ENT_NODE_MAX_RADIUS_M)
+                    {
+                        SendClientMessage(playerid, COLOR_UI_ERROR,
+                            "[Business Editor]: Work nodes must remain within 45.0m of the enterprise main pickup.");
+                        Internal_ShowEditBizNodesSubMenu(playerid, entSlot);
+                        return Y_HOOKS_BREAK_RETURN_1;
+                    }
+
+                    WorkPoint_MoveNode(wpSlot, px, py, pz, pInt, pVw);
+                    new msg[160];
+                    format(msg, sizeof(msg),
+                        "[Business Editor]: Moved Work Node #%d to your current position (%.1f, %.1f, %.1f).",
+                        nodeIdx, px, py, pz);
+                    SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
+                    Internal_ShowEditBizNodesSubMenu(playerid, entSlot);
+                }
+                case EDITBIZ_NODE_OP_MODEL_OUTPUT:
+                {
+                    ShowPlayerDialog(
+                        playerid,
+                        DIALOG_EDITBIZ_NODE_MODEL,
+                        DIALOG_STYLE_LIST,
+                        "{FFC800}Select Work Node 3D Object Model",
+                        "1. Ore / Mineral Package (Model 1279)\n" \
+                        "2. Timber / Wood Logs (Model 1463)\n" \
+                        "3. Agricultural Hay Bale (Model 1454)\n" \
+                        "4. Fuel / Oil Canister (Model 1650)\n" \
+                        "5. Industrial Crate (Model 1271)\n" \
+                        "6. Botanical Plant / Bush (Model 804)\n" \
+                        "7. Chemical / Oil Barrel (Model 1225)",
+                        "Next",
+                        "Back");
+                }
+                case EDITBIZ_NODE_OP_COOLDOWN:
+                {
+                    new prompt[192];
+                    format(prompt, sizeof(prompt),
+                        "Enter replenishment cooldown in seconds for Work Node #%d (15..300 sec, current: %d sec):",
+                        nodeIdx, cdSec);
+                    ShowPlayerDialog(
+                        playerid,
+                        DIALOG_EDITBIZ_NODE_COOLDOWN,
+                        DIALOG_STYLE_INPUT,
+                        "{FFC800}Set Work Node Cooldown (15..300 sec)",
+                        prompt,
+                        "Save",
+                        "Back");
+                }
+                case EDITBIZ_NODE_OP_DELETE:
+                {
+                    if (WorkPoint_DeleteNode(wpSlot))
+                    {
+                        new msg[160];
+                        format(msg, sizeof(msg),
+                            "[Business Editor]: Deleted Work Node #%d (DB #%d).",
+                            nodeIdx, wpDbId);
+                        SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
+
+                        Audit_Log(
+                            Character_GetId(playerid),
+                            "ENTERPRISE_NODE_DELETE",
+                            "CHARACTER",
+                            "WORK_NODE",
+                            0,
+                            wpDbId,
+                            msg);
+                    }
+                    Internal_ShowEditBizNodesSubMenu(playerid, entSlot);
+                }
+            }
+            return Y_HOOKS_BREAK_RETURN_1;
+        }
+
+        case DIALOG_EDITBIZ_NODE_MODEL:
+        {
+            new const entSlot = sEditBizEntSlot[playerid];
+            if (!Enterprise_IsValid(entSlot) || !Enterprise_IsOwnedByPlayer(playerid, entSlot))
+            {
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+            if (!response)
+            {
+                Internal_ShowEditBizNodesSubMenu(playerid, entSlot);
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+
+            new const nodeModels[7] = { 1279, 1463, 1454, 1650, 1271, 804, 1225 };
+            if (listitem >= 0 && listitem < sizeof(nodeModels))
+            {
+                sEditBizPendingNodeModel[playerid] = nodeModels[listitem];
+                Internal_ShowEditBizNodeOutputSelect(playerid, entSlot);
+            }
+            else
+            {
+                Internal_ShowEditBizNodesSubMenu(playerid, entSlot);
+            }
+            return Y_HOOKS_BREAK_RETURN_1;
+        }
+
+        case DIALOG_EDITBIZ_NODE_OUTPUT:
+        {
+            new const entSlot = sEditBizEntSlot[playerid];
+            if (!Enterprise_IsValid(entSlot) || !Enterprise_IsOwnedByPlayer(playerid, entSlot))
+            {
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+            if (!response || listitem < 0 || listitem >= sEditBizOutputCount[playerid])
+            {
+                Internal_ShowEditBizNodesSubMenu(playerid, entSlot);
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+
+            new const wpSlot = sEditBizSelectedWpSlot[playerid];
+            new const outDefId = sEditBizOutputMap[playerid][listitem];
+            new const objModel = sEditBizPendingNodeModel[playerid];
+
+            if (WorkPoint_SetNodeModelAndOutput(wpSlot, objModel, outDefId))
+            {
+                new preset = ENT_VISUAL_PRESET_CRATE;
+                switch (objModel)
+                {
+                    case 1279: preset = ENT_VISUAL_PRESET_ORE;
+                    case 1463: preset = ENT_VISUAL_PRESET_TIMBER;
+                    case 1454: preset = ENT_VISUAL_PRESET_HAY;
+                    case 1650, 1225: preset = ENT_VISUAL_PRESET_OIL;
+                    case 804: preset = ENT_VISUAL_PRESET_HAY;
+                }
+                Enterprise_SetYieldAndPreset(entSlot, outDefId, preset);
+
+                new itemName[64], modelTitle[48], msg[224];
+                Item_GetName(outDefId, itemName, sizeof(itemName));
+                Internal_GetNodeModelTitle(objModel, modelTitle, sizeof(modelTitle));
+                format(msg, sizeof(msg),
+                    "[Business Editor]: Updated work node to output %s (#%d) with prop %s.",
+                    itemName, outDefId, modelTitle);
+                SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
+            }
+            Internal_ShowEditBizNodesSubMenu(playerid, entSlot);
+            return Y_HOOKS_BREAK_RETURN_1;
+        }
+
+        case DIALOG_EDITBIZ_NODE_COOLDOWN:
+        {
+            new const entSlot = sEditBizEntSlot[playerid];
+            if (!Enterprise_IsValid(entSlot) || !Enterprise_IsOwnedByPlayer(playerid, entSlot))
+            {
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+            if (response)
+            {
+                new const cdSec = strval(inputtext);
+                if (cdSec < 15 || cdSec > 300)
+                {
+                    SendClientMessage(playerid, COLOR_UI_ERROR,
+                        "[Business Editor]: Node cooldown must be between 15 and 300 seconds.");
+                }
+                else
+                {
+                    new const wpSlot = sEditBizSelectedWpSlot[playerid];
+                    if (WorkPoint_SetNodeCooldown(wpSlot, cdSec))
+                    {
+                        new msg[160];
+                        format(msg, sizeof(msg),
+                            "[Business Editor]: Updated work node cooldown to %d seconds.",
+                            cdSec);
+                        SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
+                    }
+                }
+            }
+            Internal_ShowEditBizNodesSubMenu(playerid, entSlot);
+            return Y_HOOKS_BREAK_RETURN_1;
+        }
+
+        case DIALOG_EDITBIZ_UPGRADE_CONFIRM:
+        {
+            new const entSlot = sEditBizEntSlot[playerid];
+            if (!Enterprise_IsValid(entSlot) || !Enterprise_IsOwnedByPlayer(playerid, entSlot))
+            {
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+            if (!response)
+            {
+                Internal_ShowEditBizMainDialog(playerid, entSlot);
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+
+            new const whSlot = Enterprise_GetWarehouseSlot(entSlot);
+            new const layer1Slot = Character_GetLayer1Slot(playerid);
+            if (!Storage_IsValidSlot(whSlot) || !Storage_IsValidSlot(layer1Slot))
+            {
+                Internal_ShowEditBizMainDialog(playerid, entSlot);
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+
+            new const curMaxW = Storage_GetMaxWeight(whSlot);
+            new const curMaxV = Storage_GetMaxVolume(whSlot);
+            if (curMaxW >= PLAYER_ENT_UPGRADE_MAX_WEIGHT_G)
+            {
+                SendClientMessage(playerid, COLOR_UI_INFO,
+                    "[Business Editor]: Warehouse capacity is already at the 5,000 kg maximum.");
+                Internal_ShowEditBizMainDialog(playerid, entSlot);
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+
+            if (Storage_CountItemInTree(layer1Slot, ITEM_ID_STEEL_SHEET) < 2)
+            {
+                SendClientMessage(playerid, COLOR_UI_ERROR,
+                    "[Business Editor]: Warehouse expansion requires 2x Steel Sheet (ID #82) in your Layer 1 inventory.");
+                Internal_ShowEditBizMainDialog(playerid, entSlot);
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+
+            if (!Storage_AcquireMutex(layer1Slot, playerid))
+            {
+                SendClientMessage(playerid, COLOR_UI_ERROR, "[Business Editor]: Your inventory is currently busy.");
+                Internal_ShowEditBizMainDialog(playerid, entSlot);
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+
+            if (Storage_CountItemInTree(layer1Slot, ITEM_ID_STEEL_SHEET) < 2)
+            {
+                Storage_ReleaseMutex(layer1Slot);
+                SendClientMessage(playerid, COLOR_UI_ERROR, "[Business Editor]: Missing 2x Steel Sheet in Layer 1.");
+                Internal_ShowEditBizMainDialog(playerid, entSlot);
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+
+            new bool:paidReserve = false;
+            if (Enterprise_GetReserve(entSlot) >= PLAYER_ENT_UPGRADE_COST_USD)
+            {
+                Enterprise_TakeReserve(entSlot, PLAYER_ENT_UPGRADE_COST_USD);
+                paidReserve = true;
+            }
+            else if (Character_GetPhysicalCashUsd(playerid) >= PLAYER_ENT_UPGRADE_COST_USD &&
+                     Character_RemovePhysicalCashUsd(playerid, PLAYER_ENT_UPGRADE_COST_USD))
+            {
+                paidReserve = false;
+            }
+            else
+            {
+                Storage_ReleaseMutex(layer1Slot);
+                SendClientMessage(playerid, COLOR_UI_ERROR,
+                    "[Business Editor]: Warehouse upgrade requires $2,500 USD (in enterprise reserve or pocket cash).");
+                Internal_ShowEditBizMainDialog(playerid, entSlot);
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+
+            Storage_RemoveItemInTree(layer1Slot, ITEM_ID_STEEL_SHEET, 2);
+            Storage_ReleaseMutex(layer1Slot);
+            Survival_RecalculateEncumbrance(playerid);
+
+            new newMaxW = curMaxW + PLAYER_ENT_UPGRADE_STEP_WEIGHT_G;
+            new newMaxV = curMaxV + PLAYER_ENT_UPGRADE_STEP_VOLUME_ML;
+            if (newMaxW > PLAYER_ENT_UPGRADE_MAX_WEIGHT_G) newMaxW = PLAYER_ENT_UPGRADE_MAX_WEIGHT_G;
+            if (newMaxV > PLAYER_ENT_UPGRADE_MAX_VOLUME_ML) newMaxV = PLAYER_ENT_UPGRADE_MAX_VOLUME_ML;
+
+            Storage_SetMaxLimits(whSlot, newMaxW, newMaxV);
+
+            new msg[224];
+            format(msg, sizeof(msg),
+                "[Business Editor]: Upgraded warehouse capacity to %d kg / %d L (spent $2,500 USD %s + 2x Steel Sheet).",
+                newMaxW / 1000, newMaxV / 1000,
+                paidReserve ? ("from reserve") : ("from pocket cash"));
+            SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
+
+            Audit_Log(
+                Character_GetId(playerid),
+                "ENTERPRISE_WH_UPGRADE",
+                paidReserve ? "ENTERPRISE_RESERVE" : "PLAYER_CASH",
+                "ENTERPRISE_WAREHOUSE",
+                ITEM_ID_STEEL_SHEET,
+                PLAYER_ENT_UPGRADE_COST_USD,
+                msg);
+
+            Internal_ShowEditBizMainDialog(playerid, entSlot);
+            return Y_HOOKS_BREAK_RETURN_1;
+        }
+    }
+    return Y_HOOKS_CONTINUE_RETURN_0;
+}
+
 hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 {
     if (dialogid >= DIALOG_ECONOMY_MENU && dialogid <= DIALOG_ECONOMY_SELL_CONFIRM &&
@@ -4468,6 +6725,15 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                         "Enter the Server Player ID of the character standing near you (within 8.0m) to transfer ownership:",
                         "Transfer",
                         "Cancel");
+                }
+                case ECON_ACTION_EDIT_BIZ:
+                {
+                    if (!Enterprise_IsOwnedByPlayer(playerid, enterpriseId))
+                    {
+                        SendClientMessage(playerid, COLOR_UI_ERROR, "[Business]: You are not the owner of this enterprise.");
+                        return Y_HOOKS_BREAK_RETURN_1;
+                    }
+                    Economy_OpenPlayerEditBiz(playerid, enterpriseId);
                 }
                 case ECON_ACTION_SELL_BIZ:
                 {
@@ -4902,6 +7168,10 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
     {
         return Internal_HandleEntBuilderDialog(playerid, dialogid, response, listitem, inputtext);
     }
+    if (dialogid >= DIALOG_FOUNDBIZ_MAIN && dialogid <= DIALOG_EDITBIZ_UPGRADE_CONFIRM)
+    {
+        return Internal_HandleFoundAndEditBizDialog(playerid, dialogid, response, listitem, inputtext);
+    }
     return Y_HOOKS_CONTINUE_RETURN_0;
 }
 
@@ -4927,6 +7197,7 @@ hook OnGameModeInit()
         sEconomyMenuActionCount[i] = 0;
         sLastEconomyCommandTick[i] = 0;
         Internal_ResetAdminEntEditor(i);
+        Internal_ResetFoundBizBuilder(i);
     }
 
     printf("%s [Systems/Economy] Economy module launched (orders: %d).",
@@ -4949,5 +7220,6 @@ hook OnPlayerDisconnect(playerid, reason)
     sEconomyMenuActionCount[playerid] = 0;
     sLastEconomyCommandTick[playerid] = 0;
     Internal_ResetAdminEntEditor(playerid);
+    Internal_ResetFoundBizBuilder(playerid);
     return 1;
 }

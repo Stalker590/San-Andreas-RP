@@ -507,7 +507,7 @@ stock MainMenu_ShowHelpCodex(playerid)
     strcat(body, "3. Inventory, Survival & Medical\t/inv, /give, /pay, /triage, /treat, /ck\t2-Layer & Trauma\n", sizeof(body));
     strcat(body, "4. Vehicles & Real Estate\t/engine, /lock, /trunk, /house, /garage\tKeys, Fuel & Theft\n", sizeof(body));
     strcat(body, "5. Telecom, SIM Cards & Radio\t/phone, /call, /sms, /radio, /sim\tPhones & Walkie-Talkie\n", sizeof(body));
-    strcat(body, "6. Jobs, Crafting, Ports & Economy\t/mine, /craft, /biz, /port, /bank\tZero-Faucet Loop\n", sizeof(body));
+    strcat(body, "6. Jobs, Crafting, Ports & Economy\t/mine, /craft, /foundbiz, /editbiz, /biz\tZero-Faucet Loop\n", sizeof(body));
 
     new facRow[160];
     format(facRow, sizeof(facRow),
@@ -654,6 +654,8 @@ static stock Internal_ShowHelpCategoryPage(playerid, categoryIdx)
                 "- {88CCFF}/mine{FFFFFF} (or {88CCFF}/work{FFFFFF}) — Extract iron ore, crude oil, timber or grain at a primary site\n" \
                 "- {88CCFF}/deliver{FFFFFF} — Deliver extracted raw materials to the enterprise warehouse for cash wages\n" \
                 "- {88CCFF}/craft{FFFFFF} — Smelt steel, refine fuel/plastic or assemble weapons & gear at a workbench\n" \
+                "- {88CCFF}/foundbiz{FFFFFF} — Found a state-registered enterprise or clandestine lab/plantation\n" \
+                "- {88CCFF}/editbiz{FFFFFF} — Configure enterprise layout, pickup models, work nodes & warehouse capacity\n" \
                 "- {88CCFF}/biz{FFFFFF} (or {88CCFF}/enterprise{FFFFFF}) — Manage owned enterprise reserves, wages and retail goods\n" \
                 "- {88CCFF}/market{FFFFFF} — View or post enterprise B2B buy/sell commodity orders\n" \
                 "- {88CCFF}/auction{FFFFFF} — Bid on unowned state enterprises at auction\n" \
@@ -701,6 +703,7 @@ static stock Internal_ShowHelpCategoryPage(playerid, categoryIdx)
                 "- {88CCFF}/clearwanted [id]{FFFFFF} — Clear suspect's wanted level\n" \
                 "- {88CCFF}/arrest [id]{FFFFFF} — Book suspect into KPZ (1-5), State Prison (6-25) or Supermax (26-100)\n" \
                 "- {88CCFF}/sentence [id] [minutes]{FFFFFF} — Judicial court sentencing | {88CCFF}/labor{FFFFFF} — Prison mining labor (-sentence)\n" \
+                "- {88CCFF}/raidbiz{FFFFFF} — Raid & dismantle an unregistered clandestine lab or illegal plantation (LSPD/SFPD/LVPD/SASD/FBI)\n" \
                 "- {88CCFF}/evidence{FFFFFF} ({88CCFF}/ev{FFFFFF}) — Scan crime scene for bullet casings, blood DNA, glass & lockpick marks\n" \
                 "- {88CCFF}/wiretap [number]{FFFFFF} & {88CCFF}/radioscan{FFFFFF} — FBI / CIA communications interception\n" \
                 "- {88CCFF}/orgcharter{FFFFFF}, {88CCFF}/orgstatus{FFFFFF}, {88CCFF}/orgfreeze{FFFFFF} — State Government charter & treasury regulation",

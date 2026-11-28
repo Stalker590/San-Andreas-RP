@@ -1157,7 +1157,7 @@ alias:showlic("lic", "licenses");
 
 hook OnGameModeInit()
 {
-    printf("%s [UI/Commands] Registered role and inventory commands (/inv, /i, /me, /do, /try, /todo, /b, /s, /w, /frisk, /search, /pickpocket, /pay, /give).",
+    printf("%s [UI/Commands] Registered role, inventory & enterprise commands (/inv, /i, /me, /do, /try, /todo, /b, /s, /w, /frisk, /search, /pickpocket, /pay, /give, /foundbiz, /editbiz, /raidbiz, /biz).",
         SERVER_LOG_PREFIX);
     return 1;
 }

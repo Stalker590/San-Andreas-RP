@@ -32,6 +32,7 @@ services:
       - ./sql/007_world_properties.sql:/docker-entrypoint-initdb.d/007_world_properties.sql:ro
       - ./sql/008_enterprise_work_constructor.sql:/docker-entrypoint-initdb.d/008_enterprise_work_constructor.sql:ro
       - ./sql/009_enterprise_fixes.sql:/docker-entrypoint-initdb.d/009_enterprise_fixes.sql:ro
+      - ./sql/010_player_enterprises.sql:/docker-entrypoint-initdb.d/010_player_enterprises.sql:ro
     networks:
       sar_network:
         aliases:

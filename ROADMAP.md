@@ -62,6 +62,9 @@ In Pawn, the entire gamemode compiles into a single binary file (`main.amx`). Co
                                       │
                                       ▼
 [Phase 14: Caliber-Based Ammunition, Tactical Weapon Modifications, Multi-Class Body Armor & Helmets, Caliber Ballistics & Mass-Scaled Explosives]
+                                      │
+                                      ▼
+[Phase 15: Player-Driven Enterprise Constructor (/foundbiz), Non-Admin Work-Node Editor (/editbiz), Clandestine Raid System (/raidbiz) & Dynamic Work-Node Yield Physics]
 ```
 
 ## Phase 0: Infrastructure, Build Environment, SQL Schema, and Seed Data
@@ -1173,6 +1176,92 @@ In Pawn, the entire gamemode compiles into a single binary file (`main.amx`). Co
     * Implement `Weapons_DetonateExplosive` and `Medical_ApplyExplosionTrauma` with mass-scaled blast and shrapnel radii up to `100m–300m` based on explosive charge mass in grams (Frag Grenade `0.4kg` $\rightarrow$ `35m`; Satchel/C4 charges `2kg..50kg+` $\rightarrow$ `100–150m` lethal blast radius and `250–300m` shrapnel/concussion radius).
 
   * **Definition of Done (DoD):** Armor classes mitigate incoming caliber damage according to ballistic ratings; headshots without a helmet are lethal; explosive detonations apply distance-scaled barotrauma, shrapnel bleeding, and concussion across their mass-scaled radius.
+
+## Phase 15: Player-Driven Enterprise Constructor, Non-Admin Work-Node Configurator & Dynamic Work-Node Yield System
+
+**Phase Goal:** Empower players and organizations to found both state-registered legal enterprises and unregistered clandestine underground labs/plantations (`/foundbiz`), configure their spatial layout, pickup models, and physical work nodes without administrator privileges (`/editbiz`), enforce Law Enforcement contraband raids on unregistered operations (`/raidbiz`), and replace static resource extraction amounts with a deterministic-yet-dynamic circumstance-driven work-node yield engine (`Crafting_CalculateDynamicNodeYield`).
+
+**Phase Dependencies:** Phase 1 (`mod_config`, `mod_database`, `mod_audit`), Phase 2 (`mod_items`, `mod_storage`), Phase 3 (`mod_roles`, `mod_skills`, `mod_character`), Phase 4 (`mod_survival`, `mod_dialogs`, `mod_commands`), Phase 6 (`mod_crafting`, `mod_economy`), Phase 7 (`mod_organizations`), Phase 8 (`mod_properties`), Phase 11 (`docker-compose.yml`), Phase 12 (`mod_main_menu`).
+
+* \[x\] **15.1. Database Schema Extensions for Player Enterprises and Custom Work Nodes (`sql/010_player_enterprises.sql`, `docker-compose.yml`, `core/mod_config.pwn`)**
+
+  * **Dependencies:** `0.3`, `6.1`, `6.2`, `11.2`.
+
+  * **Files:** `sql/010_player_enterprises.sql`, `docker-compose.yml`, `core/mod_config.pwn`, `entities/mod_properties.pwn`.
+
+  * **DB Tables:** `enterprises`, `enterprise_work_points`.
+
+  * **Tasks:**
+
+    * Create an idempotent SQL migration `sql/010_player_enterprises.sql` extending `enterprises` with `is_registered TINYINT(1) NOT NULL DEFAULT 1` (`1` = legal state-registered enterprise, `0` = clandestine underground lab / street plantation), `property_id INT UNSIGNED DEFAULT NULL` (optional link to an owned/rented `properties.id`), `max_work_nodes TINYINT UNSIGNED NOT NULL DEFAULT 6`, `interior INT NOT NULL DEFAULT 0`, `virtual_world INT NOT NULL DEFAULT 0`, `pickup_model SMALLINT UNSIGNED NOT NULL DEFAULT 1274`, and adding `'WORKBENCH_CHEM'` to the `enterprise_type` ENUM.
+
+    * Extend `enterprise_work_points` with `object_model SMALLINT UNSIGNED NOT NULL DEFAULT 0` and `output_item_id SMALLINT UNSIGNED NOT NULL DEFAULT 0` so player-configured work nodes persist custom 3D prop models and output commodities across server restarts.
+
+    * Mount `./sql/010_player_enterprises.sql:/docker-entrypoint-initdb.d/010_player_enterprises.sql:ro` in `docker-compose.yml` and centralize Phase 15 ownership caps, clearance distances, state registration fees, clandestine setup costs, and upgrade constants in `core/mod_config.pwn`.
+
+  * **Definition of Done (DoD):** `sql/010_player_enterprises.sql` executes cleanly on MariaDB 10.11 / MySQL 8.0+, `docker compose config --quiet` validates with zero errors, and `enterprises` / `enterprise_work_points` load all extended columns into RAM on startup.
+
+* \[x\] **15.2. Player Enterprise Constructor `/foundbiz` — Legal State-Registered vs. Clandestine Underground Operations & Law Enforcement Raids `/raidbiz` (`systems/mod_economy.pwn`, `systems/mod_crafting.pwn`)**
+
+  * **Dependencies:** `15.1`, `6.2`, `7.2`, `8.3`.
+
+  * **Files:** `systems/mod_economy.pwn`, `systems/mod_crafting.pwn`.
+
+  * **DB Tables:** `enterprises`, `storages`, `storage_items`, `organizations`, `audit_logs`.
+
+  * **Tasks:**
+
+    * Implement `/foundbiz` with a full-featured interactive constructor (`DIALOG_FOUNDBIZ_MAIN`) allowing characters (up to `MAX_PLAYER_ENTERPRISES = 2`) and organization leaders (up to `MAX_ORG_ENTERPRISES = 3`) to select registration mode, enterprise type, ownership, custom name, pickup model (`1274`, `1271`, `1210`, `3096`, `1225`, `804`), work mode (`MANUAL_EXTRACT` vs. `CARRY_PROP`), and initial `reserve_usd`, enforcing a minimum `25.0 m` clearance from existing enterprises and work nodes.
+
+    * **Mode 1 — Legal State-Registered Enterprise (`is_registered = 1`):** Require `CITIZEN` status with a valid `SSN`, validate placement inside an owned/rented `COMMERCIAL`, `WAREHOUSE`, `GARAGE`, or `ORG_HQ` property (or rural outdoor placement $\ge 60.0\text{ m}$ outside city centers for `FARM`, `SAWMILL`, `MINE_ORE`, `OIL_RIG`), collect the `$10,000 USD` state registration fee (`-25%` discount to `$7,500 USD` for *The Oligarch Exile*, credited directly to the State `Government` treasury), and broadcast an official `[State Registry]` dispatch to online `Government` and `FBI` members.
+
+    * **Mode 2 — Clandestine / Underground Operation (`is_registered = 0`):** Open to all characters including undocumented `IMMIGRANT` roles with zero notification to `Government` or `FBI`. Enforce indoor placement inside an owned/rented `GARAGE`, `TRAILER`, `HOUSE`, `WAREHOUSE`, or `APARTMENT` (`virtual_world > 0`) for indoor labs (`FACTORY`, `REFINERY`, `WORKBENCH_CHEM`, `CHOP_SHOP`), or outdoor placement $\ge 80.0\text{ m}$ from Government, Police, Hospital, Bank, and Port hubs for illegal outdoor plantations (`FARM`, `SAWMILL`), consuming `$2,500 USD` setup cash plus physical building materials (`2x Steel Sheet` + `2x Synthetic Plastic` for indoor labs, or `2x Planks` + `2x Raw Water` for outdoor plantations) atomically under `gStorageMutex`.
+
+    * **Law Enforcement Raid Mechanic (`/raidbiz`):** Authorize on-duty `LSPD`, `SFPD`, `LVPD`, `SASD`, and `FBI` officers standing within `4.0 m` of an unregistered (`is_registered == 0`) enterprise to seize contraband and `reserve_usd` into the agency's `ORG_VAULT` and dismantle/destroy the illegal operation with full `Audit_Log` recording.
+
+  * **Definition of Done (DoD):** Citizens can legally register enterprises with state treasury fees and registry dispatches, undocumented immigrants can build hidden indoor labs or wilderness plantations using physical materials, and police/FBI officers can raid and dismantle unregistered operations via `/raidbiz`.
+
+* \[x\] **15.3. Non-Admin Enterprise & Work-Node Configurator `/editbiz` and `/biz` Parity (`systems/mod_economy.pwn`, `ui/mod_dialogs.pwn`, `ui/mod_commands.pwn`, `ui/mod_main_menu.pwn`)**
+
+  * **Dependencies:** `15.2`, `6.1`, `6.2`, `12.2`, `12.3`.
+
+  * **Files:** `systems/mod_economy.pwn`, `systems/mod_crafting.pwn`, `ui/mod_dialogs.pwn`, `ui/mod_commands.pwn`, `ui/mod_main_menu.pwn`.
+
+  * **DB Tables:** `enterprises`, `enterprise_work_points`, `storages`, `audit_logs`.
+
+  * **Tasks:**
+
+    * Implement `/editbiz` (`DIALOG_EDITBIZ_MAIN`) for enterprise owners and authorized faction leaders (`ORG_PERM_MANAGE_POINTS`) providing non-admin spatial and operational configuration:
+      1. *Rename Enterprise* (updating 3D text labels and `enterprises.name`).
+      2. *Relocate Main Pickup to My Position* (enforcing same property/zone and $\ge 25.0\text{ m}$ clearance from other enterprises).
+      3. *Change Main Pickup Model* (`1274`, `1271`, `1210`, `3096`, `1225`, `804`).
+      4. *Configure Work Mode* (`MANUAL_EXTRACT` vs. `CARRY_PROP`).
+      5. *Manage Work Nodes (`enterprise_work_points`)*: Add Work Node at current position (up to `max_work_nodes = 6`, within `45.0 m` and same `interior`/`virtual_world`, costing `$250 USD` from `reserve_usd` or pocket cash), Move Existing Node to current `(X, Y, Z)`, Change Node 3D Object Model & Output Item (validated against the enterprise type and legal/clandestine status), Set Node Cooldown (`15..300 sec`), and Delete Work Node.
+      6. *Upgrade Warehouse Storage Capacity* (spending `$2,500 USD` + `2x Steel Sheet` to expand `max_weight_g` by `+250 kg` and `max_volume_ml` by `+250 L`, up to `5,000 kg`).
+
+    * Keep `/biz` as the unified operational dashboard for all owned enterprises (displaying `State-Registered` vs. `Clandestine / Unregistered` status and a direct shortcut to `/editbiz`), and integrate `/foundbiz`, `/editbiz`, and `/raidbiz` into `/act` (`Y`) and the `/help` command codex.
+
+  * **Definition of Done (DoD):** An enterprise owner can add, relocate, customize, and delete work nodes and upgrade warehouse capacity via `/editbiz` without admin permissions, and manage daily finances and market orders seamlessly via `/biz`.
+
+* \[x\] **15.4. Dynamic / Circumstance-Driven Work-Node Yield Physics (`systems/mod_crafting.pwn`)**
+
+  * **Dependencies:** `15.1`, `15.3`, `3.2`, `3.3`, `4.1`, `6.1`.
+
+  * **Files:** `systems/mod_crafting.pwn`.
+
+  * **Tasks:**
+
+    * Implement `Crafting_CalculateDynamicNodeYield(playerid, ent_slot, node_slot, breakdown[], breakdown_len)` replacing flat extraction quantities across both `MANUAL_EXTRACT` and `CARRY_PROP` modes with a 6-factor circumstance calculation:
+      1. *Base Node Roll:* Random base roll between `6` and `14` units scaled by the enterprise's configured node efficiency.
+      2. *Character Skill (`MINING_LOGGING`, `CHEMISTRY`, `SURVIVALISM`, `0..1000`):* Adds `0%` to `+40%` yield (`+0.04%` per skill point).
+      3. *Tool Quality & Condition (`durability` `0.0..100.0`):* Working with a pristine tool (`> 80%` durability) grants `+15%` yield; a worn tool (`< 30%` durability) penalizes yield by `-25%`, and every harvest degrades tool durability by `1.5%`.
+      4. *Character Physical & Survival State:* Well-fed & hydrated (`hunger > 70% && thirst > 70%`) grants `+10%` yield; exhausted/dehydrated (`hunger < 25% || thirst < 25%`) penalizes yield by `-20%`; overencumbered (`W_layer1 > W_max`) penalizes yield by `-25%`.
+      5. *Role Perks & Environmental Context:* *The Coal Miner* (`+35%` on ore/timber), *The Trailer Park Chemist* (`+40%` on chemical/clandestine lab nodes), *The Swamp Redneck* (`+20%` on outdoor rural/forest nodes), plus time-of-day and weather modifiers (outdoor `FARM` `-15%` during heavy rain/storm weather IDs `8, 16` or night hours `00:00..05:00`; indoor clandestine labs `+10%` night stealth efficiency).
+      6. *Rich Vein / Poor Seam Roll & Capacity Cap:* `10%` chance of a *Rich Vein / Bumper Crop* (`1.5x` yield) and `10%` chance of a *Poor Seam / Low Purity* (`0.7x` yield), clamped to at least `1` unit and capped by the player's remaining `PLAYER_LAYER1` weight and volume capacity.
+
+    * Display a detailed English modifier breakdown message upon every harvest completion.
+
+  * **Definition of Done (DoD):** Every harvest dynamically computes yield from character skills, tool condition, survival vitals, role perks, weather/time, and crit rolls, degrades tool durability by `1.5%`, caps output to remaining `PLAYER_LAYER1` capacity, and prints a clear English breakdown string.
 
 ## AI Assistant Workflow Protocol for This Roadmap
 
