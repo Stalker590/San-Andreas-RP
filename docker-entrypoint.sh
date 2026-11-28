@@ -1,21 +1,24 @@
 #!/usr/bin/env bash
 # =============================================================================
-#  SAN ANDREAS RP — Docker Entrypoint (динамическая генерация конфигов и запуск)
-#  Выполняет:
-#  1. Подстановку переменных окружения (OMP_*) в config.json через jq.
-#  2. Генерацию scriptfiles/mysql.ini и ./mysql.ini для BlueG MySQL R41-4.
-#  3. Ожидание готовности MariaDB/MySQL (mysqladmin ping / TCP healthcheck).
-#  4. Запуск ./omp-server через exec (PID 1 для корректной обработки SIGTERM).
+#  SAN ANDREAS RP — Docker Entrypoint (open.mp Thin Game Server Node)
+#  1. Injects OMP_* environment variables into config.json via jq.
+#  2. Generates scriptfiles/sarp_bridge.ini for the sarpEngine HTTP bridge.
+#  3. Generates legacy scriptfiles/mysql.ini for Strangler Fig compatibility.
+#  4. Launches ./omp-server as PID 1 via exec.
 # =============================================================================
 set -euo pipefail
 
 APP_DIR="${SARP_APP_DIR:-/opt/omp-server}"
 cd "${APP_DIR}"
 
-# -----------------------------------------------------------------------------
-#  1. Значения по умолчанию из окружения (.env)
-# -----------------------------------------------------------------------------
-: "${MYSQL_HOST:=db}"
+: "${SARP_ENGINE_URL:=http://sarp-nginx:80/api/v1}"
+: "${SARP_REALM_ID:=sa_main}"
+: "${SARP_BRIDGE_SECRET:=sarp_bridge_shared_hmac_secret_2026}"
+: "${SARP_BRIDGE_WORKERS:=8}"
+: "${SARP_BRIDGE_TIMEOUT_MS:=5000}"
+: "${SKIP_DB_WAIT:=1}"
+
+: "${MYSQL_HOST:=127.0.0.1}"
 : "${MYSQL_PORT:=3306}"
 : "${MYSQL_DATABASE:=san_andreas_rp}"
 : "${MYSQL_USER:=sarp_server}"
@@ -39,9 +42,6 @@ cd "${APP_DIR}"
 
 mkdir -p "${APP_DIR}/scriptfiles" "${APP_DIR}/logs" "${APP_DIR}/scriptfiles/backups"
 
-# -----------------------------------------------------------------------------
-#  2. Обновление config.json через jq без нарушения JSON-структуры
-# -----------------------------------------------------------------------------
 CONFIG_FILE="${APP_DIR}/config.json"
 CONFIG_TEMPLATE="${APP_DIR}/config.template.json"
 
@@ -83,11 +83,23 @@ if [[ -f "${CONFIG_FILE}" ]] && command -v jq >/dev/null 2>&1; then
     echo "[entrypoint] config.json updated (name='${OMP_SERVER_NAME}', port=${OMP_PORT}, max_players=${OMP_MAX_PLAYERS})."
 fi
 
-# -----------------------------------------------------------------------------
-#  3. Генерация mysql.ini для плагина BlueG MySQL R41-4 и mod_database.pwn
-#     Плагин mysql_connect_file("mysql.ini") и fopen("mysql.ini") читают из
-#     scriptfiles/mysql.ini (или корневой рабочей директории).
-# -----------------------------------------------------------------------------
+write_bridge_ini() {
+    local target_path="$1"
+    cat > "${target_path}" <<EOF
+engine_url = ${SARP_ENGINE_URL}
+realm_id = ${SARP_REALM_ID}
+bridge_secret = ${SARP_BRIDGE_SECRET}
+worker_threads = ${SARP_BRIDGE_WORKERS}
+timeout_ms = ${SARP_BRIDGE_TIMEOUT_MS}
+mapping_file = scriptfiles/sa_mapping.json
+EOF
+    chmod 0600 "${target_path}"
+}
+
+write_bridge_ini "${APP_DIR}/scriptfiles/sarp_bridge.ini"
+write_bridge_ini "${APP_DIR}/sarp_bridge.ini"
+echo "[entrypoint] Generated sarp_bridge.ini (url=${SARP_ENGINE_URL}, realm=${SARP_REALM_ID}, workers=${SARP_BRIDGE_WORKERS})."
+
 write_mysql_ini() {
     local target_path="$1"
     cat > "${target_path}" <<EOF
@@ -106,57 +118,10 @@ EOF
 
 write_mysql_ini "${APP_DIR}/scriptfiles/mysql.ini"
 write_mysql_ini "${APP_DIR}/mysql.ini"
-echo "[entrypoint] Generated mysql.ini (${MYSQL_USER}@${MYSQL_HOST}:${MYSQL_PORT}/${MYSQL_DATABASE}, pool_size=${MYSQL_POOL_SIZE}, charset=${MYSQL_CHARSET})."
 
-# -----------------------------------------------------------------------------
-#  4. Ожидание готовности СУБД MariaDB/MySQL
-# -----------------------------------------------------------------------------
-if [[ "${SKIP_DB_WAIT:-0}" != "1" ]]; then
-    echo "[entrypoint] Waiting for MariaDB/MySQL at ${MYSQL_HOST}:${MYSQL_PORT} (timeout: ${MYSQL_WAIT_TIMEOUT}s)..."
-    elapsed=0
-    db_ready=0
-    while [[ "${elapsed}" -lt "${MYSQL_WAIT_TIMEOUT}" ]]; do
-        if command -v mysqladmin >/dev/null 2>&1; then
-            if MYSQL_PWD="${MYSQL_PASSWORD}" mysqladmin ping \
-                --host="${MYSQL_HOST}" \
-                --port="${MYSQL_PORT}" \
-                --user="${MYSQL_USER}" \
-                --connect-timeout=2 \
-                --silent >/dev/null 2>&1; then
-                db_ready=1
-                break
-            fi
-        elif command -v mariadb-admin >/dev/null 2>&1; then
-            if MYSQL_PWD="${MYSQL_PASSWORD}" mariadb-admin ping \
-                --host="${MYSQL_HOST}" \
-                --port="${MYSQL_PORT}" \
-                --user="${MYSQL_USER}" \
-                --connect-timeout=2 \
-                --silent >/dev/null 2>&1; then
-                db_ready=1
-                break
-            fi
-        elif (echo >/dev/tcp/"${MYSQL_HOST}"/"${MYSQL_PORT}") >/dev/null 2>&1; then
-            db_ready=1
-            break
-        fi
-        sleep 1
-        elapsed=$((elapsed + 1))
-    done
-
-    if [[ "${db_ready}" -eq 1 ]]; then
-        echo "[entrypoint] Database ${MYSQL_HOST}:${MYSQL_PORT} is online and accepting connections."
-    else
-        echo "[entrypoint] [WARN] Database ${MYSQL_HOST}:${MYSQL_PORT} did not respond within ${MYSQL_WAIT_TIMEOUT}s; proceeding with startup." >&2
-    fi
-fi
-
-# -----------------------------------------------------------------------------
-#  5. Запуск сервера open.mp (или переданной команды)
-# -----------------------------------------------------------------------------
 if [[ $# -gt 0 ]]; then
     exec "$@"
 else
-    echo "[entrypoint] Starting open.mp server (./omp-server)..."
+    echo "[entrypoint] Starting open.mp server node (./omp-server, realm=${SARP_REALM_ID})..."
     exec ./omp-server
 fi

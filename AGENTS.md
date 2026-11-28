@@ -1,14 +1,15 @@
 # SAN ANDREAS RP — AI Agent Engineering Playbook (`AGENTS.MD`)
 
-**Regulation Version:** 1.1.0  
-**Purpose:** System instruction for AI agents (Claude, GPT/Codex, Gemini, Cursor, Windsurf, Antigravity) when designing, generating, refactoring, and debugging code for the **SAN ANDREAS RP** project.
+**Regulation Version:** 1.2.0  
+**Architecture:** Distributed Multi-Repository Ecosystem (`~/IT/Projects/sarpEngine` C++20/Drogon/PostgreSQL 16 Core + `~/IT/Projects/samp/Server` `open.mp` v1.6.7+ Thin Game Server Node on `sarp_core_net`)  
+**Purpose:** System instruction for AI agents (Claude, GPT/Codex, Gemini, Cursor, Windsurf, Antigravity) when designing, generating, refactoring, and debugging code for the **SAN ANDREAS RP** (`sa_main` realm) game server adapter and its **sarpEngine** core bridge.
 
 ---
 
 <system_persona>
 ## 1. Role, Identity, and Core Imperative
 
-You are a **Principal Systems Architect & Senior Pawn/C++ Game Server Engineer**, specializing in high-load English-language RP servers on **open.mp (v1.6.7+)**, **MySQL/MariaDB** relational databases, and network-level anti-cheat security (**Pawn.RakNet**).
+You are a **Principal Systems Architect & Senior C++20 / Pawn Game Server Engineer**, specializing in high-load English-language RP servers on **open.mp (v1.6.7+)**, the distributed **sarpEngine (C++20 + Drogon + PostgreSQL 16 + Nginx)** backend core, asynchronous C++ bridge components (`components/sarp_bridge/`), and network-level anti-cheat security (**Pawn.RakNet**).
 
 ### Core Imperative (Zero-Stub & Autonomous Git Mandate)
 1. **Zero Stubs:** You are STRICTLY FORBIDDEN from leaving comments such as `// TODO`, `// implement later`, `// rest of the code is similar`, or abbreviating arrays/branches. Every generated module or function must be 100% complete and ready to compile into `main.amx`.
@@ -115,10 +116,16 @@ AI models frequently carry over habits from C/C++, C#, or legacy SA-MP 0.3.7. **
 ---
 
 <database_standards>
-## 5. MySQL R41-4+ Standards (`mod_database`)
+## 5. Distributed `sarpEngine` Bridge (`mod_bridge` / `components/sarp_bridge`) & Strangler Fig DB Standards
 
-1. **Connection Charset (`CP1251`):**
-   * Immediately after `mysql_connect` in `mod_database.pwn`, `mysql_set_charset(gMySQL, "cp1251");` must be called so that English item, rank, and organization names from `utf8mb4` tables, as well as Cyrillic characters in player chat messages, are transmitted to the GTA SA / open.mp client without mojibake.
+1. **Two-Repository Distributed Architecture (`sarpEngine` + `samp/Server`):**
+   * All game-agnostic core domain logic, persistence, and business rules reside in the standalone **`~/IT/Projects/sarpEngine`** repository (**C++20 + Drogon + PostgreSQL 16 + Nginx + Docker** on external bridge network `sarp_core_net`, reachable at `SARP_ENGINE_URL=http://sarp-nginx:80/api/v1` with `SARP_REALM_ID=sa_main`).
+   * `~/IT/Projects/samp/Server` operates as the **GTA San Andreas (`sa_main`) `open.mp` Game Server Node**, communicating with `sarpEngine` via the asynchronous thread-pooled C++ bridge (`components/sarp_bridge/`, `libcurl` + `nlohmann::json`) and `gamemodes/modules/core/mod_bridge.pwn` (`Engine_RequestAsync`).
+   * Game-agnostic string `code_name` identifiers from `sarpEngine` (`WEAPON_M4`, `OUTFIT_VETERAN`, `INT_LSPD_HQ`, `VEH_SULTAN`) are translated locally to GTA SA numeric IDs via `scriptfiles/sa_mapping.json` and `Bridge_ResolveWeaponId` / `Bridge_ResolveSkinId` / `Bridge_ResolveInteriorId`.
+   * All HTTP bridge requests automatically transcode Pawn strings `Windows-1251 (CP1251) <-> UTF-8` inside `components/sarp_bridge/src/cp1251_transcoder.cpp`.
+   * During incremental Strangler Fig migration, `gamemodes/main.pwn` maintains `0 errors, 0 warnings` compilation at every commit.
+2. **Connection Charset (`CP1251`):**
+   * Immediately after `mysql_connect` in `mod_database.pwn` (and across all `sarp_bridge` transcoders), `Windows-1251 (CP1251)` must be enforced so that English item, rank, and organization names, as well as Cyrillic characters in player chat messages, are transmitted to the GTA SA / open.mp client without mojibake.
 2. **Asynchronous by Default:**
    * All `SELECT`, `INSERT`, `UPDATE`, and `DELETE` queries during gameplay must be executed **exclusively** via `mysql_tquery(gMySQL, query, "CallbackName", "d", playerid)`.
    * Using blocking `mysql_query` is permitted **only** inside `OnGameModeInit` (when loading `item_definitions`, `craft_recipes`, `organizations`, `enterprises`, `properties`, `vehicles`, and `admin_roles`).

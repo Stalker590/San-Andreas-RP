@@ -1,10 +1,10 @@
 # SAN ANDREAS RP — Master Engineering Roadmap (`ROADMAP.md`)
 
-**Plan Version:** 1.1.0
+**Plan Version:** 1.2.0
 
-**Target Platform:** open.mp Server v1.6.7+ (Linux x86/x64 Native)
+**Target Platform:** open.mp Server v1.6.7+ (Linux x86/x64 Native Thin Game Server Node for Realm `sa_main`) + Distributed `sarpEngine` Core (`~/IT/Projects/sarpEngine`, C++20 / Drogon / PostgreSQL 16 / Nginx on `sarp_core_net`)
 
-**Implementation Language:** Pawn (`qawno` compiler, flags `-O2 -d1`) + C++ SDK Components
+**Implementation Language:** Pawn (`qawno` compiler, flags `-O2 -d1`) + C++20 Bridge Component (`components/sarp_bridge/`) + C++20 Drogon Core (`sarpEngine`)
 
 **User Interface Language:** English (`100% English UI`; `.pwn` source files and DB connection encoding — `Windows-1251 / CP1251`)
 
@@ -65,6 +65,9 @@ In Pawn, the entire gamemode compiles into a single binary file (`main.amx`). Co
                                       │
                                       ▼
 [Phase 15: Player-Driven Enterprise Constructor (/foundbiz), Non-Admin Work-Node Editor (/editbiz), Clandestine Raid System (/raidbiz) & Dynamic Work-Node Yield Physics]
+                                      │
+                                      ▼
+[Phase 16: Distributed Multi-Game Core Extraction (sarpEngine C++20 / Drogon / PostgreSQL 16 / Nginx) & Thin open.mp Bridge Adapter (components/sarp_bridge + mod_bridge)]
 ```
 
 ## Phase 0: Infrastructure, Build Environment, SQL Schema, and Seed Data
@@ -1262,6 +1265,54 @@ In Pawn, the entire gamemode compiles into a single binary file (`main.amx`). Co
     * Display a detailed English modifier breakdown message upon every harvest completion.
 
   * **Definition of Done (DoD):** Every harvest dynamically computes yield from character skills, tool condition, survival vitals, role perks, weather/time, and crit rolls, degrades tool durability by `1.5%`, caps output to remaining `PLAYER_LAYER1` capacity, and prints a clear English breakdown string.
+
+## Phase 16: Distributed Multi-Game Core Extraction (`sarpEngine`) & Thin `open.mp` Bridge Adapter
+
+**Phase Goal:** Decouple all game-agnostic domain persistence, integer physics, Zero-Faucet economics, and RBAC administration into a standalone **`~/IT/Projects/sarpEngine`** repository (**C++20 + Drogon + PostgreSQL 16 + Nginx + Docker** on external bridge network `sarp_core_net`), and connect **`~/IT/Projects/samp/Server`** as a thin `open.mp` GTA SA node (`SARP_REALM_ID=sa_main`) via an asynchronous thread-pooled C++ bridge component (`components/sarp_bridge/`) and `gamemodes/modules/core/mod_bridge.pwn` using the Strangler Fig pattern.
+
+* \[x\] **16.1. Standalone `sarpEngine` Repository, PostgreSQL 16 Schema & Multi-Realm Isolation (`~/IT/Projects/sarpEngine`)**
+
+  * **Files:** `sarpEngine/CMakeLists.txt`, `sarpEngine/Dockerfile`, `sarpEngine/docker-compose.yml`, `sarpEngine/nginx/nginx.conf`, `sarpEngine/sql/001_init_postgres.sql`, `sarpEngine/sql/002_seed_world.sql`.
+
+  * **Tasks:**
+
+    * Initialize a standalone Git repository at `~/IT/Projects/sarpEngine` (`git init -b main`) and configure `sarp-postgres` (`postgres:16-alpine`), `sarp-engine` (C++20 Drogon), and `sarp-nginx` (`nginx:1.27-alpine`) on the external Docker network `sarp_core_net`.
+
+    * Replace all GTA-specific numeric IDs (`gta_weapon_id`, `skin_id`, numeric interior IDs, vehicle model IDs) with string `code_name` identifiers (`WEAPON_M4`, `OUTFIT_VETERAN`, `INT_LSPD_HQ`, `VEH_SULTAN`) and GIN-indexed `meta JSONB`.
+
+    * Add `realm_id VARCHAR(24) NOT NULL` isolation across all world-bound tables (`sa_main`, `gtav_main`, `gtavi_main`), replace RAM mutexes with PostgreSQL row-level locking (`SELECT ... FOR UPDATE`), and range-partition `audit_logs` by `created_at`.
+
+  * **Definition of Done (DoD):** `sarpEngine` compiles with `0 errors, 0 warnings` (`-Wall -Wextra -Werror`) and `docker compose config --quiet` validates cleanly.
+
+* \[x\] **16.2. Complete Domain Extraction into C++20 Drogon Services & Controllers (`sarpEngine/src/`)**
+
+  * **Files:** `sarpEngine/src/core/*`, `sarpEngine/src/domain/*`, `sarpEngine/src/services/*`, `sarpEngine/src/controllers/*`.
+
+  * **Tasks:**
+
+    * Extract Auth & Dynamic RBAC Admin (Argon2id/PBKDF2, IP/HWID bans, sessions, roles/permissions with `is_root` bypass, punishments, audit queries).
+
+    * Extract Characters, 25 Starting Roles, 41 Skills (`0..1000`), `Age = 17 + Level`, survival & non-AFK `Warrant Decay` ticks, caliber ballistics against Class II/IIIA/IV armor & Ballistic Helmet, mass-scaled explosives, PK/CK, and firearm attachments.
+
+    * Extract Universal Polymorphic `Storage` Engine (`MAX_NESTING_DEPTH = 2`, deadlock-free `FOR UPDATE` transfers, `CORPSE_LOOT`, `WORLD_DROP`, `NESTED_BAG`, wardrobe outfit toggling).
+
+    * Extract Zero-Faucet Economy (`CalculateDynamicNodeYield`, 92 crafting recipes, port quotes with `90/5/5` split, logistics contracts, `/foundbiz`, `/editbiz`, `/raidbiz`) and World Systems (banking, dirty-cash laundering + FBI anomaly alerts, 21+ factions, `/orgsetpoint`, Zero-Faucet `/armory`, 100-level wanted, property constructor, vehicles/keys/fuel/chop shops, telecom SIMs/Burner phones/wiretaps, and forensics).
+
+  * **Definition of Done (DoD):** All `/api/v1/...` endpoints are exposed and protected by `X-Bridge-Secret` and JWT HS256.
+
+* \[x\] **16.3. Thin `open.mp` C++ Bridge Component, `sa_mapping.json` & Documentation Sync (`~/IT/Projects/samp/Server`)**
+
+  * **Files:** `docker-compose.yml`, `.env.example`, `docker-entrypoint.sh`, `components/sarp_bridge/*`, `scriptfiles/sa_mapping.json`, `qawno/include/sarp_bridge.inc`, `gamemodes/modules/core/mod_bridge.pwn`, `gamemodes/main.pwn`, `AGENTS.md`, `TECH_CONTEXT.MD`, `CONTEXT_OF_PROJECT.md`, `ROADMAP.md`, `README.md`.
+
+  * **Tasks:**
+
+    * Update `samp/Server/docker-compose.yml` to remove local `mariadb`, attach `omp-server` to external network `sarp_core_net`, and configure `SARP_ENGINE_URL=http://sarp-nginx:80/api/v1` and `SARP_REALM_ID=sa_main`.
+
+    * Implement `components/sarp_bridge/` (`libcurl` + `nlohmann::json` thread pool, `UTF-8 <-> CP1251` transcoder, `sa_mapping.json` loader) and wire `gamemodes/modules/core/mod_bridge.pwn` (`Engine_RequestAsync`, `Bridge_ResolveWeaponId`, `Bridge_ResolveSkinId`, `Bridge_ResolveInteriorId`) into `gamemodes/main.pwn`.
+
+    * Synchronize all `.md` specification files across both `~/IT/Projects/samp/Server` and `~/IT/Projects/sarpEngine`.
+
+  * **Definition of Done (DoD):** `./build.sh` in `samp/Server` compiles `gamemodes/main.amx` with `0 errors, 0 warnings`, `components/sarp_bridge` compiles with `0 errors, 0 warnings`, and `docker compose config --quiet` validates cleanly in both repositories.
 
 ## AI Assistant Workflow Protocol for This Roadmap
 

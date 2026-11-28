@@ -613,3 +613,15 @@ Below is the complete registry of the **21 Core Permanent Factions** (`is_perman
     * *Factions & Ranks:* Instantly assigning oneself or any player to any of the 21+ organizations at any rank (`/setleader`, `/setfrac`, including temporary faction inspection overrides), and managing organization ranks and treasuries.
     * *Vehicles & Real Estate:* Spawning temporary or permanent vehicles, issuing physical vehicle/property keys (`item_def_id = 72`), teleporting to/into vehicles, repairing, refueling, and transferring or confiscating properties and enterprises.
     * *Root Privileges (`is_root = 1` / `MANAGE_ROLES` / `MANAGE_ADMINS`):* In-game role builder (creating, renaming, deleting custom roles, toggling permission checkboxes), appointing and demoting administrators, emergency database flush (`/asave`), and browsing the complete administrative and anti-cheat audit logs (`audit_logs`).
+
+---
+
+## 19. Distributed Multi-Game Core Architecture (`sarpEngine` + Thin Game Server Adapters, Phase 16)
+
+* **Decoupled Game-Agnostic Core (`~/IT/Projects/sarpEngine`):**
+  * All game-agnostic domain persistence, 114 items, 92 crafting recipes, 25 starting roles, 41 skills, polymorphic `Storage` weight/volume physics (`MAX_NESTING_DEPTH = 2`), 6-factor dynamic work-node yield calculations, `/foundbiz` / `/editbiz` / `/raidbiz`, banking & dirty-cash laundering, 21+ factions, 100-level wanted & `Warrant Decay`, properties, vehicles, telecom, and dynamic RBAC admin roles run inside the standalone **`sarpEngine`** service (**C++20 + Drogon + PostgreSQL 16 + Nginx + Docker** on external bridge network `sarp_core_net`).
+  * **String `code_name` Identifiers & `JSONB` Metadata:** `sarpEngine` replaces all GTA-specific numeric IDs (`gta_weapon_id`, `skin_id`, SA interior IDs, vehicle model IDs) with canonical string `code_name` identifiers (`WEAPON_M4`, `OUTFIT_VETERAN`, `INT_LSPD_HQ`, `VEH_SULTAN`) and GIN-indexed `meta JSONB`.
+  * **Multi-World `realm_id` Isolation:** Player `accounts` and RBAC `admin_roles` are global across all games, while world-bound entities (`characters`, `storages`, `organizations`, `enterprises`, `properties`, `vehicles`, `port_market_quotes`) are isolated per `realm_id` (`sa_main` for `open.mp` GTA SA, `gtav_main` for FiveM/RAGE:MP/alt:V GTA V, and `gtavi_main` for future GTA VI).
+* **Thin `open.mp` GTA SA Node (`~/IT/Projects/samp/Server`):**
+  * Connects to `sarpEngine` over `sarp_core_net` (`SARP_ENGINE_URL=http://sarp-nginx:80/api/v1`, `SARP_REALM_ID=sa_main`) via the asynchronous thread-pooled C++ bridge (`components/sarp_bridge/`, `libcurl` + `nlohmann::json`) and `gamemodes/modules/core/mod_bridge.pwn` (`Engine_RequestAsync`).
+  * Automatically transcodes `Windows-1251 (CP1251) <-> UTF-8` and maps game-agnostic `code_name` identifiers to GTA SA numeric model IDs via `scriptfiles/sa_mapping.json`.

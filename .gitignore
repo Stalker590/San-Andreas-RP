@@ -1,20 +1,24 @@
-# Артефакты сборки игрового режима
+# Артефакты сборки игрового режима и C++ моста
 *.amx
 gamemodes/main.amx
 *.lst
 *.asm
+components/sarp_bridge/build/
+components/sarp_bridge/*.so
 
 # Рантайм-логи сервера и компонентов
 log.txt
 logs/
 *.log
 
-# Локальные конфигурации окружения и секреты БД
+# Локальные конфигурации окружения и секреты БД / sarpEngine Bridge
 .env
 .env.*
 !.env.example
 mysql.ini
 scriptfiles/mysql.ini
+sarp_bridge.ini
+scriptfiles/sarp_bridge.ini
 
 # Резервные копии и локальные дампы БД
 backups/

@@ -115,6 +115,7 @@ stock Main_GetUptimeSeconds()
 #tryinclude "modules/core/mod_utils.pwn"
 #tryinclude "modules/core/mod_database.pwn"
 #tryinclude "modules/core/mod_audit.pwn"
+#tryinclude "modules/core/mod_bridge.pwn"
 
 // Слой 2: Базовые сущности и хранилища (entities/)
 #tryinclude "modules/entities/mod_items.pwn"

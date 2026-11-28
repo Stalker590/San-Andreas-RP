@@ -6,10 +6,10 @@
 *Libertarian Capitalism • Integer Physics • Dual-Layer Inventory • Dynamic RBAC*
 
 [![Platform](https://img.shields.io/badge/Platform-open.mp%20v1.6.7%2B-1E293B?style=flat-square)](https://open.mp)
-[![Language](https://img.shields.io/badge/Language-Pawn%20%2F%20C%2B%2B-0F766E?style=flat-square)](#)
-[![Database](https://img.shields.io/badge/Database-MariaDB%2010.11%2B%20%2F%20MySQL%208.0-2563EB?style=flat-square)](#)
-[![UI Language](https://img.shields.io/badge/Primary%20UI-English%20(CP1251%20Multilingual%20Chat)-4F46E5?style=flat-square)](#)
-[![Architecture](https://img.shields.io/badge/Architecture-Modular%20Monolith%20%2F%20Server--Authoritative-059669?style=flat-square)](#)
+[![Language](https://img.shields.io/badge/Language-Pawn%20%2F%20C%2B%2B20-0F766E?style=flat-square)](#)
+[![Core Engine](https://img.shields.io/badge/Core-sarpEngine%20(Drogon%20%2B%20PostgreSQL%2016)-2563EB?style=flat-square)](#)
+[![UI Language](https://img.shields.io/badge/Primary%20UI-English%20(CP1251%20%3C--%3E%20UTF--8%20Bridge)-4F46E5?style=flat-square)](#)
+[![Architecture](https://img.shields.io/badge/Architecture-Distributed%20Core%20%2B%20Thin%20Game%20Bridge-059669?style=flat-square)](#)
 
 </div>
 
@@ -17,9 +17,10 @@
 
 ## Overview
 
-**San Andreas RP** is a server-authoritative, text-first roleplay sandbox built for **open.mp (v1.6.7+)** on Linux. Set in the State of San Andreas under a laissez-faire capitalist framework, the server replaces artificial script restrictions and "green zones" with **physical consequences, integer-based weight/volume physics, and a closed-loop Zero-Faucet economy**.
+**San Andreas RP** is a server-authoritative, text-first roleplay sandbox running on **open.mp (v1.6.7+)** (`realm_id = sa_main`) backed by the standalone **`sarpEngine`** distributed core (`~/IT/Projects/sarpEngine`, built on **C++20 + Drogon + PostgreSQL 16 + Nginx + Docker**). Set in the State of San Andreas under a laissez-faire capitalist framework, the server replaces artificial script restrictions and "green zones" with **physical consequences, integer-based weight/volume physics, and a closed-loop Zero-Faucet economy**.
 
-* **Primary Server & Official Language:** English is the primary language of the server UI, government agencies, courts, law enforcement, military, and official procedures — while players retain **full freedom of choice** to communicate in any language (including Cyrillic) in IC/OOC chats via native `Windows-1251` (`CP1251`) encoding.
+* **Multi-Game Distributed Architecture (`sarpEngine` + `open.mp` Bridge Node):** All game-agnostic domain persistence, 114 items, 92 crafting recipes, 25 starting roles, 41 skills, polymorphic `Storage` row-level locked (`FOR UPDATE`) transactions, 6-factor dynamic work-node yields, `/foundbiz` / `/editbiz` / `/raidbiz`, banking, organizations, justice, properties, vehicles, and dynamic RBAC admin roles reside in **`sarpEngine`**, ready for `open.mp` (`sa_main`), `FiveM / RAGE:MP / alt:V` (`gtav_main`), and future GTA VI (`gtavi_main`) bridge nodes.
+* **Primary Server & Official Language:** English is the primary language of the server UI, government agencies, courts, law enforcement, military, and official procedures — while players retain **full freedom of choice** to communicate in any language (including Cyrillic) in IC/OOC chats via native `Windows-1251` (`CP1251`) encoding with lossless `CP1251 <-> UTF-8` bridge transcoding.
 * **No Artificial Faction Locks:** Any player can use handcuffs, radios, lockpicks, surgical kits, or explosives regardless of faction membership; the difference lies in supply chains, legal charters, and law enforcement consequences.
 
 ---
@@ -72,53 +73,50 @@ Every pocket, backpack, glovebox, vehicle trunk, enterprise warehouse, faction v
 ## Technical Architecture
 
 ```text
-Server/
-├── components/                 # Native C++ plugins (mysql, streamer, Pawn.CMD, Pawn.RakNet, Pawn.Regex, bcrypt)
+Server/ (open.mp GTA SA Node — attaches to sarp_core_net)
+├── components/                 # Native C++ plugins + sarp_bridge (libcurl + nlohmann-json + CP1251<->UTF-8)
 ├── models/                     # Custom .dff / .txd assets
-├── scriptfiles/                # Local caches & geo-zone definitions
-├── sql/
-│   ├── 001_schema.sql          # Core 22-table InnoDB relational schema
-│   ├── 002_seed_data.sql       # 75+ items, craft recipes, 21 core factions, port quotes
-│   ├── 003_admin_rbac.sql      # Dynamic RBAC roles, permissions & punishments (Phase 10)
-│   └── 004_english_localization_update.sql # Idempotent English localization sync
+├── scriptfiles/
+│   └── sa_mapping.json         # Local SA-MP code_name -> GTA SA numeric ID mapping registry
 ├── Dockerfile                  # Multi-Stage build (Stage 1: pawncc builder -> Stage 2: slim runtime)
-├── docker-compose.yml          # Isolated sar_net stack (open.mp + MariaDB 10.11 + persistent volumes)
-├── docker-entrypoint.sh        # Dynamic config.json & mysql.ini generator + DB health wait
-├── .env.example                # Environment template for Docker Compose, MySQL & open.mp
+├── docker-compose.yml          # Connects omp-server to external bridge network `sarp_core_net`
+├── docker-entrypoint.sh        # Dynamic config.json & sarp_bridge.ini generator
+├── .env.example                # Environment template (SARP_ENGINE_URL=http://sarp-nginx:80/api/v1, SARP_REALM_ID=sa_main)
 ├── config.json                 # open.mp v1.6.7+ server configuration
 └── gamemodes/
     ├── main.pwn                # Entry point & deterministic module include order
     └── modules/
-        ├── core/               # mod_config, mod_database (Dirty-Flag), mod_utils, mod_audit, mod_anticheat
+        ├── core/               # mod_config, mod_database, mod_utils, mod_audit, mod_bridge, mod_anticheat
         ├── entities/           # mod_account, mod_character, mod_roles, mod_skills, mod_storage, mod_items, mod_vehicles, mod_properties
         ├── systems/            # mod_survival, mod_medical, mod_weapons, mod_crafting, mod_economy, mod_ports, mod_logistics, mod_banking, mod_organizations, mod_justice, mod_forensics, mod_telecom, mod_admin
         └── ui/                 # mod_hud, mod_dialogs (/act, /inv), mod_commands, mod_admin_panel (/apanel), mod_main_menu (/mm, /help, /gps, /report)
 ```
 
 ### Engineering Highlights
-* **Async MySQL Pool & `Dirty-Flag` Persistence:** 12-thread non-blocking `mysql_tquery` execution with session generation tokens (`gPlayerSessionToken`) to prevent slot-reuse race conditions, batched minute-tick `Dirty-Flag` flushes, and synchronous shutdown persistence (`DB_FlushAllDirtySync`).
-* **Anti-Dupe Mutexes:** Transactional locking (`gStorageMutex`) across concurrent storage interactions.
+* **Distributed `sarpEngine` Core & Async HTTP Bridge (`components/sarp_bridge` + `mod_bridge.pwn`):** Non-blocking `Engine_RequestAsync` thread pool (`libcurl` + `nlohmann::json`) communicating with `http://sarp-nginx:80/api/v1` over `sarp_core_net`, automatic `CP1251 <-> UTF-8` transcoding, and local `code_name -> GTA SA ID` resolution (`scriptfiles/sa_mapping.json`).
+* **PostgreSQL 16 Row-Level Locking (`FOR UPDATE`):** Atomic multi-storage transfers in `sarpEngine` replace RAM locks with deadlock-free PostgreSQL row locks.
 * **Packet-Level Anti-Cheat (`Pawn.RakNet`):** Real-time interception of `OnFoot` (`207`), `InCar` (`200`), and `Aim` (`203`) packets to block weapon/ammo injection, teleportation, speedhacks, and NOP damage.
 
 ---
 
 ## Getting Started
 
-### Option A: Quick Start with Docker Compose (Recommended)
+### Option A: Quick Start with Docker Compose (`sarpEngine` + `samp/Server`)
 
-The repository ships with a **Multi-Stage `Dockerfile`** (compiling `gamemodes/main.pwn` $\rightarrow$ `main.amx` with `-O2 -d1` in an isolated builder stage and running `omp-server` as non-root `ompuser` in a minimal Debian Bookworm runtime) and a **`docker-compose.yml`** stack with **MariaDB 10.11**, healthchecks, and automatic SQL initialization.
-
-1. **Create your `.env` configuration from the template:**
+1. **Launch the standalone `sarpEngine` core first (`sarp-postgres`, `sarp-engine`, `sarp-nginx` on `sarp_core_net`):**
    ```bash
+   cd ~/IT/Projects/sarpEngine
    cp .env.example .env
-   ```
-   Edit `.env` to set strong passwords (`MYSQL_PASSWORD`, `MYSQL_ROOT_PASSWORD`, `OMP_RCON_PASSWORD`) and desired server parameters (`OMP_SERVER_NAME`, `OMP_PORT`, `OMP_MAX_PLAYERS`).
-
-2. **Build and launch the stack:**
-   ```bash
    docker compose up -d --build
    ```
-   On first boot, MariaDB automatically executes `sql/001_schema.sql`, `sql/002_seed_data.sql`, `sql/003_admin_rbac.sql`, and `sql/004_english_localization_update.sql` inside the persistent `sar_mysql_data` volume. The `omp-server` entrypoint waits for MariaDB readiness, generates `config.json` and `mysql.ini` (`cp1251` client charset, 12-thread pool), and starts the server on UDP/TCP port `7777`.
+
+2. **Configure and launch the `open.mp` Game Server Node (`samp/Server`):**
+   ```bash
+   cd ~/IT/Projects/samp/Server
+   cp .env.example .env
+   docker compose up -d --build
+   ```
+   `omp-server` attaches to `sarp_core_net`, generates `scriptfiles/sarp_bridge.ini` pointing to `SARP_ENGINE_URL=http://sarp-nginx:80/api/v1` (`SARP_REALM_ID=sa_main`), and listens on UDP/TCP port `7777`.
 
 3. **View logs or stop the stack:**
    ```bash

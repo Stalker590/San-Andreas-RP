@@ -1,11 +1,12 @@
 # SAN ANDREAS RP — Technical Architecture & System Specification (`TECH_CONTEXT.MD`)
 
-**Document Version:** 1.1.0  
-**Platform:** open.mp Server v1.6.7+ (Linux x86/x64 Native)  
-**Primary Development Language:** Pawn (`qawno` compiler with `-O2 -d1` optimization) + C++ Components SDK  
-**User Interface Language:** English (`Windows-1251 / CP1251` encoding for Pawn client strings; players retain full freedom to communicate in IC/OOC chats in any language)  
-**DBMS:** MySQL 8.0+ / MariaDB 10.11+ (InnoDB, UTF8MB4, asynchronous connection pool)  
-**Architectural Style:** Modular monolith with an event-driven bus (`y_hooks`), strict state encapsulation, and a Server-Authoritative execution model.
+**Document Version:** 1.2.0  
+**Platform:** open.mp Server v1.6.7+ (Linux x86/x64 Native Thin Game Server Node for Realm `sa_main`)  
+**Distributed Core Engine:** `~/IT/Projects/sarpEngine` (C++20 + Drogon + PostgreSQL 16 + Nginx API Gateway on external Docker network `sarp_core_net`)  
+**Primary Development Language:** Pawn (`qawno` compiler with `-O2 -d1` optimization) + C++20 Bridge Component (`components/sarp_bridge/` with `libcurl` + `nlohmann::json`)  
+**User Interface Language:** English (`Windows-1251 / CP1251` encoding for Pawn client strings with automatic `CP1251 <-> UTF-8` bridge transcoding; players retain full freedom to communicate in IC/OOC chats in any language)  
+**DBMS:** PostgreSQL 16 (`sarp-postgres` in `sarpEngine`, `UTF-8`, `JSONB`, `FOR UPDATE` row locking) + Strangler Fig MySQL/MariaDB compatibility layer  
+**Architectural Style:** Distributed Game-Agnostic Core (`sarpEngine`) + Event-Driven `open.mp` Game Server Adapter (`y_hooks`), strict state encapsulation, and a Server-Authoritative execution model.
 
 ---
 
@@ -28,8 +29,10 @@ The server runs as a single-threaded game loop (`main thread` for Pawn gameplay 
 ```text
 Server/
 ├── components/                 # C++ open.mp plugins and components (.so / .dll)
+│   └── sarp_bridge/            # C++20 async HTTP bridge (libcurl + nlohmann-json + CP1251<->UTF-8)
 ├── models/                     # Custom .dff/.txd models (vehicles, skins, items)
 ├── scriptfiles/                # Local cache files, zone geo-data, backup dumps
+│   └── sa_mapping.json         # Local SA-MP code_name -> GTA SA numeric ID mapping registry
 ├── config.json                 # open.mp configuration (ports, limits, artwork, logging)
 ├── CONTEXT_OF_PROJECT.md       # Game Design Document (GDD)
 ├── TECH_CONTEXT.MD             # Technical Architecture & System Specification
@@ -38,11 +41,12 @@ Server/
 └── gamemodes/
     ├── main.pwn                # Entry point: library and module include order
     └── modules/
-        ├── core/               # Core constants, configuration, DB layer, audit logger, anti-cheat
+        ├── core/               # Core constants, configuration, DB/Bridge layer, audit logger, anti-cheat
         │   ├── mod_config.pwn
         │   ├── mod_database.pwn
         │   ├── mod_utils.pwn
         │   ├── mod_audit.pwn
+        │   ├── mod_bridge.pwn  # Non-blocking sarpEngine bridge & code_name -> GTA SA ID resolvers
         │   └── mod_anticheat.pwn
         ├── entities/           # Core domain entities and data management
         │   ├── mod_account.pwn
@@ -929,7 +933,18 @@ The user interface is engineered around minimalism, responsiveness, **100% Engli
 * **Orchestration and Network Isolation (`docker-compose.yml`):**
   * The `db` service (`mariadb:10.11`, `utf8mb4_unicode_ci`) and `omp-server` communicate over an internal isolated bridge network `sar_network` (`sar_net`). Database port `3306` is never exposed to the host; only gameplay ports `${OMP_PORT:-7777}:7777/udp` and `${OMP_PORT:-7777}:7777/tcp` are published.
   * `omp-server` starts strictly after the `db` container passes its `healthcheck` (`mariadb-admin ping`, `depends_on: db: condition: service_healthy`) with file descriptor limits set to `ulimits.nofile = 65535`.
-* **Persistent Volumes and Automated DB Initialization:**
-  * `sar_mysql_data:/var/lib/mysql` — named Docker volume for persistent InnoDB tablespace storage.
-  * `./sql/001_schema.sql`, `./sql/002_seed_data.sql`, `./sql/003_admin_rbac.sql`, and `./sql/004_english_localization_update.sql` are mounted into `/docker-entrypoint-initdb.d/` (`:ro`) and automatically applied in alphabetical order on first startup of a clean database.
-  * `./scriptfiles:/opt/omp-server/scriptfiles`, `./logs:/opt/omp-server/logs`, and `./backups:/backups` — persistent bind mounts for server files, logs, and database backups.
+  * **Persistent Volumes and External Core Bridge (`sarp_core_net`):**
+  * `samp/Server/docker-compose.yml` attaches `omp-server` (`container_name: sar_omp_server`) directly to the external Docker bridge network `sarp_core_net` created by `~/IT/Projects/sarpEngine/docker-compose.yml` (`sarp-postgres`, `sarp-engine`, `sarp-nginx`).
+  * `docker-entrypoint.sh` generates `scriptfiles/sarp_bridge.ini` with `SARP_ENGINE_URL=http://sarp-nginx:80/api/v1` and `SARP_REALM_ID=sa_main`.
+  * `./scriptfiles:/opt/omp-server/scriptfiles`, `./logs:/opt/omp-server/logs`, and `./backups:/backups` — persistent bind mounts for server files, logs, and backups.
+
+### 6.5. Distributed Multi-Game Core Extraction (`sarpEngine` + `components/sarp_bridge`, Phase 16)
+* **Standalone Core Repository (`~/IT/Projects/sarpEngine`):**
+  * All game-agnostic domain persistence, 114 item definitions, 92 Zero-Faucet crafting recipes, 25 starting roles, 41 skills, polymorphic `Storage` weight/volume physics (`MAX_NESTING_DEPTH = 2`), 6-factor dynamic work-node yield calculations (`CalculateDynamicNodeYield`), `/foundbiz` / `/editbiz` / `/raidbiz`, banking & dirty-cash laundering, 21+ factions, 100-level wanted & `Warrant Decay`, properties, vehicles, telecom, and dynamic RBAC admin roles reside in **`sarpEngine`** (**C++20 + Drogon + PostgreSQL 16 + Nginx + Docker**).
+  * **100% Game-Agnostic Schema (`sql/001_init_postgres.sql`, `sql/002_seed_world.sql`):** Replaces GTA-specific numeric IDs (`gta_weapon_id`, `skin_id`, numeric interior IDs, vehicle model IDs) with canonical string `code_name` identifiers (`WEAPON_M4`, `OUTFIT_VETERAN`, `INT_LSPD_HQ`, `VEH_SULTAN`) and GIN-indexed `meta JSONB`.
+  * **Multi-World `realm_id` Isolation:** Global `accounts` and `admin_roles` span all games, while world-bound tables are isolated by `realm_id VARCHAR(24) NOT NULL` (`sa_main` for `open.mp` GTA SA, `gtav_main` for FiveM/RAGE:MP/alt:V GTA V, and `gtavi_main` for future GTA VI).
+  * **PostgreSQL Row-Level Locking (`FOR UPDATE`):** Replaces in-memory RAM locks with deadlock-free PostgreSQL row-level locking (`SELECT ... FROM storages WHERE id IN ($1, $2) ORDER BY id ASC FOR UPDATE`).
+* **Thin `open.mp` Bridge Adapter (`components/sarp_bridge/` & `gamemodes/modules/core/mod_bridge.pwn`):**
+  * **Asynchronous Thread-Pooled HTTP Client (`http_worker_pool.cpp`):** Built on `libcurl` + `nlohmann::json`, authenticating requests via `X-Bridge-Secret` and tagging `X-Realm-Id: sa_main`.
+  * **Bidirectional `CP1251 <-> UTF-8` Transcoder (`cp1251_transcoder.cpp`):** Losslessly converts Pawn `Windows-1251` strings into UTF-8 JSON requests and transcodes `sarpEngine` UTF-8 responses back into `Windows-1251` for the GTA SA client.
+  * **Local GTA SA Mapping Registry (`scriptfiles/sa_mapping.json` & `sa_mapping_registry.cpp`):** Maps game-agnostic `code_name` identifiers (`WEAPON_M4 -> 31`, `OUTFIT_VETERAN -> 287`, `INT_LSPD_HQ -> 6`, `VEH_SULTAN -> 560`) to GTA SA numeric model IDs via `Bridge_ResolveWeaponId`, `Bridge_ResolveSkinId`, and `Bridge_ResolveInteriorId`.
