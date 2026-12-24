@@ -394,43 +394,26 @@ static stock Internal_LoadMarketOrdersSync()
     Iter_Init(MarketOrderIter);
     sNextMarketOrderDbId = 1;
 
-    if (!DB_IsConnected())
+    if (!Engine_CallSyncInit("GET", "/economy/orders", "{}"))
     {
-        Internal_SeedBuiltinMarketOrders();
-        printf("%s [Systems/Economy] MySQL is unavailable: the built-in order set (%d records) is loaded.",
-            SERVER_LOG_PREFIX, TOTAL_BUILTIN_MARKET_ORDERS);
-        return TOTAL_BUILTIN_MARKET_ORDERS;
-    }
-
-    // Разрешенный синхронный запрос строго внутри OnGameModeInit
-    new const Cache:cache = mysql_query(gMySQL,
-        "SELECT `id`, `enterprise_id`, `order_type`, `item_def_id`, `price_per_unit_usd`, `target_amount`, `fulfilled_amount` FROM `enterprise_market_orders` ORDER BY `id` ASC;",
-        true);
-
-    if (!cache_is_valid(cache))
-    {
-        Internal_SeedBuiltinMarketOrders();
-        printf("%s [Systems/Economy] [WARN] Failed to read enterprise_market_orders: built-in set loaded.",
+        printf("%s [Systems/Economy] [ERROR] Failed to fetch /api/v1/economy/orders from sarpEngine!",
             SERVER_LOG_PREFIX);
-        return TOTAL_BUILTIN_MARKET_ORDERS;
+        return 0;
     }
 
-    new rowCount = 0;
-    cache_get_row_count(rowCount);
+    new const rowCount = Bridge_RespArraySize("orders");
     new loadedOrders = 0;
 
     for (new row = 0; row < rowCount; row++)
     {
-        new dbId, enterpriseId, itemDefId, price, target, fulfilled;
         new typeStr[20];
-
-        cache_get_value_name_int(row, "id", dbId);
-        cache_get_value_name_int(row, "enterprise_id", enterpriseId);
-        cache_get_value_name(row, "order_type", typeStr, sizeof(typeStr));
-        cache_get_value_name_int(row, "item_def_id", itemDefId);
-        cache_get_value_name_int(row, "price_per_unit_usd", price);
-        cache_get_value_name_int(row, "target_amount", target);
-        cache_get_value_name_int(row, "fulfilled_amount", fulfilled);
+        new const dbId = Bridge_RespArrayGetInt("orders", row, "id");
+        new const enterpriseId = Bridge_RespArrayGetInt("orders", row, "enterprise_id");
+        Bridge_RespArrayGetString("orders", row, "order_type", typeStr, sizeof(typeStr));
+        new const itemDefId = Bridge_RespArrayGetInt("orders", row, "item_def_id");
+        new const price = Bridge_RespArrayGetInt("orders", row, "price_per_unit_usd");
+        new const target = Bridge_RespArrayGetInt("orders", row, "target_amount");
+        new const fulfilled = Bridge_RespArrayGetInt("orders", row, "fulfilled_amount");
 
         new const E_MARKET_ORDER_TYPE:orderType =
             (!strcmp(typeStr, "SELL_PRODUCT", true)) ? MARKET_ORDER_SELL_PRODUCT : MARKET_ORDER_BUY_RAW;
@@ -446,9 +429,8 @@ static stock Internal_LoadMarketOrdersSync()
             loadedOrders++;
         }
     }
-    cache_delete(cache);
 
-    printf("%s [Systems/Economy] Exchange orders loaded from MySQL (records: %d).",
+    printf("%s [Systems/Economy] Exchange orders loaded from sarpEngine (records: %d).",
         SERVER_LOG_PREFIX, loadedOrders);
     return loadedOrders;
 }
@@ -713,12 +695,12 @@ static stock Internal_AddOrderFulfilled(order_slot, deltaAmount)
 
     if (DB_IsConnected())
     {
-        new query[192];
-        mysql_format(gMySQL, query, sizeof(query),
-            "UPDATE `enterprise_market_orders` SET `fulfilled_amount` = `fulfilled_amount` + %d WHERE `id` = %d;",
-            deltaAmount,
-            sMarketOrders[order_slot][E_ORDER_DB_ID]);
-        mysql_tquery(gMySQL, query);
+        new payload[128];
+        format(payload, sizeof(payload),
+            "{\"action\":\"update\",\"id\":%d,\"fulfilled_delta\":%d}",
+            sMarketOrders[order_slot][E_ORDER_DB_ID],
+            deltaAmount);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/economy/orders/save", payload);
     }
     return 1;
 }
@@ -1196,14 +1178,14 @@ static stock Internal_CreateOrUpdateOrder(
 
             if (DB_IsConnected())
             {
-                new query[224];
-                mysql_format(gMySQL, query, sizeof(query),
-                    "UPDATE `enterprise_market_orders` SET `price_per_unit_usd` = %d, `target_amount` = %d, `fulfilled_amount` = %d WHERE `id` = %d;",
+                new payload[192];
+                format(payload, sizeof(payload),
+                    "{\"action\":\"update\",\"id\":%d,\"price_per_unit_usd\":%d,\"target_amount\":%d,\"fulfilled_amount\":%d}",
+                    sMarketOrders[orderSlot][E_ORDER_DB_ID],
                     pricePerUnit,
                     sMarketOrders[orderSlot][E_ORDER_TARGET_AMOUNT],
-                    sMarketOrders[orderSlot][E_ORDER_FULFILLED_AMOUNT],
-                    sMarketOrders[orderSlot][E_ORDER_DB_ID]);
-                mysql_tquery(gMySQL, query);
+                    sMarketOrders[orderSlot][E_ORDER_FULFILLED_AMOUNT]);
+                Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/economy/orders/save", payload);
             }
 
             new auditDetails[192];
@@ -1243,16 +1225,16 @@ static stock Internal_CreateOrUpdateOrder(
 
     if (DB_IsConnected())
     {
-        new query[320];
-        mysql_format(gMySQL, query, sizeof(query),
-            "INSERT INTO `enterprise_market_orders` (`id`, `enterprise_id`, `order_type`, `item_def_id`, `price_per_unit_usd`, `target_amount`, `fulfilled_amount`) VALUES (%d, %d, '%e', %d, %d, %d, 0);",
+        new payload[256];
+        format(payload, sizeof(payload),
+            "{\"action\":\"create\",\"id\":%d,\"enterprise_id\":%d,\"order_type\":\"%s\",\"item_def_id\":%d,\"price_per_unit_usd\":%d,\"target_amount\":%d,\"fulfilled_amount\":0}",
             dbId,
             Enterprise_GetDbId(enterprise_id),
             (orderType == MARKET_ORDER_BUY_RAW) ? ("BUY_RAW") : ("SELL_PRODUCT"),
             itemDefId,
             pricePerUnit,
             targetAmount);
-        mysql_tquery(gMySQL, query);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/economy/orders/save", payload);
     }
 
     new auditDetails[192];
@@ -1573,11 +1555,11 @@ static stock Internal_ExecuteAuctionBuyout(playerid, enterprise_id)
 
     if (DB_IsConnected())
     {
-        new query[192];
-        mysql_format(gMySQL, query, sizeof(query),
-            "UPDATE `organizations` SET `bank_balance_usd` = `bank_balance_usd` + %d WHERE `id` = 1;",
+        new payload[128];
+        format(payload, sizeof(payload),
+            "{\"id\":1,\"bank_balance_delta\":%d}",
             price);
-        mysql_tquery(gMySQL, query);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/organizations/save", payload);
     }
 
     new enterpriseName[64];
@@ -2454,11 +2436,9 @@ CMD:enterprise(playerid, params[])
             {
                 if (DB_IsConnected())
                 {
-                    new query[128];
-                    mysql_format(gMySQL, query, sizeof(query),
-                        "DELETE FROM `enterprise_market_orders` WHERE `id` = %d;",
-                        orderDbId);
-                    mysql_tquery(gMySQL, query);
+                    new payload[96];
+                    format(payload, sizeof(payload), "{\"id\":%d}", orderDbId);
+                    Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/economy/orders/delete", payload);
                 }
                 new auditDetails[160];
                 format(auditDetails, sizeof(auditDetails),
@@ -3022,7 +3002,7 @@ static stock Internal_ShowEntBuilderDialog(playerid)
         playerid, body, sizeof(body), ENT_ROW_COMMIT,
         "{66CC66}[>>] CREATE / SAVE ENTERPRISE",
         sAdminEntEditor[playerid][E_AEE_EDIT_MODE] ? ("{66CC66}Save Changes & Close") : ("{66CC66}Spawn Enterprise & Warehouse"),
-        "Commit to World & MySQL");
+        "Commit to World & sarpEngine");
 
     Internal_AddEntInspectorRow(
         playerid, body, sizeof(body), ENT_ROW_NAME,
@@ -3330,11 +3310,9 @@ static stock Internal_DeleteEnterpriseOrders(enterprise_slot)
     }
     if (DB_IsConnected() && entDbId > 0)
     {
-        new query[160];
-        mysql_format(gMySQL, query, sizeof(query),
-            "DELETE FROM `enterprise_market_orders` WHERE `enterprise_id` = %d;",
-            entDbId);
-        mysql_tquery(gMySQL, query);
+        new payload[96];
+        format(payload, sizeof(payload), "{\"enterprise_id\":%d}", entDbId);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/economy/orders/delete", payload);
     }
     return 1;
 }
@@ -7005,11 +6983,11 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 
             if (DB_IsConnected())
             {
-                new query[128];
-                mysql_format(gMySQL, query, sizeof(query),
-                    "DELETE FROM `enterprise_market_orders` WHERE `id` = %d;",
+                new payload[96];
+                format(payload, sizeof(payload),
+                    "{\"id\":%d}",
                     sMarketOrders[orderSlot][E_ORDER_DB_ID]);
-                mysql_tquery(gMySQL, query);
+                Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/economy/orders/delete", payload);
             }
 
             new auditDetails[160];

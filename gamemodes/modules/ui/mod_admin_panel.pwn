@@ -2862,9 +2862,16 @@ static stock AdminPanel_ShowAudit(playerid)
         return 0;
     }
 
-    mysql_tquery(gMySQL,
-        "SELECT `id`, IFNULL(`admin_account_id`, 0) AS `admin_id`, IFNULL(`target_account_id`, 0) AS `target_id`, `action_type`, `details`, `created_at` FROM `audit_logs` ORDER BY `id` DESC LIMIT 25;",
-        "OnAdminAuditLoaded", "dd", playerid, Config_GetPlayerSessionToken(playerid));
+    Engine_RequestAsync(
+        playerid,
+        Config_GetPlayerSessionToken(playerid),
+        "GET",
+        "/admin/audit?limit=25",
+        "{}",
+        "OnAdminAuditLoaded",
+        "dd",
+        playerid,
+        Config_GetPlayerSessionToken(playerid));
     return 1;
 }
 
@@ -2876,9 +2883,8 @@ public OnAdminAuditLoaded(playerid, sessionToken)
         return 0;
     }
 
-    new rows = 0;
-    cache_get_row_count(rows);
-    if (rows <= 0)
+    new const rows = Bridge_RespArraySize("rows");
+    if (!Bridge_RespOk() || rows <= 0)
     {
         ShowPlayerDialog(playerid, DIALOG_ADMIN_AUDIT, DIALOG_STYLE_MSGBOX,
             "Audit log", "There are no entries.", "Close", "");
@@ -2889,13 +2895,12 @@ public OnAdminAuditLoaded(playerid, sessionToken)
     body[0] = EOS;
     for (new row = 0; row < rows; row++)
     {
-        new adminId = 0, targetId = 0;
         new action[48], details[AUDIT_DETAILS_MAX_LEN + 1], created[32];
-        cache_get_value_name_int(row, "admin_id", adminId);
-        cache_get_value_name_int(row, "target_id", targetId);
-        cache_get_value_name(row, "action_type", action, sizeof(action));
-        cache_get_value_name(row, "details", details, sizeof(details));
-        cache_get_value_name(row, "created_at", created, sizeof(created));
+        new const adminId = Bridge_RespArrayGetInt("rows", row, "admin_id", 0);
+        new const targetId = Bridge_RespArrayGetInt("rows", row, "target_id", 0);
+        Bridge_RespArrayGetString("rows", row, "action_type", action, sizeof(action));
+        Bridge_RespArrayGetString("rows", row, "details", details, sizeof(details));
+        Bridge_RespArrayGetString("rows", row, "created_at", created, sizeof(created));
 
         new line[256];
         format(line, sizeof(line), "[%s] %s | admin: %d | target: %d | %s\n",
@@ -3857,11 +3862,12 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     Character_SetBankBalanceUsd(target, amount);
                     if (DB_IsConnected())
                     {
-                        new query[256];
-                        mysql_format(gMySQL, query, sizeof(query),
-                            "UPDATE `bank_accounts` SET `balance_usd` = %d WHERE `owner_char_id` = %d;",
-                            amount, Character_GetId(target));
-                        mysql_tquery(gMySQL, query);
+                        new payload[128];
+                        format(payload, sizeof(payload),
+                            "{\"owner_char_id\":%d,\"balance_usd\":%d}",
+                            Character_GetId(target),
+                            amount);
+                        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/banking/accounts/save", payload);
                     }
                     SendClientMessage(playerid, COLOR_UI_SUCCESS, "Bank balance updated.");
                     AdminPanel_SendAudit(playerid, target, "ADMIN_BANK", 0, amount, "Setting up a bank balance");
@@ -4877,11 +4883,12 @@ CMD:setbank(playerid, params[])
     Character_SetBankBalanceUsd(target, amount);
     if (DB_IsConnected())
     {
-        new query[256];
-        mysql_format(gMySQL, query, sizeof(query),
-            "UPDATE `bank_accounts` SET `balance_usd` = %d WHERE `owner_char_id` = %d;",
-            amount, Character_GetId(target));
-        mysql_tquery(gMySQL, query);
+        new payload[128];
+        format(payload, sizeof(payload),
+            "{\"owner_char_id\":%d,\"balance_usd\":%d}",
+            Character_GetId(target),
+            amount);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/banking/accounts/save", payload);
     }
     SendClientMessage(playerid, COLOR_UI_SUCCESS, "Bank balance updated.");
     AdminPanel_SendAudit(playerid, target, "ADMIN_BANK", 0, amount, "Setting up a bank balance");

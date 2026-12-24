@@ -2,7 +2,6 @@
 #include "cp1251_transcoder.hpp"
 
 #include <curl/curl.h>
-#include <nlohmann/json.hpp>
 
 namespace sarp::bridge
 {
@@ -52,11 +51,16 @@ void HttpWorkerPool::start(
     timeoutMs_ = (timeoutMs > 0) ? timeoutMs : 5000;
 
     running_.store(true);
-    size_t count = (numThreads == 0) ? 4 : numThreads;
-    workers_.reserve(count);
+    size_t count = (numThreads < 2) ? 2 : numThreads;
+    lanes_.clear();
+    lanes_.reserve(count);
     for (size_t i = 0; i < count; ++i)
     {
-        workers_.emplace_back(&HttpWorkerPool::workerLoop, this);
+        lanes_.push_back(std::make_unique<WorkerLane>());
+    }
+    for (size_t i = 0; i < count; ++i)
+    {
+        lanes_[i]->thread = std::thread(&HttpWorkerPool::workerLoop, this, i);
     }
 }
 
@@ -66,41 +70,72 @@ void HttpWorkerPool::stop()
     {
         return;
     }
-    reqCv_.notify_all();
-    for (auto &t : workers_)
+    for (auto &lane : lanes_)
     {
-        if (t.joinable())
+        lane->cv.notify_all();
+    }
+    for (auto &lane : lanes_)
+    {
+        if (lane->thread.joinable())
         {
-            t.join();
+            lane->thread.join();
         }
     }
-    workers_.clear();
+    lanes_.clear();
     curl_global_cleanup();
 }
 
-uint64_t HttpWorkerPool::enqueueRequest(
-    int32_t playerId,
-    int32_t sessionToken,
+uint64_t HttpWorkerPool::enqueueRequest(AsyncHttpRequest &&req)
+{
+    uint64_t id = nextRequestId_.fetch_add(1);
+    req.requestId = id;
+    if (req.httpMethod.empty())
+    {
+        req.httpMethod = "POST";
+    }
+    if (req.endpoint.empty())
+    {
+        req.endpoint = "/health";
+    }
+    else if (req.endpoint.front() != '/')
+    {
+        req.endpoint.insert(req.endpoint.begin(), '/');
+    }
+
+    if (lanes_.empty())
+    {
+        return 0;
+    }
+
+    // Lane 0 is the ordered causal mutation lane (all POST/PUT/DELETE writes execute in strict FIFO order);
+    // Lanes 1..N-1 handle concurrent GET reads over persistent HTTP/1.1 keep-alive connections.
+    size_t targetLane = 0;
+    if (req.httpMethod == "GET" && lanes_.size() > 1)
+    {
+        uint64_t rr = nextReadRobin_.fetch_add(1);
+        targetLane = 1 + static_cast<size_t>(rr % (lanes_.size() - 1));
+    }
+
+    auto &lane = *lanes_[targetLane];
+    {
+        std::lock_guard<std::mutex> lock(lane.mutex);
+        lane.queue.push(std::move(req));
+    }
+    lane.cv.notify_one();
+    return id;
+}
+
+AsyncHttpResponse HttpWorkerPool::performSyncRequest(
     const std::string &httpMethod,
     const std::string &endpoint,
-    const std::string &payloadCp1251,
-    const std::string &pawnCallback)
+    const std::string &payloadCp1251)
 {
     AsyncHttpRequest req;
     req.requestId = nextRequestId_.fetch_add(1);
-    req.playerId = playerId;
-    req.sessionToken = sessionToken;
-    req.httpMethod = httpMethod.empty() ? "POST" : httpMethod;
+    req.httpMethod = httpMethod.empty() ? "GET" : httpMethod;
     req.endpoint = (!endpoint.empty() && endpoint.front() == '/') ? endpoint : ("/" + endpoint);
     req.payloadCp1251 = payloadCp1251;
-    req.pawnCallback = pawnCallback.empty() ? "OnEngineBridgeResponse" : pawnCallback;
-
-    {
-        std::lock_guard<std::mutex> lock(reqMutex_);
-        reqQueue_.push(std::move(req));
-    }
-    reqCv_.notify_one();
-    return nextRequestId_.load() - 1;
+    return performCurlRequest(req, nullptr);
 }
 
 std::vector<AsyncHttpResponse> HttpWorkerPool::drainCompletedResponses(size_t maxBatch)
@@ -115,31 +150,54 @@ std::vector<AsyncHttpResponse> HttpWorkerPool::drainCompletedResponses(size_t ma
     return batch;
 }
 
-void HttpWorkerPool::workerLoop()
+size_t HttpWorkerPool::pendingCount()
 {
-    while (running_.load())
+    size_t queued = 0;
+    for (auto &lane : lanes_)
+    {
+        std::lock_guard<std::mutex> lock(lane->mutex);
+        queued += lane->queue.size();
+    }
+    return queued + inFlight_.load();
+}
+
+void HttpWorkerPool::workerLoop(size_t laneIdx)
+{
+    CURL *persistentCurl = curl_easy_init();
+    auto &lane = *lanes_[laneIdx];
+
+    while (running_.load() || true)
     {
         AsyncHttpRequest req;
         {
-            std::unique_lock<std::mutex> lock(reqMutex_);
-            reqCv_.wait(lock, [this]() { return !running_.load() || !reqQueue_.empty(); });
-            if (!running_.load() && reqQueue_.empty())
+            std::unique_lock<std::mutex> lock(lane.mutex);
+            lane.cv.wait(lock, [&]() { return !running_.load() || !lane.queue.empty(); });
+            if (!running_.load() && lane.queue.empty())
             {
-                return;
+                break;
             }
-            req = std::move(reqQueue_.front());
-            reqQueue_.pop();
+            req = std::move(lane.queue.front());
+            lane.queue.pop();
+            inFlight_.fetch_add(1);
         }
 
-        AsyncHttpResponse resp = performCurlRequest(req);
+        AsyncHttpResponse resp = performCurlRequest(req, persistentCurl);
+        inFlight_.fetch_sub(1);
+
+        if (!resp.pawnCallback.empty())
         {
             std::lock_guard<std::mutex> lock(respMutex_);
             respQueue_.push(std::move(resp));
         }
     }
+
+    if (persistentCurl != nullptr)
+    {
+        curl_easy_cleanup(persistentCurl);
+    }
 }
 
-AsyncHttpResponse HttpWorkerPool::performCurlRequest(const AsyncHttpRequest &req)
+AsyncHttpResponse HttpWorkerPool::performCurlRequest(const AsyncHttpRequest &req, void *reusableCurlHandle)
 {
     AsyncHttpResponse out;
     out.requestId = req.requestId;
@@ -147,10 +205,12 @@ AsyncHttpResponse HttpWorkerPool::performCurlRequest(const AsyncHttpRequest &req
     out.sessionToken = req.sessionToken;
     out.endpoint = req.endpoint;
     out.pawnCallback = req.pawnCallback;
+    out.hasCustomArgs = req.hasCustomArgs;
+    out.customArgs = req.customArgs;
 
     // Transcode Windows-1251 Pawn payload to UTF-8 JSON for sarpEngine
     std::string utf8Body = Cp1251ToUtf8(req.payloadCp1251);
-    if (!utf8Body.empty())
+    if (!utf8Body.empty() && req.httpMethod != "GET")
     {
         auto parsed = nlohmann::json::parse(utf8Body, nullptr, false);
         if (!parsed.is_discarded() && parsed.is_object())
@@ -163,15 +223,38 @@ AsyncHttpResponse HttpWorkerPool::performCurlRequest(const AsyncHttpRequest &req
         }
     }
 
-    CURL *curl = curl_easy_init();
+    bool ownsCurl = false;
+    CURL *curl = static_cast<CURL *>(reusableCurlHandle);
+    if (curl != nullptr)
+    {
+        curl_easy_reset(curl);
+    }
+    else
+    {
+        curl = curl_easy_init();
+        ownsCurl = true;
+    }
+
     if (curl == nullptr)
     {
         out.httpStatus = 500;
         out.bodyCp1251 = "{\"ok\":false,\"error\":\"CURL_INIT_FAILED\"}";
+        out.parsedJson = nlohmann::json::object({{"ok", false}, {"error", "CURL_INIT_FAILED"}});
         return out;
     }
 
-    std::string fullUrl = baseUrl_ + req.endpoint;
+    // Strip redundant /api/v1 prefix if baseUrl_ already ends with /api/v1
+    std::string cleanEndpoint = req.endpoint;
+    const std::string apiPrefix = "/api/v1";
+    if (baseUrl_.size() >= apiPrefix.size() &&
+        baseUrl_.compare(baseUrl_.size() - apiPrefix.size(), apiPrefix.size(), apiPrefix) == 0 &&
+        cleanEndpoint.compare(0, apiPrefix.size(), apiPrefix) == 0)
+    {
+        std::string tail = cleanEndpoint.substr(apiPrefix.size());
+        cleanEndpoint = tail.empty() ? std::string(1, '/') : std::move(tail);
+    }
+
+    std::string fullUrl = baseUrl_ + cleanEndpoint;
     std::string utf8RespBody;
 
     struct curl_slist *headers = nullptr;
@@ -184,16 +267,21 @@ AsyncHttpResponse HttpWorkerPool::performCurlRequest(const AsyncHttpRequest &req
     curl_easy_setopt(curl, CURLOPT_TIMEOUT_MS, static_cast<long>(timeoutMs_));
     curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT_MS, 2500L);
     curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1L);
+    curl_easy_setopt(curl, CURLOPT_TCP_KEEPALIVE, 1L);
     curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, curlWriteCallback);
     curl_easy_setopt(curl, CURLOPT_WRITEDATA, &utf8RespBody);
 
-    if (req.httpMethod == "POST")
+    if (req.httpMethod == "GET")
+    {
+        curl_easy_setopt(curl, CURLOPT_HTTPGET, 1L);
+    }
+    else if (req.httpMethod == "POST")
     {
         curl_easy_setopt(curl, CURLOPT_POST, 1L);
         curl_easy_setopt(curl, CURLOPT_POSTFIELDS, utf8Body.c_str());
         curl_easy_setopt(curl, CURLOPT_POSTFIELDSIZE, static_cast<long>(utf8Body.size()));
     }
-    else if (req.httpMethod != "GET")
+    else
     {
         curl_easy_setopt(curl, CURLOPT_CUSTOMREQUEST, req.httpMethod.c_str());
         if (!utf8Body.empty())
@@ -209,20 +297,29 @@ AsyncHttpResponse HttpWorkerPool::performCurlRequest(const AsyncHttpRequest &req
     {
         curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &statusCode);
         out.httpStatus = static_cast<int32_t>(statusCode);
+        out.parsedJson = nlohmann::json::parse(utf8RespBody, nullptr, false);
+        if (out.parsedJson.is_discarded())
+        {
+            out.parsedJson = nlohmann::json::object();
+        }
         out.bodyCp1251 = Utf8ToCp1251(utf8RespBody);
     }
     else
     {
         out.httpStatus = 503;
-        nlohmann::json errJson;
-        errJson["ok"] = false;
-        errJson["error"] = "ENGINE_BRIDGE_UNREACHABLE";
-        errJson["details"] = curl_easy_strerror(res);
-        out.bodyCp1251 = Utf8ToCp1251(errJson.dump());
+        out.parsedJson = nlohmann::json::object({
+            {"ok", false},
+            {"error", "ENGINE_BRIDGE_UNREACHABLE"},
+            {"details", curl_easy_strerror(res)}
+        });
+        out.bodyCp1251 = Utf8ToCp1251(out.parsedJson.dump());
     }
 
     curl_slist_free_all(headers);
-    curl_easy_cleanup(curl);
+    if (ownsCurl)
+    {
+        curl_easy_cleanup(curl);
+    }
     return out;
 }
 

@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
 # =============================================================================
 #  SAN ANDREAS RP — Docker Entrypoint (open.mp Thin Game Server Node)
-#  1. Injects OMP_* environment variables into config.json via jq.
+#  1. Injects OMP_* environment variables & sarp_bridge plugin into config.json.
 #  2. Generates scriptfiles/sarp_bridge.ini for the sarpEngine HTTP bridge.
-#  3. Generates legacy scriptfiles/mysql.ini for Strangler Fig compatibility.
-#  4. Launches ./omp-server as PID 1 via exec.
+#  3. Launches ./omp-server as PID 1 via exec.
 # =============================================================================
 set -euo pipefail
 
@@ -16,16 +15,6 @@ cd "${APP_DIR}"
 : "${SARP_BRIDGE_SECRET:=sarp_bridge_shared_hmac_secret_2026}"
 : "${SARP_BRIDGE_WORKERS:=8}"
 : "${SARP_BRIDGE_TIMEOUT_MS:=5000}"
-: "${SKIP_DB_WAIT:=1}"
-
-: "${MYSQL_HOST:=127.0.0.1}"
-: "${MYSQL_PORT:=3306}"
-: "${MYSQL_DATABASE:=san_andreas_rp}"
-: "${MYSQL_USER:=sarp_server}"
-: "${MYSQL_PASSWORD:=sarp_local_dev_password_2026}"
-: "${MYSQL_CHARSET:=cp1251}"
-: "${MYSQL_POOL_SIZE:=12}"
-: "${MYSQL_WAIT_TIMEOUT:=60}"
 
 : "${OMP_SERVER_NAME:=SAN ANDREAS RP | English Roleplay}"
 : "${OMP_LANGUAGE:=English}"
@@ -76,7 +65,8 @@ if [[ -f "${CONFIG_FILE}" ]] && command -v jq >/dev/null 2>&1; then
          | .enable_query = $enable_query
          | .password = $srv_pass
          | .website = $website
-         | .discord.invite = $discord' \
+         | .discord.invite = $discord
+         | .pawn.legacy_plugins = ["sarp_bridge", "streamer", "pawnregex", "bcrypt"]' \
         "${CONFIG_FILE}" > "${TEMP_JSON}"
     mv "${TEMP_JSON}" "${CONFIG_FILE}"
     chmod 0640 "${CONFIG_FILE}"
@@ -100,24 +90,7 @@ write_bridge_ini "${APP_DIR}/scriptfiles/sarp_bridge.ini"
 write_bridge_ini "${APP_DIR}/sarp_bridge.ini"
 echo "[entrypoint] Generated sarp_bridge.ini (url=${SARP_ENGINE_URL}, realm=${SARP_REALM_ID}, workers=${SARP_BRIDGE_WORKERS})."
 
-write_mysql_ini() {
-    local target_path="$1"
-    cat > "${target_path}" <<EOF
-hostname = ${MYSQL_HOST}
-username = ${MYSQL_USER}
-password = ${MYSQL_PASSWORD}
-database = ${MYSQL_DATABASE}
-server_port = ${MYSQL_PORT}
-port = ${MYSQL_PORT}
-pool_size = ${MYSQL_POOL_SIZE}
-auto_reconnect = true
-multi_statements = true
-EOF
-    chmod 0600 "${target_path}"
-}
-
-write_mysql_ini "${APP_DIR}/scriptfiles/mysql.ini"
-write_mysql_ini "${APP_DIR}/mysql.ini"
+rm -f "${APP_DIR}/mysql.ini" "${APP_DIR}/scriptfiles/mysql.ini"
 
 if [[ $# -gt 0 ]]; then
     exec "$@"

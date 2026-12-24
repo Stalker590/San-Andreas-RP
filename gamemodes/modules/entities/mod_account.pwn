@@ -32,7 +32,6 @@
 #define DIALOG_ACC_REGISTER_EMAIL               (1003)
 #define DIALOG_ACC_LOGIN_PASSWORD               (1004)
 
-#define MAX_RAM_CACHED_ACCOUNTS                 (128)
 
 // Событие успешной авторизации или завершения регистрации аккаунта
 forward OnAccountAuthenticated(playerid, bool:isNewRegistration);
@@ -77,21 +76,8 @@ enum E_PLAYER_ACCOUNT
     E_ACC_CONNECTED_UNIX
 };
 
-enum E_RAM_ACCOUNT_CACHE
-{
-    bool:E_RAM_ACC_USED,
-    E_RAM_ACC_DB_ID,
-    E_RAM_ACC_USERNAME[MAX_PLAYER_NAME + 1],
-    E_RAM_ACC_PASSWORD_HASH[BCRYPT_HASH_LENGTH],
-    E_RAM_ACC_EMAIL[ACCOUNT_EMAIL_MAX_LEN],
-    E_RAM_ACC_ADMIN_LEVEL
-};
-
 static stock sPlayerAccounts[MAX_PLAYERS][E_PLAYER_ACCOUNT];
 static stock bool:sPlayerLoginAudioActive[MAX_PLAYERS];
-static stock sRamAccountCache[MAX_RAM_CACHED_ACCOUNTS][E_RAM_ACCOUNT_CACHE];
-static stock sSyntheticAccountIdSeq = 0;
-static stock sSyntheticSessionIdSeq = 0;
 static stock sAccountSqlBuffer[1024];
 
 // =============================================================================
@@ -312,50 +298,7 @@ static stock Internal_ShowLoginPasswordDialog(playerid, const errorNotice[] = ""
         "Cancel");
 }
 
-static stock Internal_FindRamAccountSlot(const username[])
-{
-    if (username[0] == EOS)
-    {
-        return -1;
-    }
 
-    for (new i = 0; i < MAX_RAM_CACHED_ACCOUNTS; i++)
-    {
-        if (sRamAccountCache[i][E_RAM_ACC_USED] &&
-            strcmp(sRamAccountCache[i][E_RAM_ACC_USERNAME], username, true) == 0)
-        {
-            return i;
-        }
-    }
-    return -1;
-}
-
-static stock Internal_SaveRamAccountCache(playerid)
-{
-    new slot = Internal_FindRamAccountSlot(sPlayerAccounts[playerid][E_ACC_USERNAME]);
-    if (slot == -1)
-    {
-        for (new i = 0; i < MAX_RAM_CACHED_ACCOUNTS; i++)
-        {
-            if (!sRamAccountCache[i][E_RAM_ACC_USED])
-            {
-                slot = i;
-                break;
-            }
-        }
-    }
-    if (slot == -1)
-    {
-        slot = 0;
-    }
-
-    sRamAccountCache[slot][E_RAM_ACC_USED] = true;
-    sRamAccountCache[slot][E_RAM_ACC_DB_ID] = sPlayerAccounts[playerid][E_ACC_DB_ID];
-    format(sRamAccountCache[slot][E_RAM_ACC_USERNAME], MAX_PLAYER_NAME + 1, "%s", sPlayerAccounts[playerid][E_ACC_USERNAME]);
-    format(sRamAccountCache[slot][E_RAM_ACC_PASSWORD_HASH], BCRYPT_HASH_LENGTH, "%s", sPlayerAccounts[playerid][E_ACC_PASSWORD_HASH]);
-    format(sRamAccountCache[slot][E_RAM_ACC_EMAIL], ACCOUNT_EMAIL_MAX_LEN, "%s", sPlayerAccounts[playerid][E_ACC_EMAIL]);
-    sRamAccountCache[slot][E_RAM_ACC_ADMIN_LEVEL] = sPlayerAccounts[playerid][E_ACC_ADMIN_LEVEL];
-}
 
 static stock Internal_ReshowActiveAuthOrWizardDialog(playerid)
 {
@@ -420,26 +363,28 @@ static stock Internal_StartSessionRecord(playerid, bool:isNewRegistration)
 
     new const accountDbId = sPlayerAccounts[playerid][E_ACC_DB_ID];
 
-    if (DB_IsConnected() && accountDbId > 0)
+    if (!isNewRegistration && DB_IsConnected() && accountDbId > 0)
     {
-        mysql_format(gMySQL, sAccountSqlBuffer, sizeof(sAccountSqlBuffer),
-            "UPDATE `accounts` SET `last_ip` = '%e', `last_hwid` = '%e', `last_login_at` = NOW() WHERE `id` = %d;",
-            sPlayerAccounts[playerid][E_ACC_IP],
-            sPlayerAccounts[playerid][E_ACC_HWID],
-            accountDbId);
-        mysql_tquery(gMySQL, sAccountSqlBuffer);
+        new escIp[64];
+        new escHwid[96];
+        Bridge_EscapeJson(sPlayerAccounts[playerid][E_ACC_IP], escIp, sizeof(escIp));
+        Bridge_EscapeJson(sPlayerAccounts[playerid][E_ACC_HWID], escHwid, sizeof(escHwid));
 
-        mysql_format(gMySQL, sAccountSqlBuffer, sizeof(sAccountSqlBuffer),
-            "INSERT INTO `account_sessions` (`account_id`, `ip_address`, `hwid_hash`) VALUES (%d, '%e', '%e');",
+        format(sAccountSqlBuffer, sizeof(sAccountSqlBuffer),
+            "{\"action\":\"create\",\"account_id\":%d,\"ip_address\":\"%s\",\"hwid_hash\":\"%s\"}",
             accountDbId,
-            sPlayerAccounts[playerid][E_ACC_IP],
-            sPlayerAccounts[playerid][E_ACC_HWID]);
-        mysql_tquery(gMySQL, sAccountSqlBuffer, "OnAccountSessionCreatedInDb", "dd",
-            playerid, Config_GetPlayerSessionToken(playerid));
-    }
-    else
-    {
-        sPlayerAccounts[playerid][E_ACC_SESSION_DB_ID] = ++sSyntheticSessionIdSeq;
+            escIp,
+            escHwid);
+        Engine_RequestAsync(
+            playerid,
+            Config_GetPlayerSessionToken(playerid),
+            "POST",
+            "/auth/session",
+            sAccountSqlBuffer,
+            "OnAccountSessionCreatedInDb",
+            "dd",
+            playerid,
+            Config_GetPlayerSessionToken(playerid));
     }
 
     new details[160];
@@ -497,27 +442,31 @@ public OnAccountLookupCompleted(playerid, sessionToken)
         return 1;
     }
 
-    new rows = 0;
-    cache_get_row_count(rows);
+    if (!Bridge_RespOk())
+    {
+        Internal_KickWithReasonDialog(
+            playerid,
+            DIALOG_ACC_BAN_NOTICE,
+            "{FF4444}SAN ANDREAS RP {FFFFFF}| Service Unavailable",
+            "{FF4444}The central authentication engine is temporarily unreachable.{FFFFFF}\n\nPlease try reconnecting in a few moments.");
+        return 1;
+    }
 
+    new const rows = Bridge_RespArraySize("rows");
     if (rows <= 0)
     {
         Internal_ShowRegisterPasswordDialog(playerid);
         return 1;
     }
 
-    new accId = 0;
-    new adminLevel = 0;
-    new isBannedInt = 0;
-    new banExpiresUnix = 0;
+    new const accId = Bridge_RespArrayGetInt("rows", 0, "id", 0);
+    new const adminLevel = Bridge_RespArrayGetInt("rows", 0, "admin_level", 0);
+    new const isBannedInt = Bridge_RespArrayGetInt("rows", 0, "is_banned", 0);
+    new const banExpiresUnix = Bridge_RespArrayGetInt("rows", 0, "ban_expires_unix", 0);
 
-    cache_get_value_name_int(0, "id", accId);
-    cache_get_value_name(0, "password_hash", sPlayerAccounts[playerid][E_ACC_PASSWORD_HASH], BCRYPT_HASH_LENGTH);
-    cache_get_value_name(0, "email", sPlayerAccounts[playerid][E_ACC_EMAIL], ACCOUNT_EMAIL_MAX_LEN);
-    cache_get_value_name_int(0, "admin_level", adminLevel);
-    cache_get_value_name_int(0, "is_banned", isBannedInt);
-    cache_get_value_name(0, "ban_reason", sPlayerAccounts[playerid][E_ACC_BAN_REASON], ACCOUNT_BAN_REASON_MAX_LEN);
-    cache_get_value_name_int(0, "ban_expires_unix", banExpiresUnix);
+    Bridge_RespArrayGetString("rows", 0, "password_hash", sPlayerAccounts[playerid][E_ACC_PASSWORD_HASH], BCRYPT_HASH_LENGTH);
+    Bridge_RespArrayGetString("rows", 0, "email", sPlayerAccounts[playerid][E_ACC_EMAIL], ACCOUNT_EMAIL_MAX_LEN);
+    Bridge_RespArrayGetString("rows", 0, "ban_reason", sPlayerAccounts[playerid][E_ACC_BAN_REASON], ACCOUNT_BAN_REASON_MAX_LEN);
 
     sPlayerAccounts[playerid][E_ACC_DB_ID] = accId;
     sPlayerAccounts[playerid][E_ACC_ADMIN_LEVEL] = adminLevel;
@@ -529,14 +478,13 @@ public OnAccountLookupCompleted(playerid, sessionToken)
     {
         if (banExpiresUnix > 0 && banExpiresUnix <= nowUnix)
         {
-            // Автоматическое снятие истекшей временной блокировки
             sPlayerAccounts[playerid][E_ACC_IS_BANNED] = false;
             if (DB_IsConnected() && accId > 0)
             {
-                mysql_format(gMySQL, sAccountSqlBuffer, sizeof(sAccountSqlBuffer),
-                    "UPDATE `accounts` SET `is_banned` = 0, `ban_reason` = NULL, `ban_expires_at` = NULL WHERE `id` = %d;",
+                format(sAccountSqlBuffer, sizeof(sAccountSqlBuffer),
+                    "{\"target_account_id\":%d,\"punishment_type\":\"BAN_ANY\"}",
                     accId);
-                mysql_tquery(gMySQL, sAccountSqlBuffer);
+                Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/admin/unpunish", sAccountSqlBuffer);
             }
         }
         else
@@ -580,9 +528,8 @@ public OnAccountLookupCompleted(playerid, sessionToken)
         }
     }
 
-    // Если запрос вернул чужую запись по совпадению заблокированного IP/HWID, но сам ник еще не создан:
     new loadedUsername[MAX_PLAYER_NAME + 1];
-    cache_get_value_name(0, "username", loadedUsername, sizeof(loadedUsername));
+    Bridge_RespArrayGetString("rows", 0, "username", loadedUsername, sizeof(loadedUsername));
     if (strcmp(loadedUsername, sPlayerAccounts[playerid][E_ACC_USERNAME], true) != 0)
     {
         sPlayerAccounts[playerid][E_ACC_DB_ID] = 0;
@@ -614,41 +561,45 @@ public OnAccountPasswordHashed(playerid, sessionToken)
         return 1;
     }
 
-    if (DB_IsConnected())
+    if (!DB_IsConnected())
     {
-        if (sPlayerAccounts[playerid][E_ACC_EMAIL][0] != EOS)
-        {
-            mysql_format(gMySQL, sAccountSqlBuffer, sizeof(sAccountSqlBuffer),
-                "INSERT INTO `accounts` (`username`, `password_hash`, `email`, `reg_ip`, `last_ip`, `last_hwid`) VALUES ('%e', '%e', '%e', '%e', '%e', '%e');",
-                sPlayerAccounts[playerid][E_ACC_USERNAME],
-                sPlayerAccounts[playerid][E_ACC_PASSWORD_HASH],
-                sPlayerAccounts[playerid][E_ACC_EMAIL],
-                sPlayerAccounts[playerid][E_ACC_IP],
-                sPlayerAccounts[playerid][E_ACC_IP],
-                sPlayerAccounts[playerid][E_ACC_HWID]);
-        }
-        else
-        {
-            mysql_format(gMySQL, sAccountSqlBuffer, sizeof(sAccountSqlBuffer),
-                "INSERT INTO `accounts` (`username`, `password_hash`, `email`, `reg_ip`, `last_ip`, `last_hwid`) VALUES ('%e', '%e', NULL, '%e', '%e', '%e');",
-                sPlayerAccounts[playerid][E_ACC_USERNAME],
-                sPlayerAccounts[playerid][E_ACC_PASSWORD_HASH],
-                sPlayerAccounts[playerid][E_ACC_IP],
-                sPlayerAccounts[playerid][E_ACC_IP],
-                sPlayerAccounts[playerid][E_ACC_HWID]);
-        }
+        Internal_KickWithReasonDialog(
+            playerid,
+            DIALOG_ACC_BAN_NOTICE,
+            "{FF4444}SAN ANDREAS RP {FFFFFF}| Service Unavailable",
+            "{FF4444}The central authentication engine is temporarily unreachable.{FFFFFF}\n\nPlease try reconnecting in a few moments.");
+        return 1;
+    }
 
-        mysql_tquery(gMySQL, sAccountSqlBuffer, "OnAccountRegisteredInDb", "dd",
-            playerid, sessionToken);
-    }
-    else
-    {
-        sPlayerAccounts[playerid][E_ACC_DB_ID] = ++sSyntheticAccountIdSeq;
-        Internal_SaveRamAccountCache(playerid);
-        SendClientMessage(playerid, COLOR_UI_SUCCESS,
-            "Your account has been registered successfully! Moving on to character creation...");
-        Internal_StartSessionRecord(playerid, true);
-    }
+    new escUser[64];
+    new escHash[96];
+    new escEmail[192];
+    new escIp[64];
+    new escHwid[96];
+    Bridge_EscapeJson(sPlayerAccounts[playerid][E_ACC_USERNAME], escUser, sizeof(escUser));
+    Bridge_EscapeJson(sPlayerAccounts[playerid][E_ACC_PASSWORD_HASH], escHash, sizeof(escHash));
+    Bridge_EscapeJson(sPlayerAccounts[playerid][E_ACC_EMAIL], escEmail, sizeof(escEmail));
+    Bridge_EscapeJson(sPlayerAccounts[playerid][E_ACC_IP], escIp, sizeof(escIp));
+    Bridge_EscapeJson(sPlayerAccounts[playerid][E_ACC_HWID], escHwid, sizeof(escHwid));
+
+    format(sAccountSqlBuffer, sizeof(sAccountSqlBuffer),
+        "{\"username\":\"%s\",\"password_hash\":\"%s\",\"email\":\"%s\",\"ip_address\":\"%s\",\"hwid_hash\":\"%s\"}",
+        escUser,
+        escHash,
+        escEmail,
+        escIp,
+        escHwid);
+
+    Engine_RequestAsync(
+        playerid,
+        sessionToken,
+        "POST",
+        "/auth/register",
+        sAccountSqlBuffer,
+        "OnAccountRegisteredInDb",
+        "dd",
+        playerid,
+        sessionToken);
     return 1;
 }
 
@@ -660,9 +611,19 @@ public OnAccountRegisteredInDb(playerid, sessionToken)
         return 1;
     }
 
-    new const insertedId = cache_insert_id();
-    sPlayerAccounts[playerid][E_ACC_DB_ID] = (insertedId > 0) ? insertedId : (++sSyntheticAccountIdSeq);
-    Internal_SaveRamAccountCache(playerid);
+    if (!Bridge_RespOk())
+    {
+        Internal_ShowRegisterPasswordDialog(playerid, "Failed to register account in sarpEngine. Please try again.");
+        return 1;
+    }
+
+    new const insertedId = Bridge_RespGetInt("account_id", Bridge_RespInsertId());
+    new const sessionId = Bridge_RespGetInt("session_id", 0);
+    sPlayerAccounts[playerid][E_ACC_DB_ID] = insertedId;
+    if (sessionId > 0)
+    {
+        sPlayerAccounts[playerid][E_ACC_SESSION_DB_ID] = sessionId;
+    }
 
     SendClientMessage(playerid, COLOR_UI_SUCCESS,
         "Your account has been successfully registered in the state database! Moving on to character creation...");
@@ -725,17 +686,17 @@ public OnAccountSessionCreatedInDb(playerid, sessionToken)
         return 1;
     }
 
-    new const sessionDbId = cache_insert_id();
+    new const sessionDbId = Bridge_RespGetInt("session_id", Bridge_RespInsertId());
     if (sessionDbId > 0)
     {
         sPlayerAccounts[playerid][E_ACC_SESSION_DB_ID] = sessionDbId;
         if (sPlayerAccounts[playerid][E_ACC_BOUND_CHAR_DB_ID] > 0 && DB_IsConnected())
         {
-            mysql_format(gMySQL, sAccountSqlBuffer, sizeof(sAccountSqlBuffer),
-                "UPDATE `account_sessions` SET `char_id` = %d WHERE `id` = %d;",
-                sPlayerAccounts[playerid][E_ACC_BOUND_CHAR_DB_ID],
-                sessionDbId);
-            mysql_tquery(gMySQL, sAccountSqlBuffer);
+            format(sAccountSqlBuffer, sizeof(sAccountSqlBuffer),
+                "{\"action\":\"bind_char\",\"session_id\":%d,\"char_id\":%d}",
+                sessionDbId,
+                sPlayerAccounts[playerid][E_ACC_BOUND_CHAR_DB_ID]);
+            Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/auth/session", sAccountSqlBuffer);
         }
     }
     return 1;
@@ -795,11 +756,11 @@ stock Account_SetAdminLevel(playerid, admin_level)
 
     if (DB_IsConnected() && sPlayerAccounts[playerid][E_ACC_DB_ID] > 0)
     {
-        mysql_format(gMySQL, sAccountSqlBuffer, sizeof(sAccountSqlBuffer),
-            "UPDATE `accounts` SET `admin_level` = %d WHERE `id` = %d;",
-            admin_level,
-            sPlayerAccounts[playerid][E_ACC_DB_ID]);
-        mysql_tquery(gMySQL, sAccountSqlBuffer);
+        format(sAccountSqlBuffer, sizeof(sAccountSqlBuffer),
+            "{\"action\":\"set_admin_level\",\"account_id\":%d,\"admin_level\":%d}",
+            sPlayerAccounts[playerid][E_ACC_DB_ID],
+            admin_level);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/auth/session", sAccountSqlBuffer);
     }
     return 1;
 }
@@ -816,11 +777,11 @@ stock Account_BindSessionCharId(playerid, char_db_id)
 
     if (DB_IsConnected() && sessionDbId > 0)
     {
-        mysql_format(gMySQL, sAccountSqlBuffer, sizeof(sAccountSqlBuffer),
-            "UPDATE `account_sessions` SET `char_id` = %d WHERE `id` = %d;",
-            char_db_id,
-            sessionDbId);
-        mysql_tquery(gMySQL, sAccountSqlBuffer);
+        format(sAccountSqlBuffer, sizeof(sAccountSqlBuffer),
+            "{\"action\":\"bind_char\",\"session_id\":%d,\"char_id\":%d}",
+            sessionDbId,
+            char_db_id);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/auth/session", sAccountSqlBuffer);
     }
     return 1;
 }
@@ -880,15 +841,16 @@ stock bool:Account_UpdatePasswordHash(playerid, const new_hash[])
         return false;
     }
     format(sPlayerAccounts[playerid][E_ACC_PASSWORD_HASH], BCRYPT_HASH_LENGTH, "%s", new_hash);
-    Internal_SaveRamAccountCache(playerid);
 
     if (DB_IsConnected() && sPlayerAccounts[playerid][E_ACC_DB_ID] > 0)
     {
-        mysql_format(gMySQL, sAccountSqlBuffer, sizeof(sAccountSqlBuffer),
-            "UPDATE `accounts` SET `password_hash` = '%e' WHERE `id` = %d;",
-            sPlayerAccounts[playerid][E_ACC_PASSWORD_HASH],
-            sPlayerAccounts[playerid][E_ACC_DB_ID]);
-        mysql_tquery(gMySQL, sAccountSqlBuffer);
+        new escHash[96];
+        Bridge_EscapeJson(sPlayerAccounts[playerid][E_ACC_PASSWORD_HASH], escHash, sizeof(escHash));
+        format(sAccountSqlBuffer, sizeof(sAccountSqlBuffer),
+            "{\"account_id\":%d,\"password_hash\":\"%s\"}",
+            sPlayerAccounts[playerid][E_ACC_DB_ID],
+            escHash);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/auth/password", sAccountSqlBuffer);
     }
     return true;
 }
@@ -904,15 +866,7 @@ hook OnGameModeInit()
         Internal_ResetAccountSlot(i);
     }
 
-    for (new r = 0; r < MAX_RAM_CACHED_ACCOUNTS; r++)
-    {
-        sRamAccountCache[r][E_RAM_ACC_USED] = false;
-        sRamAccountCache[r][E_RAM_ACC_DB_ID] = 0;
-        sRamAccountCache[r][E_RAM_ACC_USERNAME][0] = EOS;
-        sRamAccountCache[r][E_RAM_ACC_PASSWORD_HASH][0] = EOS;
-        sRamAccountCache[r][E_RAM_ACC_EMAIL][0] = EOS;
-        sRamAccountCache[r][E_RAM_ACC_ADMIN_LEVEL] = 0;
-    }
+
 
     new const bool:validSample = Internal_ValidateRpNickFormat("Donald_Trump");
     new const bool:invalidSample = !Internal_ValidateRpNickFormat("bad_nick_123");
@@ -967,34 +921,39 @@ hook OnPlayerConnect(playerid)
     // 2. Асинхронная проверка аккаунта и бана по нику, IP и HWID (или поиск в RAM-кеше)
     sPlayerAccounts[playerid][E_ACC_STATE] = ACC_STATE_CHECKING_DB;
 
-    if (DB_IsConnected())
+    if (!DB_IsConnected())
     {
-        mysql_format(gMySQL, sAccountSqlBuffer, sizeof(sAccountSqlBuffer),
-            "SELECT `id`, `username`, `password_hash`, IFNULL(`email`, '') AS `email`, `admin_level`, `is_banned`, IFNULL(`ban_reason`, '') AS `ban_reason`, IFNULL(UNIX_TIMESTAMP(`ban_expires_at`), 0) AS `ban_expires_unix` FROM `accounts` WHERE `username` = '%e' OR (`is_banned` = 1 AND (`last_ip` = '%e' OR (`last_hwid` IS NOT NULL AND `last_hwid` != '' AND `last_hwid` = '%e'))) ORDER BY (`username` = '%e') DESC, `is_banned` DESC LIMIT 1;",
-            sPlayerAccounts[playerid][E_ACC_USERNAME],
-            sPlayerAccounts[playerid][E_ACC_IP],
-            sPlayerAccounts[playerid][E_ACC_HWID],
-            sPlayerAccounts[playerid][E_ACC_USERNAME]);
+        Internal_KickWithReasonDialog(
+            playerid,
+            DIALOG_ACC_BAN_NOTICE,
+            "{FF4444}SAN ANDREAS RP {FFFFFF}| Service Unavailable",
+            "{FF4444}The central authentication engine is temporarily unreachable.{FFFFFF}\n\nPlease try reconnecting in a few moments.");
+        return 1;
+    }
 
-        mysql_tquery(gMySQL, sAccountSqlBuffer, "OnAccountLookupCompleted", "dd",
-            playerid, Config_GetPlayerSessionToken(playerid));
-    }
-    else
-    {
-        new const ramSlot = Internal_FindRamAccountSlot(sPlayerAccounts[playerid][E_ACC_USERNAME]);
-        if (ramSlot != -1)
-        {
-            sPlayerAccounts[playerid][E_ACC_DB_ID] = sRamAccountCache[ramSlot][E_RAM_ACC_DB_ID];
-            format(sPlayerAccounts[playerid][E_ACC_PASSWORD_HASH], BCRYPT_HASH_LENGTH, "%s", sRamAccountCache[ramSlot][E_RAM_ACC_PASSWORD_HASH]);
-            format(sPlayerAccounts[playerid][E_ACC_EMAIL], ACCOUNT_EMAIL_MAX_LEN, "%s", sRamAccountCache[ramSlot][E_RAM_ACC_EMAIL]);
-            sPlayerAccounts[playerid][E_ACC_ADMIN_LEVEL] = sRamAccountCache[ramSlot][E_RAM_ACC_ADMIN_LEVEL];
-            Internal_ShowLoginPasswordDialog(playerid);
-        }
-        else
-        {
-            Internal_ShowRegisterPasswordDialog(playerid);
-        }
-    }
+    new escUser[64];
+    new escIp[64];
+    new escHwid[96];
+    Bridge_EscapeJson(sPlayerAccounts[playerid][E_ACC_USERNAME], escUser, sizeof(escUser));
+    Bridge_EscapeJson(sPlayerAccounts[playerid][E_ACC_IP], escIp, sizeof(escIp));
+    Bridge_EscapeJson(sPlayerAccounts[playerid][E_ACC_HWID], escHwid, sizeof(escHwid));
+
+    format(sAccountSqlBuffer, sizeof(sAccountSqlBuffer),
+        "{\"username\":\"%s\",\"ip_address\":\"%s\",\"hwid_hash\":\"%s\"}",
+        escUser,
+        escIp,
+        escHwid);
+
+    Engine_RequestAsync(
+        playerid,
+        Config_GetPlayerSessionToken(playerid),
+        "POST",
+        "/auth/lookup",
+        sAccountSqlBuffer,
+        "OnAccountLookupCompleted",
+        "dd",
+        playerid,
+        Config_GetPlayerSessionToken(playerid));
     return 1;
 }
 
@@ -1037,22 +996,12 @@ hook OnPlayerDisconnect(playerid, reason)
 
     if (DB_IsConnected() && sessionDbId > 0)
     {
-        if (charDbId > 0)
-        {
-            mysql_format(gMySQL, sAccountSqlBuffer, sizeof(sAccountSqlBuffer),
-                "UPDATE `account_sessions` SET `char_id` = %d, `disconnected_at` = NOW(), `disconnect_reason` = %d WHERE `id` = %d;",
-                charDbId,
-                reason,
-                sessionDbId);
-        }
-        else
-        {
-            mysql_format(gMySQL, sAccountSqlBuffer, sizeof(sAccountSqlBuffer),
-                "UPDATE `account_sessions` SET `disconnected_at` = NOW(), `disconnect_reason` = %d WHERE `id` = %d;",
-                reason,
-                sessionDbId);
-        }
-        mysql_tquery(gMySQL, sAccountSqlBuffer);
+        format(sAccountSqlBuffer, sizeof(sAccountSqlBuffer),
+            "{\"session_id\":%d,\"char_id\":%d,\"disconnect_reason\":%d}",
+            sessionDbId,
+            charDbId,
+            reason);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/auth/disconnect", sAccountSqlBuffer);
     }
 
     sPlayerLoginAudioActive[playerid] = false;

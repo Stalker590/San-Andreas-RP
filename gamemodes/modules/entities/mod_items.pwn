@@ -226,37 +226,28 @@ static stock Internal_SeedBuiltinItemDefinitions()
 
 static stock Internal_LoadItemDefinitionsFromDbSync()
 {
-    // Сначала заполняем эталонный кеш из встроенного реестра (включая Phase 14 ID 92..114)
-    Internal_SeedBuiltinItemDefinitions();
-
-    if (!DB_IsConnected())
+    sLoadedItemDefsCount = 0;
+    for (new i = 0; i < MAX_ITEM_DEFS; i++)
     {
-        return sLoadedItemDefsCount;
+        sItemDefs[i][E_ITEM_VALID] = false;
     }
 
-    // Разрешенный синхронный запрос строго внутри OnGameModeInit (по TECH_CONTEXT.MD 1.1)
-    new const Cache:result = mysql_query(gMySQL,
-        "SELECT `id`, `code_name`, `display_name`, `category`, `base_weight_g`, `base_volume_ml`, `is_stackable`, `max_stack`, `gta_weapon_id`, `ammo_unit_weight_g`, `inner_max_weight_g`, `inner_max_volume_ml`, `can_layer2` FROM `item_definitions` ORDER BY `id` ASC;",
-        true);
-
-    if (!cache_is_valid(result))
+    if (!Engine_CallSyncInit("GET", "/items/definitions", "{}"))
     {
-        return sLoadedItemDefsCount;
+        printf("%s [Entities/Items] [ERROR] Failed to fetch /api/v1/items/definitions from sarpEngine!",
+            SERVER_LOG_PREFIX);
+        return 0;
     }
 
-    new rows = 0;
-    cache_get_row_count(rows);
-
+    new const rows = Bridge_RespArraySize("items");
     if (rows > 0)
     {
-        new defId;
         new catStr[32];
-        new isStackableInt;
-        new canLayer2Int;
+        new weaponCode[48];
 
         for (new r = 0; r < rows; r++)
         {
-            cache_get_value_name_int(r, "id", defId);
+            new const defId = Bridge_RespArrayGetInt("items", r, "id", 0);
             if (defId <= 0 || defId >= MAX_ITEM_DEFS)
             {
                 continue;
@@ -265,23 +256,35 @@ static stock Internal_LoadItemDefinitionsFromDbSync()
             new const bool:wasValid = sItemDefs[defId][E_ITEM_VALID];
             sItemDefs[defId][E_ITEM_VALID] = true;
             sItemDefs[defId][E_ITEM_ID] = defId;
-            cache_get_value_name(r, "code_name", sItemDefs[defId][E_ITEM_CODE_NAME], ITEM_CODE_NAME_LEN);
-            cache_get_value_name(r, "display_name", sItemDefs[defId][E_ITEM_DISPLAY_NAME], ITEM_DISPLAY_NAME_LEN);
-            cache_get_value_name(r, "category", catStr, sizeof(catStr));
+
+            Bridge_RespArrayGetString("items", r, "code_name", sItemDefs[defId][E_ITEM_CODE_NAME], ITEM_CODE_NAME_LEN);
+            Bridge_RespArrayGetString("items", r, "display_name", sItemDefs[defId][E_ITEM_DISPLAY_NAME], ITEM_DISPLAY_NAME_LEN);
+            Bridge_RespArrayGetString("items", r, "category", catStr, sizeof(catStr));
+            Bridge_RespArrayGetString("items", r, "weapon_code", weaponCode, sizeof(weaponCode));
+
             sItemDefs[defId][E_ITEM_CAT] = Internal_ParseItemCategory(catStr);
+            sItemDefs[defId][E_ITEM_BASE_WEIGHT_G] = Bridge_RespArrayGetInt("items", r, "base_weight_g", 0);
+            sItemDefs[defId][E_ITEM_BASE_VOLUME_ML] = Bridge_RespArrayGetInt("items", r, "base_volume_ml", 0);
+            sItemDefs[defId][E_ITEM_STACKABLE] = (Bridge_RespArrayGetInt("items", r, "is_stackable", 0) != 0);
+            sItemDefs[defId][E_ITEM_MAX_STACK] = Bridge_RespArrayGetInt("items", r, "max_stack", 1);
+            sItemDefs[defId][E_ITEM_AMMO_WEIGHT_G] = Bridge_RespArrayGetInt("items", r, "ammo_unit_weight_g", 0);
+            sItemDefs[defId][E_ITEM_INNER_MAX_WEIGHT_G] = Bridge_RespArrayGetInt("items", r, "inner_max_weight_g", 0);
+            sItemDefs[defId][E_ITEM_INNER_MAX_VOLUME_ML] = Bridge_RespArrayGetInt("items", r, "inner_max_volume_ml", 0);
+            sItemDefs[defId][E_ITEM_CAN_LAYER2] = (Bridge_RespArrayGetInt("items", r, "can_layer2", 0) != 0);
 
-            cache_get_value_name_int(r, "base_weight_g", sItemDefs[defId][E_ITEM_BASE_WEIGHT_G]);
-            cache_get_value_name_int(r, "base_volume_ml", sItemDefs[defId][E_ITEM_BASE_VOLUME_ML]);
-            cache_get_value_name_int(r, "is_stackable", isStackableInt);
-            cache_get_value_name_int(r, "max_stack", sItemDefs[defId][E_ITEM_MAX_STACK]);
-            cache_get_value_name_int(r, "gta_weapon_id", sItemDefs[defId][E_ITEM_GTA_WEAPON_ID]);
-            cache_get_value_name_int(r, "ammo_unit_weight_g", sItemDefs[defId][E_ITEM_AMMO_WEIGHT_G]);
-            cache_get_value_name_int(r, "inner_max_weight_g", sItemDefs[defId][E_ITEM_INNER_MAX_WEIGHT_G]);
-            cache_get_value_name_int(r, "inner_max_volume_ml", sItemDefs[defId][E_ITEM_INNER_MAX_VOLUME_ML]);
-            cache_get_value_name_int(r, "can_layer2", canLayer2Int);
+            if (weaponCode[0] != '\0' && strcmp(weaponCode, "NONE", true) != 0)
+            {
+                new const resolvedWep = Bridge_ResolveWeaponId(weaponCode);
+                if (resolvedWep > 0)
+                {
+                    sItemDefs[defId][E_ITEM_GTA_WEAPON_ID] = resolvedWep;
+                }
+            }
+            else
+            {
+                sItemDefs[defId][E_ITEM_GTA_WEAPON_ID] = 0;
+            }
 
-            sItemDefs[defId][E_ITEM_STACKABLE] = (isStackableInt != 0);
-            sItemDefs[defId][E_ITEM_CAN_LAYER2] = (canLayer2Int != 0);
             if (!wasValid)
             {
                 sLoadedItemDefsCount++;
@@ -289,18 +292,11 @@ static stock Internal_LoadItemDefinitionsFromDbSync()
         }
     }
 
-    cache_delete(result);
-
     if (sItemDefs[48][E_ITEM_VALID] &&
         (sItemDefs[48][E_ITEM_BASE_WEIGHT_G] > 2500 || sItemDefs[48][E_ITEM_BASE_VOLUME_ML] > 3500))
     {
         sItemDefs[48][E_ITEM_BASE_WEIGHT_G] = 2500;
         sItemDefs[48][E_ITEM_BASE_VOLUME_ML] = 3500;
-        if (DB_IsConnected())
-        {
-            mysql_tquery(gMySQL,
-                "UPDATE `item_definitions` SET `base_weight_g` = 2500, `base_volume_ml` = 3500 WHERE `id` = 48;");
-        }
     }
     return sLoadedItemDefsCount;
 }

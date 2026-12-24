@@ -103,7 +103,7 @@ static stock bool:sStorageMutex[MAX_ACTIVE_STORAGES];
 static stock sStorageMutexOwner[MAX_ACTIVE_STORAGES];
 static stock sStorageMutexTick[MAX_ACTIVE_STORAGES];
 
-// Флаги асинхронной загрузки содержимого хранилищ из MySQL
+// Async loading readiness flags for sarpEngine storages
 static stock bool:sStorageItemsLoadStarted[MAX_ACTIVE_STORAGES];
 static stock bool:sStorageItemsReady[MAX_ACTIVE_STORAGES];
 
@@ -460,6 +460,16 @@ stock Storage_SetMaxLimits(slot_id, max_weight_g, max_volume_ml)
     sStorages[slot_id][E_STORAGE_MAX_WEIGHT_G] = max_weight_g;
     sStorages[slot_id][E_STORAGE_MAX_VOLUME_ML] = max_volume_ml;
     sStorages[slot_id][E_STORAGE_IS_DIRTY] = true;
+
+    if (!sStorages[slot_id][E_STORAGE_RAM_ONLY] && DB_IsConnected() && sStorages[slot_id][E_STORAGE_DB_ID] > 0)
+    {
+        format(sStorageSqlTxBuffer, sizeof(sStorageSqlTxBuffer),
+            "{\"storage_id\":%d,\"max_weight_g\":%d,\"max_volume_ml\":%d}",
+            sStorages[slot_id][E_STORAGE_DB_ID],
+            max_weight_g,
+            max_volume_ml);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/storages/update", sStorageSqlTxBuffer);
+    }
     return 1;
 }
 
@@ -494,14 +504,14 @@ stock Storage_SetLocked(slot_id, bool:locked)
     sStorages[slot_id][E_STORAGE_IS_LOCKED] = locked;
     sStorages[slot_id][E_STORAGE_IS_DIRTY] = true;
 
-    if (DB_IsConnected() && sStorages[slot_id][E_STORAGE_DB_ID] > 0)
+    if (!sStorages[slot_id][E_STORAGE_RAM_ONLY] && DB_IsConnected() && sStorages[slot_id][E_STORAGE_DB_ID] > 0)
     {
-        new query[128];
-        mysql_format(gMySQL, query, sizeof(query),
-            "UPDATE `storages` SET `is_locked` = %d WHERE `id` = %d;",
-            locked ? 1 : 0,
-            sStorages[slot_id][E_STORAGE_DB_ID]);
-        mysql_tquery(gMySQL, query);
+        new payload[128];
+        format(payload, sizeof(payload),
+            "{\"storage_id\":%d,\"is_locked\":%s}",
+            sStorages[slot_id][E_STORAGE_DB_ID],
+            locked ? ("true") : ("false"));
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/storages/update", payload);
     }
     return 1;
 }
@@ -521,14 +531,16 @@ stock Storage_SetWorldPosition(slot_id, Float:x, Float:y, Float:z, interior, vir
     sStorages[slot_id][E_STORAGE_VW] = virtual_world;
     sStorages[slot_id][E_STORAGE_IS_DIRTY] = true;
 
-    if (DB_IsConnected() && sStorages[slot_id][E_STORAGE_DB_ID] > 0)
+    if (!sStorages[slot_id][E_STORAGE_RAM_ONLY] && DB_IsConnected() && sStorages[slot_id][E_STORAGE_DB_ID] > 0)
     {
-        new query[224];
-        mysql_format(gMySQL, query, sizeof(query),
-            "UPDATE `storages` SET `pos_x` = %.3f, `pos_y` = %.3f, `pos_z` = %.3f, `interior` = %d, `virtual_world` = %d WHERE `id` = %d;",
-            x, y, z, interior, virtual_world,
-            sStorages[slot_id][E_STORAGE_DB_ID]);
-        mysql_tquery(gMySQL, query);
+        new intCode[32];
+        new payload[256];
+        Bridge_EncodeInteriorCode(interior, intCode, sizeof(intCode));
+        format(payload, sizeof(payload),
+            "{\"storage_id\":%d,\"pos_x\":%.3f,\"pos_y\":%.3f,\"pos_z\":%.3f,\"interior_code\":\"%s\",\"dimension_id\":%d}",
+            sStorages[slot_id][E_STORAGE_DB_ID],
+            x, y, z, intCode, virtual_world);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/storages/update", payload);
     }
     return 1;
 }
@@ -698,11 +710,11 @@ stock Storage_SetItemMetaInt2(item_slot, value)
     sStorageItems[item_slot][E_SITEM_META_INT2] = value;
     if (DB_IsConnected() && sStorageItems[item_slot][E_SITEM_DB_ID] > 0)
     {
-        mysql_format(gMySQL, sStorageSqlTxBuffer, sizeof(sStorageSqlTxBuffer),
-            "UPDATE `storage_items` SET `meta_int2` = %d WHERE `id` = %d;",
-            value,
-            sStorageItems[item_slot][E_SITEM_DB_ID]);
-        mysql_tquery(gMySQL, sStorageSqlTxBuffer);
+        format(sStorageSqlTxBuffer, sizeof(sStorageSqlTxBuffer),
+            "{\"item_instance_id\":%d,\"meta_int2\":%d}",
+            sStorageItems[item_slot][E_SITEM_DB_ID],
+            value);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/storages/item/update", sStorageSqlTxBuffer);
     }
     return 1;
 }
@@ -716,11 +728,11 @@ stock Storage_SetItemMetaInt1(item_slot, value)
     sStorageItems[item_slot][E_SITEM_META_INT1] = value;
     if (DB_IsConnected() && sStorageItems[item_slot][E_SITEM_DB_ID] > 0)
     {
-        mysql_format(gMySQL, sStorageSqlTxBuffer, sizeof(sStorageSqlTxBuffer),
-            "UPDATE `storage_items` SET `meta_int1` = %d WHERE `id` = %d;",
-            value,
-            sStorageItems[item_slot][E_SITEM_DB_ID]);
-        mysql_tquery(gMySQL, sStorageSqlTxBuffer);
+        format(sStorageSqlTxBuffer, sizeof(sStorageSqlTxBuffer),
+            "{\"item_instance_id\":%d,\"meta_int1\":%d}",
+            sStorageItems[item_slot][E_SITEM_DB_ID],
+            value);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/storages/item/update", sStorageSqlTxBuffer);
     }
     return 1;
 }
@@ -734,11 +746,13 @@ stock Storage_SetItemMetaStr(item_slot, const value[])
     format(sStorageItems[item_slot][E_SITEM_META_STR], STORAGE_ITEM_META_STR_LEN, "%s", value);
     if (DB_IsConnected() && sStorageItems[item_slot][E_SITEM_DB_ID] > 0)
     {
-        mysql_format(gMySQL, sStorageSqlTxBuffer, sizeof(sStorageSqlTxBuffer),
-            "UPDATE `storage_items` SET `meta_str` = '%e' WHERE `id` = %d;",
-            value,
-            sStorageItems[item_slot][E_SITEM_DB_ID]);
-        mysql_tquery(gMySQL, sStorageSqlTxBuffer);
+        new escValue[96];
+        Bridge_EscapeJson(value, escValue, sizeof(escValue));
+        format(sStorageSqlTxBuffer, sizeof(sStorageSqlTxBuffer),
+            "{\"item_instance_id\":%d,\"meta_str\":\"%s\"}",
+            sStorageItems[item_slot][E_SITEM_DB_ID],
+            escValue);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/storages/item/update", sStorageSqlTxBuffer);
     }
     return 1;
 }
@@ -752,13 +766,13 @@ stock Storage_SetOwnerId(slot_id, owner_id)
     }
     sStorages[slot_id][E_STORAGE_OWNER_ID] = owner_id;
     sStorages[slot_id][E_STORAGE_IS_DIRTY] = true;
-    if (DB_IsConnected() && sStorages[slot_id][E_STORAGE_DB_ID] > 0)
+    if (!sStorages[slot_id][E_STORAGE_RAM_ONLY] && DB_IsConnected() && sStorages[slot_id][E_STORAGE_DB_ID] > 0)
     {
-        mysql_format(gMySQL, sStorageSqlTxBuffer, sizeof(sStorageSqlTxBuffer),
-            "UPDATE `storages` SET `owner_id` = %d WHERE `id` = %d;",
-            owner_id,
-            sStorages[slot_id][E_STORAGE_DB_ID]);
-        mysql_tquery(gMySQL, sStorageSqlTxBuffer);
+        format(sStorageSqlTxBuffer, sizeof(sStorageSqlTxBuffer),
+            "{\"storage_id\":%d,\"owner_id\":%d}",
+            sStorages[slot_id][E_STORAGE_DB_ID],
+            owner_id);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/storages/update", sStorageSqlTxBuffer);
     }
     return 1;
 }
@@ -788,12 +802,12 @@ stock Storage_UpdateWeaponState(item_slot, ammo_count, Float:durability, bool:pe
 
     if (persist && DB_IsConnected() && sStorageItems[item_slot][E_SITEM_DB_ID] > 0)
     {
-        mysql_format(gMySQL, sStorageSqlTxBuffer, sizeof(sStorageSqlTxBuffer),
-            "UPDATE `storage_items` SET `ammo_count` = %d, `durability` = %.2f WHERE `id` = %d;",
+        format(sStorageSqlTxBuffer, sizeof(sStorageSqlTxBuffer),
+            "{\"item_instance_id\":%d,\"ammo_count\":%d,\"durability\":%.2f}",
+            sStorageItems[item_slot][E_SITEM_DB_ID],
             ammo_count,
-            durability,
-            sStorageItems[item_slot][E_SITEM_DB_ID]);
-        mysql_tquery(gMySQL, sStorageSqlTxBuffer);
+            durability);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/storages/item/update", sStorageSqlTxBuffer);
     }
     return 1;
 }
@@ -1081,37 +1095,26 @@ stock Storage_Create(
     if (!ram_only && existing_db_id <= 0 && DB_IsConnected())
     {
         new typeStr[24];
-        new expiresSql[64];
+        new intCode[32];
         Config_StorageTypeToString(type, typeStr);
+        Bridge_EncodeInteriorCode(interior, intCode, sizeof(intCode));
 
-        if (ttl_seconds > 0)
-        {
-            format(expiresSql, sizeof(expiresSql), "DATE_ADD(NOW(), INTERVAL %d SECOND)", ttl_seconds);
-        }
-        else
-        {
-            format(expiresSql, sizeof(expiresSql), "NULL");
-        }
-
-        mysql_format(gMySQL, sStorageSqlTxBuffer, sizeof(sStorageSqlTxBuffer),
-            "INSERT INTO `storages` (`id`, `storage_type`, `owner_id`, `max_weight_g`, `max_volume_ml`, `is_locked`, `lock_level`, `pos_x`, `pos_y`, `pos_z`, `interior`, `virtual_world`, `expires_at`) VALUES (%d, '%e', %d, %d, %d, %d, %d, %.3f, %.3f, %.3f, %d, %d, %s);",
+        format(sStorageSqlTxBuffer, sizeof(sStorageSqlTxBuffer),
+            "{\"force_id\":%d,\"storage_type\":\"%s\",\"owner_id\":%d,\"max_weight_g\":%d,\"max_volume_ml\":%d,\"is_locked\":%s,\"lock_level\":%d,\"pos_x\":%.3f,\"pos_y\":%.3f,\"pos_z\":%.3f,\"interior_code\":\"%s\",\"dimension_id\":%d,\"ttl_seconds\":%d}",
             sStorages[slot_id][E_STORAGE_DB_ID],
             typeStr,
             owner_id,
             max_weight_g,
             max_volume_ml,
-            is_locked ? 1 : 0,
+            is_locked ? ("true") : ("false"),
             lock_level,
             pos_x,
             pos_y,
             pos_z,
-            interior,
+            intCode,
             virtual_world,
-            expiresSql);
-
-        // pquery гарантирует порядок: заголовок хранилища попадет в MySQL раньше
-        // предметов, иначе INSERT storage_items может нарушить FOREIGN KEY.
-        mysql_pquery(gMySQL, sStorageSqlTxBuffer);
+            ttl_seconds);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/storages/create", sStorageSqlTxBuffer);
     }
 
     return slot_id;
@@ -1187,13 +1190,13 @@ stock E_STORAGE_RESULT:Storage_AddItem(
                 sStorageItems[curr][E_SITEM_AMOUNT] += amount;
                 out_item_slot = curr;
 
-                if (existing_item_db_id <= 0 && DB_IsConnected() && sStorageItems[curr][E_SITEM_DB_ID] > 0)
+                if (existing_item_db_id <= 0 && !sStorages[storage_slot][E_STORAGE_RAM_ONLY] && DB_IsConnected() && sStorageItems[curr][E_SITEM_DB_ID] > 0)
                 {
-                    mysql_format(gMySQL, sStorageSqlTxBuffer, sizeof(sStorageSqlTxBuffer),
-                        "UPDATE `storage_items` SET `amount` = %d WHERE `id` = %d;",
-                        sStorageItems[curr][E_SITEM_AMOUNT],
-                        sStorageItems[curr][E_SITEM_DB_ID]);
-                    mysql_tquery(gMySQL, sStorageSqlTxBuffer);
+                    format(sStorageSqlTxBuffer, sizeof(sStorageSqlTxBuffer),
+                        "{\"item_instance_id\":%d,\"amount\":%d}",
+                        sStorageItems[curr][E_SITEM_DB_ID],
+                        sStorageItems[curr][E_SITEM_AMOUNT]);
+                    Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/storages/item/update", sStorageSqlTxBuffer);
                 }
                 return STORAGE_RES_OK;
             }
@@ -1254,33 +1257,23 @@ stock E_STORAGE_RESULT:Storage_AddItem(
     Internal_LinkItemToStorageList(storage_slot, itemSlot);
     out_item_slot = itemSlot;
 
-    if (existing_item_db_id <= 0 && DB_IsConnected() && sStorages[storage_slot][E_STORAGE_DB_ID] > 0)
+    if (existing_item_db_id <= 0 && !sStorages[storage_slot][E_STORAGE_RAM_ONLY] && DB_IsConnected() && sStorages[storage_slot][E_STORAGE_DB_ID] > 0)
     {
-        new nestedSql[24];
-        if (sStorageItems[itemSlot][E_SITEM_NESTED_STORAGE_DB_ID] > 0)
-        {
-            format(nestedSql, sizeof(nestedSql), "%d", sStorageItems[itemSlot][E_SITEM_NESTED_STORAGE_DB_ID]);
-        }
-        else
-        {
-            format(nestedSql, sizeof(nestedSql), "NULL");
-        }
-
-        mysql_format(gMySQL, sStorageSqlTxBuffer, sizeof(sStorageSqlTxBuffer),
-            "INSERT INTO `storage_items` (`id`, `storage_id`, `item_def_id`, `amount`, `durability`, `ammo_count`, `nested_storage_id`, `meta_int1`, `meta_int2`, `meta_str`) VALUES (%d, %d, %d, %d, %.2f, %d, %s, %d, %d, '%e');",
+        new escMetaStr[96];
+        Bridge_EscapeJson(meta_str, escMetaStr, sizeof(escMetaStr));
+        format(sStorageSqlTxBuffer, sizeof(sStorageSqlTxBuffer),
+            "{\"force_id\":%d,\"storage_id\":%d,\"item_def_id\":%d,\"amount\":%d,\"durability\":%.2f,\"ammo_count\":%d,\"nested_storage_id\":%d,\"meta_int1\":%d,\"meta_int2\":%d,\"meta_str\":\"%s\"}",
             sStorageItems[itemSlot][E_SITEM_DB_ID],
             sStorages[storage_slot][E_STORAGE_DB_ID],
             def_id,
             amount,
             durability,
             ammo_count,
-            nestedSql,
+            sStorageItems[itemSlot][E_SITEM_NESTED_STORAGE_DB_ID],
             meta_int1,
             meta_int2,
-            meta_str);
-
-        // ID предмета выделен заранее; pquery сохраняет порядок после INSERT storages.
-        mysql_pquery(gMySQL, sStorageSqlTxBuffer);
+            escMetaStr);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/storages/give", sStorageSqlTxBuffer);
     }
 
     return STORAGE_RES_OK;
@@ -1350,13 +1343,13 @@ stock bool:Storage_RemoveItem(storage_slot, item_slot, amount)
     if (amount < sStorageItems[item_slot][E_SITEM_AMOUNT])
     {
         sStorageItems[item_slot][E_SITEM_AMOUNT] -= amount;
-        if (DB_IsConnected() && sStorageItems[item_slot][E_SITEM_DB_ID] > 0)
+        if (!sStorages[storage_slot][E_STORAGE_RAM_ONLY] && DB_IsConnected() && sStorageItems[item_slot][E_SITEM_DB_ID] > 0)
         {
-            mysql_format(gMySQL, sStorageSqlTxBuffer, sizeof(sStorageSqlTxBuffer),
-                "UPDATE `storage_items` SET `amount` = %d WHERE `id` = %d;",
-                sStorageItems[item_slot][E_SITEM_AMOUNT],
-                sStorageItems[item_slot][E_SITEM_DB_ID]);
-            mysql_tquery(gMySQL, sStorageSqlTxBuffer);
+            format(sStorageSqlTxBuffer, sizeof(sStorageSqlTxBuffer),
+                "{\"item_instance_id\":%d,\"amount\":%d}",
+                sStorageItems[item_slot][E_SITEM_DB_ID],
+                sStorageItems[item_slot][E_SITEM_AMOUNT]);
+            Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/storages/item/update", sStorageSqlTxBuffer);
         }
         return true;
     }
@@ -1380,12 +1373,12 @@ stock bool:Storage_RemoveItem(storage_slot, item_slot, amount)
     Internal_ResetStorageItemSlot(item_slot);
     Iter_Remove(StorageItemIter, item_slot);
 
-    if (DB_IsConnected() && itemDbId > 0)
+    if (!sStorages[storage_slot][E_STORAGE_RAM_ONLY] && DB_IsConnected() && itemDbId > 0)
     {
-        mysql_format(gMySQL, sStorageSqlTxBuffer, sizeof(sStorageSqlTxBuffer),
-            "DELETE FROM `storage_items` WHERE `id` = %d;",
+        format(sStorageSqlTxBuffer, sizeof(sStorageSqlTxBuffer),
+            "{\"item_instance_id\":%d,\"amount\":0}",
             itemDbId);
-        mysql_tquery(gMySQL, sStorageSqlTxBuffer);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/storages/remove", sStorageSqlTxBuffer);
     }
     return true;
 }
@@ -1677,12 +1670,12 @@ stock E_STORAGE_RESULT:Storage_TransferItem(
             Internal_ResetStorageItemSlot(item_slot);
             Iter_Remove(StorageItemIter, item_slot);
 
-            if (DB_IsConnected() && srcItemDbId > 0 && dstMergedDbId > 0)
+            if (!sStorages[src_slot][E_STORAGE_RAM_ONLY] && !sStorages[dst_slot][E_STORAGE_RAM_ONLY] && DB_IsConnected() && srcItemDbId > 0 && dstMergedDbId > 0)
             {
-                mysql_format(gMySQL, sStorageSqlTxBuffer, sizeof(sStorageSqlTxBuffer),
-                    "START TRANSACTION; UPDATE `storage_items` SET `amount` = %d WHERE `id` = %d; DELETE FROM `storage_items` WHERE `id` = %d; COMMIT;",
-                    dstNewAmount, dstMergedDbId, srcItemDbId);
-                mysql_tquery(gMySQL, sStorageSqlTxBuffer);
+                format(sStorageSqlTxBuffer, sizeof(sStorageSqlTxBuffer),
+                    "{\"mode\":\"merge_full\",\"src_storage_id\":%d,\"dst_storage_id\":%d,\"item_instance_id\":%d,\"dst_item_id\":%d,\"dst_new_amount\":%d}",
+                    srcStorageDbId, dstStorageDbId, srcItemDbId, dstMergedDbId, dstNewAmount);
+                Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/storages/transfer", sStorageSqlTxBuffer);
             }
         }
         else
@@ -1690,12 +1683,12 @@ stock E_STORAGE_RESULT:Storage_TransferItem(
             sStorageItems[item_slot][E_SITEM_AMOUNT] -= amount;
             new const srcNewAmount = sStorageItems[item_slot][E_SITEM_AMOUNT];
 
-            if (DB_IsConnected() && srcItemDbId > 0 && dstMergedDbId > 0)
+            if (!sStorages[src_slot][E_STORAGE_RAM_ONLY] && !sStorages[dst_slot][E_STORAGE_RAM_ONLY] && DB_IsConnected() && srcItemDbId > 0 && dstMergedDbId > 0)
             {
-                mysql_format(gMySQL, sStorageSqlTxBuffer, sizeof(sStorageSqlTxBuffer),
-                    "START TRANSACTION; UPDATE `storage_items` SET `amount` = %d WHERE `id` = %d; UPDATE `storage_items` SET `amount` = %d WHERE `id` = %d; COMMIT;",
-                    srcNewAmount, srcItemDbId, dstNewAmount, dstMergedDbId);
-                mysql_tquery(gMySQL, sStorageSqlTxBuffer);
+                format(sStorageSqlTxBuffer, sizeof(sStorageSqlTxBuffer),
+                    "{\"mode\":\"merge_partial\",\"src_storage_id\":%d,\"dst_storage_id\":%d,\"item_instance_id\":%d,\"dst_item_id\":%d,\"src_new_amount\":%d,\"dst_new_amount\":%d}",
+                    srcStorageDbId, dstStorageDbId, srcItemDbId, dstMergedDbId, srcNewAmount, dstNewAmount);
+                Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/storages/transfer", sStorageSqlTxBuffer);
             }
         }
     }
@@ -1715,21 +1708,12 @@ stock E_STORAGE_RESULT:Storage_TransferItem(
         Internal_UnlinkItemFromStorageList(src_slot, item_slot);
         Internal_LinkItemToStorageList(dst_slot, item_slot);
 
-        if (DB_IsConnected() && srcItemDbId > 0 && dstStorageDbId > 0)
+        if (!sStorages[src_slot][E_STORAGE_RAM_ONLY] && !sStorages[dst_slot][E_STORAGE_RAM_ONLY] && DB_IsConnected() && srcItemDbId > 0 && dstStorageDbId > 0)
         {
-            if (clothingWasEquipped)
-            {
-                mysql_format(gMySQL, sStorageSqlTxBuffer, sizeof(sStorageSqlTxBuffer),
-                    "START TRANSACTION; UPDATE `storage_items` SET `storage_id` = %d, `meta_int2` = %d WHERE `id` = %d; COMMIT;",
-                    dstStorageDbId, CLOTHING_STATE_BAG, srcItemDbId);
-            }
-            else
-            {
-                mysql_format(gMySQL, sStorageSqlTxBuffer, sizeof(sStorageSqlTxBuffer),
-                    "START TRANSACTION; UPDATE `storage_items` SET `storage_id` = %d WHERE `id` = %d; COMMIT;",
-                    dstStorageDbId, srcItemDbId);
-            }
-            mysql_tquery(gMySQL, sStorageSqlTxBuffer);
+            format(sStorageSqlTxBuffer, sizeof(sStorageSqlTxBuffer),
+                "{\"mode\":\"move_full\",\"src_storage_id\":%d,\"dst_storage_id\":%d,\"item_instance_id\":%d,\"unequip_outfit\":%s}",
+                srcStorageDbId, dstStorageDbId, srcItemDbId, clothingWasEquipped ? ("true") : ("false"));
+            Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/storages/transfer", sStorageSqlTxBuffer);
         }
     }
     else
@@ -1762,20 +1746,12 @@ stock E_STORAGE_RESULT:Storage_TransferItem(
 
         Internal_LinkItemToStorageList(dst_slot, newItemSlot);
 
-        if (DB_IsConnected() && srcItemDbId > 0 && dstStorageDbId > 0)
+        if (!sStorages[src_slot][E_STORAGE_RAM_ONLY] && !sStorages[dst_slot][E_STORAGE_RAM_ONLY] && DB_IsConnected() && srcItemDbId > 0 && dstStorageDbId > 0)
         {
-            mysql_format(gMySQL, sStorageSqlTxBuffer, sizeof(sStorageSqlTxBuffer),
-                "START TRANSACTION; UPDATE `storage_items` SET `amount` = %d WHERE `id` = %d; INSERT INTO `storage_items` (`storage_id`, `item_def_id`, `amount`, `durability`, `ammo_count`, `meta_int1`, `meta_int2`, `meta_str`) VALUES (%d, %d, %d, %.2f, 0, %d, %d, '%e'); COMMIT;",
-                srcRemainingAmount,
-                srcItemDbId,
-                dstStorageDbId,
-                defId,
-                amount,
-                itemDurability,
-                metaInt1,
-                metaInt2,
-                sStorageItems[newItemSlot][E_SITEM_META_STR]);
-            mysql_tquery(gMySQL, sStorageSqlTxBuffer);
+            format(sStorageSqlTxBuffer, sizeof(sStorageSqlTxBuffer),
+                "{\"mode\":\"split_new\",\"src_storage_id\":%d,\"dst_storage_id\":%d,\"item_instance_id\":%d,\"src_new_amount\":%d,\"amount\":%d,\"force_new_id\":%d}",
+                srcStorageDbId, dstStorageDbId, srcItemDbId, srcRemainingAmount, amount, sStorageItems[newItemSlot][E_SITEM_DB_ID]);
+            Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/storages/transfer", sStorageSqlTxBuffer);
         }
     }
 
@@ -1987,10 +1963,10 @@ stock bool:Storage_DestroyExpiredOrEmpty(slot_id)
 
     if (DB_IsConnected() && dbId > 0)
     {
-        mysql_format(gMySQL, sStorageSqlTxBuffer, sizeof(sStorageSqlTxBuffer),
-            "DELETE FROM `storages` WHERE `id` = %d;",
+        format(sStorageSqlTxBuffer, sizeof(sStorageSqlTxBuffer),
+            "{\"storage_id\":%d,\"action\":\"delete\"}",
             dbId);
-        mysql_tquery(gMySQL, sStorageSqlTxBuffer);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/storages/update", sStorageSqlTxBuffer);
     }
     return true;
 }
@@ -2044,77 +2020,55 @@ stock Storage_Load(
         return INVALID_STORAGE_SLOT;
     }
 
-    // Сразу помечаем слот как «загружается», чтобы повторный вызов не создал дубль.
     sStorageItemsReady[slot_id] = false;
+    sStorageItemsLoadStarted[slot_id] = true;
 
-    mysql_format(gMySQL, sStorageSqlTxBuffer, sizeof(sStorageSqlTxBuffer),
-        "SELECT `id`, `storage_type`, `owner_id`, `max_weight_g`, `max_volume_ml`, `is_locked`, `lock_level`, IFNULL(`pos_x`, 0.0) AS `px`, IFNULL(`pos_y`, 0.0) AS `py`, IFNULL(`pos_z`, 0.0) AS `pz`, `interior`, `virtual_world`, IFNULL(UNIX_TIMESTAMP(`expires_at`), 0) AS `exp_ts` FROM `storages` WHERE `id` = %d LIMIT 1;",
-        db_storage_id);
-    mysql_tquery(gMySQL, sStorageSqlTxBuffer, "OnStorageHeaderLoaded", "d", db_storage_id);
+    new endpoint[64];
+    format(endpoint, sizeof(endpoint), "/storages/contents?storage_id=%d", db_storage_id);
+    Engine_RequestAsync(INVALID_PLAYER_ID, 0, "GET", endpoint, "{}", "OnStorageContentsLoaded", "dd", slot_id, db_storage_id);
     return slot_id;
 }
 
 static stock Internal_LoadPersistentStoragesOnInitSync()
 {
-    if (!DB_IsConnected())
+    if (!Engine_CallSyncInit("GET", "/storages/persistent", "{}"))
     {
+        printf("%s [Entities/Storage] [ERROR] Failed to load /api/v1/storages/persistent from sarpEngine!",
+            SERVER_LOG_PREFIX);
         return 0;
     }
 
-    // Синхронно поднимаем счетчики синтетических ID выше реальных MAX(id),
-    // чтобы после перезапуска сервера новые строки не конфликтовали по PRIMARY KEY.
-    new const Cache:maxIdCache = mysql_query(gMySQL,
-        "SELECT (SELECT IFNULL(MAX(`id`), 0) FROM `storages`) AS `max_storage`, (SELECT IFNULL(MAX(`id`), 0) FROM `storage_items`) AS `max_item`;",
-        true);
-    if (cache_is_valid(maxIdCache))
+    new const maxStorageId = Bridge_RespGetInt("max_storage_id", 0);
+    new const maxItemId = Bridge_RespGetInt("max_item_id", 0);
+    if (maxStorageId > sSyntheticStorageDbIdSeq)
     {
-        new maxStorageId = 0, maxItemId = 0;
-        cache_get_value_name_int(0, "max_storage", maxStorageId);
-        cache_get_value_name_int(0, "max_item", maxItemId);
-        if (maxStorageId > sSyntheticStorageDbIdSeq)
-        {
-            sSyntheticStorageDbIdSeq = maxStorageId;
-        }
-        if (maxItemId > sSyntheticItemDbIdSeq)
-        {
-            sSyntheticItemDbIdSeq = maxItemId;
-        }
-        cache_delete(maxIdCache);
+        sSyntheticStorageDbIdSeq = maxStorageId;
+    }
+    if (maxItemId > sSyntheticItemDbIdSeq)
+    {
+        sSyntheticItemDbIdSeq = maxItemId;
     }
 
-    // Разрешенный синхронный запрос строго внутри OnGameModeInit (загрузка казн фракций и складов предприятий)
-    new const Cache:storageCache = mysql_query(gMySQL,
-        "SELECT `id`, `storage_type`, `owner_id`, `max_weight_g`, `max_volume_ml`, `is_locked`, `lock_level`, IFNULL(`pos_x`, 0.0) AS `px`, IFNULL(`pos_y`, 0.0) AS `py`, IFNULL(`pos_z`, 0.0) AS `pz`, `interior`, `virtual_world`, IFNULL(UNIX_TIMESTAMP(`expires_at`), 0) AS `exp_ts` FROM `storages` WHERE `storage_type` IN ('ORG_VAULT', 'ENTERPRISE_WAREHOUSE', 'NESTED_BAG', 'VEHICLE_GLOVEBOX', 'VEHICLE_TRUNK', 'PROPERTY_STASH') ORDER BY `id` ASC;",
-        true);
-
-    if (!cache_is_valid(storageCache))
-    {
-        return 0;
-    }
-
-    new storageRows = 0;
-    cache_get_row_count(storageRows);
+    new const storageRows = Bridge_RespArraySize("storages");
     new loadedStorages = 0;
 
     for (new r = 0; r < storageRows; r++)
     {
-        new dbId, ownerId, maxWeightG, maxVolumeMl, isLockedInt, lockLevel, interior, vw, expTs;
-        new Float:px, Float:py, Float:pz;
         new typeStr[32];
-
-        cache_get_value_name_int(r, "id", dbId);
-        cache_get_value_name(r, "storage_type", typeStr, sizeof(typeStr));
-        cache_get_value_name_int(r, "owner_id", ownerId);
-        cache_get_value_name_int(r, "max_weight_g", maxWeightG);
-        cache_get_value_name_int(r, "max_volume_ml", maxVolumeMl);
-        cache_get_value_name_int(r, "is_locked", isLockedInt);
-        cache_get_value_name_int(r, "lock_level", lockLevel);
-        cache_get_value_name_float(r, "px", px);
-        cache_get_value_name_float(r, "py", py);
-        cache_get_value_name_float(r, "pz", pz);
-        cache_get_value_name_int(r, "interior", interior);
-        cache_get_value_name_int(r, "virtual_world", vw);
-        cache_get_value_name_int(r, "exp_ts", expTs);
+        new intCode[48];
+        new const dbId = Bridge_RespArrayGetInt("storages", r, "id", 0);
+        Bridge_RespArrayGetString("storages", r, "storage_type", typeStr, sizeof(typeStr));
+        new const ownerId = Bridge_RespArrayGetInt("storages", r, "owner_id", 0);
+        new const maxWeightG = Bridge_RespArrayGetInt("storages", r, "max_weight_g", 25000);
+        new const maxVolumeMl = Bridge_RespArrayGetInt("storages", r, "max_volume_ml", 30000);
+        new const isLockedInt = Bridge_RespArrayGetInt("storages", r, "is_locked", 0);
+        new const lockLevel = Bridge_RespArrayGetInt("storages", r, "lock_level", 0);
+        new const Float:px = Bridge_RespArrayGetFloat("storages", r, "pos_x", 0.0);
+        new const Float:py = Bridge_RespArrayGetFloat("storages", r, "pos_y", 0.0);
+        new const Float:pz = Bridge_RespArrayGetFloat("storages", r, "pos_z", 0.0);
+        Bridge_RespArrayGetString("storages", r, "interior_code", intCode, sizeof(intCode));
+        new const interior = Bridge_ResolveInteriorId(intCode);
+        new const vw = Bridge_RespArrayGetInt("storages", r, "dimension_id", 0);
 
         new const slot = Storage_Create(
             Config_ParseStorageType(typeStr),
@@ -2132,7 +2086,7 @@ static stock Internal_LoadPersistentStoragesOnInitSync()
 
         if (slot != INVALID_STORAGE_SLOT)
         {
-            sStorages[slot][E_STORAGE_EXPIRES_AT] = expTs;
+            sStorages[slot][E_STORAGE_EXPIRES_AT] = 0;
             if (dbId > sSyntheticStorageDbIdSeq)
             {
                 sSyntheticStorageDbIdSeq = dbId;
@@ -2140,62 +2094,46 @@ static stock Internal_LoadPersistentStoragesOnInitSync()
             loadedStorages++;
         }
     }
-    cache_delete(storageCache);
 
-    // Синхронная загрузка предметов для загруженных постоянных хранилищ
-    new const Cache:itemCache = mysql_query(gMySQL,
-        "SELECT `id`, `storage_id`, `item_def_id`, `amount`, `durability`, `ammo_count`, IFNULL(`nested_storage_id`, 0) AS `nested_id`, `meta_int1`, `meta_int2`, IFNULL(`meta_str`, '') AS `mstr` FROM `storage_items` ORDER BY `id` ASC;",
-        true);
-
-    if (cache_is_valid(itemCache))
+    new const itemRows = Bridge_RespArraySize("items");
+    for (new i = 0; i < itemRows; i++)
     {
-        new itemRows = 0;
-        cache_get_row_count(itemRows);
+        new metaStr[STORAGE_ITEM_META_STR_LEN];
+        new const itemDbId = Bridge_RespArrayGetInt("items", i, "id", 0);
+        new const storageDbId = Bridge_RespArrayGetInt("items", i, "storage_id", 0);
+        new const defId = Bridge_RespArrayGetInt("items", i, "item_def_id", 0);
+        new const amount = Bridge_RespArrayGetInt("items", i, "amount", 1);
+        new const Float:durability = Bridge_RespArrayGetFloat("items", i, "durability", 100.0);
+        new const ammoCount = Bridge_RespArrayGetInt("items", i, "ammo_count", 0);
+        new const nestedDbId = Bridge_RespArrayGetInt("items", i, "nested_storage_id", 0);
+        new const meta1 = Bridge_RespArrayGetInt("items", i, "meta_int1", 0);
+        new const meta2 = Bridge_RespArrayGetInt("items", i, "meta_int2", 0);
+        Bridge_RespArrayGetString("items", i, "meta_str", metaStr, sizeof(metaStr));
 
-        for (new i = 0; i < itemRows; i++)
+        new const storageSlot = Storage_FindByDbId(storageDbId);
+        if (storageSlot != INVALID_STORAGE_SLOT)
         {
-            new itemDbId, storageDbId, defId, amount, ammoCount, nestedDbId, meta1, meta2;
-            new Float:durability;
-            new metaStr[STORAGE_ITEM_META_STR_LEN];
-
-            cache_get_value_name_int(i, "id", itemDbId);
-            cache_get_value_name_int(i, "storage_id", storageDbId);
-            cache_get_value_name_int(i, "item_def_id", defId);
-            cache_get_value_name_int(i, "amount", amount);
-            cache_get_value_name_float(i, "durability", durability);
-            cache_get_value_name_int(i, "ammo_count", ammoCount);
-            cache_get_value_name_int(i, "nested_id", nestedDbId);
-            cache_get_value_name_int(i, "meta_int1", meta1);
-            cache_get_value_name_int(i, "meta_int2", meta2);
-            cache_get_value_name(i, "mstr", metaStr, sizeof(metaStr));
-
-            new const storageSlot = Storage_FindByDbId(storageDbId);
-            if (storageSlot != INVALID_STORAGE_SLOT)
+            new outItemSlot;
+            Storage_AddItem(
+                storageSlot,
+                defId,
+                amount,
+                ammoCount,
+                durability,
+                meta1,
+                meta2,
+                metaStr,
+                outItemSlot,
+                itemDbId,
+                nestedDbId
+            );
+            if (itemDbId > sSyntheticItemDbIdSeq)
             {
-                new outItemSlot;
-                Storage_AddItem(
-                    storageSlot,
-                    defId,
-                    amount,
-                    ammoCount,
-                    durability,
-                    meta1,
-                    meta2,
-                    metaStr,
-                    outItemSlot,
-                    itemDbId,
-                    nestedDbId
-                );
-                if (itemDbId > sSyntheticItemDbIdSeq)
-                {
-                    sSyntheticItemDbIdSeq = itemDbId;
-                }
+                sSyntheticItemDbIdSeq = itemDbId;
             }
         }
-        cache_delete(itemCache);
     }
 
-    // Все постоянные хранилища, загруженные синхронно на старте, уже готовы.
     foreach (new storageSlot : StorageIter)
     {
         if (sStorages[storageSlot][E_STORAGE_VALID] &&
@@ -2208,125 +2146,8 @@ static stock Internal_LoadPersistentStoragesOnInitSync()
     return loadedStorages;
 }
 
-forward OnStorageCreatedInDb(slot_id);
-public OnStorageCreatedInDb(slot_id)
-{
-    if (!Storage_IsValidSlot(slot_id))
-    {
-        return 0;
-    }
-    new const insertId = cache_insert_id();
-    if (insertId > 0)
-    {
-        sStorages[slot_id][E_STORAGE_DB_ID] = insertId;
-    }
-    return 1;
-}
-
-forward OnStorageItemInsertedInDb(item_slot);
-public OnStorageItemInsertedInDb(item_slot)
-{
-    if (!Storage_IsValidItemSlot(item_slot))
-    {
-        return 0;
-    }
-    new const insertId = cache_insert_id();
-    if (insertId > 0)
-    {
-        sStorageItems[item_slot][E_SITEM_DB_ID] = insertId;
-    }
-    return 1;
-}
-
-forward OnStorageHeaderLoaded(requested_db_id);
-public OnStorageHeaderLoaded(requested_db_id)
-{
-    #pragma unused requested_db_id
-    new rows = 0;
-    cache_get_row_count(rows);
-    if (rows <= 0)
-    {
-        // Заголовок отсутствует: слот мог быть создан по локальным данным.
-        new const orphanSlot = Storage_FindByDbId(requested_db_id);
-        if (orphanSlot != INVALID_STORAGE_SLOT)
-        {
-            sStorageItemsReady[orphanSlot] = true;
-            CallLocalFunction("OnCharacterInventoryStorageReady", "d", orphanSlot);
-        }
-        return 0;
-    }
-
-    new dbId, ownerId, maxWeightG, maxVolumeMl, isLockedInt, lockLevel, interior, vw, expTs;
-    new Float:px, Float:py, Float:pz;
-    new typeStr[32];
-
-    cache_get_value_name_int(0, "id", dbId);
-    cache_get_value_name(0, "storage_type", typeStr, sizeof(typeStr));
-    cache_get_value_name_int(0, "owner_id", ownerId);
-    cache_get_value_name_int(0, "max_weight_g", maxWeightG);
-    cache_get_value_name_int(0, "max_volume_ml", maxVolumeMl);
-    cache_get_value_name_int(0, "is_locked", isLockedInt);
-    cache_get_value_name_int(0, "lock_level", lockLevel);
-    cache_get_value_name_float(0, "px", px);
-    cache_get_value_name_float(0, "py", py);
-    cache_get_value_name_float(0, "pz", pz);
-    cache_get_value_name_int(0, "interior", interior);
-    cache_get_value_name_int(0, "virtual_world", vw);
-    cache_get_value_name_int(0, "exp_ts", expTs);
-
-    new slot = Storage_FindByDbId(dbId);
-    if (slot == INVALID_STORAGE_SLOT)
-    {
-        slot = Storage_Create(
-            Config_ParseStorageType(typeStr),
-            ownerId,
-            maxWeightG,
-            maxVolumeMl,
-            (isLockedInt != 0),
-            lockLevel,
-            px, py, pz,
-            interior,
-            vw,
-            0,
-            dbId
-        );
-    }
-
-    if (slot == INVALID_STORAGE_SLOT)
-    {
-        return 0;
-    }
-
-    // Авторитетные данные заголовка из БД применяются к уже созданному слоту.
-    sStorages[slot][E_STORAGE_KIND] = Config_ParseStorageType(typeStr);
-    sStorages[slot][E_STORAGE_OWNER_ID] = ownerId;
-    sStorages[slot][E_STORAGE_MAX_WEIGHT_G] = maxWeightG;
-    sStorages[slot][E_STORAGE_MAX_VOLUME_ML] = maxVolumeMl;
-    sStorages[slot][E_STORAGE_IS_LOCKED] = (isLockedInt != 0);
-    sStorages[slot][E_STORAGE_LOCK_LEVEL] = lockLevel;
-    sStorages[slot][E_STORAGE_POS_X] = px;
-    sStorages[slot][E_STORAGE_POS_Y] = py;
-    sStorages[slot][E_STORAGE_POS_Z] = pz;
-    sStorages[slot][E_STORAGE_INTERIOR] = interior;
-    sStorages[slot][E_STORAGE_VW] = vw;
-    sStorages[slot][E_STORAGE_EXPIRES_AT] = expTs;
-
-    // Запрос предметов отправляется строго один раз на слот.
-    if (sStorageItemsLoadStarted[slot])
-    {
-        return 1;
-    }
-    sStorageItemsLoadStarted[slot] = true;
-
-    mysql_format(gMySQL, sStorageSqlTxBuffer, sizeof(sStorageSqlTxBuffer),
-        "SELECT `id`, `item_def_id`, `amount`, `durability`, `ammo_count`, IFNULL(`nested_storage_id`, 0) AS `nested_id`, `meta_int1`, `meta_int2`, IFNULL(`meta_str`, '') AS `mstr` FROM `storage_items` WHERE `storage_id` = %d ORDER BY `id` ASC;",
-        dbId);
-    mysql_tquery(gMySQL, sStorageSqlTxBuffer, "OnStorageItemsLoaded", "dd", slot, dbId);
-    return 1;
-}
-
-forward OnStorageItemsLoaded(storage_slot, expected_db_id);
-public OnStorageItemsLoaded(storage_slot, expected_db_id)
+forward OnStorageContentsLoaded(storage_slot, expected_db_id);
+public OnStorageContentsLoaded(storage_slot, expected_db_id)
 {
     if (!Storage_IsValidSlot(storage_slot) || sStorages[storage_slot][E_STORAGE_DB_ID] != expected_db_id)
     {
@@ -2338,24 +2159,43 @@ public OnStorageItemsLoaded(storage_slot, expected_db_id)
         return 1;
     }
 
-    new rows = 0;
-    cache_get_row_count(rows);
+    if (!Bridge_RespOk())
+    {
+        sStorageItemsReady[storage_slot] = true;
+        CallLocalFunction("OnCharacterInventoryStorageReady", "d", storage_slot);
+        return 0;
+    }
 
+    new typeStr[32];
+    Bridge_RespGetString("storage_type", typeStr, sizeof(typeStr));
+    if (typeStr[0] != '\0')
+    {
+        sStorages[storage_slot][E_STORAGE_KIND] = Config_ParseStorageType(typeStr);
+    }
+    sStorages[storage_slot][E_STORAGE_OWNER_ID] = Bridge_RespGetInt("owner_id", sStorages[storage_slot][E_STORAGE_OWNER_ID]);
+    sStorages[storage_slot][E_STORAGE_MAX_WEIGHT_G] = Bridge_RespGetInt("max_weight_g", sStorages[storage_slot][E_STORAGE_MAX_WEIGHT_G]);
+    sStorages[storage_slot][E_STORAGE_MAX_VOLUME_ML] = Bridge_RespGetInt("max_volume_ml", sStorages[storage_slot][E_STORAGE_MAX_VOLUME_ML]);
+    sStorages[storage_slot][E_STORAGE_IS_LOCKED] = (Bridge_RespGetInt("is_locked", 0) != 0);
+    sStorages[storage_slot][E_STORAGE_LOCK_LEVEL] = Bridge_RespGetInt("lock_level", 0);
+
+    if (expected_db_id > sSyntheticStorageDbIdSeq)
+    {
+        sSyntheticStorageDbIdSeq = expected_db_id;
+    }
+
+    new const rows = Bridge_RespArraySize("items");
     for (new i = 0; i < rows; i++)
     {
-        new itemDbId, defId, amount, ammoCount, nestedDbId, meta1, meta2;
-        new Float:durability;
         new metaStr[STORAGE_ITEM_META_STR_LEN];
-
-        cache_get_value_name_int(i, "id", itemDbId);
-        cache_get_value_name_int(i, "item_def_id", defId);
-        cache_get_value_name_int(i, "amount", amount);
-        cache_get_value_name_float(i, "durability", durability);
-        cache_get_value_name_int(i, "ammo_count", ammoCount);
-        cache_get_value_name_int(i, "nested_id", nestedDbId);
-        cache_get_value_name_int(i, "meta_int1", meta1);
-        cache_get_value_name_int(i, "meta_int2", meta2);
-        cache_get_value_name(i, "mstr", metaStr, sizeof(metaStr));
+        new const itemDbId = Bridge_RespArrayGetInt("items", i, "id", 0);
+        new const defId = Bridge_RespArrayGetInt("items", i, "item_def_id", 0);
+        new const amount = Bridge_RespArrayGetInt("items", i, "amount", 1);
+        new const Float:durability = Bridge_RespArrayGetFloat("items", i, "durability", 100.0);
+        new const ammoCount = Bridge_RespArrayGetInt("items", i, "ammo_count", 0);
+        new const nestedDbId = Bridge_RespArrayGetInt("items", i, "nested_storage_id", 0);
+        new const meta1 = Bridge_RespArrayGetInt("items", i, "meta_int1", 0);
+        new const meta2 = Bridge_RespArrayGetInt("items", i, "meta_int2", 0);
+        Bridge_RespArrayGetString("items", i, "meta_str", metaStr, sizeof(metaStr));
 
         new outItemSlot;
         Storage_AddItem(
@@ -2371,11 +2211,26 @@ public OnStorageItemsLoaded(storage_slot, expected_db_id)
             itemDbId,
             nestedDbId
         );
+
+        if (itemDbId > sSyntheticItemDbIdSeq)
+        {
+            sSyntheticItemDbIdSeq = itemDbId;
+        }
+
+        if (nestedDbId > 0)
+        {
+            new const nestedSlot = Storage_FindByDbId(nestedDbId);
+            if (nestedSlot != INVALID_STORAGE_SLOT && !sStorageItemsReady[nestedSlot] && !sStorageItemsLoadStarted[nestedSlot])
+            {
+                sStorageItemsLoadStarted[nestedSlot] = true;
+                new nestedEndpoint[64];
+                format(nestedEndpoint, sizeof(nestedEndpoint), "/storages/contents?storage_id=%d", nestedDbId);
+                Engine_RequestAsync(INVALID_PLAYER_ID, 0, "GET", nestedEndpoint, "{}", "OnStorageContentsLoaded", "dd", nestedSlot, nestedDbId);
+            }
+        }
     }
 
     sStorageItemsReady[storage_slot] = true;
-
-    // Модуль персонажа пересчитывает надетую одежду после загрузки слоя.
     CallLocalFunction("OnCharacterInventoryStorageReady", "d", storage_slot);
     return 1;
 }
@@ -2423,7 +2278,7 @@ static stock Internal_RunStorageSelfTests()
 
     // Проверка отклонения переполнения багажника (лимит 10 000 г: пытаемся добавить канистру 16 000 г)
     new dummySlot = INVALID_STORAGE_ITEM_SLOT;
-    new const E_STORAGE_RESULT:overflowRes = Storage_AddItem(testTrunkSlot, 48, 1, 0, 100.0, 0, 0, "", dummySlot, 999913, 0);
+    new const E_STORAGE_RESULT:overflowRes = Storage_AddItem(testTrunkSlot, 33, 1, 0, 100.0, 0, 0, "", dummySlot, 0, 0);
     new const bool:overflowRejectedOk = (overflowRes == STORAGE_RES_WEIGHT_EXCEEDED);
 
     // Тест 3 (DoD 2.4): Создание и удаление полевого контейнера WORLD_DROP со streamer-объектом
@@ -2518,6 +2373,10 @@ task Tick_StorageGarbageCollector[60000]()
 
     if (expiredCount > 0)
     {
+        if (DB_IsConnected())
+        {
+            Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/storages/purge", "{}");
+        }
         printf("%s [Entities/Storage] The garbage collector has cleared %d of expired field containers.",
             SERVER_LOG_PREFIX, expiredCount);
     }

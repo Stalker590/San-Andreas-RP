@@ -211,23 +211,22 @@ static stock Internal_BuildSkillsUpdateQuery(playerid, char_db_id, output[], len
         return 0;
     }
 
-    strcat(output, "UPDATE `character_skills` SET ", len);
+    format(output, len, "{\"char_id\":%d,\"skills\":{", char_db_id);
     new chunk[64];
     for (new i = 0; i < _:MAX_SKILL_TYPES; i++)
     {
-        format(chunk, sizeof(chunk), "%s`%s` = %d",
-            (i == 0) ? ("") : (", "),
+        format(chunk, sizeof(chunk), "%s\"%s\":%d",
+            (i == 0) ? ("") : (","),
             sSkillMetaTable[i][E_SMETA_SQL_COL],
             sPlayerSkills[playerid][i]);
         strcat(output, chunk, len);
     }
-    format(chunk, sizeof(chunk), " WHERE `char_id` = %d;", char_db_id);
-    strcat(output, chunk, len);
+    strcat(output, "}}", len);
     return 1;
 }
 
 // =============================================================================
-//  4. ÀÑÈÍÕÐÎÍÍÛÅ ÊÎËÁÅÊÈ ÇÀÃÐÓÇÊÈ ÍÀÂÛÊÎÂ ÈÇ ÁÄ (forward / public)
+//  4. ASYNCHRONOUS SKILLS BRIDGE CALLBACKS (forward / public)
 // =============================================================================
 
 forward OnCharacterSkillsLoaded(playerid, char_db_id, sessionToken);
@@ -240,12 +239,9 @@ public OnCharacterSkillsLoaded(playerid, char_db_id, sessionToken)
 
     sPlayerSkillCharDbId[playerid] = char_db_id;
 
-    new rows = 0;
-    cache_get_row_count(rows);
-
-    if (rows <= 0)
+    new const rows = Bridge_RespArraySize("rows");
+    if (!Bridge_RespOk() || rows <= 0)
     {
-        // Åñëè ñòðîêà íàâûêîâ åùå íå ñîçäàíà — ñîçäàåì åå ñî çíà÷åíèÿìè ïî óìîë÷àíèþ/øàáëîíà
         Skills_InsertInitialRow(playerid, char_db_id);
         Skills_SyncNative(playerid);
         return 1;
@@ -253,8 +249,11 @@ public OnCharacterSkillsLoaded(playerid, char_db_id, sessionToken)
 
     for (new i = 0; i < _:MAX_SKILL_TYPES; i++)
     {
-        new loadedVal = sSkillMetaTable[i][E_SMETA_DEFAULT_VAL];
-        cache_get_value_name_int(0, sSkillMetaTable[i][E_SMETA_SQL_COL], loadedVal);
+        new const loadedVal = Bridge_RespArrayGetInt(
+            "rows",
+            0,
+            sSkillMetaTable[i][E_SMETA_SQL_COL],
+            sSkillMetaTable[i][E_SMETA_DEFAULT_VAL]);
         sPlayerSkills[playerid][i] = Internal_ClampSkillValue(loadedVal, sPlayerSkillCaps[playerid][i]);
     }
 
@@ -425,13 +424,13 @@ stock Skills_Set(playerid, E_SKILL_TYPE:skill, value, bool:syncAndSave = true)
 
         if (sPlayerSkillCharDbId[playerid] > 0 && DB_IsConnected())
         {
-            new updateQuery[160];
-            mysql_format(gMySQL, updateQuery, sizeof(updateQuery),
-                "UPDATE `character_skills` SET `%s` = %d WHERE `char_id` = %d;",
+            new payload[160];
+            format(payload, sizeof(payload),
+                "{\"char_id\":%d,\"skill\":\"%s\",\"value\":%d}",
+                sPlayerSkillCharDbId[playerid],
                 sSkillMetaTable[_:skill][E_SMETA_SQL_COL],
-                clamped,
-                sPlayerSkillCharDbId[playerid]);
-            mysql_tquery(gMySQL, updateQuery);
+                clamped);
+            Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/characters/skills/modify", payload);
         }
     }
     return clamped;
@@ -478,13 +477,13 @@ stock Skills_Add(playerid, E_SKILL_TYPE:skill, delta)
 
     if (sPlayerSkillCharDbId[playerid] > 0 && DB_IsConnected())
     {
-        new updateQuery[160];
-        mysql_format(gMySQL, updateQuery, sizeof(updateQuery),
-            "UPDATE `character_skills` SET `%s` = %d WHERE `char_id` = %d;",
+        new payload[160];
+        format(payload, sizeof(payload),
+            "{\"char_id\":%d,\"skill\":\"%s\",\"value\":%d}",
+            sPlayerSkillCharDbId[playerid],
             sSkillMetaTable[_:skill][E_SMETA_SQL_COL],
-            newVal,
-            sPlayerSkillCharDbId[playerid]);
-        mysql_tquery(gMySQL, updateQuery);
+            newVal);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/characters/skills/modify", payload);
     }
 
     return newVal;
@@ -576,28 +575,10 @@ stock Skills_InsertInitialRow(playerid, char_db_id)
         return 1;
     }
 
-    sSkillsSqlBuffer[0] = EOS;
-    strcat(sSkillsSqlBuffer, "INSERT INTO `character_skills` (`char_id`", sizeof(sSkillsSqlBuffer));
-
-    new chunk[64];
-    for (new i = 0; i < _:MAX_SKILL_TYPES; i++)
+    if (Internal_BuildSkillsUpdateQuery(playerid, char_db_id, sSkillsSqlBuffer, sizeof(sSkillsSqlBuffer)))
     {
-        format(chunk, sizeof(chunk), ", `%s`", sSkillMetaTable[i][E_SMETA_SQL_COL]);
-        strcat(sSkillsSqlBuffer, chunk, sizeof(sSkillsSqlBuffer));
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/characters/skills/save", sSkillsSqlBuffer);
     }
-
-    format(chunk, sizeof(chunk), ") VALUES (%d", char_db_id);
-    strcat(sSkillsSqlBuffer, chunk, sizeof(sSkillsSqlBuffer));
-
-    for (new i = 0; i < _:MAX_SKILL_TYPES; i++)
-    {
-        format(chunk, sizeof(chunk), ", %d", sPlayerSkills[playerid][i]);
-        strcat(sSkillsSqlBuffer, chunk, sizeof(sSkillsSqlBuffer));
-    }
-
-    strcat(sSkillsSqlBuffer, ") ON DUPLICATE KEY UPDATE `stamina` = VALUES(`stamina`), `muscle` = VALUES(`muscle`);", sizeof(sSkillsSqlBuffer));
-
-    mysql_tquery(gMySQL, sSkillsSqlBuffer);
     return 1;
 }
 
@@ -616,12 +597,19 @@ stock Skills_LoadFromDB(playerid, char_db_id)
         return 1;
     }
 
-    mysql_format(gMySQL, sSkillsSqlBuffer, sizeof(sSkillsSqlBuffer),
-        "SELECT * FROM `character_skills` WHERE `char_id` = %d LIMIT 1;",
-        char_db_id);
-
-    mysql_tquery(gMySQL, sSkillsSqlBuffer, "OnCharacterSkillsLoaded", "ddd",
-        playerid, char_db_id, Config_GetPlayerSessionToken(playerid));
+    new endpoint[64];
+    format(endpoint, sizeof(endpoint), "/characters/skills?char_id=%d", char_db_id);
+    Engine_RequestAsync(
+        playerid,
+        Config_GetPlayerSessionToken(playerid),
+        "GET",
+        endpoint,
+        "{}",
+        "OnCharacterSkillsLoaded",
+        "ddd",
+        playerid,
+        char_db_id,
+        Config_GetPlayerSessionToken(playerid));
     return 1;
 }
 
@@ -639,7 +627,7 @@ stock Skills_SaveAllAsync(playerid)
 
     if (Internal_BuildSkillsUpdateQuery(playerid, charDbId, sSkillsSqlBuffer, sizeof(sSkillsSqlBuffer)))
     {
-        mysql_tquery(gMySQL, sSkillsSqlBuffer);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/characters/skills/save", sSkillsSqlBuffer);
     }
     return 1;
 }

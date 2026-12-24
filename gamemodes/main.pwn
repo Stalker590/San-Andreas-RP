@@ -1,10 +1,10 @@
 /*
  * =============================================================================
- *  SAN ANDREAS RP — Точка входа игрового режима и оркестратор модулей
- *  Файл:      gamemodes/main.pwn
- *  Фаза:      ROADMAP [0.1, 0.2, 0.5] — Инфраструктура, C++ компоненты, точка входа
- *  Кодировка: Windows-1251 (CP1251). Сохранять СТРОГО в CP1251 без BOM!
- *  Сборка:    ./build.sh (qawno/pawncc -O2 -d1 -;+ -(+ -t4 -Z+ -E)
+ *  SAN ANDREAS RP - Thin Game Server Entry Point & Module Orchestrator
+ *  File:      gamemodes/main.pwn
+ *  Phase:     ROADMAP [0.1, 0.2, 0.5, 16.3] - Infrastructure, sarp_bridge, Entry Point
+ *  Encoding:  Windows-1251 (CP1251) without BOM
+ *  Build:     ./build.sh (qawno/pawncc -O2 -d1 -;+ -(+ -t4 -Z+ -E)
  * =============================================================================
  */
 
@@ -13,56 +13,34 @@
 #endif
 #define _main_gamemode_included
 
-// =============================================================================
-//  1. ПАМЯТЬ АБСТРАКТНОЙ МАШИНЫ И БАЗОВЫЕ ЛИМИТЫ ДО ПОДКЛЮЧЕНИЯ БИБЛИОТЕК
-// =============================================================================
-
-// Выделение стека и кучи: 131072 ячеек (512 КБ) для глубоких рекурсивных
-// расчетов массы хранилищ и больших буферов SQL-транзакций.
 #pragma dynamic 131072
 
-// Жесткий лимит слотов игроков (обязан совпадать с "max_players" в config.json).
 #if !defined MAX_PLAYERS
     #define MAX_PLAYERS                         (500)
 #endif
 
-// Подавление информационных сообщений YSI при сборке
-// YSI CGen buffer: required for large y_hooks callback chains (Phase 5+)
-#define CGEN_MEMORY (50000)
+#define CGEN_MEMORY                             (50000)
 #define YSI_NO_OPTIMISATION_MESSAGE
 #define YSI_NO_VERSION_CHECK
 
-// =============================================================================
-//  2. ПОДКЛЮЧЕНИЕ ЯДРА OPEN.MP, C++ КОМПОНЕНТОВ И БИБЛИОТЕК YSI [0.2]
-// =============================================================================
-
 #include <open.mp>
 
-// C++ плагины и компоненты (6 обязательных компонентов по TECH_CONTEXT.MD 1.1)
-#include <a_mysql>
+#include <sarp_bridge>
 #include <streamer>
-// Pawn.CMD: enable OnPlayerCommandReceived callback for anti-cheat flood filtering.
 #include <Pawn.CMD>
 #include <Pawn.RakNet>
 #include <Pawn.Regex>
 #include <bcrypt>
 
-// Библиотеки YSI 5.x (декомпозиция колбеков, пулы O(1), таймеры, вариативные функции)
 #include <YSI_Coding\y_va>
 #include <YSI_Data\y_iterate>
 #include <YSI_Coding\y_timers>
 #include <YSI_Coding\y_hooks>
 
-// =============================================================================
-//  3. КОНСТАНТЫ И МАКРОСЫ ТОЧКИ ВХОДА
-// =============================================================================
-
 #define SERVER_GAMEMODE_TEXT                    "SAN ANDREAS RP | English World"
-#define SERVER_VERSION_STRING                   "1.0.0-phase10"
+#define SERVER_VERSION_STRING                   "1.2.0-phase16"
 #define SERVER_LOG_PREFIX                       "[SA:RP]"
 
-#define MYSQL_PLUGIN_RELEASE_TAG                "R41-4"
-#define MYSQL_ASYNC_POOL_THREADS                (12)
 #define BCRYPT_WORK_FACTOR                      (12)
 #define STREAMER_DEFAULT_VISIBLE_OBJECTS        (1000)
 #define STREAMER_DEFAULT_TICK_RATE              (50)
@@ -71,13 +49,9 @@
 #define COLOR_SERVER_INFO                       (0x88CCFFFF)
 #define COLOR_SERVER_SUCCESS                    (0x66CC66FF)
 
-// =============================================================================
-//  4. ПЕРЕЧИСЛЕНИЯ И БАЗОВЫЙ API ТОЧКИ ВХОДА (ДО ПОДКЛЮЧЕНИЯ МОДУЛЕЙ)
-// =============================================================================
-
 enum E_SERVER_BOOT_STATE
 {
-    bool:E_BOOT_MYSQL_OK,
+    bool:E_BOOT_BRIDGE_OK,
     bool:E_BOOT_STREAMER_OK,
     bool:E_BOOT_PAWNCMD_OK,
     bool:E_BOOT_PAWNRAKNET_OK,
@@ -104,20 +78,14 @@ stock Main_GetUptimeSeconds()
     return sServerBootState[E_BOOT_UPTIME_SECONDS];
 }
 
-// =============================================================================
-//  5. ПОДКЛЮЧЕНИЕ МОДУЛЕЙ СНИЗУ ВВЕРХ (core -> entities -> systems -> ui) [0.5]
-//     Используется #tryinclude для безусловной компиляции каркаса на Фазе 0
-//     и бесшовной активации каждого модуля по мере реализации Фаз 1..9.
-// =============================================================================
-
-// Слой 1: Ядро сервера (core/)
+// Layer 1: Core & sarpEngine Bridge (mod_bridge BEFORE mod_database & mod_audit)
 #tryinclude "modules/core/mod_config.pwn"
 #tryinclude "modules/core/mod_utils.pwn"
+#tryinclude "modules/core/mod_bridge.pwn"
 #tryinclude "modules/core/mod_database.pwn"
 #tryinclude "modules/core/mod_audit.pwn"
-#tryinclude "modules/core/mod_bridge.pwn"
 
-// Слой 2: Базовые сущности и хранилища (entities/)
+// Layer 2: Domain Entities & Polymorphic Storages (entities/)
 #tryinclude "modules/entities/mod_items.pwn"
 #tryinclude "modules/entities/mod_storage.pwn"
 #tryinclude "modules/entities/mod_account.pwn"
@@ -127,7 +95,7 @@ stock Main_GetUptimeSeconds()
 #tryinclude "modules/entities/mod_vehicles.pwn"
 #tryinclude "modules/entities/mod_properties.pwn"
 
-// Слой 3: Игровые и экономические системы (systems/)
+// Layer 3: Gameplay & Zero-Faucet Economic Systems (systems/)
 #tryinclude "modules/systems/mod_survival.pwn"
 #tryinclude "modules/systems/mod_weapons.pwn"
 #tryinclude "modules/systems/mod_medical.pwn"
@@ -142,41 +110,27 @@ stock Main_GetUptimeSeconds()
 #tryinclude "modules/systems/mod_telecom.pwn"
 #tryinclude "modules/systems/mod_admin.pwn"
 
-// Слой 4: Пользовательский интерфейс и команды (ui/)
+// Layer 4: Text-First English UI & Commands (ui/)
 #tryinclude "modules/ui/mod_hud.pwn"
 #tryinclude "modules/ui/mod_dialogs.pwn"
 #tryinclude "modules/ui/mod_commands.pwn"
 #tryinclude "modules/ui/mod_admin_panel.pwn"
 #tryinclude "modules/ui/mod_main_menu.pwn"
 
-// Phase 9: network anti-cheat depends on every previous phase, so load it last.
+// Layer 5: Network Packet Anti-Cheat (Pawn.RakNet)
 #tryinclude "modules/core/mod_anticheat.pwn"
 
 #include <YSI_Coding\y_hooks>
 
-// =============================================================================
-//  6. ВНУТРЕННИЕ ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ (static stock)
-// =============================================================================
-
 static stock Internal_ConfigureWorldRules()
 {
     SetGameModeText(SERVER_GAMEMODE_TEXT);
-
-    // Zero-Faucet инвариант: отключение генерации денег за трюки в интерьерах и мире
     EnableStuntBonusForAll(false);
-
-    // Отключение стандартных желтых маркеров входа/выхода GTA SA
     DisableInteriorEnterExits();
-
-    // Полный серверный контроль над двигателем и фарами транспорта
     ManualVehicleEngineAndLights();
-
-    // Настройка отображения серверных тегов имен
     ShowNameTags(true);
     SetNameTagDrawDistance(15.0);
     ShowPlayerMarkers(PLAYER_MARKERS_MODE_OFF);
-
-    // Регистрация базового системного класса спавна для корректного перехвата OnPlayerRequestClass
     AddPlayerClass(26, 1742.90, -1862.40, 13.57, 0.0, WEAPON_FIST, 0, WEAPON_FIST, 0, WEAPON_FIST, 0);
 }
 
@@ -186,22 +140,21 @@ static stock Internal_VerifyComponentsAndLibs()
     printf("%s Starting self-diagnostics of C++ components and YSI libraries (v%s)...",
         SERVER_LOG_PREFIX, SERVER_VERSION_STRING);
 
-    // 1. Проверка компонента MySQL (BlueG R41-4+) через нативный вызов mysql_init_options()
-    mysql_log(ERROR | WARNING);
-    new const MySQLOpt:mysqlOpt = mysql_init_options();
-    if (mysqlOpt != MySQLOpt:0)
-    {
-        mysql_set_option(mysqlOpt, POOL_SIZE, MYSQL_ASYNC_POOL_THREADS);
-        mysql_set_option(mysqlOpt, AUTO_RECONNECT, true);
-        sServerBootState[E_BOOT_MYSQL_OK] = true;
-    }
-    printf("%s [1/6] MySQL component (%s): %s (thread pool = %d, session charset = cp1251).",
+    new realmId[24];
+    new engineUrl[128];
+    Bridge_GetRealmId(realmId, sizeof(realmId));
+    Bridge_GetEngineUrl(engineUrl, sizeof(engineUrl));
+    sServerBootState[E_BOOT_BRIDGE_OK] = Engine_HealthCheck();
+    printf("%s [Bridge] Connected to sarpEngine (realm=%s): %s",
         SERVER_LOG_PREFIX,
-        MYSQL_PLUGIN_RELEASE_TAG,
-        sServerBootState[E_BOOT_MYSQL_OK] ? ("loaded") : ("ERROR"),
-        MYSQL_ASYNC_POOL_THREADS);
+        realmId,
+        sServerBootState[E_BOOT_BRIDGE_OK] ? ("OK") : ("ERROR"));
+    printf("%s [1/6] sarp_bridge component: %s (url = %s, realm = %s, transcoder = CP1251<->UTF-8).",
+        SERVER_LOG_PREFIX,
+        sServerBootState[E_BOOT_BRIDGE_OK] ? ("loaded") : ("ERROR"),
+        engineUrl,
+        realmId);
 
-    // 2. Проверка компонента Streamer (Incognito v2.9.6+)
     Streamer_SetTickRate(STREAMER_DEFAULT_TICK_RATE);
     Streamer_SetVisibleItems(STREAMER_TYPE_OBJECT, STREAMER_DEFAULT_VISIBLE_OBJECTS);
     new const streamerTickRate = Streamer_GetTickRate();
@@ -212,7 +165,6 @@ static stock Internal_VerifyComponentsAndLibs()
         streamerTickRate,
         STREAMER_DEFAULT_VISIBLE_OBJECTS);
 
-    // 3. Проверка процессора команд Pawn.CMD
     sServerBootState[E_BOOT_PAWNCMD_OK] = (PAWNCMD_INCLUDE_VERSION > 0);
     printf("%s [3/6] Pawn.CMD component: loaded (version %d.%d.%d).",
         SERVER_LOG_PREFIX,
@@ -220,7 +172,6 @@ static stock Internal_VerifyComponentsAndLibs()
         (PAWNCMD_INCLUDE_VERSION >> 8) & 0xFF,
         PAWNCMD_INCLUDE_VERSION & 0xFF);
 
-    // 4. Проверка сетевого перехватчика Pawn.RakNet
     sServerBootState[E_BOOT_PAWNRAKNET_OK] = (PAWNRAKNET_INCLUDE_VERSION > 0);
     printf("%s [4/6] Pawn.RakNet component: loaded (version %d.%d.%d).",
         SERVER_LOG_PREFIX,
@@ -228,7 +179,6 @@ static stock Internal_VerifyComponentsAndLibs()
         (PAWNRAKNET_INCLUDE_VERSION >> 8) & 0xFF,
         PAWNRAKNET_INCLUDE_VERSION & 0xFF);
 
-    // 5. Проверка регулярных выражений Pawn.Regex (валидация эталонного RP-имени)
     new Regex:rpNameRegex = Regex_New("^[A-Z][a-z]+_[A-Z][a-z]+$");
     if (rpNameRegex != Regex:0)
     {
@@ -241,13 +191,11 @@ static stock Internal_VerifyComponentsAndLibs()
         SERVER_LOG_PREFIX,
         sServerBootState[E_BOOT_PAWNREGEX_OK] ? ("loaded") : ("ERROR"));
 
-    // 6. Инициализация и проверка bcrypt (cost = 12) + проверка ABI передачи аргументов (playerid, token)
     bcrypt_set_thread_limit(4);
     bcrypt_hash(0, "OnStartupBcryptHashPing", "SARP_Bcrypt_Init_Check", BCRYPT_WORK_FACTOR, "d", 777);
     printf("%s [6/6] bcrypt component: thread pool = 4, hash test started (cost = %d)...",
         SERVER_LOG_PREFIX, BCRYPT_WORK_FACTOR);
 
-    // 7. Проверка итераторов YSI (y_iterate) и запуск тестового таймера (y_timers)
     Iter_Init(sStartupProbeIter);
     Iter_Add(sStartupProbeIter, 3);
     Iter_Add(sStartupProbeIter, 7);
@@ -284,10 +232,6 @@ static stock Internal_FlushAllDirtyBeforeExit()
     printf("%s All state buffers have been synchronized successfully.", SERVER_LOG_PREFIX);
 }
 
-// =============================================================================
-//  8. АСИНХРОННЫЕ КОЛБЕКИ САМОТЕСТИРОВАНИЯ (forward / public)
-// =============================================================================
-
 forward OnStartupBcryptHashPing(playerid, testToken);
 public OnStartupBcryptHashPing(playerid, testToken)
 {
@@ -320,10 +264,6 @@ public OnStartupBcryptVerifyPing(playerid, bool:success, testToken)
     return 1;
 }
 
-// =============================================================================
-//  9. ТОЧКА ВХОДА И СИСТЕМНЫЕ КОЛБЕКИ
-// =============================================================================
-
 main()
 {
     printf("%s Game mode entry point loaded (main.amx, build %s).",
@@ -339,7 +279,6 @@ public OnGameModeInit()
 
     new const configuredSlots = GetMaxPlayers();
 
-    // Защита от переполнения статических пулов [MAX_PLAYERS]
     if (configuredSlots > MAX_PLAYERS)
     {
         printf("%s [FATAL] max_players (%d) in config.json exceeds MAX_PLAYERS (%d). Emergency shutdown.",
@@ -381,10 +320,6 @@ hook OnPlayerConnect(playerid)
     return 1;
 }
 
-// =============================================================================
-//  10. БАЗОВЫЕ КОМАНДЫ И СЕРВЕРНЫЕ ТАЙМЕРЫ (Pawn.CMD & y_timers)
-// =============================================================================
-
 timer OnStartupYsiTimerPing[500]()
 {
     sServerBootState[E_BOOT_YSI_TIMERS_OK] = true;
@@ -392,9 +327,6 @@ timer OnStartupYsiTimerPing[500]()
         SERVER_LOG_PREFIX);
 }
 
-// Глобальный минутный обработчик: котировки портов и контракты логистики.
-// Вызывается из Tick_Minute, а также из счетчика Tick_Second как страховка,
-// если платформа не доставляет таймер с интервалом 60000 мс.
 static stock Internal_RunMinuteSystems()
 {
     new const nowTick = GetTickCount();
@@ -414,7 +346,6 @@ static stock Internal_RunMinuteSystems()
     return 1;
 }
 
-// Глобальный быстрый тик (250 мс): античит, контроль оружия и заклинивания
 task Tick_Fast[250]()
 {
     if (sServerBootState[E_BOOT_IS_SHUTTING_DOWN])
@@ -423,7 +354,6 @@ task Tick_Fast[250]()
     }
 }
 
-// Глобальный секундный тик (1000 мс): кровотечения, крафт, счетчик активного времени (Warrant Decay)
 task Tick_Second[1000]()
 {
     if (sServerBootState[E_BOOT_IS_SHUTTING_DOWN])
@@ -440,7 +370,6 @@ task Tick_Second[1000]()
     }
 }
 
-// Глобальный минутный тик (60000 мс): голод/жажда, котировки портов, пакетный сброс is_dirty
 task Tick_Minute[60000]()
 {
     if (sServerBootState[E_BOOT_IS_SHUTTING_DOWN])

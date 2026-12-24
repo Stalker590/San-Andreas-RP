@@ -721,155 +721,92 @@ static stock Internal_SeedBuiltinOrganizations()
 
 static stock Internal_LoadOrganizationsSync()
 {
-    if (!DB_IsConnected())
+    if (!Engine_CallSyncInit("GET", "/organizations/list", "{}"))
     {
-        Internal_SeedBuiltinOrganizations();
-        printf("%s [Systems/Factions] The database is unavailable: 21 system factions from the built-in registry have been loaded.",
+        printf("%s [Systems/Factions] [ERROR] Failed to fetch /api/v1/organizations/list from sarpEngine!",
             SERVER_LOG_PREFIX);
         return 0;
     }
 
-    sOrgExtendedMarkersSchema = false;
-    new const Cache:colCache = mysql_query(gMySQL,
-        "SELECT COUNT(*) AS `cnt` FROM `information_schema`.`COLUMNS` WHERE `TABLE_SCHEMA` = DATABASE() AND `TABLE_NAME` = 'organizations' AND `COLUMN_NAME` = 'vault_x';",
-        true);
-    if (cache_is_valid(colCache))
+    sOrgExtendedMarkersSchema = true;
+    new const maxOrgId = Bridge_RespGetInt("max_org_id", 0);
+    new const maxRankId = Bridge_RespGetInt("max_rank_id", 0);
+    sNextOrgDbId = (maxOrgId >= 21) ? (maxOrgId + 1) : 22;
+    sNextRankDbId = (maxRankId > 0) ? (maxRankId + 1) : 1;
+
+    new const orgRows = Bridge_RespArraySize("organizations");
+    for (new r = 0; r < orgRows; r++)
     {
-        new colCnt = 0;
-        cache_get_value_name_int(0, "cnt", colCnt);
-        sOrgExtendedMarkersSchema = (colCnt > 0);
-        cache_delete(colCache);
+        new name[ORG_NAME_LEN], tag[ORG_TAG_LEN], statusStr[24];
+        new vIntCode[48], aIntCode[48];
+
+        new const orgId = Bridge_RespArrayGetInt("organizations", r, "id");
+        Bridge_RespArrayGetString("organizations", r, "name", name, sizeof(name));
+        Bridge_RespArrayGetString("organizations", r, "tag", tag, sizeof(tag));
+        Bridge_RespArrayGetString("organizations", r, "legal_status", statusStr, sizeof(statusStr));
+        new const isPermanentInt = Bridge_RespArrayGetInt("organizations", r, "is_permanent");
+        new const flags = Bridge_RespArrayGetInt("organizations", r, "charter_flags");
+        new const vaultDbId = Bridge_RespArrayGetInt("organizations", r, "vault_storage_id");
+        new const bankBalance = Bridge_RespArrayGetInt("organizations", r, "bank_balance_usd");
+        new const frozenInt = Bridge_RespArrayGetInt("organizations", r, "is_bank_frozen");
+        new const radioFreq = Bridge_RespArrayGetInt("organizations", r, "radio_freq");
+        new const Float:hqX = Bridge_RespArrayGetFloat("organizations", r, "hq_x");
+        new const Float:hqY = Bridge_RespArrayGetFloat("organizations", r, "hq_y");
+        new const Float:hqZ = Bridge_RespArrayGetFloat("organizations", r, "hq_z");
+
+        new const Float:vx = Bridge_RespArrayGetFloat("organizations", r, "vault_x");
+        new const Float:vy = Bridge_RespArrayGetFloat("organizations", r, "vault_y");
+        new const Float:vz = Bridge_RespArrayGetFloat("organizations", r, "vault_z");
+        Bridge_RespArrayGetString("organizations", r, "vault_interior_code", vIntCode, sizeof(vIntCode));
+        new const vInt = (vIntCode[0] != '\0') ? Bridge_ResolveInteriorId(vIntCode) : 0;
+        new const vVw = Bridge_RespArrayGetInt("organizations", r, "vault_dimension");
+
+        new const Float:ax = Bridge_RespArrayGetFloat("organizations", r, "armory_x");
+        new const Float:ay = Bridge_RespArrayGetFloat("organizations", r, "armory_y");
+        new const Float:az = Bridge_RespArrayGetFloat("organizations", r, "armory_z");
+        Bridge_RespArrayGetString("organizations", r, "armory_interior_code", aIntCode, sizeof(aIntCode));
+        new const aInt = (aIntCode[0] != '\0') ? Bridge_ResolveInteriorId(aIntCode) : 0;
+        new const aVw = Bridge_RespArrayGetInt("organizations", r, "armory_dimension");
+
+        Internal_AddOrganization(
+            orgId,
+            name,
+            tag,
+            E_ORG_LEGAL_STATUS:Internal_ParseLegalStatus(statusStr),
+            (isPermanentInt != 0),
+            flags,
+            vaultDbId,
+            bankBalance,
+            (frozenInt != 0),
+            radioFreq,
+            hqX, hqY, hqZ,
+            vx, vy, vz, vInt, vVw,
+            ax, ay, az, aInt, aVw);
     }
 
-    new const Cache:maxCache = mysql_query(gMySQL,
-        "SELECT (SELECT IFNULL(MAX(`id`), 0) FROM `organizations`) AS `max_org`, (SELECT IFNULL(MAX(`id`), 0) FROM `organization_ranks`) AS `max_rank`;",
-        true);
-    if (cache_is_valid(maxCache))
+    new const rankRows = Bridge_RespArraySize("ranks");
+    for (new r = 0; r < rankRows; r++)
     {
-        new maxOrgId = 0, maxRankId = 0;
-        cache_get_value_name_int(0, "max_org", maxOrgId);
-        cache_get_value_name_int(0, "max_rank", maxRankId);
-        sNextOrgDbId = maxOrgId + 1;
-        sNextRankDbId = maxRankId + 1;
-        cache_delete(maxCache);
-    }
+        new title[ORG_RANK_TITLE_LEN];
+        new const rankId = Bridge_RespArrayGetInt("ranks", r, "id");
+        new const orgId = Bridge_RespArrayGetInt("ranks", r, "org_id");
+        new const rankOrder = Bridge_RespArrayGetInt("ranks", r, "rank_order");
+        Bridge_RespArrayGetString("ranks", r, "title", title, sizeof(title));
+        new const salary = Bridge_RespArrayGetInt("ranks", r, "salary_usd");
+        new const permissions = Bridge_RespArrayGetInt("ranks", r, "permissions_mask");
 
-    new Cache:orgCache;
-    if (sOrgExtendedMarkersSchema)
-    {
-        orgCache = mysql_query(gMySQL,
-            "SELECT `id`, `name`, `tag`, `legal_status`, `is_permanent`, `charter_flags`, `vault_storage_id`, `bank_balance_usd`, `is_bank_frozen`, `radio_freq`, `hq_x`, `hq_y`, `hq_z`, IFNULL(`vault_x`, 0.0) AS `vx`, IFNULL(`vault_y`, 0.0) AS `vy`, IFNULL(`vault_z`, 0.0) AS `vz`, IFNULL(`vault_interior`, 0) AS `vint`, IFNULL(`vault_vw`, 0) AS `vvw`, IFNULL(`armory_x`, 0.0) AS `ax`, IFNULL(`armory_y`, 0.0) AS `ay`, IFNULL(`armory_z`, 0.0) AS `az`, IFNULL(`armory_interior`, 0) AS `aint`, IFNULL(`armory_vw`, 0) AS `avw` FROM `organizations` ORDER BY `id` ASC;",
-            true);
-    }
-    else
-    {
-        orgCache = mysql_query(gMySQL,
-            "SELECT `id`, `name`, `tag`, `legal_status`, `is_permanent`, `charter_flags`, `vault_storage_id`, `bank_balance_usd`, `is_bank_frozen`, `radio_freq`, `hq_x`, `hq_y`, `hq_z` FROM `organizations` ORDER BY `id` ASC;",
-            true);
-    }
-
-    if (cache_is_valid(orgCache))
-    {
-        new rows = 0;
-        cache_get_row_count(rows);
-        for (new r = 0; r < rows; r++)
+        new const orgSlot = Organizations_FindByDbId(orgId);
+        if (orgSlot >= 0)
         {
-            new orgId, isPermanentInt, flags, vaultDbId, bankBalance, frozenInt, radioFreq;
-            new Float:hqX, Float:hqY, Float:hqZ;
-            new Float:vx = 0.0, Float:vy = 0.0, Float:vz = 0.0, vInt = 0, vVw = 0;
-            new Float:ax = 0.0, Float:ay = 0.0, Float:az = 0.0, aInt = 0, aVw = 0;
-            new name[ORG_NAME_LEN], tag[ORG_TAG_LEN], statusStr[24];
-
-            cache_get_value_name_int(r, "id", orgId);
-            cache_get_value_name(r, "name", name, sizeof(name));
-            cache_get_value_name(r, "tag", tag, sizeof(tag));
-            cache_get_value_name(r, "legal_status", statusStr, sizeof(statusStr));
-            cache_get_value_name_int(r, "is_permanent", isPermanentInt);
-            cache_get_value_name_int(r, "charter_flags", flags);
-            cache_get_value_name_int(r, "vault_storage_id", vaultDbId);
-            cache_get_value_name_int(r, "bank_balance_usd", bankBalance);
-            cache_get_value_name_int(r, "is_bank_frozen", frozenInt);
-            cache_get_value_name_int(r, "radio_freq", radioFreq);
-            cache_get_value_name_float(r, "hq_x", hqX);
-            cache_get_value_name_float(r, "hq_y", hqY);
-            cache_get_value_name_float(r, "hq_z", hqZ);
-
-            if (sOrgExtendedMarkersSchema)
-            {
-                cache_get_value_name_float(r, "vx", vx);
-                cache_get_value_name_float(r, "vy", vy);
-                cache_get_value_name_float(r, "vz", vz);
-                cache_get_value_name_int(r, "vint", vInt);
-                cache_get_value_name_int(r, "vvw", vVw);
-                cache_get_value_name_float(r, "ax", ax);
-                cache_get_value_name_float(r, "ay", ay);
-                cache_get_value_name_float(r, "az", az);
-                cache_get_value_name_int(r, "aint", aInt);
-                cache_get_value_name_int(r, "avw", aVw);
-            }
-
-            Internal_AddOrganization(
-                orgId,
-                name,
-                tag,
-                E_ORG_LEGAL_STATUS:Internal_ParseLegalStatus(statusStr),
-                (isPermanentInt != 0),
-                flags,
-                vaultDbId,
-                bankBalance,
-                (frozenInt != 0),
-                radioFreq,
-                hqX, hqY, hqZ,
-                vx, vy, vz, vInt, vVw,
-                ax, ay, az, aInt, aVw);
+            Internal_AddRank(orgSlot, rankId, rankOrder, title, salary, permissions);
         }
-        cache_delete(orgCache);
     }
 
-    new const Cache:rankCache = mysql_query(gMySQL,
-        "SELECT `id`, `org_id`, `rank_order`, `title`, `salary_usd`, `permissions_mask` FROM `organization_ranks` ORDER BY `org_id` ASC, `rank_order` ASC;",
-        true);
-
-    if (cache_is_valid(rankCache))
+    foreach (new orgSlot : OrganizationIter)
     {
-        new rows = 0;
-        cache_get_row_count(rows);
-        for (new r = 0; r < rows; r++)
+        if (sOrgs[orgSlot][E_ORG_VALID] && sOrgs[orgSlot][E_ORG_RANK_COUNT] == 0)
         {
-            new rankId, orgId, rankOrder, salary;
-            new permissions;
-            new title[ORG_RANK_TITLE_LEN];
-
-            cache_get_value_name_int(r, "id", rankId);
-            cache_get_value_name_int(r, "org_id", orgId);
-            cache_get_value_name_int(r, "rank_order", rankOrder);
-            cache_get_value_name(r, "title", title, sizeof(title));
-            cache_get_value_name_int(r, "salary_usd", salary);
-            cache_get_value_name_int(r, "permissions_mask", permissions);
-
-            new const orgSlot = Organizations_FindByDbId(orgId);
-            if (orgSlot >= 0)
-            {
-                Internal_AddRank(orgSlot, rankId, rankOrder, title, salary, permissions);
-            }
-        }
-        cache_delete(rankCache);
-    }
-
-    if (Iter_Count(OrganizationIter) == 0)
-    {
-        Internal_SeedBuiltinOrganizations();
-        printf("%s [Systems/Factions] The factions table is empty: the built-in registry of 21 factions has been applied.",
-            SERVER_LOG_PREFIX);
-    }
-    else
-    {
-        foreach (new orgSlot : OrganizationIter)
-        {
-            if (sOrgs[orgSlot][E_ORG_VALID] && sOrgs[orgSlot][E_ORG_RANK_COUNT] == 0)
-            {
-                Internal_SeedDefaultRanks(orgSlot);
-            }
+            Internal_SeedDefaultRanks(orgSlot);
         }
     }
     return 1;
@@ -1187,11 +1124,9 @@ stock bool:Organizations_AddBankBalance(org_db_id, amount)
     sOrgs[slot][E_ORG_BANK_BALANCE_USD] += amount;
     if (DB_IsConnected())
     {
-        new query[192];
-        mysql_format(gMySQL, query, sizeof(query),
-            "UPDATE `organizations` SET `bank_balance_usd` = `bank_balance_usd` + %d WHERE `id` = %d;",
-            amount, org_db_id);
-        mysql_tquery(gMySQL, query);
+        new payload[128];
+        format(payload, sizeof(payload), "{\"id\":%d,\"bank_balance_delta\":%d}", org_db_id, amount);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/organizations/save", payload);
     }
     return true;
 }
@@ -1211,11 +1146,9 @@ stock bool:Organizations_TakeBankBalance(org_db_id, amount)
     sOrgs[slot][E_ORG_BANK_BALANCE_USD] -= amount;
     if (DB_IsConnected())
     {
-        new query[224];
-        mysql_format(gMySQL, query, sizeof(query),
-            "UPDATE `organizations` SET `bank_balance_usd` = `bank_balance_usd` - %d WHERE `id` = %d AND `bank_balance_usd` >= %d AND `is_bank_frozen` = 0;",
-            amount, org_db_id, amount);
-        mysql_tquery(gMySQL, query);
+        new payload[128];
+        format(payload, sizeof(payload), "{\"id\":%d,\"bank_balance_delta\":-%d}", org_db_id, amount);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/organizations/save", payload);
     }
     return true;
 }
@@ -1230,11 +1163,12 @@ stock Organizations_SetBankFrozen(org_db_id, bool:frozen)
     sOrgs[slot][E_ORG_BANK_FROZEN] = frozen;
     if (DB_IsConnected())
     {
-        new query[160];
-        mysql_format(gMySQL, query, sizeof(query),
-            "UPDATE `organizations` SET `is_bank_frozen` = %d WHERE `id` = %d;",
-            frozen ? 1 : 0, org_db_id);
-        mysql_tquery(gMySQL, query);
+        new payload[128];
+        format(payload, sizeof(payload),
+            "{\"id\":%d,\"is_bank_frozen\":%s}",
+            org_db_id,
+            frozen ? ("true") : ("false"));
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/organizations/save", payload);
     }
     return 1;
 }
@@ -1260,11 +1194,9 @@ stock Organizations_SetCharterFlag(org_db_id, E_CHARTER_FLAGS:flag, bool:enabled
 
     if (DB_IsConnected())
     {
-        new query[160];
-        mysql_format(gMySQL, query, sizeof(query),
-            "UPDATE `organizations` SET `charter_flags` = %d WHERE `id` = %d;",
-            flags, org_db_id);
-        mysql_tquery(gMySQL, query);
+        new payload[128];
+        format(payload, sizeof(payload), "{\"id\":%d,\"charter_flags\":%d}", org_db_id, flags);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/organizations/save", payload);
     }
     return 1;
 }
@@ -1279,12 +1211,10 @@ stock Organizations_SetLegalStatus(org_db_id, E_ORG_LEGAL_STATUS:status)
     sOrgs[slot][E_ORG_STATUS] = status;
     if (DB_IsConnected())
     {
-        new statusStr[24], query[160];
+        new statusStr[24], payload[128];
         Organizations_GetStatusString(status, statusStr, sizeof(statusStr));
-        mysql_format(gMySQL, query, sizeof(query),
-            "UPDATE `organizations` SET `legal_status` = '%e' WHERE `id` = %d;",
-            statusStr, org_db_id);
-        mysql_tquery(gMySQL, query);
+        format(payload, sizeof(payload), "{\"id\":%d,\"legal_status\":\"%s\"}", org_db_id, statusStr);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/organizations/save", payload);
     }
     return 1;
 }
@@ -2045,12 +1975,12 @@ static stock Internal_CreateRankDialog(playerid)
         sOrgRanks[slot][r][E_ORG_RANK_ORDER]++;
         if (DB_IsConnected())
         {
-            new shiftQuery[192];
-            mysql_format(gMySQL, shiftQuery, sizeof(shiftQuery),
-                "UPDATE `organization_ranks` SET `rank_order` = %d WHERE `id` = %d;",
-                sOrgRanks[slot][r][E_ORG_RANK_ORDER],
-                sOrgRanks[slot][r][E_ORG_RANK_DB_ID]);
-            mysql_pquery(gMySQL, shiftQuery);
+            new shiftPayload[128];
+            format(shiftPayload, sizeof(shiftPayload),
+                "{\"action\":\"update\",\"id\":%d,\"rank_order\":%d}",
+                sOrgRanks[slot][r][E_ORG_RANK_DB_ID],
+                sOrgRanks[slot][r][E_ORG_RANK_ORDER]);
+            Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/organizations/ranks/save", shiftPayload);
         }
     }
 
@@ -2072,11 +2002,11 @@ static stock Internal_CreateRankDialog(playerid)
 
     if (DB_IsConnected())
     {
-        new query[320];
-        mysql_format(gMySQL, query, sizeof(query),
-            "INSERT INTO `organization_ranks` (`id`, `org_id`, `rank_order`, `title`, `salary_usd`, `permissions_mask`) VALUES (%d, %d, %d, '%e', 0, %d);",
-            rankId, orgId, rankOrder, "New position", _:ORG_PERM_RADIO);
-        mysql_pquery(gMySQL, query);
+        new payload[256];
+        format(payload, sizeof(payload),
+            "{\"action\":\"create\",\"id\":%d,\"org_id\":%d,\"rank_order\":%d,\"title\":\"New position\",\"salary_usd\":0,\"permissions_mask\":%d}",
+            rankId, orgId, rankOrder, _:ORG_PERM_RADIO);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/organizations/ranks/save", payload);
     }
 
     Audit_Log(Character_GetId(playerid), "ORG_RANK_CREATE", "ORG", "ORG_RANK", 0, rankOrder, "New position created");
@@ -2131,11 +2061,9 @@ static stock Internal_DeleteRank(playerid, rank_index)
 
     if (DB_IsConnected())
     {
-        new query[384];
-        mysql_format(gMySQL, query, sizeof(query),
-            "START TRANSACTION; UPDATE `characters` SET `org_rank_id` = NULL WHERE `org_rank_id` = %d; DELETE FROM `organization_ranks` WHERE `id` = %d; COMMIT;",
-            rankDbId, rankDbId);
-        mysql_tquery(gMySQL, query);
+        new payload[96];
+        format(payload, sizeof(payload), "{\"action\":\"delete\",\"id\":%d}", rankDbId);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/organizations/ranks/save", payload);
     }
 
     Audit_Log(Character_GetId(playerid), "ORG_RANK_DELETE", "ORG", "ORG_RANK", 0, rankOrder, "Organization position deleted");
@@ -2166,11 +2094,13 @@ static stock Internal_ApplyRankTitle(playerid, rank_index, const title[])
     format(sOrgRanks[slot][rank_index][E_ORG_RANK_TITLE], ORG_RANK_TITLE_LEN, "%s", title);
     if (DB_IsConnected())
     {
-        new query[256];
-        mysql_format(gMySQL, query, sizeof(query),
-            "UPDATE `organization_ranks` SET `title` = '%e' WHERE `id` = %d;",
-            title, sOrgRanks[slot][rank_index][E_ORG_RANK_DB_ID]);
-        mysql_tquery(gMySQL, query);
+        new escTitle[ORG_RANK_TITLE_LEN * 2], payload[256];
+        Bridge_EscapeJson(title, escTitle, sizeof(escTitle));
+        format(payload, sizeof(payload),
+            "{\"action\":\"update\",\"id\":%d,\"title\":\"%s\"}",
+            sOrgRanks[slot][rank_index][E_ORG_RANK_DB_ID],
+            escTitle);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/organizations/ranks/save", payload);
     }
 
     SendClientMessage(playerid, COLOR_UI_SUCCESS, "Job title has been updated.");
@@ -2200,11 +2130,12 @@ static stock Internal_ApplyRankSalary(playerid, rank_index, salary)
     sOrgRanks[slot][rank_index][E_ORG_RANK_SALARY_USD] = salary;
     if (DB_IsConnected())
     {
-        new query[192];
-        mysql_format(gMySQL, query, sizeof(query),
-            "UPDATE `organization_ranks` SET `salary_usd` = %d WHERE `id` = %d;",
-            salary, sOrgRanks[slot][rank_index][E_ORG_RANK_DB_ID]);
-        mysql_tquery(gMySQL, query);
+        new payload[128];
+        format(payload, sizeof(payload),
+            "{\"action\":\"update\",\"id\":%d,\"salary_usd\":%d}",
+            sOrgRanks[slot][rank_index][E_ORG_RANK_DB_ID],
+            salary);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/organizations/ranks/save", payload);
     }
 
     SendClientMessage(playerid, COLOR_UI_SUCCESS, "The salary for the position has been updated.");
@@ -2238,11 +2169,12 @@ static stock Internal_ToggleRankPermission(playerid, rank_index, permission)
 
     if (DB_IsConnected())
     {
-        new query[192];
-        mysql_format(gMySQL, query, sizeof(query),
-            "UPDATE `organization_ranks` SET `permissions_mask` = %d WHERE `id` = %d;",
-            mask, sOrgRanks[slot][rank_index][E_ORG_RANK_DB_ID]);
-        mysql_tquery(gMySQL, query);
+        new payload[128];
+        format(payload, sizeof(payload),
+            "{\"action\":\"update\",\"id\":%d,\"permissions_mask\":%d}",
+            sOrgRanks[slot][rank_index][E_ORG_RANK_DB_ID],
+            mask);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/organizations/ranks/save", payload);
     }
 
     Internal_ShowRankPermissions(playerid, rank_index);
@@ -2413,31 +2345,35 @@ static stock Internal_CreateOrganizationFlow(playerid)
     if (DB_IsConnected())
     {
         new statusStr[24];
+        new escName[ORG_NAME_LEN * 2], escTag[ORG_TAG_LEN * 2];
         Organizations_GetStatusString(status, statusStr, sizeof(statusStr));
+        Bridge_EscapeJson(sOrgCreateName[playerid], escName, sizeof(escName));
+        Bridge_EscapeJson(sOrgCreateTag[playerid], escTag, sizeof(escTag));
 
-        new query[768];
-        mysql_format(gMySQL, query, sizeof(query),
-            "INSERT INTO `organizations` (`id`, `name`, `tag`, `legal_status`, `is_permanent`, `charter_flags`, `vault_storage_id`, `bank_balance_usd`, `is_bank_frozen`, `radio_freq`, `hq_x`, `hq_y`, `hq_z`) VALUES (%d, '%e', '%e', '%e', 0, %d, %d, 0, 0, 0, %.2f, %.2f, %.2f);",
+        new payload[768];
+        format(payload, sizeof(payload),
+            "{\"action\":\"create\",\"id\":%d,\"code_name\":\"ORG_CUSTOM_%d\",\"name\":\"%s\",\"tag\":\"%s\",\"legal_status\":\"%s\",\"is_permanent\":false,\"charter_flags\":%d,\"vault_storage_id\":%d,\"bank_balance_usd\":0,\"is_bank_frozen\":false,\"radio_freq\":0,\"hq_x\":%.2f,\"hq_y\":%.2f,\"hq_z\":%.2f}",
             newOrgId,
-            sOrgCreateName[playerid],
-            sOrgCreateTag[playerid],
+            newOrgId,
+            escName,
+            escTag,
             statusStr,
             sOrgs[orgSlot][E_ORG_CHARTER_FLAGS],
             sOrgs[orgSlot][E_ORG_VAULT_DB_ID],
             sOrgs[orgSlot][E_ORG_HQ_X],
             sOrgs[orgSlot][E_ORG_HQ_Y],
             sOrgs[orgSlot][E_ORG_HQ_Z]);
-        mysql_pquery(gMySQL, query);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/organizations/save", payload);
 
-        mysql_format(gMySQL, query, sizeof(query),
-            "INSERT INTO `organization_ranks` (`id`, `org_id`, `rank_order`, `title`, `salary_usd`, `permissions_mask`) VALUES (%d, %d, 1, '%e', 1000, %d);",
-            memberRankId, newOrgId, "Organization Employee", _:ORG_PERM_RADIO | _:ORG_PERM_FLEET);
-        mysql_pquery(gMySQL, query);
+        format(payload, sizeof(payload),
+            "{\"action\":\"create\",\"id\":%d,\"org_id\":%d,\"rank_order\":1,\"title\":\"Organization Employee\",\"salary_usd\":1000,\"permissions_mask\":%d}",
+            memberRankId, newOrgId, _:ORG_PERM_RADIO | _:ORG_PERM_FLEET);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/organizations/ranks/save", payload);
 
-        mysql_format(gMySQL, query, sizeof(query),
-            "INSERT INTO `organization_ranks` (`id`, `org_id`, `rank_order`, `title`, `salary_usd`, `permissions_mask`) VALUES (%d, %d, 2, '%e', 5000, %d);",
-            leaderRankId, newOrgId, "Leader of the organization", ORG_PERM_FULL_MASK);
-        mysql_pquery(gMySQL, query);
+        format(payload, sizeof(payload),
+            "{\"action\":\"create\",\"id\":%d,\"org_id\":%d,\"rank_order\":2,\"title\":\"Leader of the organization\",\"salary_usd\":5000,\"permissions_mask\":%d}",
+            leaderRankId, newOrgId, ORG_PERM_FULL_MASK);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/organizations/ranks/save", payload);
     }
 
     if (status == ORG_STATUS_STATE_AGENCY)
@@ -2525,12 +2461,16 @@ static stock Internal_LoadMembers(playerid)
         return 0;
     }
 
-    new query[512];
-    mysql_format(gMySQL, query, sizeof(query),
-        "SELECT c.`id` AS `char_id`, c.`rp_name`, IFNULL(c.`org_rank_id`, 0) AS `rank_id`, IFNULL(r.`title`, 'No position') AS `rank_title`, IFNULL(r.`rank_order`, 0) AS `rank_order` FROM `characters` c LEFT JOIN `organization_ranks` r ON r.`id` = c.`org_rank_id` WHERE c.`org_id` = %d AND c.`is_ck_dead` = 0 ORDER BY `rank_order` DESC, c.`rp_name` ASC LIMIT %d;",
-        orgId,
-        ORG_MAX_MEMBER_ROWS);
-    mysql_tquery(gMySQL, query, "OnOrgMembersLoaded", "dd",
+    new endpoint[96];
+    format(endpoint, sizeof(endpoint), "/organizations/members?org_id=%d", orgId);
+    Engine_RequestAsync(
+        playerid,
+        Config_GetPlayerSessionToken(playerid),
+        "GET",
+        endpoint,
+        "{}",
+        "OnOrgMembersLoaded",
+        "dd",
         playerid,
         Config_GetPlayerSessionToken(playerid));
     return 1;
@@ -3023,11 +2963,12 @@ static stock Internal_SetOrgPoint(playerid, bool:isVault)
 
         if (DB_IsConnected() && sOrgExtendedMarkersSchema)
         {
-            new query[320];
-            mysql_format(gMySQL, query, sizeof(query),
-                "UPDATE `organizations` SET `vault_x` = %.3f, `vault_y` = %.3f, `vault_z` = %.3f, `vault_interior` = %d, `vault_vw` = %d WHERE `id` = %d;",
-                px, py, pz, interior, vw, orgId);
-            mysql_tquery(gMySQL, query);
+            new intCode[48], payload[320];
+            Bridge_EncodeInteriorCode(interior, intCode, sizeof(intCode));
+            format(payload, sizeof(payload),
+                "{\"id\":%d,\"vault_x\":%.3f,\"vault_y\":%.3f,\"vault_z\":%.3f,\"vault_interior_code\":\"%s\",\"vault_dimension\":%d}",
+                orgId, px, py, pz, intCode, vw);
+            Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/organizations/save", payload);
         }
 
         Internal_RefreshOrgMarkers(orgSlot);
@@ -3052,11 +2993,12 @@ static stock Internal_SetOrgPoint(playerid, bool:isVault)
 
         if (DB_IsConnected() && sOrgExtendedMarkersSchema)
         {
-            new query[320];
-            mysql_format(gMySQL, query, sizeof(query),
-                "UPDATE `organizations` SET `armory_x` = %.3f, `armory_y` = %.3f, `armory_z` = %.3f, `armory_interior` = %d, `armory_vw` = %d WHERE `id` = %d;",
-                px, py, pz, interior, vw, orgId);
-            mysql_tquery(gMySQL, query);
+            new intCode[48], payload[320];
+            Bridge_EncodeInteriorCode(interior, intCode, sizeof(intCode));
+            format(payload, sizeof(payload),
+                "{\"id\":%d,\"armory_x\":%.3f,\"armory_y\":%.3f,\"armory_z\":%.3f,\"armory_interior_code\":\"%s\",\"armory_dimension\":%d}",
+                orgId, px, py, pz, intCode, vw);
+            Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/organizations/save", payload);
         }
 
         Internal_RefreshOrgMarkers(orgSlot);
@@ -3091,8 +3033,13 @@ public OnOrgMembersLoaded(playerid, sessionToken)
     }
 
     sOrgMemberCount[playerid] = 0;
-    new rows = 0;
-    cache_get_row_count(rows);
+    if (!Bridge_RespOk())
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Failed to load organization employees from sarpEngine.");
+        return 0;
+    }
+
+    new const rows = Bridge_RespArraySize("rows");
     if (rows <= 0)
     {
         SendClientMessage(playerid, COLOR_UI_WARNING, "The organization has no employees yet.");
@@ -3105,14 +3052,13 @@ public OnOrgMembersLoaded(playerid, sessionToken)
     new count = 0;
     for (new r = 0; r < rows && count < ORG_MAX_MEMBER_ROWS; r++)
     {
-        new charId, rankId, rankOrder;
         new name[MAX_PLAYER_NAME + 1], rankTitle[ORG_RANK_TITLE_LEN];
 
-        cache_get_value_name_int(r, "char_id", charId);
-        cache_get_value_name(r, "rp_name", name, sizeof(name));
-        cache_get_value_name_int(r, "rank_id", rankId);
-        cache_get_value_name(r, "rank_title", rankTitle, sizeof(rankTitle));
-        cache_get_value_name_int(r, "rank_order", rankOrder);
+        new const charId = Bridge_RespArrayGetInt("rows", r, "char_id");
+        Bridge_RespArrayGetString("rows", r, "rp_name", name, sizeof(name));
+        new const rankId = Bridge_RespArrayGetInt("rows", r, "rank_id");
+        Bridge_RespArrayGetString("rows", r, "rank_title", rankTitle, sizeof(rankTitle));
+        new const rankOrder = Bridge_RespArrayGetInt("rows", r, "rank_order");
 
         sOrgMemberCharId[playerid][count] = charId;
         sOrgMemberRankId[playerid][count] = rankId;
@@ -3713,11 +3659,9 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             sOrgs[orgSlot][E_ORG_RADIO_FREQ] = freq;
             if (DB_IsConnected())
             {
-                new query[160];
-                mysql_format(gMySQL, query, sizeof(query),
-                    "UPDATE `organizations` SET `radio_freq` = %d WHERE `id` = %d;",
-                    freq, orgId);
-                mysql_tquery(gMySQL, query);
+                new payload[128];
+                format(payload, sizeof(payload), "{\"id\":%d,\"radio_freq\":%d}", orgId, freq);
+                Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/organizations/save", payload);
             }
 
             new freqText[32], msg[160];

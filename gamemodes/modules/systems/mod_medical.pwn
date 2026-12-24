@@ -217,8 +217,9 @@ static stock Internal_SaveInjuries(playerid)
     new bleedingStr[16];
     Internal_BleedingTypeToString(sInjuries[playerid][E_INJ_BLEEDING], bleedingStr, sizeof(bleedingStr));
 
-    mysql_format(gMySQL, sMedicalSqlBuffer, sizeof(sMedicalSqlBuffer),
-        "UPDATE `character_injuries` SET `head_hp` = %d, `torso_hp` = %d, `left_arm_hp` = %d, `right_arm_hp` = %d, `left_leg_hp` = %d, `right_leg_hp` = %d, `bleeding_type` = '%e', `arterial_timer_sec` = %d, `pain_shock` = %d, `fracture_flags` = %d WHERE `char_id` = %d;",
+    format(sMedicalSqlBuffer, sizeof(sMedicalSqlBuffer),
+        "{\"char_id\":%d,\"head_hp\":%d,\"torso_hp\":%d,\"left_arm_hp\":%d,\"right_arm_hp\":%d,\"left_leg_hp\":%d,\"right_leg_hp\":%d,\"bleeding_type\":\"%s\",\"arterial_timer_sec\":%d,\"pain_shock\":%s,\"fracture_flags\":%d}",
+        charDbId,
         sInjuries[playerid][E_INJ_HEAD_HP],
         sInjuries[playerid][E_INJ_TORSO_HP],
         sInjuries[playerid][E_INJ_LEFT_ARM_HP],
@@ -227,9 +228,8 @@ static stock Internal_SaveInjuries(playerid)
         sInjuries[playerid][E_INJ_RIGHT_LEG_HP],
         bleedingStr,
         sInjuries[playerid][E_INJ_ARTERIAL_TIMER],
-        sInjuries[playerid][E_INJ_PAIN_SHOCK] ? 1 : 0,
-        sInjuries[playerid][E_INJ_FRACTURES],
-        charDbId);
+        sInjuries[playerid][E_INJ_PAIN_SHOCK] ? ("true") : ("false"),
+        sInjuries[playerid][E_INJ_FRACTURES]);
 
     DB_EnqueueDirtyQuery(DIRTY_ENTITY_INJURY, charDbId, sMedicalSqlBuffer);
     return 1;
@@ -581,11 +581,18 @@ stock Medical_EnsureInjuriesLoaded(playerid)
     }
 
     sInjuries[playerid][E_INJ_LOADING] = true;
-    mysql_format(gMySQL, sMedicalSqlBuffer, sizeof(sMedicalSqlBuffer),
-        "SELECT `head_hp`, `torso_hp`, `left_arm_hp`, `right_arm_hp`, `left_leg_hp`, `right_leg_hp`, `bleeding_type`, `arterial_timer_sec`, `pain_shock`, `fracture_flags` FROM `character_injuries` WHERE `char_id` = %d LIMIT 1;",
-        charDbId);
-    mysql_tquery(gMySQL, sMedicalSqlBuffer, "OnMedicalInjuriesLoaded", "dd",
-        playerid, Config_GetPlayerSessionToken(playerid));
+    new endpoint[64];
+    format(endpoint, sizeof(endpoint), "/characters/injuries?char_id=%d", charDbId);
+    Engine_RequestAsync(
+        playerid,
+        Config_GetPlayerSessionToken(playerid),
+        "GET",
+        endpoint,
+        "{}",
+        "OnMedicalInjuriesLoaded",
+        "dd",
+        playerid,
+        Config_GetPlayerSessionToken(playerid));
     return 1;
 }
 
@@ -1051,15 +1058,14 @@ stock Medical_ApplyCharacterKill(playerid, actor_char_id, const reason[])
 
     if (DB_IsConnected())
     {
-        mysql_format(gMySQL, sMedicalSqlBuffer, sizeof(sMedicalSqlBuffer),
-            "UPDATE `characters` SET `is_ck_dead` = 1, `hp` = 0, `armour` = 0, `weapon_license_banned` = 1 WHERE `id` = %d;",
-            charDbId);
-        mysql_tquery(gMySQL, sMedicalSqlBuffer);
-
-        mysql_format(gMySQL, sMedicalSqlBuffer, sizeof(sMedicalSqlBuffer),
-            "DELETE FROM `bank_accounts` WHERE `owner_char_id` = %d;",
-            charDbId);
-        mysql_tquery(gMySQL, sMedicalSqlBuffer);
+        new escReason[192];
+        Bridge_EscapeJson(reason, escReason, sizeof(escReason));
+        format(sMedicalSqlBuffer, sizeof(sMedicalSqlBuffer),
+            "{\"target_char_id\":%d,\"actor_char_id\":%d,\"admin_account_id\":0,\"reason\":\"%s\"}",
+            charDbId,
+            (actor_char_id > 0) ? actor_char_id : charDbId,
+            escReason);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/characters/ck", sMedicalSqlBuffer);
     }
 
     new details[255];
@@ -1098,39 +1104,25 @@ public OnMedicalInjuriesLoaded(playerid, sessionToken)
         return 1;
     }
 
-    new rows = 0;
-    cache_get_row_count(rows);
-
-    if (rows <= 0)
+    new const rows = Bridge_RespArraySize("rows");
+    if (!Bridge_RespOk() || rows <= 0)
     {
         sInjuries[playerid][E_INJ_LOADED] = true;
-        if (DB_IsConnected())
-        {
-            new const charDbId = sInjuries[playerid][E_INJ_CHAR_DB_ID];
-            if (charDbId > 0)
-            {
-                mysql_format(gMySQL, sMedicalSqlBuffer, sizeof(sMedicalSqlBuffer),
-                    "INSERT INTO `character_injuries` (`char_id`) VALUES (%d) ON DUPLICATE KEY UPDATE `char_id` = `char_id`;",
-                    charDbId);
-                mysql_tquery(gMySQL, sMedicalSqlBuffer);
-            }
-        }
+        Internal_SaveInjuries(playerid);
         return 1;
     }
 
     new bleedingStr[16];
-    new painShockInt = 0;
-
-    cache_get_value_name_int(0, "head_hp", sInjuries[playerid][E_INJ_HEAD_HP]);
-    cache_get_value_name_int(0, "torso_hp", sInjuries[playerid][E_INJ_TORSO_HP]);
-    cache_get_value_name_int(0, "left_arm_hp", sInjuries[playerid][E_INJ_LEFT_ARM_HP]);
-    cache_get_value_name_int(0, "right_arm_hp", sInjuries[playerid][E_INJ_RIGHT_ARM_HP]);
-    cache_get_value_name_int(0, "left_leg_hp", sInjuries[playerid][E_INJ_LEFT_LEG_HP]);
-    cache_get_value_name_int(0, "right_leg_hp", sInjuries[playerid][E_INJ_RIGHT_LEG_HP]);
-    cache_get_value_name(0, "bleeding_type", bleedingStr, sizeof(bleedingStr));
-    cache_get_value_name_int(0, "arterial_timer_sec", sInjuries[playerid][E_INJ_ARTERIAL_TIMER]);
-    cache_get_value_name_int(0, "pain_shock", painShockInt);
-    cache_get_value_name_int(0, "fracture_flags", sInjuries[playerid][E_INJ_FRACTURES]);
+    sInjuries[playerid][E_INJ_HEAD_HP] = Bridge_RespArrayGetInt("rows", 0, "head_hp", 100);
+    sInjuries[playerid][E_INJ_TORSO_HP] = Bridge_RespArrayGetInt("rows", 0, "torso_hp", 100);
+    sInjuries[playerid][E_INJ_LEFT_ARM_HP] = Bridge_RespArrayGetInt("rows", 0, "left_arm_hp", 100);
+    sInjuries[playerid][E_INJ_RIGHT_ARM_HP] = Bridge_RespArrayGetInt("rows", 0, "right_arm_hp", 100);
+    sInjuries[playerid][E_INJ_LEFT_LEG_HP] = Bridge_RespArrayGetInt("rows", 0, "left_leg_hp", 100);
+    sInjuries[playerid][E_INJ_RIGHT_LEG_HP] = Bridge_RespArrayGetInt("rows", 0, "right_leg_hp", 100);
+    Bridge_RespArrayGetString("rows", 0, "bleeding_type", bleedingStr, sizeof(bleedingStr));
+    sInjuries[playerid][E_INJ_ARTERIAL_TIMER] = Bridge_RespArrayGetInt("rows", 0, "arterial_timer_sec", 0);
+    new const painShockInt = Bridge_RespArrayGetInt("rows", 0, "pain_shock", 0);
+    sInjuries[playerid][E_INJ_FRACTURES] = Bridge_RespArrayGetInt("rows", 0, "fracture_flags", 0);
 
     sInjuries[playerid][E_INJ_BLEEDING] = Internal_ParseBleedingType(bleedingStr);
     sInjuries[playerid][E_INJ_PAIN_SHOCK] = (painShockInt != 0);

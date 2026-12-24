@@ -318,61 +318,27 @@ stock Admin_LoadRoles()
 {
     Admin_ResetRuntime();
 
-    if (!DB_IsConnected())
+    if (Engine_CallSyncInit("GET", "/admin/roles", "{}"))
     {
-        Internal_AddRoleToPool(1, "Root administrator", 100, true, true);
-        printf("%s [Systems/Admin] MySQL is unavailable: the built-in Root role (RAM) is activated.",
-            SERVER_LOG_PREFIX);
-        return 1;
-    }
-
-    new const Cache:roleCache = mysql_query(gMySQL,
-        "SELECT `id`, `name`, `level`, `is_root`, `is_system` FROM `admin_roles` ORDER BY `level` DESC, `id` ASC;",
-        true);
-
-    if (cache_is_valid(roleCache))
-    {
-        new rowCount = 0;
-        cache_get_row_count(rowCount);
-        for (new row = 0; row < rowCount; row++)
+        new const roleRows = Bridge_RespArraySize("roles");
+        for (new row = 0; row < roleRows; row++)
         {
-            new dbId, level, isRoot, isSystem;
             new name[MAX_ADMIN_ROLE_NAME];
-            cache_get_value_name_int(row, "id", dbId);
-            cache_get_value_name(row, "name", name, sizeof(name));
-            cache_get_value_name_int(row, "level", level);
-            cache_get_value_name_int(row, "is_root", isRoot);
-            cache_get_value_name_int(row, "is_system", isSystem);
+            new const dbId = Bridge_RespArrayGetInt("roles", row, "id", 0);
+            Bridge_RespArrayGetString("roles", row, "name", name, sizeof(name));
+            new const level = Bridge_RespArrayGetInt("roles", row, "level", 1);
+            new const isRoot = Bridge_RespArrayGetInt("roles", row, "is_root", 0);
+            new const isSystem = Bridge_RespArrayGetInt("roles", row, "is_system", 0);
             Internal_AddRoleToPool(dbId, name, level, (isRoot != 0), (isSystem != 0));
         }
-        cache_delete(roleCache);
-    }
 
-    if (Admin_GetRootRoleDbId() == 0)
-    {
-        new rootRoleId = 1;
-        if (Internal_FindRoleIndexByDbId(rootRoleId) != ADMIN_INVALID_ROLE)
+        new const permRows = Bridge_RespArraySize("permissions");
+        for (new row = 0; row < permRows; row++)
         {
-            rootRoleId = sNextAdminRoleDbId++;
-        }
-        Internal_AddRoleToPool(rootRoleId, "Root administrator", 100, true, true);
-    }
-
-    new const Cache:permCache = mysql_query(gMySQL,
-        "SELECT `role_id`, `permission_key`, `is_allowed` FROM `admin_role_permissions`;",
-        true);
-
-    if (cache_is_valid(permCache))
-    {
-        new rowCount = 0;
-        cache_get_row_count(rowCount);
-        for (new row = 0; row < rowCount; row++)
-        {
-            new roleDbId, allowed;
             new key[ADMIN_PERMISSION_KEY_LEN];
-            cache_get_value_name_int(row, "role_id", roleDbId);
-            cache_get_value_name(row, "permission_key", key, sizeof(key));
-            cache_get_value_name_int(row, "is_allowed", allowed);
+            new const roleDbId = Bridge_RespArrayGetInt("permissions", row, "role_id", 0);
+            Bridge_RespArrayGetString("permissions", row, "permission_key", key, sizeof(key));
+            new const allowed = Bridge_RespArrayGetInt("permissions", row, "is_allowed", 0);
 
             new const roleIndex = Internal_FindRoleIndexByDbId(roleDbId);
             if (roleIndex == ADMIN_INVALID_ROLE || sAdminRoles[roleIndex][E_AR_IS_ROOT])
@@ -389,7 +355,16 @@ stock Admin_LoadRoles()
                 }
             }
         }
-        cache_delete(permCache);
+    }
+
+    if (Admin_GetRootRoleDbId() == 0)
+    {
+        new rootRoleId = 1;
+        if (Internal_FindRoleIndexByDbId(rootRoleId) != ADMIN_INVALID_ROLE)
+        {
+            rootRoleId = sNextAdminRoleDbId++;
+        }
+        Internal_AddRoleToPool(rootRoleId, "Root Administrator", 100, true, true);
     }
 
     printf("%s [Systems/Admin] Loaded admin roles: %d (Root: %s).",
@@ -659,19 +634,11 @@ stock Admin_Unmute(playerid, target_playerid)
     if (target_account_id > 0 && DB_IsConnected())
     {
         new const admin_account_id = Account_IsLogged(playerid) ? Account_GetId(playerid) : 0;
-        if (admin_account_id > 0)
-        {
-            mysql_format(gMySQL, sAdminSqlBuffer, sizeof(sAdminSqlBuffer),
-                "UPDATE `admin_punishments` SET `is_active` = 0, `revoked_by_account_id` = %d, `revoked_at` = NOW() WHERE `target_account_id` = %d AND `punishment_type` = 'MUTE' AND `is_active` = 1;",
-                admin_account_id, target_account_id);
-        }
-        else
-        {
-            mysql_format(gMySQL, sAdminSqlBuffer, sizeof(sAdminSqlBuffer),
-                "UPDATE `admin_punishments` SET `is_active` = 0, `revoked_at` = NOW() WHERE `target_account_id` = %d AND `punishment_type` = 'MUTE' AND `is_active` = 1;",
-                target_account_id);
-        }
-        mysql_tquery(gMySQL, sAdminSqlBuffer);
+        format(sAdminSqlBuffer, sizeof(sAdminSqlBuffer),
+            "{\"admin_account_id\":%d,\"target_account_id\":%d,\"punishment_type\":\"MUTE\"}",
+            admin_account_id,
+            target_account_id);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/admin/unpunish", sAdminSqlBuffer);
     }
     SendClientMessage(target_playerid, COLOR_UI_INFO, "The administrator has removed the mutt from you.");
     Admin_Audit(playerid, target_account_id, Character_GetId(target_playerid), "ADMIN_UNMUTE", 0, 0, "Mute removal");
@@ -699,87 +666,36 @@ stock bool:Admin_BanAccount(playerid, target_account_id, minutes, const reason[]
         target_char_id = Character_GetId(target_playerid);
     }
 
-    if (minutes > 0)
+    if (DB_IsConnected())
     {
-        mysql_format(gMySQL, sAdminSqlBuffer, sizeof(sAdminSqlBuffer),
-            "UPDATE `accounts` SET `is_banned` = 1, `ban_reason` = '%e', `ban_expires_at` = DATE_ADD(NOW(), INTERVAL %d MINUTE) WHERE `id` = %d;",
-            reason, minutes, target_account_id);
-        mysql_tquery(gMySQL, sAdminSqlBuffer);
+        new escReason[192];
+        Bridge_EscapeJson(reason, escReason, sizeof(escReason));
+        format(sAdminSqlBuffer, sizeof(sAdminSqlBuffer),
+            "{\"admin_account_id\":%d,\"target_account_id\":%d,\"target_char_id\":%d,\"punishment_type\":\"%s\",\"reason\":\"%s\",\"duration_seconds\":%d}",
+            admin_account_id,
+            target_account_id,
+            target_char_id,
+            (minutes > 0) ? ("BAN_TEMP") : ("BAN_PERM"),
+            escReason,
+            (minutes > 0) ? (minutes * 60) : 0);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/admin/punish", sAdminSqlBuffer);
+    }
 
-        if (target_char_id > 0 && admin_account_id > 0)
-        {
-            mysql_format(gMySQL, sAdminSqlBuffer, sizeof(sAdminSqlBuffer),
-                "INSERT INTO `admin_punishments` (`target_account_id`, `target_char_id`, `admin_account_id`, `punishment_type`, `reason`, `expires_at`, `is_active`) VALUES (%d, %d, %d, 'BAN_TEMP', '%e', DATE_ADD(NOW(), INTERVAL %d MINUTE), 1);",
-                target_account_id, target_char_id, admin_account_id, reason, minutes);
-        }
-        else if (target_char_id > 0)
-        {
-            mysql_format(gMySQL, sAdminSqlBuffer, sizeof(sAdminSqlBuffer),
-                "INSERT INTO `admin_punishments` (`target_account_id`, `target_char_id`, `punishment_type`, `reason`, `expires_at`, `is_active`) VALUES (%d, %d, 'BAN_TEMP', '%e', DATE_ADD(NOW(), INTERVAL %d MINUTE), 1);",
-                target_account_id, target_char_id, reason, minutes);
-        }
-        else if (admin_account_id > 0)
-        {
-            mysql_format(gMySQL, sAdminSqlBuffer, sizeof(sAdminSqlBuffer),
-                "INSERT INTO `admin_punishments` (`target_account_id`, `admin_account_id`, `punishment_type`, `reason`, `expires_at`, `is_active`) VALUES (%d, %d, 'BAN_TEMP', '%e', DATE_ADD(NOW(), INTERVAL %d MINUTE), 1);",
-                target_account_id, admin_account_id, reason, minutes);
-        }
-        else
-        {
-            mysql_format(gMySQL, sAdminSqlBuffer, sizeof(sAdminSqlBuffer),
-                "INSERT INTO `admin_punishments` (`target_account_id`, `punishment_type`, `reason`, `expires_at`, `is_active`) VALUES (%d, 'BAN_TEMP', '%e', DATE_ADD(NOW(), INTERVAL %d MINUTE), 1);",
-                target_account_id, reason, minutes);
-        }
-        mysql_tquery(gMySQL, sAdminSqlBuffer);
-
-        if (target_playerid != INVALID_PLAYER_ID)
+    if (target_playerid != INVALID_PLAYER_ID)
+    {
+        if (minutes > 0)
         {
             new msg[192];
             format(msg, sizeof(msg),
                 "You are banned for %d minutes. Reason: %s", minutes, reason);
             SendClientMessage(target_playerid, COLOR_UI_ERROR, msg);
-            defer Admin_DelayedKick(target_playerid, Config_GetPlayerSessionToken(target_playerid));
-        }
-    }
-    else
-    {
-        mysql_format(gMySQL, sAdminSqlBuffer, sizeof(sAdminSqlBuffer),
-            "UPDATE `accounts` SET `is_banned` = 1, `ban_reason` = '%e', `ban_expires_at` = NULL WHERE `id` = %d;",
-            reason, target_account_id);
-        mysql_tquery(gMySQL, sAdminSqlBuffer);
-
-        if (target_char_id > 0 && admin_account_id > 0)
-        {
-            mysql_format(gMySQL, sAdminSqlBuffer, sizeof(sAdminSqlBuffer),
-                "INSERT INTO `admin_punishments` (`target_account_id`, `target_char_id`, `admin_account_id`, `punishment_type`, `reason`, `expires_at`, `is_active`) VALUES (%d, %d, %d, 'BAN_PERM', '%e', NULL, 1);",
-                target_account_id, target_char_id, admin_account_id, reason);
-        }
-        else if (target_char_id > 0)
-        {
-            mysql_format(gMySQL, sAdminSqlBuffer, sizeof(sAdminSqlBuffer),
-                "INSERT INTO `admin_punishments` (`target_account_id`, `target_char_id`, `punishment_type`, `reason`, `expires_at`, `is_active`) VALUES (%d, %d, 'BAN_PERM', '%e', NULL, 1);",
-                target_account_id, target_char_id, reason);
-        }
-        else if (admin_account_id > 0)
-        {
-            mysql_format(gMySQL, sAdminSqlBuffer, sizeof(sAdminSqlBuffer),
-                "INSERT INTO `admin_punishments` (`target_account_id`, `admin_account_id`, `punishment_type`, `reason`, `expires_at`, `is_active`) VALUES (%d, %d, 'BAN_PERM', '%e', NULL, 1);",
-                target_account_id, admin_account_id, reason);
         }
         else
         {
-            mysql_format(gMySQL, sAdminSqlBuffer, sizeof(sAdminSqlBuffer),
-                "INSERT INTO `admin_punishments` (`target_account_id`, `punishment_type`, `reason`, `expires_at`, `is_active`) VALUES (%d, 'BAN_PERM', '%e', NULL, 1);",
-                target_account_id, reason);
-        }
-        mysql_tquery(gMySQL, sAdminSqlBuffer);
-
-        if (target_playerid != INVALID_PLAYER_ID)
-        {
             SendClientMessage(target_playerid, COLOR_UI_ERROR,
                 "You are banned forever. The reason is indicated in the administration log.");
-            defer Admin_DelayedKick(target_playerid, Config_GetPlayerSessionToken(target_playerid));
         }
+        defer Admin_DelayedKick(target_playerid, Config_GetPlayerSessionToken(target_playerid));
     }
 
     Admin_Audit(playerid, target_account_id, target_char_id, "ADMIN_BAN", 0, minutes, reason);
@@ -794,24 +710,14 @@ stock bool:Admin_UnbanAccount(playerid, target_account_id)
     }
     new const admin_account_id = Account_IsLogged(playerid) ? Account_GetId(playerid) : 0;
 
-    mysql_format(gMySQL, sAdminSqlBuffer, sizeof(sAdminSqlBuffer),
-        "UPDATE `accounts` SET `is_banned` = 0, `ban_reason` = NULL, `ban_expires_at` = NULL WHERE `id` = %d;",
-        target_account_id);
-    mysql_tquery(gMySQL, sAdminSqlBuffer);
-
-    if (admin_account_id > 0)
+    if (DB_IsConnected())
     {
-        mysql_format(gMySQL, sAdminSqlBuffer, sizeof(sAdminSqlBuffer),
-            "UPDATE `admin_punishments` SET `is_active` = 0, `revoked_by_account_id` = %d, `revoked_at` = NOW() WHERE `target_account_id` = %d AND `is_active` = 1 AND `punishment_type` IN ('BAN_TEMP', 'BAN_PERM');",
-            admin_account_id, target_account_id);
-    }
-    else
-    {
-        mysql_format(gMySQL, sAdminSqlBuffer, sizeof(sAdminSqlBuffer),
-            "UPDATE `admin_punishments` SET `is_active` = 0, `revoked_at` = NOW() WHERE `target_account_id` = %d AND `is_active` = 1 AND `punishment_type` IN ('BAN_TEMP', 'BAN_PERM');",
+        format(sAdminSqlBuffer, sizeof(sAdminSqlBuffer),
+            "{\"admin_account_id\":%d,\"target_account_id\":%d,\"punishment_type\":\"BAN_ANY\"}",
+            admin_account_id,
             target_account_id);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/admin/unpunish", sAdminSqlBuffer);
     }
-    mysql_tquery(gMySQL, sAdminSqlBuffer);
 
     Admin_Audit(playerid, target_account_id, 0, "ADMIN_UNBAN", 0, 0, "Removing a ban");
     return true;
@@ -864,37 +770,20 @@ stock Admin_Punish(playerid, target_playerid, E_PUNISHMENT_TYPE:type, const reas
     if (type == PUNISHMENT_MUTE) format(typeName, sizeof(typeName), "MUTE");
     else if (type == PUNISHMENT_WARN) format(typeName, sizeof(typeName), "WARN");
     else format(typeName, sizeof(typeName), "DEMORGAN");
-    if (duration_sec > 0)
+    if (DB_IsConnected())
     {
-        if (admin_account_id > 0)
-        {
-            mysql_format(gMySQL, sAdminSqlBuffer, sizeof(sAdminSqlBuffer),
-                "INSERT INTO `admin_punishments` (`target_account_id`, `target_char_id`, `admin_account_id`, `punishment_type`, `reason`, `expires_at`, `is_active`) VALUES (%d, %d, %d, '%e', '%e', DATE_ADD(NOW(), INTERVAL %d SECOND), 1);",
-                target_account_id, target_char_id, admin_account_id, typeName, reason, duration_sec);
-        }
-        else
-        {
-            mysql_format(gMySQL, sAdminSqlBuffer, sizeof(sAdminSqlBuffer),
-                "INSERT INTO `admin_punishments` (`target_account_id`, `target_char_id`, `punishment_type`, `reason`, `expires_at`, `is_active`) VALUES (%d, %d, '%e', '%e', DATE_ADD(NOW(), INTERVAL %d SECOND), 1);",
-                target_account_id, target_char_id, typeName, reason, duration_sec);
-        }
+        new escReason[192];
+        Bridge_EscapeJson(reason, escReason, sizeof(escReason));
+        format(sAdminSqlBuffer, sizeof(sAdminSqlBuffer),
+            "{\"admin_account_id\":%d,\"target_account_id\":%d,\"target_char_id\":%d,\"punishment_type\":\"%s\",\"reason\":\"%s\",\"duration_seconds\":%d}",
+            admin_account_id,
+            target_account_id,
+            target_char_id,
+            typeName,
+            escReason,
+            (duration_sec > 0) ? duration_sec : 0);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/admin/punish", sAdminSqlBuffer);
     }
-    else
-    {
-        if (admin_account_id > 0)
-        {
-            mysql_format(gMySQL, sAdminSqlBuffer, sizeof(sAdminSqlBuffer),
-                "INSERT INTO `admin_punishments` (`target_account_id`, `target_char_id`, `admin_account_id`, `punishment_type`, `reason`, `expires_at`, `is_active`) VALUES (%d, %d, %d, '%e', '%e', NULL, 1);",
-                target_account_id, target_char_id, admin_account_id, typeName, reason);
-        }
-        else
-        {
-            mysql_format(gMySQL, sAdminSqlBuffer, sizeof(sAdminSqlBuffer),
-                "INSERT INTO `admin_punishments` (`target_account_id`, `target_char_id`, `punishment_type`, `reason`, `expires_at`, `is_active`) VALUES (%d, %d, '%e', '%e', NULL, 1);",
-                target_account_id, target_char_id, typeName, reason);
-        }
-    }
-    mysql_tquery(gMySQL, sAdminSqlBuffer);
 
     Admin_Audit(playerid, target_account_id, target_char_id, "ADMIN_PUNISH", 0, duration_sec, reason);
     return 1;
@@ -934,20 +823,16 @@ stock Admin_CreateRole(playerid, const name[], level)
 
     if (DB_IsConnected())
     {
+        new escName[64];
         new const admin_account_id = Account_IsLogged(playerid) ? Account_GetId(playerid) : 0;
-        if (admin_account_id > 0)
-        {
-            mysql_format(gMySQL, sAdminSqlBuffer, sizeof(sAdminSqlBuffer),
-                "INSERT INTO `admin_roles` (`id`, `name`, `level`, `is_root`, `is_system`, `permissions_mask`, `created_by_account_id`) VALUES (%d, '%e', %d, 0, 0, 0, %d);",
-                role_db_id, name, level, admin_account_id);
-        }
-        else
-        {
-            mysql_format(gMySQL, sAdminSqlBuffer, sizeof(sAdminSqlBuffer),
-                "INSERT INTO `admin_roles` (`id`, `name`, `level`, `is_root`, `is_system`, `permissions_mask`, `created_by_account_id`) VALUES (%d, '%e', %d, 0, 0, 0, NULL);",
-                role_db_id, name, level);
-        }
-        mysql_tquery(gMySQL, sAdminSqlBuffer);
+        Bridge_EscapeJson(name, escName, sizeof(escName));
+        format(sAdminSqlBuffer, sizeof(sAdminSqlBuffer),
+            "{\"force_id\":%d,\"admin_account_id\":%d,\"name\":\"%s\",\"level\":%d}",
+            role_db_id,
+            admin_account_id,
+            escName,
+            level);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/admin/roles/create", sAdminSqlBuffer);
     }
 
     new details[160];
@@ -984,12 +869,12 @@ stock Admin_DeleteRole(playerid, role_db_id)
 
     if (DB_IsConnected())
     {
-        mysql_format(gMySQL, sAdminSqlBuffer, sizeof(sAdminSqlBuffer),
-            "UPDATE `accounts` SET `admin_role_id` = NULL WHERE `admin_role_id` = %d;", role_db_id);
-        mysql_tquery(gMySQL, sAdminSqlBuffer);
-        mysql_format(gMySQL, sAdminSqlBuffer, sizeof(sAdminSqlBuffer),
-            "DELETE FROM `admin_roles` WHERE `id` = %d AND `is_root` = 0 AND `is_system` = 0;", role_db_id);
-        mysql_tquery(gMySQL, sAdminSqlBuffer);
+        new const admin_account_id = Account_IsLogged(playerid) ? Account_GetId(playerid) : 0;
+        format(sAdminSqlBuffer, sizeof(sAdminSqlBuffer),
+            "{\"admin_account_id\":%d,\"role_id\":%d}",
+            admin_account_id,
+            role_db_id);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/admin/roles/delete", sAdminSqlBuffer);
     }
 
     foreach (new target : Player)
@@ -1041,11 +926,15 @@ stock Admin_SetRolePermission(playerid, role_db_id, E_ADMIN_PERM:perm, bool:allo
     if (DB_IsConnected())
     {
         new key[ADMIN_PERMISSION_KEY_LEN];
+        new const admin_account_id = Account_IsLogged(playerid) ? Account_GetId(playerid) : 0;
         Admin_GetPermissionKey(perm, key, sizeof(key));
-        mysql_format(gMySQL, sAdminSqlBuffer, sizeof(sAdminSqlBuffer),
-            "INSERT INTO `admin_role_permissions` (`role_id`, `permission_key`, `is_allowed`) VALUES (%d, '%e', %d) ON DUPLICATE KEY UPDATE `is_allowed` = VALUES(`is_allowed`);",
-            role_db_id, key, allowed ? 1 : 0);
-        mysql_tquery(gMySQL, sAdminSqlBuffer);
+        format(sAdminSqlBuffer, sizeof(sAdminSqlBuffer),
+            "{\"admin_account_id\":%d,\"role_id\":%d,\"permission_key\":\"%s\",\"is_allowed\":%s}",
+            admin_account_id,
+            role_db_id,
+            key,
+            allowed ? ("true") : ("false"));
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/admin/roles/permission", sAdminSqlBuffer);
     }
 
     new details[160];
@@ -1099,19 +988,13 @@ stock Admin_AssignRole(playerid, target_account_id, role_db_id)
 
     if (DB_IsConnected())
     {
-        if (role_db_id > 0)
-        {
-            mysql_format(gMySQL, sAdminSqlBuffer, sizeof(sAdminSqlBuffer),
-                "UPDATE `accounts` SET `admin_role_id` = %d WHERE `id` = %d;",
-                role_db_id, target_account_id);
-        }
-        else
-        {
-            mysql_format(gMySQL, sAdminSqlBuffer, sizeof(sAdminSqlBuffer),
-                "UPDATE `accounts` SET `admin_role_id` = NULL WHERE `id` = %d;",
-                target_account_id);
-        }
-        mysql_tquery(gMySQL, sAdminSqlBuffer);
+        new const admin_account_id = Account_IsLogged(playerid) ? Account_GetId(playerid) : 0;
+        format(sAdminSqlBuffer, sizeof(sAdminSqlBuffer),
+            "{\"admin_account_id\":%d,\"target_account_id\":%d,\"role_id\":%d}",
+            admin_account_id,
+            target_account_id,
+            (role_db_id > 0) ? role_db_id : 0);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/admin/assign", sAdminSqlBuffer);
     }
 
     Internal_ApplyRoleToOnline(target_account_id, (role_db_id > 0) ? role_db_id : 0);
@@ -1140,47 +1023,21 @@ stock bool:Admin_BanOffline(playerid, const field[], const value[], minutes, con
     else return false;
 
     new admin_account_id = Account_IsLogged(playerid) ? Account_GetId(playerid) : 0;
-    if (minutes > 0)
+    if (DB_IsConnected())
     {
-        mysql_format(gMySQL, sAdminSqlBuffer, sizeof(sAdminSqlBuffer),
-            "UPDATE `accounts` SET `is_banned` = 1, `ban_reason` = '%e', `ban_expires_at` = DATE_ADD(NOW(), INTERVAL %d MINUTE) WHERE `%e` = '%e';",
-            reason, minutes, column, value);
-        mysql_tquery(gMySQL, sAdminSqlBuffer);
-
-        if (admin_account_id > 0)
-        {
-            mysql_format(gMySQL, sAdminSqlBuffer, sizeof(sAdminSqlBuffer),
-                "INSERT INTO `admin_punishments` (`target_account_id`, `admin_account_id`, `punishment_type`, `reason`, `expires_at`, `is_active`) SELECT `id`, %d, 'BAN_TEMP', '%e', DATE_ADD(NOW(), INTERVAL %d MINUTE), 1 FROM `accounts` WHERE `%e` = '%e';",
-                admin_account_id, reason, minutes, column, value);
-        }
-        else
-        {
-            mysql_format(gMySQL, sAdminSqlBuffer, sizeof(sAdminSqlBuffer),
-                "INSERT INTO `admin_punishments` (`target_account_id`, `punishment_type`, `reason`, `expires_at`, `is_active`) SELECT `id`, 'BAN_TEMP', '%e', DATE_ADD(NOW(), INTERVAL %d MINUTE), 1 FROM `accounts` WHERE `%e` = '%e';",
-                reason, minutes, column, value);
-        }
-        mysql_tquery(gMySQL, sAdminSqlBuffer);
-    }
-    else
-    {
-        mysql_format(gMySQL, sAdminSqlBuffer, sizeof(sAdminSqlBuffer),
-            "UPDATE `accounts` SET `is_banned` = 1, `ban_reason` = '%e', `ban_expires_at` = NULL WHERE `%e` = '%e';",
-            reason, column, value);
-        mysql_tquery(gMySQL, sAdminSqlBuffer);
-
-        if (admin_account_id > 0)
-        {
-            mysql_format(gMySQL, sAdminSqlBuffer, sizeof(sAdminSqlBuffer),
-                "INSERT INTO `admin_punishments` (`target_account_id`, `admin_account_id`, `punishment_type`, `reason`, `expires_at`, `is_active`) SELECT `id`, %d, 'BAN_PERM', '%e', NULL, 1 FROM `accounts` WHERE `%e` = '%e';",
-                admin_account_id, reason, column, value);
-        }
-        else
-        {
-            mysql_format(gMySQL, sAdminSqlBuffer, sizeof(sAdminSqlBuffer),
-                "INSERT INTO `admin_punishments` (`target_account_id`, `punishment_type`, `reason`, `expires_at`, `is_active`) SELECT `id`, 'BAN_PERM', '%e', NULL, 1 FROM `accounts` WHERE `%e` = '%e';",
-                reason, column, value);
-        }
-        mysql_tquery(gMySQL, sAdminSqlBuffer);
+        new escValue[128];
+        new escReason[192];
+        Bridge_EscapeJson(value, escValue, sizeof(escValue));
+        Bridge_EscapeJson(reason, escReason, sizeof(escReason));
+        format(sAdminSqlBuffer, sizeof(sAdminSqlBuffer),
+            "{\"admin_account_id\":%d,\"target_account_id\":0,\"match_field\":\"%s\",\"match_value\":\"%s\",\"punishment_type\":\"%s\",\"reason\":\"%s\",\"duration_seconds\":%d}",
+            admin_account_id,
+            column,
+            escValue,
+            (minutes > 0) ? ("BAN_TEMP") : ("BAN_PERM"),
+            escReason,
+            (minutes > 0) ? (minutes * 60) : 0);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/admin/punish", sAdminSqlBuffer);
     }
 
     new details[192];
@@ -1197,24 +1054,16 @@ stock bool:Admin_UnbanByUsername(playerid, const username[])
     }
     new admin_account_id = Account_IsLogged(playerid) ? Account_GetId(playerid) : 0;
 
-    mysql_format(gMySQL, sAdminSqlBuffer, sizeof(sAdminSqlBuffer),
-        "UPDATE `accounts` SET `is_banned` = 0, `ban_reason` = NULL, `ban_expires_at` = NULL WHERE `username` = '%e';",
-        username);
-    mysql_tquery(gMySQL, sAdminSqlBuffer);
-
-    if (admin_account_id > 0)
+    if (DB_IsConnected())
     {
-        mysql_format(gMySQL, sAdminSqlBuffer, sizeof(sAdminSqlBuffer),
-            "UPDATE `admin_punishments` AS p JOIN `accounts` AS a ON a.`id` = p.`target_account_id` SET p.`is_active` = 0, p.`revoked_by_account_id` = %d, p.`revoked_at` = NOW() WHERE a.`username` = '%e' AND p.`is_active` = 1 AND p.`punishment_type` IN ('BAN_TEMP', 'BAN_PERM');",
-            admin_account_id, username);
+        new escUser[64];
+        Bridge_EscapeJson(username, escUser, sizeof(escUser));
+        format(sAdminSqlBuffer, sizeof(sAdminSqlBuffer),
+            "{\"admin_account_id\":%d,\"target_username\":\"%s\",\"punishment_type\":\"BAN_ANY\"}",
+            admin_account_id,
+            escUser);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/admin/unpunish", sAdminSqlBuffer);
     }
-    else
-    {
-        mysql_format(gMySQL, sAdminSqlBuffer, sizeof(sAdminSqlBuffer),
-            "UPDATE `admin_punishments` AS p JOIN `accounts` AS a ON a.`id` = p.`target_account_id` SET p.`is_active` = 0, p.`revoked_at` = NOW() WHERE a.`username` = '%e' AND p.`is_active` = 1 AND p.`punishment_type` IN ('BAN_TEMP', 'BAN_PERM');",
-            username);
-    }
-    mysql_tquery(gMySQL, sAdminSqlBuffer);
 
     new details[128];
     format(details, sizeof(details), "Unban account \"%s\"", username);
@@ -1240,73 +1089,53 @@ stock Admin_LoadPlayerRole(playerid)
         return 0;
     }
 
-    mysql_format(gMySQL, sAdminSqlBuffer, sizeof(sAdminSqlBuffer),
-        "SELECT IFNULL(`admin_role_id`, 0) AS `role_id` FROM `accounts` WHERE `id` = %d LIMIT 1;",
-        account_id);
-    mysql_tquery(gMySQL, sAdminSqlBuffer, "OnAdminRoleLookup", "dd",
-        playerid, Config_GetPlayerSessionToken(playerid));
-    return 1;
-}
-
-forward OnAdminRoleLookup(playerid, sessionToken);
-public OnAdminRoleLookup(playerid, sessionToken)
-{
-    if (!Config_ValidatePlayerToken(playerid, sessionToken))
-    {
-        return 0;
-    }
-
-    new rows = 0;
-    cache_get_row_count(rows);
-    if (rows <= 0)
-    {
-        sPlayerAdminLoaded[playerid] = true;
-        Admin_LoadPunishments(playerid);
-        return 1;
-    }
-
-    new role_db_id = 0;
-    cache_get_value_name_int(0, "role_id", role_db_id);
-    sPlayerAdminRole[playerid] = Internal_FindRoleIndexByDbId(role_db_id);
-    sPlayerAdminLoaded[playerid] = true;
-
-    Admin_LoadPunishments(playerid);
+    new endpoint[64];
+    format(endpoint, sizeof(endpoint), "/admin/account-state?account_id=%d", account_id);
+    Engine_RequestAsync(
+        playerid,
+        Config_GetPlayerSessionToken(playerid),
+        "GET",
+        endpoint,
+        "{}",
+        "OnAdminAccountStateLoaded",
+        "dd",
+        playerid,
+        Config_GetPlayerSessionToken(playerid));
     return 1;
 }
 
 stock Admin_LoadPunishments(playerid)
 {
-    new const account_id = Account_GetId(playerid);
-    if (account_id <= 0 || !DB_IsConnected())
-    {
-        return 0;
-    }
-    mysql_format(gMySQL, sAdminSqlBuffer, sizeof(sAdminSqlBuffer),
-        "SELECT `punishment_type`, IFNULL(UNIX_TIMESTAMP(`expires_at`), 0) AS `expires_unix` FROM `admin_punishments` WHERE `target_account_id` = %d AND `is_active` = 1 AND (`expires_at` IS NULL OR `expires_at` > NOW());",
-        account_id);
-    mysql_tquery(gMySQL, sAdminSqlBuffer, "OnAdminPunishmentsLoaded", "dd",
-        playerid, Config_GetPlayerSessionToken(playerid));
-    return 1;
+    return Admin_LoadPlayerRole(playerid);
 }
 
-forward OnAdminPunishmentsLoaded(playerid, sessionToken);
-public OnAdminPunishmentsLoaded(playerid, sessionToken)
+forward OnAdminAccountStateLoaded(playerid, sessionToken);
+public OnAdminAccountStateLoaded(playerid, sessionToken)
 {
     if (!Config_ValidatePlayerToken(playerid, sessionToken))
     {
         return 0;
     }
 
-    new rows = 0;
-    cache_get_row_count(rows);
+    if (!Bridge_RespOk())
+    {
+        sPlayerAdminLoaded[playerid] = true;
+        return 1;
+    }
+
+    new const role_db_id = Bridge_RespGetInt("role_id", 0);
+    sPlayerAdminRole[playerid] = Internal_FindRoleIndexByDbId(role_db_id);
+    sPlayerAdminLoaded[playerid] = true;
+
     sPlayerMuteUntil[playerid] = 0;
     sPlayerWarnCount[playerid] = 0;
 
+    new const rows = Bridge_RespArraySize("punishments");
     for (new row = 0; row < rows; row++)
     {
-        new typeStr[16], expiresUnix = 0;
-        cache_get_value_name(row, "punishment_type", typeStr, sizeof(typeStr));
-        cache_get_value_name_int(row, "expires_unix", expiresUnix);
+        new typeStr[16];
+        Bridge_RespArrayGetString("punishments", row, "punishment_type", typeStr, sizeof(typeStr));
+        new const expiresUnix = Bridge_RespArrayGetInt("punishments", row, "expires_unix", 0);
 
         if (!strcmp(typeStr, "MUTE", true))
         {

@@ -131,7 +131,6 @@ enum E_CHARACTER_DATA
 };
 
 static stock sCharacters[MAX_PLAYERS][E_CHARACTER_DATA];
-static stock bool:sCharExtendedToolSchema = false;
 static stock sSyntheticCharDbIdSeq = 0;
 static stock sSyntheticBankAccDbIdSeq = 0;
 static stock sCharSqlBuffer[2048];
@@ -295,26 +294,22 @@ static stock Internal_BuildCharDirtyUpdateQuery(playerid, output[], len = sizeof
         }
     }
 
-    new jailStr[20];
+    new jailStr[24];
+    new outfitCode[48];
+    new fightStyleCode[32];
+    new intCode[48];
     Internal_JailTypeToString(sCharacters[playerid][E_CHAR_JAIL_KIND], jailStr);
+    Bridge_EncodeSkinCode(sCharacters[playerid][E_CHAR_SKIN_ID], outfitCode, sizeof(outfitCode));
+    Bridge_EncodeFightingStyleCode(_:Skills_GetFightingStyle(playerid), fightStyleCode, sizeof(fightStyleCode));
+    Bridge_EncodeInteriorCode(sCharacters[playerid][E_CHAR_INTERIOR], intCode, sizeof(intCode));
 
-    new orgSql[16], rankSql[16];
-    if (sCharacters[playerid][E_CHAR_ORG_ID] > 0)
-        format(orgSql, sizeof(orgSql), "%d", sCharacters[playerid][E_CHAR_ORG_ID]);
-    else
-        format(orgSql, sizeof(orgSql), "NULL");
-
-    if (sCharacters[playerid][E_CHAR_ORG_RANK_ID] > 0)
-        format(rankSql, sizeof(rankSql), "%d", sCharacters[playerid][E_CHAR_ORG_RANK_ID]);
-    else
-        format(rankSql, sizeof(rankSql), "NULL");
-
-    mysql_format(gMySQL, output, len,
-        "UPDATE `characters` SET `level` = %d, `exp_seconds` = %d, `skin_id` = %d, `fighting_style` = %d, `hp` = %.2f, `armour` = %.2f, `hunger` = %.2f, `thirst` = %.2f, `stamina` = %.2f, `stress` = %.2f, `addiction_level` = %.2f, `last_drug_at` = %d, `wanted_level` = %d, `active_play_seconds` = %d, `jail_seconds_left` = %d, `jail_type` = '%e', `weapon_license_banned` = %d, `org_id` = %s, `org_rank_id` = %s, `bank_debt_usd` = %d, `pos_x` = %.3f, `pos_y` = %.3f, `pos_z` = %.3f, `pos_a` = %.3f, `interior` = %d, `virtual_world` = %d WHERE `id` = %d;",
+    format(output, len,
+        "{\"char_id\":%d,\"level\":%d,\"exp_seconds\":%d,\"outfit_code\":\"%s\",\"fighting_style_code\":\"%s\",\"hp\":%.2f,\"armour\":%.2f,\"hunger\":%.2f,\"thirst\":%.2f,\"stamina\":%.2f,\"stress\":%.2f,\"addiction_level\":%.2f,\"last_drug_at\":%d,\"wanted_level\":%d,\"active_play_seconds\":%d,\"jail_seconds_left\":%d,\"jail_type\":\"%s\",\"weapon_license_banned\":%s,\"has_claimed_free_tool\":%s,\"org_id\":%d,\"org_rank_id\":%d,\"bank_debt_usd\":%d,\"pos_x\":%.3f,\"pos_y\":%.3f,\"pos_z\":%.3f,\"pos_a\":%.3f,\"interior_code\":\"%s\",\"dimension_id\":%d}",
+        charDbId,
         sCharacters[playerid][E_CHAR_LEVEL],
         sCharacters[playerid][E_CHAR_EXP_SECONDS],
-        sCharacters[playerid][E_CHAR_SKIN_ID],
-        _:Skills_GetFightingStyle(playerid),
+        outfitCode,
+        fightStyleCode,
         sCharacters[playerid][E_CHAR_HP],
         sCharacters[playerid][E_CHAR_ARMOUR],
         sCharacters[playerid][E_CHAR_HUNGER],
@@ -327,17 +322,17 @@ static stock Internal_BuildCharDirtyUpdateQuery(playerid, output[], len = sizeof
         sCharacters[playerid][E_CHAR_ACTIVE_PLAY_SECONDS],
         sCharacters[playerid][E_CHAR_JAIL_SECONDS_LEFT],
         jailStr,
-        sCharacters[playerid][E_CHAR_WEAPON_LIC_BANNED] ? 1 : 0,
-        orgSql,
-        rankSql,
+        sCharacters[playerid][E_CHAR_WEAPON_LIC_BANNED] ? ("true") : ("false"),
+        sCharacters[playerid][E_CHAR_HAS_CLAIMED_FREE_TOOL] ? ("true") : ("false"),
+        sCharacters[playerid][E_CHAR_ORG_ID],
+        sCharacters[playerid][E_CHAR_ORG_RANK_ID],
         sCharacters[playerid][E_CHAR_BANK_DEBT_USD],
         sCharacters[playerid][E_CHAR_POS_X],
         sCharacters[playerid][E_CHAR_POS_Y],
         sCharacters[playerid][E_CHAR_POS_Z],
         sCharacters[playerid][E_CHAR_POS_A],
-        sCharacters[playerid][E_CHAR_INTERIOR],
-        sCharacters[playerid][E_CHAR_VW],
-        charDbId);
+        intCode,
+        sCharacters[playerid][E_CHAR_VW]);
     return 1;
 }
 
@@ -612,45 +607,57 @@ static stock Internal_FinalizeCharacterCreation(playerid)
 
     if (DB_IsConnected())
     {
-        new ssnSql[32];
-        if (sCharacters[playerid][E_CHAR_SSN][0] != EOS)
-        {
-            mysql_format(gMySQL, ssnSql, sizeof(ssnSql), "'%e'", sCharacters[playerid][E_CHAR_SSN]);
-        }
-        else
-        {
-            format(ssnSql, sizeof(ssnSql), "NULL");
-        }
+        new escName[64];
+        new escSsn[32];
+        new escIban[48];
+        new outfitCode[48];
+        new fightStyleCode[32];
+        new intCode[48];
+        Bridge_EscapeJson(sCharacters[playerid][E_CHAR_RP_NAME], escName, sizeof(escName));
+        Bridge_EscapeJson(sCharacters[playerid][E_CHAR_SSN], escSsn, sizeof(escSsn));
+        Bridge_EscapeJson(sCharacters[playerid][E_CHAR_BANK_IBAN], escIban, sizeof(escIban));
+        Bridge_EncodeSkinCode(sCharacters[playerid][E_CHAR_SKIN_ID], outfitCode, sizeof(outfitCode));
+        Bridge_EncodeFightingStyleCode(_:Skills_GetFightingStyle(playerid), fightStyleCode, sizeof(fightStyleCode));
+        Bridge_EncodeInteriorCode(spawnInt, intCode, sizeof(intCode));
 
-        mysql_format(gMySQL, sCharSqlBuffer, sizeof(sCharSqlBuffer),
-            "INSERT INTO `characters` (`account_id`, `rp_name`, `gender`, `race`, `role_id`, `level`, `exp_seconds`, `citizenship`, `ssn`, `skin_id`, `fighting_style`, `hp`, `armour`, `hunger`, `thirst`, `stamina`, `stress`, `addiction_level`, `last_drug_at`, `wanted_level`, `weapon_license_banned`, `layer1_storage_id`, `layer2_storage_id`, `bank_debt_usd`, `pos_x`, `pos_y`, `pos_z`, `pos_a`, `interior`, `virtual_world`) VALUES (%d, '%e', %d, %d, %d, 1, 0, '%e', %s, %d, %d, %.2f, %.2f, 100.0, 100.0, 100.0, 0.0, %.2f, %d, %d, %d, %d, %d, %d, %.3f, %.3f, %.3f, %.3f, %d, %d);",
+        format(sCharSqlBuffer, sizeof(sCharSqlBuffer),
+            "{\"account_id\":%d,\"rp_name\":\"%s\",\"gender\":%d,\"race\":%d,\"role_id\":%d,\"level\":1,\"exp_seconds\":0,\"citizenship\":\"%s\",\"ssn\":\"%s\",\"outfit_code\":\"%s\",\"fighting_style_code\":\"%s\",\"hp\":%.2f,\"armour\":%.2f,\"hunger\":100.0,\"thirst\":100.0,\"stamina\":100.0,\"stress\":0.0,\"addiction_level\":%.2f,\"wanted_level\":%d,\"weapon_license_banned\":%s,\"layer1_storage_id\":%d,\"layer2_storage_id\":%d,\"bank_debt_usd\":%d,\"iban\":\"%s\",\"bank_balance_usd\":%d,\"pos_x\":%.3f,\"pos_y\":%.3f,\"pos_z\":%.3f,\"pos_a\":%.3f,\"interior_code\":\"%s\",\"dimension_id\":%d}",
             Account_GetId(playerid),
-            sCharacters[playerid][E_CHAR_RP_NAME],
+            escName,
             _:sCharacters[playerid][E_CHAR_GENDER_VAL],
             _:sCharacters[playerid][E_CHAR_RACE_VAL],
             roleId,
             (sCharacters[playerid][E_CHAR_CITIZENSHIP] == CITIZENSHIP_CITIZEN) ? ("CITIZEN") : ("IMMIGRANT"),
-            ssnSql,
-            sCharacters[playerid][E_CHAR_SKIN_ID],
-            _:Skills_GetFightingStyle(playerid),
+            escSsn,
+            outfitCode,
+            fightStyleCode,
             sCharacters[playerid][E_CHAR_HP],
             sCharacters[playerid][E_CHAR_ARMOUR],
             sCharacters[playerid][E_CHAR_ADDICTION],
-            sCharacters[playerid][E_CHAR_LAST_DRUG_AT],
             sCharacters[playerid][E_CHAR_WANTED_LEVEL],
-            sCharacters[playerid][E_CHAR_WEAPON_LIC_BANNED] ? 1 : 0,
+            sCharacters[playerid][E_CHAR_WEAPON_LIC_BANNED] ? ("true") : ("false"),
             sCharacters[playerid][E_CHAR_LAYER1_DB_ID],
             sCharacters[playerid][E_CHAR_LAYER2_DB_ID],
             sCharacters[playerid][E_CHAR_BANK_DEBT_USD],
+            escIban,
+            sCharacters[playerid][E_CHAR_BANK_BALANCE_USD],
             spawnX,
             spawnY,
             spawnZ,
             spawnA,
-            spawnInt,
+            intCode,
             spawnVw);
 
-        mysql_tquery(gMySQL, sCharSqlBuffer, "OnCharacterCreatedInDb", "dd",
-            playerid, Config_GetPlayerSessionToken(playerid));
+        Engine_RequestAsync(
+            playerid,
+            Config_GetPlayerSessionToken(playerid),
+            "POST",
+            "/characters/create",
+            sCharSqlBuffer,
+            "OnCharacterCreatedInDb",
+            "dd",
+            playerid,
+            Config_GetPlayerSessionToken(playerid));
     }
 
     sCharacters[playerid][E_CHAR_LOADED] = true;
@@ -692,21 +699,20 @@ public OnAccountAuthenticated(playerid, bool:isNewRegistration)
 
     if (DB_IsConnected() && sCharacters[playerid][E_CHAR_ACCOUNT_ID] > 0 && !isNewRegistration)
     {
-        if (sCharExtendedToolSchema)
-        {
-            mysql_format(gMySQL, sCharSqlBuffer, sizeof(sCharSqlBuffer),
-                "SELECT `id`, `gender`, `race`, `role_id`, `level`, `exp_seconds`, `citizenship`, IFNULL(`ssn`, '') AS `ssn`, `skin_id`, `fighting_style`, `hp`, `armour`, `hunger`, `thirst`, `stamina`, `stress`, `addiction_level`, `last_drug_at`, `wanted_level`, `active_play_seconds`, `jail_seconds_left`, `jail_type`, `weapon_license_banned`, IFNULL(`has_claimed_free_tool`, 0) AS `has_claimed_free_tool`, `layer1_storage_id`, `layer2_storage_id`, IFNULL(`org_id`, 0) AS `org_id`, IFNULL(`org_rank_id`, 0) AS `org_rank_id`, `bank_debt_usd`, `pos_x`, `pos_y`, `pos_z`, `pos_a`, `interior`, `virtual_world` FROM `characters` WHERE `account_id` = %d AND `is_ck_dead` = 0 ORDER BY `id` DESC LIMIT 1;",
-                sCharacters[playerid][E_CHAR_ACCOUNT_ID]);
-        }
-        else
-        {
-            mysql_format(gMySQL, sCharSqlBuffer, sizeof(sCharSqlBuffer),
-                "SELECT `id`, `gender`, `race`, `role_id`, `level`, `exp_seconds`, `citizenship`, IFNULL(`ssn`, '') AS `ssn`, `skin_id`, `fighting_style`, `hp`, `armour`, `hunger`, `thirst`, `stamina`, `stress`, `addiction_level`, `last_drug_at`, `wanted_level`, `active_play_seconds`, `jail_seconds_left`, `jail_type`, `weapon_license_banned`, `layer1_storage_id`, `layer2_storage_id`, IFNULL(`org_id`, 0) AS `org_id`, IFNULL(`org_rank_id`, 0) AS `org_rank_id`, `bank_debt_usd`, `pos_x`, `pos_y`, `pos_z`, `pos_a`, `interior`, `virtual_world` FROM `characters` WHERE `account_id` = %d AND `is_ck_dead` = 0 ORDER BY `id` DESC LIMIT 1;",
-                sCharacters[playerid][E_CHAR_ACCOUNT_ID]);
-        }
-
-        mysql_tquery(gMySQL, sCharSqlBuffer, "OnCharacterQueryLoaded", "dd",
-            playerid, Config_GetPlayerSessionToken(playerid));
+        new endpoint[96];
+        format(endpoint, sizeof(endpoint),
+            "/characters/by-account?account_id=%d",
+            sCharacters[playerid][E_CHAR_ACCOUNT_ID]);
+        Engine_RequestAsync(
+            playerid,
+            Config_GetPlayerSessionToken(playerid),
+            "GET",
+            endpoint,
+            "{}",
+            "OnCharacterQueryLoaded",
+            "dd",
+            playerid,
+            Config_GetPlayerSessionToken(playerid));
     }
     else
     {
@@ -725,10 +731,8 @@ public OnCharacterQueryLoaded(playerid, sessionToken)
         return 1;
     }
 
-    new rows = 0;
-    cache_get_row_count(rows);
-
-    if (rows <= 0)
+    new const rows = Bridge_RespArraySize("rows");
+    if (!Bridge_RespOk() || rows <= 0 || Bridge_RespArrayGetInt("rows", 0, "is_ck_dead", 0) != 0)
     {
         SendClientMessage(playerid, COLOR_UI_INFO,
             "You don't have an active character yet. Complete the short hero creation questionnaire.");
@@ -736,56 +740,51 @@ public OnCharacterQueryLoaded(playerid, sessionToken)
         return 1;
     }
 
-    new charDbId = 0;
-    new genderInt = 1, raceInt = 1, roleId = 5, level = 1, expSeconds = 0;
-    new skinId = 26, fightStyleInt = 4;
-    new wantedLevel = 0, activePlaySec = 0, jailSecLeft = 0, wepLicBannedInt = 0, claimedToolInt = 0;
-    new layer1DbId = 0, layer2DbId = 0, orgId = 0, orgRankId = 0, bankDebtUsd = 0;
-    new interior = 0, vw = 0, lastDrugAt = 0;
-    new citizenshipStr[16], jailTypeStr[24];
+    new citizenshipStr[16], jailTypeStr[24], outfitCode[48], fightStyleCode[32], intCode[48];
 
-    cache_get_value_name_int(0, "id", charDbId);
-    cache_get_value_name_int(0, "gender", genderInt);
-    cache_get_value_name_int(0, "race", raceInt);
-    cache_get_value_name_int(0, "role_id", roleId);
-    cache_get_value_name_int(0, "level", level);
-    cache_get_value_name_int(0, "exp_seconds", expSeconds);
-    cache_get_value_name(0, "citizenship", citizenshipStr, sizeof(citizenshipStr));
-    cache_get_value_name(0, "ssn", sCharacters[playerid][E_CHAR_SSN], SSN_STRING_LENGTH);
-    cache_get_value_name_int(0, "skin_id", skinId);
-    cache_get_value_name_int(0, "fighting_style", fightStyleInt);
+    new const charDbId = Bridge_RespArrayGetInt("rows", 0, "id", 0);
+    new const genderInt = Bridge_RespArrayGetInt("rows", 0, "gender", 1);
+    new const raceInt = Bridge_RespArrayGetInt("rows", 0, "race", 1);
+    new const roleId = Bridge_RespArrayGetInt("rows", 0, "role_id", 5);
+    new const level = Bridge_RespArrayGetInt("rows", 0, "level", 1);
+    new const expSeconds = Bridge_RespArrayGetInt("rows", 0, "exp_seconds", 0);
+    Bridge_RespArrayGetString("rows", 0, "citizenship", citizenshipStr, sizeof(citizenshipStr));
+    Bridge_RespArrayGetString("rows", 0, "ssn", sCharacters[playerid][E_CHAR_SSN], SSN_STRING_LENGTH);
+    Bridge_RespArrayGetString("rows", 0, "outfit_code", outfitCode, sizeof(outfitCode));
+    Bridge_RespArrayGetString("rows", 0, "fighting_style_code", fightStyleCode, sizeof(fightStyleCode));
 
-    cache_get_value_name_float(0, "hp", sCharacters[playerid][E_CHAR_HP]);
-    cache_get_value_name_float(0, "armour", sCharacters[playerid][E_CHAR_ARMOUR]);
-    cache_get_value_name_float(0, "hunger", sCharacters[playerid][E_CHAR_HUNGER]);
-    cache_get_value_name_float(0, "thirst", sCharacters[playerid][E_CHAR_THIRST]);
-    cache_get_value_name_float(0, "stamina", sCharacters[playerid][E_CHAR_STAMINA]);
-    cache_get_value_name_float(0, "stress", sCharacters[playerid][E_CHAR_STRESS]);
-    cache_get_value_name_float(0, "addiction_level", sCharacters[playerid][E_CHAR_ADDICTION]);
-    cache_get_value_name_int(0, "last_drug_at", lastDrugAt);
+    new const skinId = Bridge_ResolveSkinId(outfitCode, genderInt);
+    new const fightStyleInt = Bridge_ResolveFightingStyleId(fightStyleCode);
 
-    cache_get_value_name_int(0, "wanted_level", wantedLevel);
-    cache_get_value_name_int(0, "active_play_seconds", activePlaySec);
-    cache_get_value_name_int(0, "jail_seconds_left", jailSecLeft);
-    cache_get_value_name(0, "jail_type", jailTypeStr, sizeof(jailTypeStr));
-    cache_get_value_name_int(0, "weapon_license_banned", wepLicBannedInt);
-    if (sCharExtendedToolSchema)
-    {
-        cache_get_value_name_int(0, "has_claimed_free_tool", claimedToolInt);
-    }
+    sCharacters[playerid][E_CHAR_HP] = Bridge_RespArrayGetFloat("rows", 0, "hp", 100.0);
+    sCharacters[playerid][E_CHAR_ARMOUR] = Bridge_RespArrayGetFloat("rows", 0, "armour", 0.0);
+    sCharacters[playerid][E_CHAR_HUNGER] = Bridge_RespArrayGetFloat("rows", 0, "hunger", 100.0);
+    sCharacters[playerid][E_CHAR_THIRST] = Bridge_RespArrayGetFloat("rows", 0, "thirst", 100.0);
+    sCharacters[playerid][E_CHAR_STAMINA] = Bridge_RespArrayGetFloat("rows", 0, "stamina", 100.0);
+    sCharacters[playerid][E_CHAR_STRESS] = Bridge_RespArrayGetFloat("rows", 0, "stress", 0.0);
+    sCharacters[playerid][E_CHAR_ADDICTION] = Bridge_RespArrayGetFloat("rows", 0, "addiction_level", 0.0);
+    new const lastDrugAt = Bridge_RespArrayGetInt("rows", 0, "last_drug_at", 0);
 
-    cache_get_value_name_int(0, "layer1_storage_id", layer1DbId);
-    cache_get_value_name_int(0, "layer2_storage_id", layer2DbId);
-    cache_get_value_name_int(0, "org_id", orgId);
-    cache_get_value_name_int(0, "org_rank_id", orgRankId);
-    cache_get_value_name_int(0, "bank_debt_usd", bankDebtUsd);
+    new const wantedLevel = Bridge_RespArrayGetInt("rows", 0, "wanted_level", 0);
+    new const activePlaySec = Bridge_RespArrayGetInt("rows", 0, "active_play_seconds", 0);
+    new const jailSecLeft = Bridge_RespArrayGetInt("rows", 0, "jail_seconds_left", 0);
+    Bridge_RespArrayGetString("rows", 0, "jail_type", jailTypeStr, sizeof(jailTypeStr));
+    new const wepLicBannedInt = Bridge_RespArrayGetInt("rows", 0, "weapon_license_banned", 0);
+    new const claimedToolInt = Bridge_RespArrayGetInt("rows", 0, "has_claimed_free_tool", 0);
 
-    cache_get_value_name_float(0, "pos_x", sCharacters[playerid][E_CHAR_POS_X]);
-    cache_get_value_name_float(0, "pos_y", sCharacters[playerid][E_CHAR_POS_Y]);
-    cache_get_value_name_float(0, "pos_z", sCharacters[playerid][E_CHAR_POS_Z]);
-    cache_get_value_name_float(0, "pos_a", sCharacters[playerid][E_CHAR_POS_A]);
-    cache_get_value_name_int(0, "interior", interior);
-    cache_get_value_name_int(0, "virtual_world", vw);
+    new const layer1DbId = Bridge_RespArrayGetInt("rows", 0, "layer1_storage_id", 0);
+    new const layer2DbId = Bridge_RespArrayGetInt("rows", 0, "layer2_storage_id", 0);
+    new const orgId = Bridge_RespArrayGetInt("rows", 0, "org_id", 0);
+    new const orgRankId = Bridge_RespArrayGetInt("rows", 0, "org_rank_id", 0);
+    new const bankDebtUsd = Bridge_RespArrayGetInt("rows", 0, "bank_debt_usd", 0);
+
+    sCharacters[playerid][E_CHAR_POS_X] = Bridge_RespArrayGetFloat("rows", 0, "pos_x", 1642.45);
+    sCharacters[playerid][E_CHAR_POS_Y] = Bridge_RespArrayGetFloat("rows", 0, "pos_y", -2241.32);
+    sCharacters[playerid][E_CHAR_POS_Z] = Bridge_RespArrayGetFloat("rows", 0, "pos_z", 13.49);
+    sCharacters[playerid][E_CHAR_POS_A] = Bridge_RespArrayGetFloat("rows", 0, "pos_a", 180.0);
+    Bridge_RespArrayGetString("rows", 0, "interior_code", intCode, sizeof(intCode));
+    new const interior = Bridge_ResolveInteriorId(intCode);
+    new const vw = Bridge_RespArrayGetInt("rows", 0, "dimension_id", 0);
 
     sCharacters[playerid][E_CHAR_DB_ID] = charDbId;
     sCharacters[playerid][E_CHAR_GENDER_VAL] = E_CHAR_GENDER:genderInt;
@@ -874,43 +873,22 @@ public OnCharacterQueryLoaded(playerid, sessionToken)
             STORAGE_PLAYER_LAYER2, charDbId, layer2MaxW, layer2MaxV, false, 0, 0.0, 0.0, 0.0, 0, 0, 0, layer2DbId);
     }
 
-    // 4. Загрузка банковского счета персонажа
-    mysql_format(gMySQL, sCharSqlBuffer, sizeof(sCharSqlBuffer),
-        "SELECT `id`, `iban`, `balance_usd`, `is_frozen` FROM `bank_accounts` WHERE `owner_char_id` = %d ORDER BY `id` ASC LIMIT 1;",
-        charDbId);
-    mysql_tquery(gMySQL, sCharSqlBuffer, "OnCharacterBankLoaded", "dd",
-        playerid, sessionToken);
+    if (Bridge_RespArraySize("bank") > 0)
+    {
+        sCharacters[playerid][E_CHAR_BANK_ACC_DB_ID] = Bridge_RespArrayGetInt("bank", 0, "id", 0);
+        Bridge_RespArrayGetString("bank", 0, "iban", sCharacters[playerid][E_CHAR_BANK_IBAN], IBAN_STRING_LENGTH);
+        sCharacters[playerid][E_CHAR_BANK_BALANCE_USD] = Bridge_RespArrayGetInt("bank", 0, "balance_usd", 0);
+        sCharacters[playerid][E_CHAR_BANK_FROZEN] = (Bridge_RespArrayGetInt("bank", 0, "is_frozen", 0) != 0);
+    }
+
+    if (charDbId > sSyntheticCharDbIdSeq)
+    {
+        sSyntheticCharDbIdSeq = charDbId;
+    }
 
     sCharacters[playerid][E_CHAR_LOADED] = true;
     Character_SyncInventorySkin(playerid);
     Character_SpawnPlayerInWorld(playerid, false);
-    return 1;
-}
-
-forward OnCharacterBankLoaded(playerid, sessionToken);
-public OnCharacterBankLoaded(playerid, sessionToken)
-{
-    if (!Config_ValidatePlayerToken(playerid, sessionToken))
-    {
-        return 1;
-    }
-
-    new rows = 0;
-    cache_get_row_count(rows);
-    if (rows <= 0)
-    {
-        return 1;
-    }
-
-    new bankAccId = 0, balanceUsd = 0, isFrozenInt = 0;
-    cache_get_value_name_int(0, "id", bankAccId);
-    cache_get_value_name(0, "iban", sCharacters[playerid][E_CHAR_BANK_IBAN], IBAN_STRING_LENGTH);
-    cache_get_value_name_int(0, "balance_usd", balanceUsd);
-    cache_get_value_name_int(0, "is_frozen", isFrozenInt);
-
-    sCharacters[playerid][E_CHAR_BANK_ACC_DB_ID] = bankAccId;
-    sCharacters[playerid][E_CHAR_BANK_BALANCE_USD] = balanceUsd;
-    sCharacters[playerid][E_CHAR_BANK_FROZEN] = (isFrozenInt != 0);
     return 1;
 }
 
@@ -922,45 +900,25 @@ public OnCharacterCreatedInDb(playerid, sessionToken)
         return 1;
     }
 
-    new const insertedCharId = cache_insert_id();
-    sCharacters[playerid][E_CHAR_DB_ID] = (insertedCharId > 0) ? insertedCharId : (++sSyntheticCharDbIdSeq);
+    new const insertedCharId = Bridge_RespGetInt("char_id", Bridge_RespInsertId());
+    if (insertedCharId > 0)
+    {
+        sCharacters[playerid][E_CHAR_DB_ID] = insertedCharId;
+        if (insertedCharId > sSyntheticCharDbIdSeq)
+        {
+            sSyntheticCharDbIdSeq = insertedCharId;
+        }
+    }
+
+    new const bankAccId = Bridge_RespGetInt("bank_account_id", 0);
+    if (bankAccId > 0)
+    {
+        sCharacters[playerid][E_CHAR_BANK_ACC_DB_ID] = bankAccId;
+    }
 
     Account_BindSessionCharId(playerid, sCharacters[playerid][E_CHAR_DB_ID]);
     Skills_BindCharacterId(playerid, sCharacters[playerid][E_CHAR_DB_ID]);
-
-    // 1. Создание строки 41 навыка в character_skills
     Skills_InsertInitialRow(playerid, sCharacters[playerid][E_CHAR_DB_ID]);
-
-    // 2. Создание строки медицинских зон тела в character_injuries
-    if (DB_IsConnected())
-    {
-        mysql_format(gMySQL, sCharSqlBuffer, sizeof(sCharSqlBuffer),
-            "INSERT INTO `character_injuries` (`char_id`) VALUES (%d) ON DUPLICATE KEY UPDATE `head_hp` = 100;",
-            sCharacters[playerid][E_CHAR_DB_ID]);
-        mysql_tquery(gMySQL, sCharSqlBuffer);
-
-        // 3. Обновление owner_id у хранилищ Слоя 1 и Слоя 2 на реальный ID персонажа
-        if (sCharacters[playerid][E_CHAR_LAYER1_DB_ID] > 0 && sCharacters[playerid][E_CHAR_LAYER2_DB_ID] > 0)
-        {
-            mysql_format(gMySQL, sCharSqlBuffer, sizeof(sCharSqlBuffer),
-                "UPDATE `storages` SET `owner_id` = %d WHERE `id` IN (%d, %d);",
-                sCharacters[playerid][E_CHAR_DB_ID],
-                sCharacters[playerid][E_CHAR_LAYER1_DB_ID],
-                sCharacters[playerid][E_CHAR_LAYER2_DB_ID]);
-            mysql_tquery(gMySQL, sCharSqlBuffer);
-        }
-
-        // 4. Запись банковского счета в bank_accounts (если открыт)
-        if (sCharacters[playerid][E_CHAR_BANK_IBAN][0] != EOS)
-        {
-            mysql_format(gMySQL, sCharSqlBuffer, sizeof(sCharSqlBuffer),
-                "INSERT INTO `bank_accounts` (`iban`, `owner_char_id`, `balance_usd`, `is_frozen`) VALUES ('%e', %d, %d, 0);",
-                sCharacters[playerid][E_CHAR_BANK_IBAN],
-                sCharacters[playerid][E_CHAR_DB_ID],
-                sCharacters[playerid][E_CHAR_BANK_BALANCE_USD]);
-            mysql_tquery(gMySQL, sCharSqlBuffer);
-        }
-    }
 
     new roleName[48], details[192], ssnText[20];
     Roles_GetNameRu(sCharacters[playerid][E_CHAR_ROLE_ID], roleName);
@@ -1184,11 +1142,13 @@ static stock Internal_ApplyPlayerSkin(playerid, skinId, bool:persist)
         DB_IsConnected() &&
         sCharacters[playerid][E_CHAR_DB_ID] > 0)
     {
-        mysql_format(gMySQL, sCharSqlBuffer, sizeof(sCharSqlBuffer),
-            "UPDATE `characters` SET `skin_id` = %d WHERE `id` = %d;",
-            skinId,
-            sCharacters[playerid][E_CHAR_DB_ID]);
-        mysql_tquery(gMySQL, sCharSqlBuffer);
+        new outfitCode[48];
+        Bridge_EncodeSkinCode(skinId, outfitCode, sizeof(outfitCode));
+        format(sCharSqlBuffer, sizeof(sCharSqlBuffer),
+            "{\"char_id\":%d,\"outfit_code\":\"%s\"}",
+            sCharacters[playerid][E_CHAR_DB_ID],
+            outfitCode);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/characters/save", sCharSqlBuffer);
     }
     return skinId;
 }
@@ -1825,21 +1785,13 @@ stock Character_SetOrgMembership(playerid, org_id, rank_id)
 
     if (DB_IsConnected() && sCharacters[playerid][E_CHAR_DB_ID] > 0)
     {
-        new query[192];
-        if (org_id > 0 && rank_id > 0)
-        {
-            mysql_format(gMySQL, query, sizeof(query),
-                "UPDATE `characters` SET `org_id` = %d, `org_rank_id` = %d WHERE `id` = %d;",
-                org_id, rank_id, sCharacters[playerid][E_CHAR_DB_ID]);
-        }
-        else
-        {
-            mysql_format(gMySQL, query, sizeof(query),
-                "UPDATE `characters` SET `org_id` = NULL, `org_rank_id` = NULL WHERE `id` = %d;",
-                sCharacters[playerid][E_CHAR_DB_ID]);
-        }
-        // pquery сохраняет порядок после INSERT organizations/organization_ranks
-        mysql_pquery(gMySQL, query);
+        new payload[160];
+        format(payload, sizeof(payload),
+            "{\"char_id\":%d,\"org_id\":%d,\"org_rank_id\":%d}",
+            sCharacters[playerid][E_CHAR_DB_ID],
+            (org_id > 0 && rank_id > 0) ? org_id : 0,
+            (org_id > 0 && rank_id > 0) ? rank_id : 0);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/characters/save", payload);
     }
     return 1;
 }
@@ -1886,12 +1838,14 @@ stock Character_SetJailState(playerid, seconds, E_JAIL_TYPE:jail_type, bool:pers
     if (persist && DB_IsConnected() && sCharacters[playerid][E_CHAR_DB_ID] > 0)
     {
         new jailStr[24];
-        new query[192];
+        new payload[160];
         Internal_JailTypeToString(jail_type, jailStr, sizeof(jailStr));
-        mysql_format(gMySQL, query, sizeof(query),
-            "UPDATE `characters` SET `jail_seconds_left` = %d, `jail_type` = '%e' WHERE `id` = %d;",
-            seconds, jailStr, sCharacters[playerid][E_CHAR_DB_ID]);
-        mysql_tquery(gMySQL, query);
+        format(payload, sizeof(payload),
+            "{\"char_id\":%d,\"jail_seconds_left\":%d,\"jail_type\":\"%s\"}",
+            sCharacters[playerid][E_CHAR_DB_ID],
+            seconds,
+            jailStr);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/characters/save", payload);
     }
     return 1;
 }
@@ -1973,12 +1927,12 @@ stock Character_SetCkDead(playerid, bool:ck_dead)
     sCharacters[playerid][E_CHAR_IS_CK_DEAD] = ck_dead;
     if (DB_IsConnected() && sCharacters[playerid][E_CHAR_DB_ID] > 0)
     {
-        new query[160];
-        mysql_format(gMySQL, query, sizeof(query),
-            "UPDATE `characters` SET `is_ck_dead` = %d WHERE `id` = %d;",
-            ck_dead ? 1 : 0,
-            sCharacters[playerid][E_CHAR_DB_ID]);
-        mysql_tquery(gMySQL, query);
+        new payload[128];
+        format(payload, sizeof(payload),
+            "{\"char_id\":%d,\"is_ck_dead\":%s}",
+            sCharacters[playerid][E_CHAR_DB_ID],
+            ck_dead ? ("true") : ("false"));
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/characters/save", payload);
     }
     return 1;
 }
@@ -2171,12 +2125,12 @@ stock Character_SetCitizenship(playerid, E_CITIZENSHIP_TYPE:citizenship)
     sCharacters[playerid][E_CHAR_CITIZENSHIP] = citizenship;
     if (DB_IsConnected() && sCharacters[playerid][E_CHAR_DB_ID] > 0)
     {
-        new query[192];
-        mysql_format(gMySQL, query, sizeof(query),
-            "UPDATE `characters` SET `citizenship` = '%e' WHERE `id` = %d;",
-            (citizenship == CITIZENSHIP_CITIZEN) ? ("CITIZEN") : ("IMMIGRANT"),
-            sCharacters[playerid][E_CHAR_DB_ID]);
-        mysql_tquery(gMySQL, query);
+        new payload[128];
+        format(payload, sizeof(payload),
+            "{\"char_id\":%d,\"citizenship\":\"%s\"}",
+            sCharacters[playerid][E_CHAR_DB_ID],
+            (citizenship == CITIZENSHIP_CITIZEN) ? ("CITIZEN") : ("IMMIGRANT"));
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/characters/save", payload);
     }
     return 1;
 }
@@ -2187,20 +2141,14 @@ stock Character_SetSSN(playerid, const ssn[])
     format(sCharacters[playerid][E_CHAR_SSN], SSN_STRING_LENGTH, "%s", ssn);
     if (DB_IsConnected() && sCharacters[playerid][E_CHAR_DB_ID] > 0)
     {
-        new query[192];
-        if (ssn[0] == EOS)
-        {
-            mysql_format(gMySQL, query, sizeof(query),
-                "UPDATE `characters` SET `ssn` = NULL WHERE `id` = %d;",
-                sCharacters[playerid][E_CHAR_DB_ID]);
-        }
-        else
-        {
-            mysql_format(gMySQL, query, sizeof(query),
-                "UPDATE `characters` SET `ssn` = '%e' WHERE `id` = %d;",
-                ssn, sCharacters[playerid][E_CHAR_DB_ID]);
-        }
-        mysql_tquery(gMySQL, query);
+        new escSsn[32];
+        new payload[160];
+        Bridge_EscapeJson(ssn, escSsn, sizeof(escSsn));
+        format(payload, sizeof(payload),
+            "{\"char_id\":%d,\"ssn\":\"%s\"}",
+            sCharacters[playerid][E_CHAR_DB_ID],
+            escSsn);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/characters/save", payload);
     }
     return 1;
 }
@@ -2235,14 +2183,14 @@ stock Character_SetClaimedFreeTool(playerid, bool:claimed)
         return 0;
     }
     sCharacters[playerid][E_CHAR_HAS_CLAIMED_FREE_TOOL] = claimed;
-    if (DB_IsConnected() && sCharExtendedToolSchema && sCharacters[playerid][E_CHAR_DB_ID] > 0)
+    if (DB_IsConnected() && sCharacters[playerid][E_CHAR_DB_ID] > 0)
     {
-        new query[160];
-        mysql_format(gMySQL, query, sizeof(query),
-            "UPDATE `characters` SET `has_claimed_free_tool` = %d WHERE `id` = %d;",
-            claimed ? 1 : 0,
-            sCharacters[playerid][E_CHAR_DB_ID]);
-        mysql_tquery(gMySQL, query);
+        new payload[128];
+        format(payload, sizeof(payload),
+            "{\"char_id\":%d,\"has_claimed_free_tool\":%s}",
+            sCharacters[playerid][E_CHAR_DB_ID],
+            claimed ? ("true") : ("false"));
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/characters/save", payload);
     }
     return 1;
 }
@@ -2593,31 +2541,7 @@ hook OnGameModeInit()
         Internal_ResetCharacterSlot(i);
     }
 
-    sCharExtendedToolSchema = false;
-    if (DB_IsConnected())
-    {
-        new const Cache:toolColCache = mysql_query(gMySQL,
-            "SELECT COUNT(*) AS `cnt` FROM `information_schema`.`COLUMNS` WHERE `TABLE_SCHEMA` = DATABASE() AND `TABLE_NAME` = 'characters' AND `COLUMN_NAME` = 'has_claimed_free_tool';",
-            true);
-        if (cache_is_valid(toolColCache))
-        {
-            new cnt = 0;
-            cache_get_value_name_int(0, "cnt", cnt);
-            cache_delete(toolColCache);
-            if (cnt > 0)
-            {
-                sCharExtendedToolSchema = true;
-            }
-            else
-            {
-                new const Cache:alterCache = mysql_query(gMySQL,
-                    "ALTER TABLE `characters` ADD COLUMN `has_claimed_free_tool` TINYINT(1) NOT NULL DEFAULT 0 AFTER `is_ck_dead`;",
-                    false);
-                #pragma unused alterCache
-                sCharExtendedToolSchema = true;
-            }
-        }
-    }
+
 
     // Самопроверка применения шаблона роли №6 (Боевой Ветеран: 200 M4) и №3 (Уличная Проститутка: удвоенный Слой 2)
     new l1W, l1V, l2W, l2V;
@@ -2661,7 +2585,7 @@ hook OnPlayerDisconnect(playerid, reason)
         {
             if (Internal_BuildCharDirtyUpdateQuery(playerid, sCharSqlBuffer, sizeof(sCharSqlBuffer)))
             {
-                mysql_tquery(gMySQL, sCharSqlBuffer);
+                Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/characters/save", sCharSqlBuffer);
             }
             Skills_SaveAllAsync(playerid);
         }

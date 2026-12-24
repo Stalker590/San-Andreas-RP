@@ -831,20 +831,25 @@ static stock Internal_PurchaseSim(playerid, bool:legal)
 
     if (DB_IsConnected())
     {
-        new query[384];
-        if (!legal)
+        new safePhone[PHONE_NUMBER_LEN * 2];
+        new safeSsn[SIM_SSN_LEN * 2];
+        Bridge_EscapeJson(phone, safePhone, sizeof(safePhone));
+        if (legal)
         {
-            mysql_format(gMySQL, query, sizeof(query),
-                "INSERT INTO `telecom_sims` (`phone_number`, `sim_item_id`, `registered_ssn`, `is_wiretapped`, `wiretap_org_id`) VALUES ('%e', %d, NULL, 0, NULL);",
-                phone, itemDbId);
+            Bridge_EscapeJson(ssn, safeSsn, sizeof(safeSsn));
         }
         else
         {
-            mysql_format(gMySQL, query, sizeof(query),
-                "INSERT INTO `telecom_sims` (`phone_number`, `sim_item_id`, `registered_ssn`, `is_wiretapped`, `wiretap_org_id`) VALUES ('%e', %d, '%e', 0, NULL);",
-                phone, itemDbId, ssn);
+            safeSsn[0] = '\0';
         }
-        mysql_tquery(gMySQL, query);
+
+        new payload[256];
+        format(payload, sizeof(payload),
+            "{\"action\":\"upsert\",\"phone_number\":\"%s\",\"sim_item_id\":%d,\"registered_ssn\":\"%s\"}",
+            safePhone,
+            itemDbId,
+            safeSsn);
+        Engine_RequestAsync(playerid, Config_GetPlayerSessionToken(playerid), "POST", "/telecom/sims/save", payload);
     }
 
     new msg[224];
@@ -866,33 +871,31 @@ static stock Internal_LoadSimsSync()
 {
     if (!DB_IsConnected())
     {
-        printf("%s [Systems/Telecom] Database not available: SIM cards will be created upon purchase.",
+        printf("%s [Systems/Telecom] sarpEngine is unreachable: the SIM registry will be populated on purchase.",
             SERVER_LOG_PREFIX);
         return 0;
     }
 
-    new const Cache:simCache = mysql_query(gMySQL,
-        "SELECT `phone_number`, `sim_item_id`, IFNULL(`registered_ssn`, '') AS `ssn`, `is_wiretapped`, IFNULL(`wiretap_org_id`, 0) AS `org_id` FROM `telecom_sims` ORDER BY `phone_number` ASC;",
-        true);
-    if (!cache_is_valid(simCache))
+    if (!Engine_CallSyncInit("GET", "/telecom/sims", "{}"))
     {
+        printf("%s [Systems/Telecom] sarpEngine did not return the SIM registry (HTTP %d).",
+            SERVER_LOG_PREFIX, Bridge_RespStatus());
         return 0;
     }
 
-    new rows = 0;
-    cache_get_row_count(rows);
+    new const rows = Bridge_RespArraySize("rows");
     for (new r = 0; r < rows; r++)
     {
         new phone[PHONE_NUMBER_LEN], ssn[SIM_SSN_LEN];
-        new simItemId, wiretapped, orgId;
-        cache_get_value_name(r, "phone_number", phone, sizeof(phone));
-        cache_get_value_name_int(r, "sim_item_id", simItemId);
-        cache_get_value_name(r, "ssn", ssn, sizeof(ssn));
-        cache_get_value_name_int(r, "is_wiretapped", wiretapped);
-        cache_get_value_name_int(r, "org_id", orgId);
+        Bridge_RespArrayGetString("rows", r, "phone_number", phone, sizeof(phone));
+        Bridge_RespArrayGetString("rows", r, "ssn", ssn, sizeof(ssn));
+        new const simItemId = Bridge_RespArrayGetInt("rows", r, "sim_item_id", 0);
+        new const wiretapped = Bridge_RespArrayGetInt("rows", r, "is_wiretapped", 0);
+        new const orgId = Bridge_RespArrayGetInt("rows", r, "org_id", 0);
         Internal_AddSim(phone, simItemId, ssn, (wiretapped != 0), orgId);
     }
-    cache_delete(simCache);
+    printf("%s [Systems/Telecom] Loaded SIM card registry from sarpEngine: %d.",
+        SERVER_LOG_PREFIX, rows);
     return 1;
 }
 
@@ -1281,20 +1284,15 @@ CMD:wiretap(playerid, params[])
 
     if (DB_IsConnected())
     {
-        new query[320];
-        if (action == 1)
-        {
-            mysql_format(gMySQL, query, sizeof(query),
-                "UPDATE `telecom_sims` SET `is_wiretapped` = 1, `wiretap_org_id` = %d WHERE `phone_number` = '%e';",
-                orgId, phone);
-        }
-        else
-        {
-            mysql_format(gMySQL, query, sizeof(query),
-                "UPDATE `telecom_sims` SET `is_wiretapped` = 0, `wiretap_org_id` = NULL WHERE `phone_number` = '%e';",
-                phone);
-        }
-        mysql_tquery(gMySQL, query);
+        new safePhone[PHONE_NUMBER_LEN * 2];
+        Bridge_EscapeJson(phone, safePhone, sizeof(safePhone));
+        new payload[192];
+        format(payload, sizeof(payload),
+            "{\"action\":\"wiretap\",\"phone_number\":\"%s\",\"is_wiretapped\":%s,\"wiretap_org_id\":%d}",
+            safePhone,
+            (action == 1) ? ("true") : ("false"),
+            (action == 1) ? orgId : 0);
+        Engine_RequestAsync(playerid, Config_GetPlayerSessionToken(playerid), "POST", "/telecom/sims/save", payload);
     }
 
     new msg[192];

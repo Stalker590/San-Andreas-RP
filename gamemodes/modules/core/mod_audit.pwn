@@ -1,9 +1,9 @@
 /*
  * =============================================================================
- *  SAN ANDREAS RP ó ÃÓ‰ÛÎ¸ ‡Û‰ËÚ‡ Ë Ô‡ÍÂÚÌÓ„Ó ÎÓ„ËÓ‚‡ÌËˇ Ú‡ÌÁ‡ÍˆËÈ
- *  ‘‡ÈÎ:      gamemodes/modules/core/mod_audit.pwn
- *  œÛÌÍÚ:     ROADMAP [1.4] ó ÃÓ‰ÛÎ¸ ‡Û‰ËÚ‡ Ë ÎÓ„Ó‚ Ú‡ÌÁ‡ÍˆËÈ (core/mod_audit.pwn)
- *   Ó‰ËÓ‚Í‡: Windows-1251 (CP1251) ·ÂÁ BOM
+ *  SAN ANDREAS RP - Transaction Audit Logger Module (sarpEngine REST Bridge)
+ *  File:      gamemodes/modules/core/mod_audit.pwn
+ *  Phase:     ROADMAP [1.4, 16.3] - Range-Partitioned PostgreSQL Audit Trail
+ *  Encoding:  Windows-1251 (CP1251) without BOM
  * =============================================================================
  */
 
@@ -14,20 +14,12 @@
 
 #include <YSI_Coding\y_hooks>
 
-// =============================================================================
-//  1.  ŒÕ—“¿Õ“€ » œ¿–¿Ã≈“–€ œ¿ ≈“ÕŒ√Œ ¡”‘≈–¿ ¿”ƒ»“¿
-// =============================================================================
-
 #define AUDIT_BUFFER_CAPACITY                   (50)
 #define AUDIT_ACTION_TYPE_LEN                   (33)
 #define AUDIT_ENTITY_NAME_LEN                   (49)
 #define AUDIT_DETAILS_MAX_LEN                   (256)
-#define AUDIT_BATCH_QUERY_MAX_LEN               (8192)
+#define AUDIT_BATCH_JSON_MAX_LEN                (16384)
 #define AUDIT_LOCAL_FALLBACK_FILE               "audit_fallback.log"
-
-// =============================================================================
-//  2. œ≈–≈◊»—À≈Õ»ﬂ » »Õ ¿œ—”À»–Œ¬¿ÕÕ€≈ Ã¿——»¬€ —Œ—“ŒﬂÕ»ﬂ (static stock)
-// =============================================================================
 
 enum E_AUDIT_RECORD
 {
@@ -48,11 +40,7 @@ enum E_AUDIT_RECORD
 static stock sAuditBuffer[AUDIT_BUFFER_CAPACITY][E_AUDIT_RECORD];
 static stock sAuditBufferCount = 0;
 static stock sTotalAuditEventsLogged = 0;
-static stock sAuditBatchSqlBuffer[AUDIT_BATCH_QUERY_MAX_LEN];
-
-// =============================================================================
-//  3. ¬Õ”“–≈ÕÕ»≈ ¬—œŒÃŒ√¿“≈À‹Õ€≈ ‘”Õ ÷»» (static stock)
-// =============================================================================
+static stock sAuditBatchJsonBuffer[AUDIT_BATCH_JSON_MAX_LEN];
 
 static stock Internal_WriteAuditFallbackLine(slot)
 {
@@ -82,7 +70,7 @@ static stock Internal_WriteAuditFallbackLine(slot)
     return 1;
 }
 
-static stock Internal_FlushAuditBufferToDb()
+static stock Internal_FlushAuditBufferToEngine(bool:syncFlush = false)
 {
     if (sAuditBufferCount <= 0)
     {
@@ -105,17 +93,14 @@ static stock Internal_FlushAuditBufferToDb()
         return countToFlush;
     }
 
-    sAuditBatchSqlBuffer[0] = '\0';
-    strcat(sAuditBatchSqlBuffer,
-        "INSERT INTO `audit_logs` (`actor_char_id`, `admin_account_id`, `target_account_id`, `target_char_id`, `action_type`, `source_entity`, `target_entity`, `item_def_id`, `amount`, `details`) VALUES ",
-        sizeof(sAuditBatchSqlBuffer));
+    sAuditBatchJsonBuffer[0] = '\0';
+    strcat(sAuditBatchJsonBuffer, "{\"entries\":[", sizeof(sAuditBatchJsonBuffer));
 
-    new rowSql[640];
-    new actorSql[24];
-    new adminSql[24];
-    new targetAccSql[24];
-    new targetCharSql[24];
-    new itemSql[24];
+    new rowJson[768];
+    new escAction[96];
+    new escSource[128];
+    new escTarget[128];
+    new escDetails[512];
     new appendedRows = 0;
 
     for (new i = 0; i < countToFlush; i++)
@@ -125,66 +110,26 @@ static stock Internal_FlushAuditBufferToDb()
             continue;
         }
 
-        if (sAuditBuffer[i][E_AUDIT_ACTOR_CHAR_ID] > 0)
-        {
-            format(actorSql, sizeof(actorSql), "%d", sAuditBuffer[i][E_AUDIT_ACTOR_CHAR_ID]);
-        }
-        else
-        {
-            format(actorSql, sizeof(actorSql), "NULL");
-        }
+        Bridge_EscapeJson(sAuditBuffer[i][E_AUDIT_ACTION_TYPE], escAction, sizeof(escAction));
+        Bridge_EscapeJson(sAuditBuffer[i][E_AUDIT_SOURCE_ENTITY], escSource, sizeof(escSource));
+        Bridge_EscapeJson(sAuditBuffer[i][E_AUDIT_TARGET_ENTITY], escTarget, sizeof(escTarget));
+        Bridge_EscapeJson(sAuditBuffer[i][E_AUDIT_DETAILS], escDetails, sizeof(escDetails));
 
-        if (sAuditBuffer[i][E_AUDIT_ADMIN_ACCOUNT_ID] > 0)
-        {
-            format(adminSql, sizeof(adminSql), "%d", sAuditBuffer[i][E_AUDIT_ADMIN_ACCOUNT_ID]);
-        }
-        else
-        {
-            format(adminSql, sizeof(adminSql), "NULL");
-        }
-
-        if (sAuditBuffer[i][E_AUDIT_TARGET_ACCOUNT_ID] > 0)
-        {
-            format(targetAccSql, sizeof(targetAccSql), "%d", sAuditBuffer[i][E_AUDIT_TARGET_ACCOUNT_ID]);
-        }
-        else
-        {
-            format(targetAccSql, sizeof(targetAccSql), "NULL");
-        }
-
-        if (sAuditBuffer[i][E_AUDIT_TARGET_CHAR_ID] > 0)
-        {
-            format(targetCharSql, sizeof(targetCharSql), "%d", sAuditBuffer[i][E_AUDIT_TARGET_CHAR_ID]);
-        }
-        else
-        {
-            format(targetCharSql, sizeof(targetCharSql), "NULL");
-        }
-
-        if (sAuditBuffer[i][E_AUDIT_ITEM_DEF_ID] > 0)
-        {
-            format(itemSql, sizeof(itemSql), "%d", sAuditBuffer[i][E_AUDIT_ITEM_DEF_ID]);
-        }
-        else
-        {
-            format(itemSql, sizeof(itemSql), "NULL");
-        }
-
-        mysql_format(gMySQL, rowSql, sizeof(rowSql),
-            "%s(%s, %s, %s, %s, '%e', '%e', '%e', %s, %d, '%e')",
-            (appendedRows > 0) ? (", ") : (""),
-            actorSql,
-            adminSql,
-            targetAccSql,
-            targetCharSql,
-            sAuditBuffer[i][E_AUDIT_ACTION_TYPE],
-            sAuditBuffer[i][E_AUDIT_SOURCE_ENTITY],
-            sAuditBuffer[i][E_AUDIT_TARGET_ENTITY],
-            itemSql,
+        format(rowJson, sizeof(rowJson),
+            "%s{\"actor_char_id\":%d,\"admin_account_id\":%d,\"target_account_id\":%d,\"target_char_id\":%d,\"action_type\":\"%s\",\"source_entity\":\"%s\",\"target_entity\":\"%s\",\"item_def_id\":%d,\"amount\":%d,\"details\":\"%s\"}",
+            (appendedRows > 0) ? (",") : (""),
+            sAuditBuffer[i][E_AUDIT_ACTOR_CHAR_ID],
+            sAuditBuffer[i][E_AUDIT_ADMIN_ACCOUNT_ID],
+            sAuditBuffer[i][E_AUDIT_TARGET_ACCOUNT_ID],
+            sAuditBuffer[i][E_AUDIT_TARGET_CHAR_ID],
+            escAction,
+            escSource,
+            escTarget,
+            sAuditBuffer[i][E_AUDIT_ITEM_DEF_ID],
             sAuditBuffer[i][E_AUDIT_AMOUNT],
-            sAuditBuffer[i][E_AUDIT_DETAILS]);
+            escDetails);
 
-        strcat(sAuditBatchSqlBuffer, rowSql, sizeof(sAuditBatchSqlBuffer));
+        strcat(sAuditBatchJsonBuffer, rowJson, sizeof(sAuditBatchJsonBuffer));
         sAuditBuffer[i][E_AUDIT_USED] = false;
         appendedRows++;
     }
@@ -193,16 +138,27 @@ static stock Internal_FlushAuditBufferToDb()
 
     if (appendedRows > 0)
     {
-        strcat(sAuditBatchSqlBuffer, ";", sizeof(sAuditBatchSqlBuffer));
-        mysql_tquery(gMySQL, sAuditBatchSqlBuffer, "OnAuditBatchInserted", "d", appendedRows);
+        strcat(sAuditBatchJsonBuffer, "]}", sizeof(sAuditBatchJsonBuffer));
+        if (syncFlush)
+        {
+            Engine_CallSyncInit("POST", "/admin/audit/log", sAuditBatchJsonBuffer);
+        }
+        else
+        {
+            Engine_RequestAsync(
+                INVALID_PLAYER_ID,
+                0,
+                "POST",
+                "/admin/audit/log",
+                sAuditBatchJsonBuffer,
+                "OnAuditBatchInserted",
+                "d",
+                appendedRows);
+        }
     }
 
     return appendedRows;
 }
-
-// =============================================================================
-//  4. œ”¡À»◊Õ€… API ÃŒƒ”Àﬂ ¿”ƒ»“¿ (Audit_*)
-// =============================================================================
 
 stock Audit_LogAdmin(
     admin_account_id,
@@ -218,7 +174,7 @@ stock Audit_LogAdmin(
 {
     if (sAuditBufferCount >= AUDIT_BUFFER_CAPACITY)
     {
-        Internal_FlushAuditBufferToDb();
+        Internal_FlushAuditBufferToEngine(false);
     }
 
     new const slot = sAuditBufferCount;
@@ -245,7 +201,7 @@ stock Audit_LogAdmin(
 
     if (sAuditBufferCount >= AUDIT_BUFFER_CAPACITY)
     {
-        Internal_FlushAuditBufferToDb();
+        Internal_FlushAuditBufferToEngine(false);
     }
     return 1;
 }
@@ -264,8 +220,8 @@ stock Audit_Log(
 
 stock Audit_FlushBufferSync()
 {
-    new const flushed = Internal_FlushAuditBufferToDb();
-    printf("%s [Core/Audit] The audit buffer is synchronized (records reset: %d, total for session: %d).",
+    new const flushed = Internal_FlushAuditBufferToEngine(true);
+    printf("%s [Core/Audit] The audit buffer is synchronized via sarpEngine (records flushed: %d, total for session: %d).",
         SERVER_LOG_PREFIX, flushed, sTotalAuditEventsLogged);
     return flushed;
 }
@@ -275,20 +231,12 @@ stock Audit_GetTotalLoggedCount()
     return sTotalAuditEventsLogged;
 }
 
-// =============================================================================
-//  5. ¿—»Õ’–ŒÕÕ€≈ SQL- ŒÀ¡≈ » (forward / public)
-// =============================================================================
-
 forward OnAuditBatchInserted(insertedCount);
 public OnAuditBatchInserted(insertedCount)
 {
     #pragma unused insertedCount
     return 1;
 }
-
-// =============================================================================
-//  6. œ≈–»Œƒ»◊≈— »… “¿…Ã≈– œ¿ ≈“ÕŒ√Œ —¡–Œ—¿  ¿∆ƒ€≈ 5 —≈ ”Õƒ (y_timers)
-// =============================================================================
 
 task Tick_AuditBufferFlush[5000]()
 {
@@ -298,13 +246,9 @@ task Tick_AuditBufferFlush[5000]()
     }
     if (sAuditBufferCount > 0)
     {
-        Internal_FlushAuditBufferToDb();
+        Internal_FlushAuditBufferToEngine(false);
     }
 }
-
-// =============================================================================
-//  7. —»—“≈ÃÕ€≈ ’” » (y_hooks)
-// =============================================================================
 
 hook OnGameModeInit()
 {
@@ -322,7 +266,7 @@ hook OnGameModeInit()
         "AUDIT_SUBSYSTEM",
         0,
         1,
-        "Initializing the SAN ANDREAS RP transaction audit subsystem"
+        "Initializing the SAN ANDREAS RP transaction audit subsystem over sarpEngine"
     );
 
     printf("%s [Core/Audit] The audit subsystem has been initialized (batch buffer capacity: %d records / 5 sec).",

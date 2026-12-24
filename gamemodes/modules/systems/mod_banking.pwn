@@ -32,6 +32,7 @@
 #define BANK_BRANCH_INTERACT_DISTANCE           (5.0)
 #define BANK_LAUNDER_INTERACT_DISTANCE          (15.0)
 #define BANK_STATEMENT_MAX_ROWS                 (8)
+#define BANK_IBAN_LENGTH                        (16)
 #define BANK_STATEMENT_BUFFER_LEN               (3072)
 #define BANK_MAX_MENU_ACTIONS                   (10)
 #define BANK_MAX_LAUNDER_ROWS                   (32)
@@ -614,14 +615,19 @@ static stock Internal_ShowStatement(playerid)
         return 0;
     }
 
-    new query[384];
-    mysql_format(gMySQL, query, sizeof(query),
-        "SELECT `action_type`, `amount`, IFNULL(`details`, '') AS `details`, `created_at` FROM `audit_logs` WHERE `actor_char_id` = %d AND (`action_type` LIKE 'BANK%%' OR `action_type` = 'MONEY_LAUNDER') ORDER BY `id` DESC LIMIT %d;",
-        charId,
-        BANK_STATEMENT_MAX_ROWS);
-    mysql_tquery(gMySQL, query, "OnBankStatementLoaded", "dd",
+    new endpoint[96];
+    format(endpoint, sizeof(endpoint), "/banking/statement?char_id=%d", charId);
+    new const sessionToken = Config_GetPlayerSessionToken(playerid);
+    Engine_RequestAsync(
         playerid,
-        Config_GetPlayerSessionToken(playerid));
+        sessionToken,
+        "GET",
+        endpoint,
+        "{}",
+        "OnBankStatementLoaded",
+        "dd",
+        playerid,
+        sessionToken);
     return 1;
 }
 
@@ -1087,12 +1093,25 @@ static stock Internal_OpenBankAccount(playerid)
 
     if (DB_IsConnected())
     {
-        new query[256];
-        mysql_format(gMySQL, query, sizeof(query),
-            "INSERT INTO `bank_accounts` (`iban`, `owner_char_id`, `balance_usd`, `is_frozen`) VALUES ('%e', %d, 0, 0);",
-            iban,
+        new safeIban[IBAN_STRING_LENGTH * 2];
+        Bridge_EscapeJson(iban, safeIban, sizeof(safeIban));
+        new payload[192];
+        format(payload, sizeof(payload),
+            "{\"action\":\"create\",\"iban\":\"%s\",\"owner_char_id\":%d,\"balance_usd\":0}",
+            safeIban,
             Character_GetId(playerid));
-        mysql_tquery(gMySQL, query);
+        new const sessionToken = Config_GetPlayerSessionToken(playerid);
+        Engine_RequestAsync(
+            playerid,
+            sessionToken,
+            "POST",
+            "/banking/accounts/save",
+            payload,
+            "OnBankAccountOpened",
+            "dds",
+            playerid,
+            sessionToken,
+            iban);
     }
 
     new const bool:cardIssued = (Internal_IssueBankCard(playerid) != 0);
@@ -1183,13 +1202,12 @@ stock bool:Banking_DebitAccount(playerid, amount, const reason[])
 
     if (DB_IsConnected())
     {
-        new query[384];
-        mysql_format(gMySQL, query, sizeof(query),
-            "UPDATE `bank_accounts` SET `balance_usd` = `balance_usd` - %d WHERE `owner_char_id` = %d AND `balance_usd` >= %d AND `is_frozen` = 0;",
-            amount,
+        new payload[128];
+        format(payload, sizeof(payload),
+            "{\"owner_char_id\":%d,\"balance_delta\":%d}",
             Character_GetId(playerid),
-            amount);
-        mysql_tquery(gMySQL, query);
+            -amount);
+        Engine_RequestAsync(playerid, Config_GetPlayerSessionToken(playerid), "POST", "/banking/accounts/save", payload);
     }
 
     Audit_Log(Character_GetId(playerid), "BANK_DEBIT", "BANK_ACCOUNT", "CASH", 0, amount, reason);
@@ -1211,12 +1229,12 @@ stock bool:Banking_CreditAccount(playerid, amount, const reason[])
 
     if (DB_IsConnected())
     {
-        new query[384];
-        mysql_format(gMySQL, query, sizeof(query),
-            "UPDATE `bank_accounts` SET `balance_usd` = `balance_usd` + %d WHERE `owner_char_id` = %d AND `is_frozen` = 0;",
-            amount,
-            Character_GetId(playerid));
-        mysql_tquery(gMySQL, query);
+        new payload[128];
+        format(payload, sizeof(payload),
+            "{\"owner_char_id\":%d,\"balance_delta\":%d}",
+            Character_GetId(playerid),
+            amount);
+        Engine_RequestAsync(playerid, Config_GetPlayerSessionToken(playerid), "POST", "/banking/accounts/save", payload);
     }
 
     Audit_Log(Character_GetId(playerid), "BANK_CREDIT", "CASH", "BANK_ACCOUNT", 0, amount, reason);
@@ -1239,12 +1257,22 @@ public OnBankStatementLoaded(playerid, sessionToken)
         return 0;
     }
 
-    new rows = 0;
-    cache_get_row_count(rows);
+    if (!Bridge_RespOk())
+    {
+        SendClientMessage(playerid, COLOR_UI_WARNING,
+            "The statement is temporarily unavailable: the banking network did not respond.");
+        return 1;
+    }
+
+    new rows = Bridge_RespArraySize("rows");
     if (rows <= 0)
     {
         SendClientMessage(playerid, COLOR_UI_INFO, "There are no bank transactions on your account yet.");
         return 1;
+    }
+    if (rows > BANK_STATEMENT_MAX_ROWS)
+    {
+        rows = BANK_STATEMENT_MAX_ROWS;
     }
 
     new body[BANK_STATEMENT_BUFFER_LEN];
@@ -1255,10 +1283,10 @@ public OnBankStatementLoaded(playerid, sessionToken)
     {
         new actionType[33], details[160], createdAt[32];
         new amount = 0;
-        cache_get_value_name(r, "action_type", actionType, sizeof(actionType));
-        cache_get_value_name_int(r, "amount", amount);
-        cache_get_value_name(r, "details", details, sizeof(details));
-        cache_get_value_name(r, "created_at", createdAt, sizeof(createdAt));
+        Bridge_RespArrayGetString("rows", r, "action_type", actionType, sizeof(actionType));
+        amount = Bridge_RespArrayGetInt("rows", r, "amount", 0);
+        Bridge_RespArrayGetString("rows", r, "details", details, sizeof(details));
+        Bridge_RespArrayGetString("rows", r, "created_at", createdAt, sizeof(createdAt));
 
         new amountStr[32];
         Utils_FormatMoney(amount, amountStr);
@@ -1285,6 +1313,33 @@ public OnBankStatementLoaded(playerid, sessionToken)
     return 1;
 }
 
+forward OnBankAccountOpened(playerid, sessionToken, const iban[]);
+public OnBankAccountOpened(playerid, sessionToken, const iban[])
+{
+    if (!IsPlayerConnected(playerid) || !Config_ValidatePlayerToken(playerid, sessionToken))
+    {
+        return 0;
+    }
+    if (!Character_IsLoaded(playerid))
+    {
+        return 0;
+    }
+    if (!Bridge_RespOk())
+    {
+        SendClientMessage(playerid, COLOR_UI_WARNING,
+            "The bank could not confirm your account registration. Visit a branch again later.");
+        return 1;
+    }
+
+    new const accountId = Bridge_RespInsertId();
+    if (accountId > 0)
+    {
+        Character_SetBankAccount(playerid, iban, Character_GetBankBalanceUsd(playerid),
+            Character_IsBankFrozen(playerid), accountId);
+    }
+    return 1;
+}
+
 forward OnBankTransferLookup(playerid, sessionToken, amount, const targetIban[]);
 public OnBankTransferLookup(playerid, sessionToken, amount, const targetIban[])
 {
@@ -1296,30 +1351,31 @@ public OnBankTransferLookup(playerid, sessionToken, amount, const targetIban[])
     {
         return 0;
     }
+    if (!Bridge_RespOk())
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "The banking network is temporarily unavailable.");
+        return 1;
+    }
 
-    new rows = 0;
-    cache_get_row_count(rows);
-    if (rows <= 0)
+    if (Bridge_RespArraySize("rows") <= 0)
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
             "The recipient with the specified IBAN was not found in the banking system.");
         return 1;
     }
 
-    new targetAccId = 0, targetCharId = 0, targetBalance = 0, targetFrozen = 0;
-    cache_get_value_name_int(0, "id", targetAccId);
-    cache_get_value_name_int(0, "owner_char_id", targetCharId);
-    cache_get_value_name_int(0, "balance_usd", targetBalance);
-    cache_get_value_name_int(0, "is_frozen", targetFrozen);
+    new const targetAccId = Bridge_RespArrayGetInt("rows", 0, "id", 0);
+    new const targetCharId = Bridge_RespArrayGetInt("rows", 0, "owner_char_id", 0);
+    new const targetFrozen = Bridge_RespArrayGetInt("rows", 0, "is_frozen", 0);
 
-    if (targetCharId <= 0)
+    if (targetCharId <= 0 || targetAccId <= 0)
     {
         SendClientMessage(playerid, COLOR_UI_ERROR, "The recipient's bank account is incorrect.");
         return 1;
     }
     if (targetCharId == Character_GetId(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "It is impossible to translate to yourself.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "You cannot transfer money to your own account.");
         return 1;
     }
     if (targetFrozen != 0)
@@ -1329,7 +1385,7 @@ public OnBankTransferLookup(playerid, sessionToken, amount, const targetIban[])
     }
     if (Character_IsBankFrozen(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "Your account is frozen. Translation is not possible.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Your account is frozen. Transfers are not possible.");
         return 1;
     }
     if (Character_GetBankBalanceUsd(playerid) < amount)
@@ -1338,13 +1394,46 @@ public OnBankTransferLookup(playerid, sessionToken, amount, const targetIban[])
         return 1;
     }
 
-    if (DB_IsConnected())
+    new payload[256];
+    format(payload, sizeof(payload),
+        "{\"action\":\"transfer\",\"sender_char_id\":%d,\"target_bank_id\":%d,\"debit_usd\":%d,\"credit_usd\":%d,\"gov_fee_usd\":0}",
+        Character_GetId(playerid),
+        targetAccId,
+        amount,
+        amount);
+    Engine_RequestAsync(
+        playerid,
+        sessionToken,
+        "POST",
+        "/banking/accounts/save",
+        payload,
+        "OnBankTransferCommitted",
+        "ddddds",
+        playerid,
+        sessionToken,
+        amount,
+        targetCharId,
+        targetAccId,
+        targetIban);
+    return 1;
+}
+
+forward OnBankTransferCommitted(playerid, sessionToken, amount, targetCharId, targetAccId, const targetIban[]);
+public OnBankTransferCommitted(playerid, sessionToken, amount, targetCharId, targetAccId, const targetIban[])
+{
+    if (!IsPlayerConnected(playerid) || !Config_ValidatePlayerToken(playerid, sessionToken))
     {
-        new query[512];
-        mysql_format(gMySQL, query, sizeof(query),
-            "START TRANSACTION; UPDATE `bank_accounts` SET `balance_usd` = `balance_usd` - %d WHERE `owner_char_id` = %d AND `balance_usd` >= %d AND `is_frozen` = 0; UPDATE `bank_accounts` SET `balance_usd` = `balance_usd` + %d WHERE `owner_char_id` = %d AND `is_frozen` = 0; COMMIT;",
-            amount, Character_GetId(playerid), amount, amount, targetCharId);
-        mysql_tquery(gMySQL, query);
+        return 0;
+    }
+    if (!Character_IsLoaded(playerid) || amount <= 0)
+    {
+        return 0;
+    }
+    if (!Bridge_RespOk())
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR,
+            "The transfer was declined by the bank: insufficient funds or the account is frozen.");
+        return 1;
     }
 
     Character_SetBankBalanceUsd(playerid, Character_GetBankBalanceUsd(playerid) - amount);
@@ -1356,7 +1445,7 @@ public OnBankTransferLookup(playerid, sessionToken, amount, const targetIban[])
 
         new targetMsg[192];
         format(targetMsg, sizeof(targetMsg),
-            "A transfer in the amount of %d USD has been received into your bank account.",
+            "A transfer of %d USD has been credited to your bank account.",
             amount);
         SendClientMessage(targetPlayer, COLOR_UI_SUCCESS, targetMsg);
     }
@@ -1367,7 +1456,7 @@ public OnBankTransferLookup(playerid, sessionToken, amount, const targetIban[])
 
     new msg[224];
     format(msg, sizeof(msg),
-        "Transfer of %s according to IBAN %s is completed. Your balance: %s.",
+        "Transfer of %s to IBAN %s is complete. Your balance: %s.",
         amountStr, targetIban, balanceStr);
     SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
 
@@ -1498,10 +1587,20 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 
             new iban[24];
             format(iban, sizeof(iban), "%s", inputtext);
-            if (strlen(iban) != 20 || iban[0] != 'S' || iban[1] != 'A')
+            new bool:ibanCharsValid = true;
+            for (new c = 0, len = strlen(iban); c < len; c++)
+            {
+                iban[c] = toupper(iban[c]);
+                if (!(('A' <= iban[c] <= 'Z') || ('0' <= iban[c] <= '9')))
+                {
+                    ibanCharsValid = false;
+                    break;
+                }
+            }
+            if (strlen(iban) != BANK_IBAN_LENGTH || iban[0] != 'S' || iban[1] != 'A' || !ibanCharsValid)
             {
                 SendClientMessage(playerid, COLOR_UI_ERROR,
-                    "Invalid IBAN format. Expect 20 characters starting with SA.");
+                    "Invalid IBAN format. Expected 16 characters starting with SA (e.g. SA42LSBK12345678).");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
             if (!DB_IsConnected())
@@ -1530,13 +1629,19 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 return Y_HOOKS_BREAK_RETURN_1;
             }
 
-            new query[384];
-            mysql_format(gMySQL, query, sizeof(query),
-                "SELECT `id`, `owner_char_id`, `balance_usd`, `is_frozen` FROM `bank_accounts` WHERE `iban` = '%e' LIMIT 1;",
-                sBankTargetIban[playerid]);
-            mysql_tquery(gMySQL, query, "OnBankTransferLookup", "ddds",
+            new endpoint[96];
+            format(endpoint, sizeof(endpoint), "/banking/lookup?iban=%s", sBankTargetIban[playerid]);
+            new const sessionToken = Config_GetPlayerSessionToken(playerid);
+            Engine_RequestAsync(
                 playerid,
-                Config_GetPlayerSessionToken(playerid),
+                sessionToken,
+                "GET",
+                endpoint,
+                "{}",
+                "OnBankTransferLookup",
+                "ddds",
+                playerid,
+                sessionToken,
                 amount,
                 sBankTargetIban[playerid]);
             return Y_HOOKS_BREAK_RETURN_1;

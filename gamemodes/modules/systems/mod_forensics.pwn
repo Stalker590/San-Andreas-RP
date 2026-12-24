@@ -311,10 +311,10 @@ static stock Internal_DestroyEvidence(slot_id, bool:deleteFromDb)
 
     if (deleteFromDb && dbId > 0 && DB_IsConnected())
     {
-        mysql_format(gMySQL, sForensicSqlBuffer, sizeof(sForensicSqlBuffer),
-            "DELETE FROM `forensic_evidence` WHERE `id` = %d;",
+        format(sForensicSqlBuffer, sizeof(sForensicSqlBuffer),
+            "{\"id\":%d}",
             dbId);
-        mysql_tquery(gMySQL, sForensicSqlBuffer);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/forensics/delete", sForensicSqlBuffer);
     }
     return 1;
 }
@@ -439,39 +439,30 @@ stock Forensics_CreateEvidence(
     if (DB_IsConnected())
     {
         new typeStr[24];
-        new suspectSql[16];
-        new serialSql[24];
+        new intCode[48];
         Internal_EvidenceTypeToString(type, typeStr, sizeof(typeStr));
+        Bridge_EncodeInteriorCode(interior, intCode, sizeof(intCode));
 
-        if (sEvidence[slot_id][E_FE_SUSPECT_CHAR_ID] > 0)
-        {
-            format(suspectSql, sizeof(suspectSql), "%d", sEvidence[slot_id][E_FE_SUSPECT_CHAR_ID]);
-        }
-        else
-        {
-            format(suspectSql, sizeof(suspectSql), "NULL");
-        }
-
-        if (sEvidence[slot_id][E_FE_WEAPON_SERIAL] > 0)
-        {
-            format(serialSql, sizeof(serialSql), "%d", sEvidence[slot_id][E_FE_WEAPON_SERIAL]);
-        }
-        else
-        {
-            format(serialSql, sizeof(serialSql), "NULL");
-        }
-
-        mysql_format(gMySQL, sForensicSqlBuffer, sizeof(sForensicSqlBuffer),
-            "INSERT INTO `forensic_evidence` (`evidence_type`, `suspect_char_id`, `weapon_serial`, `pos_x`, `pos_y`, `pos_z`, `interior`, `virtual_world`, `expires_at`) VALUES ('%e', %s, %s, %.3f, %.3f, %.3f, %d, %d, DATE_ADD(NOW(), INTERVAL %d SECOND));",
+        format(sForensicSqlBuffer, sizeof(sForensicSqlBuffer),
+            "{\"evidence_type\":\"%s\",\"suspect_char_id\":%d,\"weapon_serial\":%d,\"pos_x\":%.3f,\"pos_y\":%.3f,\"pos_z\":%.3f,\"interior_code\":\"%s\",\"dimension_id\":%d,\"ttl_seconds\":%d}",
             typeStr,
-            suspectSql,
-            serialSql,
+            sEvidence[slot_id][E_FE_SUSPECT_CHAR_ID],
+            sEvidence[slot_id][E_FE_WEAPON_SERIAL],
             x, y, z,
-            interior,
+            intCode,
             virtual_world,
             ttl_seconds);
 
-        mysql_tquery(gMySQL, sForensicSqlBuffer, "OnForensicEvidenceInserted", "dd", slot_id, generation);
+        Engine_RequestAsync(
+            INVALID_PLAYER_ID,
+            0,
+            "POST",
+            "/forensics/create",
+            sForensicSqlBuffer,
+            "OnForensicEvidenceInserted",
+            "dd",
+            slot_id,
+            generation);
     }
 
     return slot_id;
@@ -540,7 +531,7 @@ public OnForensicEvidenceInserted(slot_id, generation)
         return 0;
     }
 
-    new const insertedId = cache_insert_id();
+    new const insertedId = Bridge_RespInsertId();
     if (insertedId > 0)
     {
         sEvidence[slot_id][E_FE_DB_ID] = insertedId;
@@ -555,28 +546,31 @@ static stock Internal_StartLoadActiveEvidence()
         return 0;
     }
 
-    // ќбе операции выполн€ютс€ асинхронно: блокирующий mysql_query во врем€
-    // игровой сессии запрещен (AGENTS.MD, раздел 5.2).
-    mysql_tquery(gMySQL, "DELETE FROM `forensic_evidence` WHERE `expires_at` <= NOW();");
-    mysql_tquery(gMySQL,
-        "SELECT `id`, `evidence_type`, IFNULL(`suspect_char_id`, 0) AS `suspect_char_id`, IFNULL(`weapon_serial`, 0) AS `weapon_serial`, `pos_x`, `pos_y`, `pos_z`, `interior`, `virtual_world`, GREATEST(TIMESTAMPDIFF(SECOND, NOW(), `expires_at`), 1) AS `ttl_remaining` FROM `forensic_evidence` WHERE `expires_at` > NOW() ORDER BY `id` ASC LIMIT 512;",
-        "OnForensicEvidenceLoadComplete");
+    Engine_RequestAsync(
+        INVALID_PLAYER_ID,
+        0,
+        "GET",
+        "/forensics/active",
+        "{}",
+        "OnForensicEvidenceLoadComplete",
+        "d",
+        1);
     return 1;
 }
 
-forward OnForensicEvidenceLoadComplete();
-public OnForensicEvidenceLoadComplete()
+forward OnForensicEvidenceLoadComplete(dummyTag);
+public OnForensicEvidenceLoadComplete(dummyTag)
 {
-    new rows = 0;
-    cache_get_row_count(rows);
-    if (rows <= 0)
+    #pragma unused dummyTag
+    new const rows = Bridge_RespArraySize("rows");
+    if (!Bridge_RespOk() || rows <= 0)
     {
         return 1;
     }
 
     new loaded = 0;
     new typeStr[24];
-    new ttlRemaining = 0;
+    new intCode[48];
 
     for (new row = 0; row < rows; row++)
     {
@@ -589,16 +583,17 @@ public OnForensicEvidenceLoadComplete()
         Iter_Add(sEvidenceIter, slot_id);
         Internal_ResetEvidenceSlot(slot_id);
 
-        cache_get_value_name(row, "evidence_type", typeStr, sizeof(typeStr));
-        cache_get_value_name_int(row, "id", sEvidence[slot_id][E_FE_DB_ID]);
-        cache_get_value_name_int(row, "suspect_char_id", sEvidence[slot_id][E_FE_SUSPECT_CHAR_ID]);
-        cache_get_value_name_int(row, "weapon_serial", sEvidence[slot_id][E_FE_WEAPON_SERIAL]);
-        cache_get_value_name_float(row, "pos_x", sEvidence[slot_id][E_FE_X]);
-        cache_get_value_name_float(row, "pos_y", sEvidence[slot_id][E_FE_Y]);
-        cache_get_value_name_float(row, "pos_z", sEvidence[slot_id][E_FE_Z]);
-        cache_get_value_name_int(row, "interior", sEvidence[slot_id][E_FE_INTERIOR]);
-        cache_get_value_name_int(row, "virtual_world", sEvidence[slot_id][E_FE_VW]);
-        cache_get_value_name_int(row, "ttl_remaining", ttlRemaining);
+        Bridge_RespArrayGetString("rows", row, "evidence_type", typeStr, sizeof(typeStr));
+        Bridge_RespArrayGetString("rows", row, "interior_code", intCode, sizeof(intCode));
+        sEvidence[slot_id][E_FE_DB_ID] = Bridge_RespArrayGetInt("rows", row, "id", 0);
+        sEvidence[slot_id][E_FE_SUSPECT_CHAR_ID] = Bridge_RespArrayGetInt("rows", row, "suspect_char_id", 0);
+        sEvidence[slot_id][E_FE_WEAPON_SERIAL] = Bridge_RespArrayGetInt("rows", row, "weapon_serial", 0);
+        sEvidence[slot_id][E_FE_X] = Bridge_RespArrayGetFloat("rows", row, "pos_x", 0.0);
+        sEvidence[slot_id][E_FE_Y] = Bridge_RespArrayGetFloat("rows", row, "pos_y", 0.0);
+        sEvidence[slot_id][E_FE_Z] = Bridge_RespArrayGetFloat("rows", row, "pos_z", 0.0);
+        sEvidence[slot_id][E_FE_INTERIOR] = Bridge_ResolveInteriorId(intCode);
+        sEvidence[slot_id][E_FE_VW] = Bridge_RespArrayGetInt("rows", row, "dimension_id", 0);
+        new const ttlRemaining = Bridge_RespArrayGetInt("rows", row, "ttl_remaining", 60);
 
         sEvidence[slot_id][E_FE_VALID] = true;
         sEvidence[slot_id][E_FE_TYPE] = Internal_ParseEvidenceType(typeStr);
@@ -1049,7 +1044,7 @@ task Forensics_CleanupTask[60000]()
 
     if (DB_IsConnected())
     {
-        mysql_tquery(gMySQL, "DELETE FROM `forensic_evidence` WHERE `expires_at` <= NOW();");
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/forensics/delete", "{\"id\":0}");
     }
 }
 

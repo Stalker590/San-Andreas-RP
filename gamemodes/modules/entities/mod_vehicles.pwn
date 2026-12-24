@@ -706,32 +706,22 @@ stock Vehicle_SaveSlot(slot)
 
     if (DB_IsConnected() && sVehicles[slot][E_VEH_DB_ID] > 0)
     {
-        new fuelStr[16], garageSql[16];
-        Internal_GetFuelTypeString(sVehicles[slot][E_VEH_FUEL_TYPE], fuelStr, sizeof(fuelStr));
-        if (sVehicles[slot][E_VEH_GARAGE_PROPERTY_ID] > 0)
-        {
-            format(garageSql, sizeof(garageSql), "%d", sVehicles[slot][E_VEH_GARAGE_PROPERTY_ID]);
-        }
-        else
-        {
-            format(garageSql, sizeof(garageSql), "NULL");
-        }
-
-        new query[768];
-        mysql_format(gMySQL, query, sizeof(query),
-            "UPDATE `vehicles` SET `fuel_ml` = %d, `max_fuel_ml` = %d, `engine_hp` = %.2f, `body_hp` = %.2f, `mileage_meters` = %d, `garage_property_id` = %s, `pos_x` = %.3f, `pos_y` = %.3f, `pos_z` = %.3f, `pos_a` = %.3f WHERE `id` = %d;",
+        new payload[512];
+        format(payload, sizeof(payload),
+            "{\"id\":%d,\"fuel_ml\":%d,\"max_fuel_ml\":%d,\"engine_hp\":%.2f,\"body_hp\":%.2f,\"mileage_meters\":%d,\"garage_property_id\":%d,\"pos_x\":%.3f,\"pos_y\":%.3f,\"pos_z\":%.3f,\"pos_a\":%.3f,\"is_locked\":%s}",
+            sVehicles[slot][E_VEH_DB_ID],
             sVehicles[slot][E_VEH_FUEL_ML],
             sVehicles[slot][E_VEH_MAX_FUEL_ML],
             sVehicles[slot][E_VEH_ENGINE_HP],
             sVehicles[slot][E_VEH_BODY_HP],
             sVehicles[slot][E_VEH_MILEAGE_METERS],
-            garageSql,
+            sVehicles[slot][E_VEH_GARAGE_PROPERTY_ID],
             sVehicles[slot][E_VEH_POS_X],
             sVehicles[slot][E_VEH_POS_Y],
             sVehicles[slot][E_VEH_POS_Z],
             sVehicles[slot][E_VEH_POS_A],
-            sVehicles[slot][E_VEH_DB_ID]);
-        mysql_tquery(gMySQL, query);
+            sVehicles[slot][E_VEH_LOCKED] ? ("true") : ("false"));
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/vehicles/save", payload);
     }
     return 1;
 }
@@ -1109,25 +1099,20 @@ static stock Internal_InsertVehicleDb(slot)
         return 0;
     }
 
-    new ownerStr[24], fuelStr[24], garageSql[16];
+    new ownerStr[24], fuelStr[24], modelCode[48], escVin[32], escPlate[32];
     Internal_GetOwnerTypeString(sVehicles[slot][E_VEH_OWNER_TYPE], ownerStr, sizeof(ownerStr));
     Internal_GetFuelTypeString(sVehicles[slot][E_VEH_FUEL_TYPE], fuelStr, sizeof(fuelStr));
-    if (sVehicles[slot][E_VEH_GARAGE_PROPERTY_ID] > 0)
-    {
-        format(garageSql, sizeof(garageSql), "%d", sVehicles[slot][E_VEH_GARAGE_PROPERTY_ID]);
-    }
-    else
-    {
-        format(garageSql, sizeof(garageSql), "NULL");
-    }
+    Bridge_EncodeVehicleModelCode(sVehicles[slot][E_VEH_MODEL], modelCode, sizeof(modelCode));
+    Bridge_EscapeJson(sVehicles[slot][E_VEH_VIN], escVin, sizeof(escVin));
+    Bridge_EscapeJson(sVehicles[slot][E_VEH_PLATE], escPlate, sizeof(escPlate));
 
-    new query[896];
-    mysql_format(gMySQL, query, sizeof(query),
-        "INSERT INTO `vehicles` (`id`, `model_id`, `vin`, `plate`, `owner_type`, `owner_id`, `fuel_type`, `fuel_ml`, `max_fuel_ml`, `engine_hp`, `body_hp`, `mileage_meters`, `glovebox_storage_id`, `trunk_storage_id`, `color1`, `color2`, `pos_x`, `pos_y`, `pos_z`, `pos_a`, `garage_property_id`) VALUES (%d, %d, '%e', '%e', '%e', %d, '%e', %d, %d, %.2f, %.2f, %d, %d, %d, %d, %d, %.3f, %.3f, %.3f, %.3f, %s);",
+    new payload[896];
+    format(payload, sizeof(payload),
+        "{\"action\":\"create\",\"id\":%d,\"model_code\":\"%s\",\"vin\":\"%s\",\"plate\":\"%s\",\"owner_type\":\"%s\",\"owner_id\":%d,\"fuel_type\":\"%s\",\"fuel_ml\":%d,\"max_fuel_ml\":%d,\"engine_hp\":%.2f,\"body_hp\":%.2f,\"mileage_meters\":%d,\"glovebox_storage_id\":%d,\"trunk_storage_id\":%d,\"color1\":%d,\"color2\":%d,\"pos_x\":%.3f,\"pos_y\":%.3f,\"pos_z\":%.3f,\"pos_a\":%.3f,\"garage_property_id\":%d,\"is_locked\":%s}",
         sVehicles[slot][E_VEH_DB_ID],
-        sVehicles[slot][E_VEH_MODEL],
-        sVehicles[slot][E_VEH_VIN],
-        sVehicles[slot][E_VEH_PLATE],
+        modelCode,
+        escVin,
+        escPlate,
         ownerStr,
         sVehicles[slot][E_VEH_OWNER_ID],
         fuelStr,
@@ -1144,8 +1129,9 @@ static stock Internal_InsertVehicleDb(slot)
         sVehicles[slot][E_VEH_POS_Y],
         sVehicles[slot][E_VEH_POS_Z],
         sVehicles[slot][E_VEH_POS_A],
-        garageSql);
-    mysql_pquery(gMySQL, query);
+        sVehicles[slot][E_VEH_GARAGE_PROPERTY_ID],
+        sVehicles[slot][E_VEH_LOCKED] ? ("true") : ("false"));
+    Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/vehicles/save", payload);
     return 1;
 }
 
@@ -1707,19 +1693,13 @@ static stock Internal_ExecuteChop(playerid)
 
     if (DB_IsConnected() && dbId > 0)
     {
-        new query[320];
-        if (gloveboxDbId > 0 && trunkDbId > 0)
-        {
-            mysql_format(gMySQL, query, sizeof(query),
-                "START TRANSACTION; DELETE FROM `vehicles` WHERE `id` = %d; DELETE FROM `storages` WHERE `id` IN (%d, %d); COMMIT;",
-                dbId, gloveboxDbId, trunkDbId);
-        }
-        else
-        {
-            mysql_format(gMySQL, query, sizeof(query),
-                "DELETE FROM `vehicles` WHERE `id` = %d;", dbId);
-        }
-        mysql_tquery(gMySQL, query);
+        new payload[192];
+        format(payload, sizeof(payload),
+            "{\"vehicle_id\":%d,\"glovebox_storage_id\":%d,\"trunk_storage_id\":%d}",
+            dbId,
+            gloveboxDbId,
+            trunkDbId);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/vehicles/delete", payload);
     }
 
     Iter_Remove(VehicleDataIter, slot);
@@ -2123,62 +2103,46 @@ stock Vehicle_GetSlotModelName(slot, output[], len = sizeof(output))
 
 static stock Internal_LoadVehiclesSync()
 {
-    if (!DB_IsConnected())
+    if (!Engine_CallSyncInit("GET", "/vehicles/list", "{}"))
     {
-        printf("%s [Entities/Vehicles] The database is not available: vehicles will be created as they are purchased.",
+        printf("%s [Entities/Vehicles] [ERROR] Failed to fetch /api/v1/vehicles/list from sarpEngine!",
             SERVER_LOG_PREFIX);
         return 0;
     }
 
-    new const Cache:maxCache = mysql_query(gMySQL,
-        "SELECT IFNULL(MAX(`id`), 0) AS `max_id` FROM `vehicles`;",
-        true);
-    if (cache_is_valid(maxCache))
-    {
-        new maxId = 0;
-        cache_get_value_name_int(0, "max_id", maxId);
-        sNextVehicleDbId = maxId + 1;
-        cache_delete(maxCache);
-    }
-
-    new const Cache:vehicleCache = mysql_query(gMySQL,
-        "SELECT `id`, `model_id`, `vin`, `plate`, `owner_type`, `owner_id`, `fuel_type`, `fuel_ml`, `max_fuel_ml`, `engine_hp`, `body_hp`, `mileage_meters`, `glovebox_storage_id`, `trunk_storage_id`, `color1`, `color2`, `pos_x`, `pos_y`, `pos_z`, `pos_a`, IFNULL(`garage_property_id`, 0) AS `garage_id` FROM `vehicles` ORDER BY `id` ASC;",
-        true);
-
-    if (!cache_is_valid(vehicleCache))
-    {
-        return 0;
-    }
-
-    new rows = 0;
-    cache_get_row_count(rows);
+    new const rows = Bridge_RespArraySize("vehicles");
+    new maxId = 0;
     for (new r = 0; r < rows; r++)
     {
-        new dbId, modelId, ownerId, fuelMl, maxFuelMl, mileage, gloveboxDbId, trunkDbId, color1, color2, garageId;
-        new Float:engineHp, Float:bodyHp, Float:posX, Float:posY, Float:posZ, Float:posA;
-        new vin[VEHICLE_VIN_LEN], plate[VEHICLE_PLATE_LEN], ownerStr[24], fuelStr[24];
+        new vin[VEHICLE_VIN_LEN], plate[VEHICLE_PLATE_LEN], ownerStr[24], fuelStr[24], modelCode[48];
 
-        cache_get_value_name_int(r, "id", dbId);
-        cache_get_value_name_int(r, "model_id", modelId);
-        cache_get_value_name(r, "vin", vin, sizeof(vin));
-        cache_get_value_name(r, "plate", plate, sizeof(plate));
-        cache_get_value_name(r, "owner_type", ownerStr, sizeof(ownerStr));
-        cache_get_value_name_int(r, "owner_id", ownerId);
-        cache_get_value_name(r, "fuel_type", fuelStr, sizeof(fuelStr));
-        cache_get_value_name_int(r, "fuel_ml", fuelMl);
-        cache_get_value_name_int(r, "max_fuel_ml", maxFuelMl);
-        cache_get_value_name_float(r, "engine_hp", engineHp);
-        cache_get_value_name_float(r, "body_hp", bodyHp);
-        cache_get_value_name_int(r, "mileage_meters", mileage);
-        cache_get_value_name_int(r, "glovebox_storage_id", gloveboxDbId);
-        cache_get_value_name_int(r, "trunk_storage_id", trunkDbId);
-        cache_get_value_name_int(r, "color1", color1);
-        cache_get_value_name_int(r, "color2", color2);
-        cache_get_value_name_float(r, "pos_x", posX);
-        cache_get_value_name_float(r, "pos_y", posY);
-        cache_get_value_name_float(r, "pos_z", posZ);
-        cache_get_value_name_float(r, "pos_a", posA);
-        cache_get_value_name_int(r, "garage_id", garageId);
+        new const dbId = Bridge_RespArrayGetInt("vehicles", r, "id", 0);
+        if (dbId > maxId)
+        {
+            maxId = dbId;
+        }
+        Bridge_RespArrayGetString("vehicles", r, "model_code", modelCode, sizeof(modelCode));
+        new const modelId = Bridge_ResolveVehicleModelId(modelCode);
+        Bridge_RespArrayGetString("vehicles", r, "vin", vin, sizeof(vin));
+        Bridge_RespArrayGetString("vehicles", r, "plate", plate, sizeof(plate));
+        Bridge_RespArrayGetString("vehicles", r, "owner_type", ownerStr, sizeof(ownerStr));
+        new const ownerId = Bridge_RespArrayGetInt("vehicles", r, "owner_id", 0);
+        Bridge_RespArrayGetString("vehicles", r, "fuel_type", fuelStr, sizeof(fuelStr));
+        new const fuelMl = Bridge_RespArrayGetInt("vehicles", r, "fuel_ml", 0);
+        new const maxFuelMl = Bridge_RespArrayGetInt("vehicles", r, "max_fuel_ml", 60000);
+        new const Float:engineHp = Bridge_RespArrayGetFloat("vehicles", r, "engine_hp", 1000.0);
+        new const Float:bodyHp = Bridge_RespArrayGetFloat("vehicles", r, "body_hp", 1000.0);
+        new const mileage = Bridge_RespArrayGetInt("vehicles", r, "mileage_meters", 0);
+        new const gloveboxDbId = Bridge_RespArrayGetInt("vehicles", r, "glovebox_storage_id", 0);
+        new const trunkDbId = Bridge_RespArrayGetInt("vehicles", r, "trunk_storage_id", 0);
+        new const color1 = Bridge_RespArrayGetInt("vehicles", r, "color1", 1);
+        new const color2 = Bridge_RespArrayGetInt("vehicles", r, "color2", 1);
+        new const Float:posX = Bridge_RespArrayGetFloat("vehicles", r, "pos_x", 0.0);
+        new const Float:posY = Bridge_RespArrayGetFloat("vehicles", r, "pos_y", 0.0);
+        new const Float:posZ = Bridge_RespArrayGetFloat("vehicles", r, "pos_z", 0.0);
+        new const Float:posA = Bridge_RespArrayGetFloat("vehicles", r, "pos_a", 0.0);
+        new const garageId = Bridge_RespArrayGetInt("vehicles", r, "garage_property_id", 0);
+        new const isLockedInt = Bridge_RespArrayGetInt("vehicles", r, "is_locked", 1);
 
         new const slot = Internal_AddVehicle(
             dbId, modelId, vin, plate,
@@ -2188,12 +2152,19 @@ static stock Internal_LoadVehiclesSync()
             gloveboxDbId, trunkDbId, color1, color2,
             posX, posY, posZ, posA, garageId);
 
-        if (slot >= 0 && garageId == 0)
+        if (slot >= 0)
         {
-            Vehicle_SpawnSlot(slot);
+            sVehicles[slot][E_VEH_LOCKED] = (isLockedInt != 0);
+            if (garageId == 0)
+            {
+                Vehicle_SpawnSlot(slot);
+            }
         }
     }
-    cache_delete(vehicleCache);
+    if (maxId >= sNextVehicleDbId)
+    {
+        sNextVehicleDbId = maxId + 1;
+    }
     return 1;
 }
 

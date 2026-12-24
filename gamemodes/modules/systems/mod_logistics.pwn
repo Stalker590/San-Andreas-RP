@@ -187,27 +187,15 @@ static stock Internal_UpdateContractDb(contract_slot)
     new statusStr[16];
     Internal_GetStatusName(sContracts[contract_slot][E_CONTRACT_STATUS], statusStr, sizeof(statusStr));
 
-    new query[320];
-    if (sContracts[contract_slot][E_CONTRACT_TRUCKER_CHAR_ID] > 0)
-    {
-        mysql_format(gMySQL, query, sizeof(query),
-            "UPDATE `logistics_contracts` SET `amount` = %d, `total_weight_g` = %d, `trucker_char_id` = %d, `status` = '%e' WHERE `id` = %d;",
-            sContracts[contract_slot][E_CONTRACT_AMOUNT],
-            sContracts[contract_slot][E_CONTRACT_TOTAL_WEIGHT_G],
-            sContracts[contract_slot][E_CONTRACT_TRUCKER_CHAR_ID],
-            statusStr,
-            sContracts[contract_slot][E_CONTRACT_DB_ID]);
-    }
-    else
-    {
-        mysql_format(gMySQL, query, sizeof(query),
-            "UPDATE `logistics_contracts` SET `amount` = %d, `total_weight_g` = %d, `trucker_char_id` = NULL, `status` = '%e' WHERE `id` = %d;",
-            sContracts[contract_slot][E_CONTRACT_AMOUNT],
-            sContracts[contract_slot][E_CONTRACT_TOTAL_WEIGHT_G],
-            statusStr,
-            sContracts[contract_slot][E_CONTRACT_DB_ID]);
-    }
-    mysql_tquery(gMySQL, query);
+    new payload[256];
+    format(payload, sizeof(payload),
+        "{\"action\":\"update\",\"id\":%d,\"amount\":%d,\"total_weight_g\":%d,\"trucker_char_id\":%d,\"status\":\"%s\"}",
+        sContracts[contract_slot][E_CONTRACT_DB_ID],
+        sContracts[contract_slot][E_CONTRACT_AMOUNT],
+        sContracts[contract_slot][E_CONTRACT_TOTAL_WEIGHT_G],
+        sContracts[contract_slot][E_CONTRACT_TRUCKER_CHAR_ID],
+        statusStr);
+    Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/logistics/contracts/save", payload);
     return 1;
 }
 
@@ -225,60 +213,35 @@ static stock Internal_LoadContractsSync()
         sVehicleTrunkSlot[vehicleId] = INVALID_STORAGE_SLOT;
     }
 
-    if (!DB_IsConnected())
+    if (!Engine_CallSyncInit("GET", "/logistics/contracts", "{}"))
     {
-        printf("%s [Systems/Logistics] MySQL is not available: contracts will be created in RAM.",
+        printf("%s [Systems/Logistics] [WARN] Failed to fetch /logistics/contracts from sarpEngine.",
             SERVER_LOG_PREFIX);
         return 0;
     }
 
-    // Разрешенный синхронный запрос строго внутри OnGameModeInit:
-    // поднимаем счетчик ID выше максимального ID всех (включая завершенные) контрактов.
-    new const Cache:maxIdCache = mysql_query(gMySQL,
-        "SELECT IFNULL(MAX(`id`), 0) AS `max_id` FROM `logistics_contracts`;",
-        true);
-    if (cache_is_valid(maxIdCache))
+    new const maxContractId = Bridge_RespGetInt("max_contract_id", 0);
+    if (maxContractId >= sNextContractDbId)
     {
-        new maxContractId = 0;
-        cache_get_value_name_int(0, "max_id", maxContractId);
-        if (maxContractId >= sNextContractDbId)
-        {
-            sNextContractDbId = maxContractId + 1;
-        }
-        cache_delete(maxIdCache);
+        sNextContractDbId = maxContractId + 1;
     }
 
-    // Разрешенный синхронный запрос строго внутри OnGameModeInit
-    new const Cache:cache = mysql_query(gMySQL,
-        "SELECT `id`, `source_ent_id`, `dest_type`, `dest_id`, `item_def_id`, `amount`, `total_weight_g`, IFNULL(`trucker_char_id`, 0) AS `trucker`, `status`, UNIX_TIMESTAMP(`created_at`) AS `created_ts` FROM `logistics_contracts` WHERE `status` IN ('OPEN', 'IN_TRANSIT') ORDER BY `id` ASC;",
-        true);
-
-    if (!cache_is_valid(cache))
-    {
-        printf("%s [Systems/Logistics] [WARN] Failed to read logistics_contracts.",
-            SERVER_LOG_PREFIX);
-        return 0;
-    }
-
-    new rowCount = 0;
-    cache_get_row_count(rowCount);
+    new const rowCount = Bridge_RespArraySize("contracts");
     new loadedContracts = 0;
 
     for (new row = 0; row < rowCount; row++)
     {
-        new dbId, sourceEntId, destId, itemDefId, amount, totalWeightG, truckerCharId, createdAt;
         new destTypeStr[16], statusStr[16];
-
-        cache_get_value_name_int(row, "id", dbId);
-        cache_get_value_name_int(row, "source_ent_id", sourceEntId);
-        cache_get_value_name(row, "dest_type", destTypeStr, sizeof(destTypeStr));
-        cache_get_value_name_int(row, "dest_id", destId);
-        cache_get_value_name_int(row, "item_def_id", itemDefId);
-        cache_get_value_name_int(row, "amount", amount);
-        cache_get_value_name_int(row, "total_weight_g", totalWeightG);
-        cache_get_value_name_int(row, "trucker", truckerCharId);
-        cache_get_value_name(row, "status", statusStr, sizeof(statusStr));
-        cache_get_value_name_int(row, "created_ts", createdAt);
+        new const dbId = Bridge_RespArrayGetInt("contracts", row, "id");
+        new const sourceEntId = Bridge_RespArrayGetInt("contracts", row, "source_ent_id");
+        Bridge_RespArrayGetString("contracts", row, "dest_type", destTypeStr, sizeof(destTypeStr));
+        new const destId = Bridge_RespArrayGetInt("contracts", row, "dest_id");
+        new const itemDefId = Bridge_RespArrayGetInt("contracts", row, "item_def_id");
+        new const amount = Bridge_RespArrayGetInt("contracts", row, "amount");
+        new const totalWeightG = Bridge_RespArrayGetInt("contracts", row, "total_weight_g");
+        new const truckerCharId = Bridge_RespArrayGetInt("contracts", row, "trucker");
+        Bridge_RespArrayGetString("contracts", row, "status", statusStr, sizeof(statusStr));
+        new const createdAt = Bridge_RespArrayGetInt("contracts", row, "created_ts");
 
         new const destType = (!strcmp(destTypeStr, "PORT", true))
             ? LOGISTICS_DEST_PORT
@@ -299,9 +262,8 @@ static stock Internal_LoadContractsSync()
             loadedContracts++;
         }
     }
-    cache_delete(cache);
 
-    printf("%s [Systems/Logistics] Contracts loaded from MySQL (active: %d).",
+    printf("%s [Systems/Logistics] Active contracts loaded from sarpEngine (active: %d).",
         SERVER_LOG_PREFIX, loadedContracts);
     return loadedContracts;
 }
@@ -313,40 +275,20 @@ static stock Internal_LoadExistingTrunksSync()
         sVehicleTrunkSlot[vehicleId] = INVALID_STORAGE_SLOT;
     }
 
-    if (!DB_IsConnected())
+    if (!Bridge_RespOk() && !Engine_CallSyncInit("GET", "/logistics/contracts", "{}"))
     {
         return 0;
     }
 
-    // Очистка пустых грузовых отсеков, созданных более 7 дней назад
-    new const Cache:cleanupCache = mysql_query(gMySQL,
-        "DELETE s FROM `storages` s LEFT JOIN `storage_items` si ON si.`storage_id` = s.`id` WHERE s.`storage_type` = 'VEHICLE_TRUNK' AND si.`id` IS NULL AND s.`created_at` < DATE_SUB(NOW(), INTERVAL 7 DAY);");
-    if (cache_is_valid(cleanupCache))
-    {
-        cache_delete(cleanupCache);
-    }
-
-    // Разрешенный синхронный запрос строго внутри OnGameModeInit
-    new const Cache:cache = mysql_query(gMySQL,
-        "SELECT `id`, `owner_id`, `max_weight_g`, `max_volume_ml` FROM `storages` WHERE `storage_type` = 'VEHICLE_TRUNK' ORDER BY `id` DESC LIMIT 256;",
-        true);
-
-    if (!cache_is_valid(cache))
-    {
-        return 0;
-    }
-
-    new rowCount = 0;
-    cache_get_row_count(rowCount);
+    new const rowCount = Bridge_RespArraySize("trunks");
     new loadedTrunks = 0;
 
     for (new row = 0; row < rowCount; row++)
     {
-        new dbId, ownerId, maxWeightG, maxVolumeMl;
-        cache_get_value_name_int(row, "id", dbId);
-        cache_get_value_name_int(row, "owner_id", ownerId);
-        cache_get_value_name_int(row, "max_weight_g", maxWeightG);
-        cache_get_value_name_int(row, "max_volume_ml", maxVolumeMl);
+        new const dbId = Bridge_RespArrayGetInt("trunks", row, "id");
+        new const ownerId = Bridge_RespArrayGetInt("trunks", row, "owner_id");
+        new const maxWeightG = Bridge_RespArrayGetInt("trunks", row, "max_weight_g");
+        new const maxVolumeMl = Bridge_RespArrayGetInt("trunks", row, "max_volume_ml");
 
         if (ownerId > 0 && ownerId < MAX_VEHICLES_SERVER)
         {
@@ -366,7 +308,6 @@ static stock Internal_LoadExistingTrunksSync()
             }
         }
     }
-    cache_delete(cache);
     return loadedTrunks;
 }
 
@@ -731,9 +672,9 @@ stock bool:Logistics_CreateContract(source_ent_id, dest_type, dest_id, item_def_
 
     if (DB_IsConnected())
     {
-        new query[384];
-        mysql_format(gMySQL, query, sizeof(query),
-            "INSERT INTO `logistics_contracts` (`id`, `source_ent_id`, `dest_type`, `dest_id`, `item_def_id`, `amount`, `total_weight_g`, `trucker_char_id`, `status`) VALUES (%d, %d, '%e', %d, %d, %d, %d, NULL, 'OPEN');",
+        new payload[288];
+        format(payload, sizeof(payload),
+            "{\"action\":\"create\",\"id\":%d,\"source_ent_id\":%d,\"dest_type\":\"%s\",\"dest_id\":%d,\"item_def_id\":%d,\"amount\":%d,\"total_weight_g\":%d,\"trucker_char_id\":0,\"status\":\"OPEN\"}",
             contractDbId,
             source_ent_id,
             (dest_type == LOGISTICS_DEST_PORT) ? ("PORT") : ("ENTERPRISE"),
@@ -741,7 +682,7 @@ stock bool:Logistics_CreateContract(source_ent_id, dest_type, dest_id, item_def_
             item_def_id,
             amount,
             totalWeightG);
-        mysql_tquery(gMySQL, query);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/logistics/contracts/save", payload);
     }
 
     new sourceName[64], destName[64], itemName[64], auditDetails[224];
@@ -1055,11 +996,11 @@ static stock Internal_AddGovernmentBalance(amountUsd)
         return 0;
     }
 
-    new query[192];
-    mysql_format(gMySQL, query, sizeof(query),
-        "UPDATE `organizations` SET `bank_balance_usd` = `bank_balance_usd` + %d WHERE `id` = 1;",
+    new payload[128];
+    format(payload, sizeof(payload),
+        "{\"id\":1,\"bank_balance_delta\":%d}",
         amountUsd);
-    mysql_tquery(gMySQL, query);
+    Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/organizations/save", payload);
     return 1;
 }
 
@@ -1757,11 +1698,11 @@ static stock Internal_AbortOpenContract(contract_slot)
 
     if (DB_IsConnected())
     {
-        new query[128];
-        mysql_format(gMySQL, query, sizeof(query),
-            "DELETE FROM `logistics_contracts` WHERE `id` = %d AND `status` = 'OPEN';",
+        new payload[128];
+        format(payload, sizeof(payload),
+            "{\"action\":\"delete\",\"id\":%d}",
             sContracts[contract_slot][E_CONTRACT_DB_ID]);
-        mysql_tquery(gMySQL, query);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/logistics/contracts/save", payload);
     }
 
     Internal_ResetContract(contract_slot);

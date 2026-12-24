@@ -14,7 +14,11 @@
 log.txt
 logs/
 backups/
+components/sarp_bridge/build
+mysql.ini
+sarp_bridge.ini
 scriptfiles/mysql.ini
+scriptfiles/sarp_bridge.ini
 scriptfiles/backups/
 scriptfiles/audio/*.mp3
 *.zip

@@ -321,51 +321,34 @@ static stock Internal_LoadPortQuotesSync()
     }
     Iter_Init(PortQuoteIter);
 
-    if (!DB_IsConnected())
+    if (!Engine_CallSyncInit("GET", "/ports/quotes", "{}"))
     {
-        Internal_SeedBuiltinPortQuotes();
-        printf("%s [Systems/Ports] MySQL unavailable: built-in port quotes loaded (%d entries).",
-            SERVER_LOG_PREFIX, TOTAL_BUILTIN_PORT_QUOTES);
-        return TOTAL_BUILTIN_PORT_QUOTES;
-    }
-
-    // Разрешенный синхронный запрос строго внутри OnGameModeInit
-    new const Cache:cache = mysql_query(gMySQL,
-        "SELECT `port_id`, `item_def_id`, `ref_price_usd`, `current_stock`, `target_stock`, `spread_percent` FROM `port_market_quotes` ORDER BY `port_id` ASC, `item_def_id` ASC;",
-        true);
-
-    if (!cache_is_valid(cache))
-    {
-        Internal_SeedBuiltinPortQuotes();
-        printf("%s [Systems/Ports] [WARN] Failed to read port_market_quotes: embedded quotes loaded.",
+        printf("%s [Systems/Ports] [ERROR] Failed to fetch /api/v1/ports/quotes from sarpEngine!",
             SERVER_LOG_PREFIX);
-        return TOTAL_BUILTIN_PORT_QUOTES;
+        return 0;
     }
 
-    new rowCount = 0;
-    cache_get_row_count(rowCount);
+    new const rowCount = Bridge_RespArraySize("quotes");
     new loadedQuotes = 0;
 
     for (new row = 0; row < rowCount; row++)
     {
-        new portId, itemDefId, refPrice, currentStock, targetStock;
-        new Float:spread;
-
-        cache_get_value_name_int(row, "port_id", portId);
-        cache_get_value_name_int(row, "item_def_id", itemDefId);
-        cache_get_value_name_int(row, "ref_price_usd", refPrice);
-        cache_get_value_name_int(row, "current_stock", currentStock);
-        cache_get_value_name_int(row, "target_stock", targetStock);
-        cache_get_value_name_float(row, "spread_percent", spread);
+        new const portId = Bridge_RespArrayGetInt("quotes", row, "port_id");
+        new const itemDefId = Bridge_RespArrayGetInt("quotes", row, "item_def_id");
+        new const refPrice = Bridge_RespArrayGetInt("quotes", row, "ref_price_usd");
+        new const currentStock = Bridge_RespArrayGetInt("quotes", row, "current_stock");
+        new const targetStock = Bridge_RespArrayGetInt("quotes", row, "target_stock");
+        new const Float:spread = Bridge_RespArrayGetFloat("quotes", row, "spread_percent", 0.12);
 
         if (Internal_AddPortQuote(portId, itemDefId, refPrice, currentStock, targetStock, spread) >= 0)
         {
             loadedQuotes++;
         }
     }
-    cache_delete(cache);
 
-    printf("%s [Systems/Ports] Port quotes loaded from MySQL (entries: %d).",
+
+
+    printf("%s [Systems/Ports] Port market quotes loaded from sarpEngine (entries: %d).",
         SERVER_LOG_PREFIX, loadedQuotes);
     return loadedQuotes;
 }
@@ -395,13 +378,13 @@ static stock Internal_SaveQuoteStock(quote_slot)
         return 0;
     }
 
-    new query[192];
-    mysql_format(gMySQL, query, sizeof(query),
-        "UPDATE `port_market_quotes` SET `current_stock` = %d WHERE `port_id` = %d AND `item_def_id` = %d;",
-        sPortQuotes[quote_slot][E_QUOTE_CURRENT_STOCK],
+    new payload[160];
+    format(payload, sizeof(payload),
+        "{\"port_id\":%d,\"item_def_id\":%d,\"current_stock\":%d}",
         sPortQuotes[quote_slot][E_QUOTE_PORT_ID],
-        sPortQuotes[quote_slot][E_QUOTE_ITEM_DEF_ID]);
-    mysql_tquery(gMySQL, query);
+        sPortQuotes[quote_slot][E_QUOTE_ITEM_DEF_ID],
+        sPortQuotes[quote_slot][E_QUOTE_CURRENT_STOCK]);
+    Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/ports/quotes/save", payload);
     return 1;
 }
 
@@ -459,12 +442,12 @@ static stock Internal_AddOrganizationBalance(org_id, amountUsd)
         return 0;
     }
 
-    new query[192];
-    mysql_format(gMySQL, query, sizeof(query),
-        "UPDATE `organizations` SET `bank_balance_usd` = `bank_balance_usd` + %d WHERE `id` = %d;",
-        amountUsd,
-        org_id);
-    mysql_tquery(gMySQL, query);
+    new payload[128];
+    format(payload, sizeof(payload),
+        "{\"id\":%d,\"bank_balance_delta\":%d}",
+        org_id,
+        amountUsd);
+    Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/organizations/save", payload);
     return 1;
 }
 

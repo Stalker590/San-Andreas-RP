@@ -266,7 +266,6 @@ static stock const gInteriorPresets[MAX_INTERIOR_PRESETS][E_INTERIOR_PRESET] =
 static stock sProperties[MAX_PROPERTIES][E_PROPERTY_DATA];
 new Iterator:PropertyIter<MAX_PROPERTIES>;
 static stock sNextPropertyDbId = 1;
-static stock bool:sPropertiesExtendedSchema = false;
 
 static stock E_PROPERTY_MENU_ACTION:sPropertyMenuAction[MAX_PLAYERS][PROPERTY_MAX_MENU_ACTIONS];
 static stock sPropertyMenuActionCount[MAX_PLAYERS];
@@ -843,6 +842,47 @@ static stock Internal_AddProperty(
     return slot;
 }
 
+static stock Internal_EncodePresetCode(preset_id, output[], max_len = sizeof(output))
+{
+    switch (preset_id)
+    {
+        case 1, 2:   format(output, max_len, "INT_TRAILER_BASIC");
+        case 3, 4:   format(output, max_len, "INT_APT_LOW");
+        case 5, 6:   format(output, max_len, "INT_APT_LUXURY");
+        case 7, 8, 9, 10: format(output, max_len, "INT_HOUSE_SUBURBAN");
+        case 11:     format(output, max_len, "INT_HOUSE_VICTORIAN");
+        case 12, 13: format(output, max_len, "INT_MANSION_MADD_DOGG");
+        case 14:     format(output, max_len, "INT_MANSION_EXECUTIVE");
+        case 19:     format(output, max_len, "INT_LSPD_HQ");
+        case 20:     format(output, max_len, "INT_SFPD_HQ");
+        case 21:     format(output, max_len, "INT_LVPD_HQ");
+        case 22:     format(output, max_len, "INT_FBI_COMMAND");
+        default:     format(output, max_len, "INT_PRESET_%d", preset_id);
+    }
+    return 1;
+}
+
+static stock Internal_ParsePresetCode(const code[])
+{
+    if (!strcmp(code, "INT_TRAILER_BASIC", true)) return 1;
+    if (!strcmp(code, "INT_APT_LOW", true) || !strcmp(code, "INT_ECONOMY_APT", true)) return 4;
+    if (!strcmp(code, "INT_APT_LUXURY", true) || !strcmp(code, "INT_SF_LUXURY_LOFT", true)) return 5;
+    if (!strcmp(code, "INT_HOUSE_SUBURBAN", true) || !strcmp(code, "INT_MEDIUM_HOUSE", true)) return 7;
+    if (!strcmp(code, "INT_HOUSE_VICTORIAN", true)) return 11;
+    if (!strcmp(code, "INT_MANSION_MADD_DOGG", true) || !strcmp(code, "INT_VINEWOOD_MANSION", true)) return 13;
+    if (!strcmp(code, "INT_MANSION_EXECUTIVE", true) || !strcmp(code, "INT_LV_PENTHOUSE", true)) return 14;
+    if (!strcmp(code, "INT_LSPD_HQ", true)) return 19;
+    if (!strcmp(code, "INT_SFPD_HQ", true)) return 20;
+    if (!strcmp(code, "INT_LVPD_HQ", true)) return 21;
+    if (!strcmp(code, "INT_FBI_COMMAND", true)) return 22;
+    if (!strcmp(code, "INT_PRESET_", true, 11))
+    {
+        new const parsed = strval(code[11]);
+        if (parsed >= 1 && parsed <= MAX_INTERIOR_PRESETS) return parsed;
+    }
+    return 1;
+}
+
 static stock Internal_InsertPropertyDb(slot)
 {
     if (slot < 0 || slot >= MAX_PROPERTIES || !sProperties[slot][E_PROP_VALID] || !DB_IsConnected())
@@ -850,78 +890,44 @@ static stock Internal_InsertPropertyDb(slot)
         return 0;
     }
 
-    new typeStr[24], ownershipStr[24], ownerCharSql[16], ownerOrgSql[16];
+    new typeStr[24], ownershipStr[24], presetCode[48], intCode[48], escName[128];
     Internal_GetTypeString(sProperties[slot][E_PROP_TYPE], typeStr, sizeof(typeStr));
     Internal_GetOwnershipString(sProperties[slot][E_PROP_OWNERSHIP], ownershipStr, sizeof(ownershipStr));
-    if (sProperties[slot][E_PROP_OWNER_CHAR_ID] > 0)
-        format(ownerCharSql, sizeof(ownerCharSql), "%d", sProperties[slot][E_PROP_OWNER_CHAR_ID]);
-    else
-        format(ownerCharSql, sizeof(ownerCharSql), "NULL");
-    if (sProperties[slot][E_PROP_OWNER_ORG_ID] > 0)
-        format(ownerOrgSql, sizeof(ownerOrgSql), "%d", sProperties[slot][E_PROP_OWNER_ORG_ID]);
-    else
-        format(ownerOrgSql, sizeof(ownerOrgSql), "NULL");
+    Internal_EncodePresetCode(sProperties[slot][E_PROP_PRESET_ID], presetCode, sizeof(presetCode));
+    Bridge_EncodeInteriorCode(sProperties[slot][E_PROP_INTERIOR_ID], intCode, sizeof(intCode));
+    Bridge_EscapeJson(sProperties[slot][E_PROP_NAME], escName, sizeof(escName));
 
-    new query[1152];
-    if (sPropertiesExtendedSchema)
-    {
-        mysql_format(gMySQL, query, sizeof(query),
-            "INSERT INTO `properties` (`id`, `name`, `prop_type`, `ownership`, `owner_char_id`, `owner_org_id`, `purchase_price_usd`, `rent_per_day_usd`, `utility_debt_usd`, `utilities_active`, `lock_level`, `is_locked`, `storage_id`, `garage_capacity`, `ext_x`, `ext_y`, `ext_z`, `int_x`, `int_y`, `int_z`, `interior_id`, `virtual_world`, `preset_id`, `garage_x`, `garage_y`, `garage_z`, `garage_a`) VALUES (%d, '%e', '%e', '%e', %s, %s, %d, %d, %d, %d, %d, %d, %d, %d, %.3f, %.3f, %.3f, %.3f, %.3f, %.3f, %d, %d, %d, %.3f, %.3f, %.3f, %.3f);",
-            sProperties[slot][E_PROP_DB_ID],
-            sProperties[slot][E_PROP_NAME],
-            typeStr,
-            ownershipStr,
-            ownerCharSql,
-            ownerOrgSql,
-            sProperties[slot][E_PROP_PRICE_USD],
-            sProperties[slot][E_PROP_RENT_PER_DAY_USD],
-            sProperties[slot][E_PROP_UTILITY_DEBT_USD],
-            sProperties[slot][E_PROP_UTILITIES_ACTIVE] ? 1 : 0,
-            sProperties[slot][E_PROP_LOCK_LEVEL],
-            sProperties[slot][E_PROP_IS_LOCKED] ? 1 : 0,
-            sProperties[slot][E_PROP_STORAGE_DB_ID],
-            sProperties[slot][E_PROP_GARAGE_CAPACITY],
-            sProperties[slot][E_PROP_EXT_X],
-            sProperties[slot][E_PROP_EXT_Y],
-            sProperties[slot][E_PROP_EXT_Z],
-            sProperties[slot][E_PROP_INT_X],
-            sProperties[slot][E_PROP_INT_Y],
-            sProperties[slot][E_PROP_INT_Z],
-            sProperties[slot][E_PROP_INTERIOR_ID],
-            sProperties[slot][E_PROP_VIRTUAL_WORLD],
-            sProperties[slot][E_PROP_PRESET_ID],
-            sProperties[slot][E_PROP_GARAGE_X],
-            sProperties[slot][E_PROP_GARAGE_Y],
-            sProperties[slot][E_PROP_GARAGE_Z],
-            sProperties[slot][E_PROP_GARAGE_A]);
-    }
-    else
-    {
-        mysql_format(gMySQL, query, sizeof(query),
-            "INSERT INTO `properties` (`id`, `prop_type`, `ownership`, `owner_char_id`, `owner_org_id`, `purchase_price_usd`, `rent_per_day_usd`, `utility_debt_usd`, `utilities_active`, `lock_level`, `is_locked`, `storage_id`, `garage_capacity`, `ext_x`, `ext_y`, `ext_z`, `int_x`, `int_y`, `int_z`, `interior_id`, `virtual_world`) VALUES (%d, '%e', '%e', %s, %s, %d, %d, %d, %d, %d, %d, %d, %d, %.3f, %.3f, %.3f, %.3f, %.3f, %.3f, %d, %d);",
-            sProperties[slot][E_PROP_DB_ID],
-            typeStr,
-            ownershipStr,
-            ownerCharSql,
-            ownerOrgSql,
-            sProperties[slot][E_PROP_PRICE_USD],
-            sProperties[slot][E_PROP_RENT_PER_DAY_USD],
-            sProperties[slot][E_PROP_UTILITY_DEBT_USD],
-            sProperties[slot][E_PROP_UTILITIES_ACTIVE] ? 1 : 0,
-            sProperties[slot][E_PROP_LOCK_LEVEL],
-            sProperties[slot][E_PROP_IS_LOCKED] ? 1 : 0,
-            sProperties[slot][E_PROP_STORAGE_DB_ID],
-            sProperties[slot][E_PROP_GARAGE_CAPACITY],
-            sProperties[slot][E_PROP_EXT_X],
-            sProperties[slot][E_PROP_EXT_Y],
-            sProperties[slot][E_PROP_EXT_Z],
-            sProperties[slot][E_PROP_INT_X],
-            sProperties[slot][E_PROP_INT_Y],
-            sProperties[slot][E_PROP_INT_Z],
-            sProperties[slot][E_PROP_INTERIOR_ID],
-            sProperties[slot][E_PROP_VIRTUAL_WORLD]);
-    }
-    mysql_pquery(gMySQL, query);
+    new payload[1152];
+    format(payload, sizeof(payload),
+        "{\"action\":\"create\",\"id\":%d,\"name\":\"%s\",\"prop_type\":\"%s\",\"ownership\":\"%s\",\"owner_char_id\":%d,\"owner_org_id\":%d,\"interior_preset_code\":\"%s\",\"purchase_price_usd\":%d,\"rent_per_day_usd\":%d,\"utility_debt_usd\":%d,\"utilities_active\":%s,\"lock_level\":%d,\"is_locked\":%s,\"storage_id\":%d,\"garage_capacity\":%d,\"ext_x\":%.3f,\"ext_y\":%.3f,\"ext_z\":%.3f,\"int_x\":%.3f,\"int_y\":%.3f,\"int_z\":%.3f,\"interior_code\":\"%s\",\"dimension_id\":%d,\"garage_x\":%.3f,\"garage_y\":%.3f,\"garage_z\":%.3f,\"garage_a\":%.3f}",
+        sProperties[slot][E_PROP_DB_ID],
+        escName,
+        typeStr,
+        ownershipStr,
+        sProperties[slot][E_PROP_OWNER_CHAR_ID],
+        sProperties[slot][E_PROP_OWNER_ORG_ID],
+        presetCode,
+        sProperties[slot][E_PROP_PRICE_USD],
+        sProperties[slot][E_PROP_RENT_PER_DAY_USD],
+        sProperties[slot][E_PROP_UTILITY_DEBT_USD],
+        sProperties[slot][E_PROP_UTILITIES_ACTIVE] ? ("true") : ("false"),
+        sProperties[slot][E_PROP_LOCK_LEVEL],
+        sProperties[slot][E_PROP_IS_LOCKED] ? ("true") : ("false"),
+        sProperties[slot][E_PROP_STORAGE_DB_ID],
+        sProperties[slot][E_PROP_GARAGE_CAPACITY],
+        sProperties[slot][E_PROP_EXT_X],
+        sProperties[slot][E_PROP_EXT_Y],
+        sProperties[slot][E_PROP_EXT_Z],
+        sProperties[slot][E_PROP_INT_X],
+        sProperties[slot][E_PROP_INT_Y],
+        sProperties[slot][E_PROP_INT_Z],
+        intCode,
+        sProperties[slot][E_PROP_VIRTUAL_WORLD],
+        sProperties[slot][E_PROP_GARAGE_X],
+        sProperties[slot][E_PROP_GARAGE_Y],
+        sProperties[slot][E_PROP_GARAGE_Z],
+        sProperties[slot][E_PROP_GARAGE_A]);
+    Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/properties/save", payload);
     return 1;
 }
 
@@ -979,131 +985,90 @@ static stock Internal_SeedBuiltinProperties()
 
 static stock Internal_LoadPropertiesSync()
 {
-    if (!DB_IsConnected())
+    if (!Engine_CallSyncInit("GET", "/properties/list", "{}"))
     {
-        Internal_SeedBuiltinProperties();
-        printf("%s [Entities/Properties] Database unavailable: loaded built-in registry of 12 properties.",
+        printf("%s [Entities/Properties] [ERROR] Failed to fetch /api/v1/properties/list from sarpEngine!",
             SERVER_LOG_PREFIX);
         return 0;
     }
 
-    sPropertiesExtendedSchema = false;
-    new const Cache:colCache = mysql_query(gMySQL,
-        "SELECT COUNT(*) AS `cnt` FROM `information_schema`.`COLUMNS` WHERE `TABLE_SCHEMA` = DATABASE() AND `TABLE_NAME` = 'properties' AND `COLUMN_NAME` = 'preset_id';",
-        true);
-    if (cache_is_valid(colCache))
-    {
-        new colCnt = 0;
-        cache_get_value_name_int(0, "cnt", colCnt);
-        sPropertiesExtendedSchema = (colCnt > 0);
-        cache_delete(colCache);
-    }
+    new const rows = Bridge_RespArraySize("properties");
+    new maxId = 0;
 
-    new const Cache:maxCache = mysql_query(gMySQL,
-        "SELECT IFNULL(MAX(`id`), 0) AS `max_id` FROM `properties`;",
-        true);
-    if (cache_is_valid(maxCache))
+    for (new r = 0; r < rows; r++)
     {
-        new maxId = 0;
-        cache_get_value_name_int(0, "max_id", maxId);
-        sNextPropertyDbId = maxId + 1;
-        cache_delete(maxCache);
-    }
-
-    new Cache:propCache;
-    if (sPropertiesExtendedSchema)
-    {
-        propCache = mysql_query(gMySQL,
-            "SELECT `id`, IFNULL(`name`, 'Property') AS `prop_name`, `prop_type`, `ownership`, IFNULL(`owner_char_id`, 0) AS `owner_char`, IFNULL(`owner_org_id`, 0) AS `owner_org`, `purchase_price_usd`, `rent_per_day_usd`, `utility_debt_usd`, `utilities_active`, `lock_level`, `is_locked`, `storage_id`, `garage_capacity`, `ext_x`, `ext_y`, `ext_z`, `int_x`, `int_y`, `int_z`, `interior_id`, `virtual_world`, IFNULL(`preset_id`, 1) AS `preset_id`, IFNULL(`garage_x`, 0.0) AS `gx`, IFNULL(`garage_y`, 0.0) AS `gy`, IFNULL(`garage_z`, 0.0) AS `gz`, IFNULL(`garage_a`, 0.0) AS `ga` FROM `properties` ORDER BY `id` ASC;",
-            true);
-    }
-    else
-    {
-        propCache = mysql_query(gMySQL,
-            "SELECT `id`, `prop_type`, `ownership`, IFNULL(`owner_char_id`, 0) AS `owner_char`, IFNULL(`owner_org_id`, 0) AS `owner_org`, `purchase_price_usd`, `rent_per_day_usd`, `utility_debt_usd`, `utilities_active`, `lock_level`, `is_locked`, `storage_id`, `garage_capacity`, `ext_x`, `ext_y`, `ext_z`, `int_x`, `int_y`, `int_z`, `interior_id`, `virtual_world` FROM `properties` ORDER BY `id` ASC;",
-            true);
-    }
-
-    if (cache_is_valid(propCache))
-    {
-        new rows = 0;
-        cache_get_row_count(rows);
-        for (new r = 0; r < rows; r++)
+        new typeStr[24], ownershipStr[24], propName[PROPERTY_ADDRESS_LEN], presetCode[48], intCode[48];
+        new const dbId = Bridge_RespArrayGetInt("properties", r, "id", 0);
+        if (dbId > maxId)
         {
-            new dbId, ownerChar, ownerOrg, price, rent, debt, utilitiesInt, lockLevel, lockedInt, storageDbId, garageCapacity;
-            new interiorId, vw, presetId = 0;
-            new Float:extX, Float:extY, Float:extZ, Float:intX, Float:intY, Float:intZ;
-            new Float:gx = 0.0, Float:gy = 0.0, Float:gz = 0.0, Float:ga = 0.0;
-            new typeStr[24], ownershipStr[24], propName[PROPERTY_ADDRESS_LEN];
-            format(propName, sizeof(propName), "Property");
-
-            cache_get_value_name_int(r, "id", dbId);
-            cache_get_value_name(r, "prop_type", typeStr, sizeof(typeStr));
-            cache_get_value_name(r, "ownership", ownershipStr, sizeof(ownershipStr));
-            cache_get_value_name_int(r, "owner_char", ownerChar);
-            cache_get_value_name_int(r, "owner_org", ownerOrg);
-            cache_get_value_name_int(r, "purchase_price_usd", price);
-            cache_get_value_name_int(r, "rent_per_day_usd", rent);
-            cache_get_value_name_int(r, "utility_debt_usd", debt);
-            cache_get_value_name_int(r, "utilities_active", utilitiesInt);
-            cache_get_value_name_int(r, "lock_level", lockLevel);
-            cache_get_value_name_int(r, "is_locked", lockedInt);
-            cache_get_value_name_int(r, "storage_id", storageDbId);
-            cache_get_value_name_int(r, "garage_capacity", garageCapacity);
-            cache_get_value_name_float(r, "ext_x", extX);
-            cache_get_value_name_float(r, "ext_y", extY);
-            cache_get_value_name_float(r, "ext_z", extZ);
-            cache_get_value_name_float(r, "int_x", intX);
-            cache_get_value_name_float(r, "int_y", intY);
-            cache_get_value_name_float(r, "int_z", intZ);
-            cache_get_value_name_int(r, "interior_id", interiorId);
-            cache_get_value_name_int(r, "virtual_world", vw);
-
-            if (sPropertiesExtendedSchema)
-            {
-                cache_get_value_name(r, "prop_name", propName, sizeof(propName));
-                cache_get_value_name_int(r, "preset_id", presetId);
-                cache_get_value_name_float(r, "gx", gx);
-                cache_get_value_name_float(r, "gy", gy);
-                cache_get_value_name_float(r, "gz", gz);
-                cache_get_value_name_float(r, "ga", ga);
-            }
-
-            new const slot = Internal_AddProperty(
-                dbId,
-                Internal_ParseType(typeStr),
-                Internal_ParseOwnership(ownershipStr),
-                ownerChar, ownerOrg,
-                price, rent,
-                debt, (utilitiesInt != 0),
-                lockLevel, (lockedInt != 0),
-                storageDbId, garageCapacity,
-                extX, extY, extZ, 0.0,
-                interiorId, vw,
-                presetId, propName);
-
-            if (slot >= 0)
-            {
-                sProperties[slot][E_PROP_INT_X] = intX;
-                sProperties[slot][E_PROP_INT_Y] = intY;
-                sProperties[slot][E_PROP_INT_Z] = intZ;
-                sProperties[slot][E_PROP_INTERIOR_ID] = interiorId;
-                sProperties[slot][E_PROP_GARAGE_X] = gx;
-                sProperties[slot][E_PROP_GARAGE_Y] = gy;
-                sProperties[slot][E_PROP_GARAGE_Z] = gz;
-                sProperties[slot][E_PROP_GARAGE_A] = ga;
-                Internal_RefreshVisuals(dbId);
-            }
+            maxId = dbId;
         }
-        cache_delete(propCache);
+        Bridge_RespArrayGetString("properties", r, "name", propName, sizeof(propName));
+        if (propName[0] == '\0')
+        {
+            format(propName, sizeof(propName), "Property #%d", dbId);
+        }
+        Bridge_RespArrayGetString("properties", r, "prop_type", typeStr, sizeof(typeStr));
+        Bridge_RespArrayGetString("properties", r, "ownership", ownershipStr, sizeof(ownershipStr));
+        new const ownerChar = Bridge_RespArrayGetInt("properties", r, "owner_char_id", 0);
+        new const ownerOrg = Bridge_RespArrayGetInt("properties", r, "owner_org_id", 0);
+        Bridge_RespArrayGetString("properties", r, "interior_preset_code", presetCode, sizeof(presetCode));
+        new const presetId = Internal_ParsePresetCode(presetCode);
+        new const price = Bridge_RespArrayGetInt("properties", r, "purchase_price_usd", 25000);
+        new const rent = Bridge_RespArrayGetInt("properties", r, "rent_per_day_usd", 0);
+        new const debt = Bridge_RespArrayGetInt("properties", r, "utility_debt_usd", 0);
+        new const utilitiesInt = Bridge_RespArrayGetInt("properties", r, "utilities_active", 1);
+        new const lockLevel = Bridge_RespArrayGetInt("properties", r, "lock_level", 1);
+        new const lockedInt = Bridge_RespArrayGetInt("properties", r, "is_locked", 1);
+        new const storageDbId = Bridge_RespArrayGetInt("properties", r, "storage_id", 0);
+        new const garageCapacity = Bridge_RespArrayGetInt("properties", r, "garage_capacity", 0);
+        new const Float:extX = Bridge_RespArrayGetFloat("properties", r, "ext_x", 0.0);
+        new const Float:extY = Bridge_RespArrayGetFloat("properties", r, "ext_y", 0.0);
+        new const Float:extZ = Bridge_RespArrayGetFloat("properties", r, "ext_z", 0.0);
+        new const Float:intX = Bridge_RespArrayGetFloat("properties", r, "int_x", 0.0);
+        new const Float:intY = Bridge_RespArrayGetFloat("properties", r, "int_y", 0.0);
+        new const Float:intZ = Bridge_RespArrayGetFloat("properties", r, "int_z", 0.0);
+        Bridge_RespArrayGetString("properties", r, "interior_code", intCode, sizeof(intCode));
+        new const interiorId = Bridge_ResolveInteriorId(intCode);
+        new const vw = Bridge_RespArrayGetInt("properties", r, "dimension_id", 10000 + dbId);
+        new const Float:gx = Bridge_RespArrayGetFloat("properties", r, "garage_x", 0.0);
+        new const Float:gy = Bridge_RespArrayGetFloat("properties", r, "garage_y", 0.0);
+        new const Float:gz = Bridge_RespArrayGetFloat("properties", r, "garage_z", 0.0);
+        new const Float:ga = Bridge_RespArrayGetFloat("properties", r, "garage_a", 0.0);
+
+        new const slot = Internal_AddProperty(
+            dbId,
+            Internal_ParseType(typeStr),
+            Internal_ParseOwnership(ownershipStr),
+            ownerChar, ownerOrg,
+            price, rent,
+            debt, (utilitiesInt != 0),
+            lockLevel, (lockedInt != 0),
+            storageDbId, garageCapacity,
+            extX, extY, extZ, 0.0,
+            interiorId, vw,
+            presetId, propName);
+
+        if (slot >= 0)
+        {
+            sProperties[slot][E_PROP_INT_X] = intX;
+            sProperties[slot][E_PROP_INT_Y] = intY;
+            sProperties[slot][E_PROP_INT_Z] = intZ;
+            sProperties[slot][E_PROP_INTERIOR_ID] = interiorId;
+            sProperties[slot][E_PROP_GARAGE_X] = gx;
+            sProperties[slot][E_PROP_GARAGE_Y] = gy;
+            sProperties[slot][E_PROP_GARAGE_Z] = gz;
+            sProperties[slot][E_PROP_GARAGE_A] = ga;
+            Internal_RefreshVisuals(dbId);
+        }
     }
 
-    if (Iter_Count(PropertyIter) == 0)
+    if (maxId >= sNextPropertyDbId)
     {
-        Internal_SeedBuiltinProperties();
-        printf("%s [Entities/Properties] The properties table was empty: seeded built-in registry.",
-            SERVER_LOG_PREFIX);
+        sNextPropertyDbId = maxId + 1;
     }
+
+
     return 1;
 }
 
@@ -1396,76 +1361,43 @@ static stock Internal_UpdatePropertyDb(slot)
         return 0;
     }
 
-    new typeStr[24], ownershipStr[24], ownerCharSql[16], ownerOrgSql[16];
+    new typeStr[24], ownershipStr[24], presetCode[48], intCode[48], escName[128];
     Internal_GetTypeString(sProperties[slot][E_PROP_TYPE], typeStr, sizeof(typeStr));
     Internal_GetOwnershipString(sProperties[slot][E_PROP_OWNERSHIP], ownershipStr, sizeof(ownershipStr));
-    if (sProperties[slot][E_PROP_OWNER_CHAR_ID] > 0)
-        format(ownerCharSql, sizeof(ownerCharSql), "%d", sProperties[slot][E_PROP_OWNER_CHAR_ID]);
-    else
-        format(ownerCharSql, sizeof(ownerCharSql), "NULL");
-    if (sProperties[slot][E_PROP_OWNER_ORG_ID] > 0)
-        format(ownerOrgSql, sizeof(ownerOrgSql), "%d", sProperties[slot][E_PROP_OWNER_ORG_ID]);
-    else
-        format(ownerOrgSql, sizeof(ownerOrgSql), "NULL");
+    Internal_EncodePresetCode(sProperties[slot][E_PROP_PRESET_ID], presetCode, sizeof(presetCode));
+    Bridge_EncodeInteriorCode(sProperties[slot][E_PROP_INTERIOR_ID], intCode, sizeof(intCode));
+    Bridge_EscapeJson(sProperties[slot][E_PROP_NAME], escName, sizeof(escName));
 
-    new query[1152];
-    if (sPropertiesExtendedSchema)
-    {
-        mysql_format(gMySQL, query, sizeof(query),
-            "UPDATE `properties` SET `name` = '%e', `prop_type` = '%e', `ownership` = '%e', `owner_char_id` = %s, `owner_org_id` = %s, `purchase_price_usd` = %d, `rent_per_day_usd` = %d, `utility_debt_usd` = %d, `utilities_active` = %d, `lock_level` = %d, `is_locked` = %d, `garage_capacity` = %d, `ext_x` = %.3f, `ext_y` = %.3f, `ext_z` = %.3f, `int_x` = %.3f, `int_y` = %.3f, `int_z` = %.3f, `interior_id` = %d, `virtual_world` = %d, `preset_id` = %d, `garage_x` = %.3f, `garage_y` = %.3f, `garage_z` = %.3f, `garage_a` = %.3f WHERE `id` = %d;",
-            sProperties[slot][E_PROP_NAME],
-            typeStr,
-            ownershipStr,
-            ownerCharSql,
-            ownerOrgSql,
-            sProperties[slot][E_PROP_PRICE_USD],
-            sProperties[slot][E_PROP_RENT_PER_DAY_USD],
-            sProperties[slot][E_PROP_UTILITY_DEBT_USD],
-            sProperties[slot][E_PROP_UTILITIES_ACTIVE] ? 1 : 0,
-            sProperties[slot][E_PROP_LOCK_LEVEL],
-            sProperties[slot][E_PROP_IS_LOCKED] ? 1 : 0,
-            sProperties[slot][E_PROP_GARAGE_CAPACITY],
-            sProperties[slot][E_PROP_EXT_X],
-            sProperties[slot][E_PROP_EXT_Y],
-            sProperties[slot][E_PROP_EXT_Z],
-            sProperties[slot][E_PROP_INT_X],
-            sProperties[slot][E_PROP_INT_Y],
-            sProperties[slot][E_PROP_INT_Z],
-            sProperties[slot][E_PROP_INTERIOR_ID],
-            sProperties[slot][E_PROP_VIRTUAL_WORLD],
-            sProperties[slot][E_PROP_PRESET_ID],
-            sProperties[slot][E_PROP_GARAGE_X],
-            sProperties[slot][E_PROP_GARAGE_Y],
-            sProperties[slot][E_PROP_GARAGE_Z],
-            sProperties[slot][E_PROP_GARAGE_A],
-            sProperties[slot][E_PROP_DB_ID]);
-    }
-    else
-    {
-        mysql_format(gMySQL, query, sizeof(query),
-            "UPDATE `properties` SET `prop_type` = '%e', `ownership` = '%e', `owner_char_id` = %s, `owner_org_id` = %s, `purchase_price_usd` = %d, `rent_per_day_usd` = %d, `utility_debt_usd` = %d, `utilities_active` = %d, `lock_level` = %d, `is_locked` = %d, `garage_capacity` = %d, `ext_x` = %.3f, `ext_y` = %.3f, `ext_z` = %.3f, `int_x` = %.3f, `int_y` = %.3f, `int_z` = %.3f, `interior_id` = %d, `virtual_world` = %d WHERE `id` = %d;",
-            typeStr,
-            ownershipStr,
-            ownerCharSql,
-            ownerOrgSql,
-            sProperties[slot][E_PROP_PRICE_USD],
-            sProperties[slot][E_PROP_RENT_PER_DAY_USD],
-            sProperties[slot][E_PROP_UTILITY_DEBT_USD],
-            sProperties[slot][E_PROP_UTILITIES_ACTIVE] ? 1 : 0,
-            sProperties[slot][E_PROP_LOCK_LEVEL],
-            sProperties[slot][E_PROP_IS_LOCKED] ? 1 : 0,
-            sProperties[slot][E_PROP_GARAGE_CAPACITY],
-            sProperties[slot][E_PROP_EXT_X],
-            sProperties[slot][E_PROP_EXT_Y],
-            sProperties[slot][E_PROP_EXT_Z],
-            sProperties[slot][E_PROP_INT_X],
-            sProperties[slot][E_PROP_INT_Y],
-            sProperties[slot][E_PROP_INT_Z],
-            sProperties[slot][E_PROP_INTERIOR_ID],
-            sProperties[slot][E_PROP_VIRTUAL_WORLD],
-            sProperties[slot][E_PROP_DB_ID]);
-    }
-    mysql_tquery(gMySQL, query);
+    new payload[1152];
+    format(payload, sizeof(payload),
+        "{\"id\":%d,\"name\":\"%s\",\"prop_type\":\"%s\",\"ownership\":\"%s\",\"owner_char_id\":%d,\"owner_org_id\":%d,\"interior_preset_code\":\"%s\",\"purchase_price_usd\":%d,\"rent_per_day_usd\":%d,\"utility_debt_usd\":%d,\"utilities_active\":%s,\"lock_level\":%d,\"is_locked\":%s,\"garage_capacity\":%d,\"ext_x\":%.3f,\"ext_y\":%.3f,\"ext_z\":%.3f,\"int_x\":%.3f,\"int_y\":%.3f,\"int_z\":%.3f,\"interior_code\":\"%s\",\"dimension_id\":%d,\"garage_x\":%.3f,\"garage_y\":%.3f,\"garage_z\":%.3f,\"garage_a\":%.3f}",
+        sProperties[slot][E_PROP_DB_ID],
+        escName,
+        typeStr,
+        ownershipStr,
+        sProperties[slot][E_PROP_OWNER_CHAR_ID],
+        sProperties[slot][E_PROP_OWNER_ORG_ID],
+        presetCode,
+        sProperties[slot][E_PROP_PRICE_USD],
+        sProperties[slot][E_PROP_RENT_PER_DAY_USD],
+        sProperties[slot][E_PROP_UTILITY_DEBT_USD],
+        sProperties[slot][E_PROP_UTILITIES_ACTIVE] ? ("true") : ("false"),
+        sProperties[slot][E_PROP_LOCK_LEVEL],
+        sProperties[slot][E_PROP_IS_LOCKED] ? ("true") : ("false"),
+        sProperties[slot][E_PROP_GARAGE_CAPACITY],
+        sProperties[slot][E_PROP_EXT_X],
+        sProperties[slot][E_PROP_EXT_Y],
+        sProperties[slot][E_PROP_EXT_Z],
+        sProperties[slot][E_PROP_INT_X],
+        sProperties[slot][E_PROP_INT_Y],
+        sProperties[slot][E_PROP_INT_Z],
+        intCode,
+        sProperties[slot][E_PROP_VIRTUAL_WORLD],
+        sProperties[slot][E_PROP_GARAGE_X],
+        sProperties[slot][E_PROP_GARAGE_Y],
+        sProperties[slot][E_PROP_GARAGE_Z],
+        sProperties[slot][E_PROP_GARAGE_A]);
+    Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/properties/save", payload);
     return 1;
 }
 
@@ -2148,7 +2080,7 @@ static stock Internal_ShowBuilderDialog(playerid)
             "8. Door Lock Level (0..5)\tLevel %d\n" \
             "9. Garage Capacity & Spawn\t%s\n" \
             "10. Set Garage Spawn to My Position\tCapture current XYZ & angle\n" \
-            "{66BB6A}11. [Confirm & Create Property]\tSpawn pickup, storage & save to MySQL",
+            "{66BB6A}11. [Confirm & Create Property]\tSpawn pickup, storage & save to sarpEngine",
             sPropBuilder[playerid][E_PB_NAME],
             typeName,
             ownStr,
@@ -2184,7 +2116,7 @@ static stock Internal_ShowBuilderDialog(playerid)
             "10. Relocate Exterior Entrance Here\tMove pickup & 3D label to my position\n" \
             "11. Relocate Interior Exit Here\tSet custom interior exit at my position\n" \
             "12. Reset Utility Debt & Reconnect\tDebt: $%d | Active: %s\n" \
-            "{EF5350}13. [Delete Property #%d]\tRemove from world & MySQL",
+            "{EF5350}13. [Delete Property #%d]\tRemove from world & sarpEngine",
             sPropBuilder[playerid][E_PB_NAME],
             typeName,
             ownStr,
@@ -2418,17 +2350,12 @@ static stock bool:Internal_DeletePropertyById(playerid, property_db_id)
 
     if (DB_IsConnected())
     {
-        new query[256];
-        mysql_format(gMySQL, query, sizeof(query),
-            "DELETE FROM `properties` WHERE `id` = %d;", property_db_id);
-        mysql_tquery(gMySQL, query);
-
-        if (storageDbId > 0)
-        {
-            mysql_format(gMySQL, query, sizeof(query),
-                "DELETE FROM `storages` WHERE `id` = %d;", storageDbId);
-            mysql_tquery(gMySQL, query);
-        }
+        new payload[128];
+        format(payload, sizeof(payload),
+            "{\"property_id\":%d,\"storage_id\":%d}",
+            property_db_id,
+            storageDbId);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/properties/delete", payload);
     }
 
     new propName[PROPERTY_ADDRESS_LEN];

@@ -23,6 +23,14 @@ public:
     int32_t resolveMarkerModelId(const std::string &markerCode) const;
     int32_t resolvePropModelId(const std::string &propCode) const;
 
+    std::string encodeWeaponCode(int32_t weaponId) const;
+    std::string encodeSkinCode(int32_t skinId) const;
+    std::string encodeFightingStyleCode(int32_t styleId) const;
+    std::string encodeInteriorCode(int32_t interiorId) const;
+    std::string encodeVehicleModelCode(int32_t modelId) const;
+    std::string encodeMarkerCode(int32_t markerId) const;
+    std::string encodePropCode(int32_t propId) const;
+
 private:
     SaMappingRegistry();
 

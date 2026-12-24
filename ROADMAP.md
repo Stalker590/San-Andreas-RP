@@ -1314,6 +1314,20 @@ In Pawn, the entire gamemode compiles into a single binary file (`main.amx`). Co
 
   * **Definition of Done (DoD):** `./build.sh` in `samp/Server` compiles `gamemodes/main.amx` with `0 errors, 0 warnings`, `components/sarp_bridge` compiles with `0 errors, 0 warnings`, and `docker compose config --quiet` validates cleanly in both repositories.
 
+* \[x\] **16.4. Full Live Pawn Persistence Migration to `sarpEngine` & Legacy MySQL / RAM-Fallback Elimination (`Dockerfile`, `docker-entrypoint.sh`, `config.json`, `components/sarp_bridge/*`, `gamemodes/main.pwn`, `gamemodes/modules/**`)**
+
+  * **Files:** `Dockerfile`, `docker-entrypoint.sh`, `config.json`, `qawno/include/sarp_bridge.inc`, `components/sarp_bridge/src/*`, `gamemodes/main.pwn`, `gamemodes/modules/core/{mod_bridge,mod_database,mod_audit,mod_config}.pwn`, `gamemodes/modules/entities/{mod_account,mod_character,mod_items,mod_properties,mod_skills,mod_storage,mod_vehicles}.pwn`, `gamemodes/modules/systems/{mod_admin,mod_banking,mod_crafting,mod_economy,mod_forensics,mod_logistics,mod_medical,mod_organizations,mod_ports,mod_telecom}.pwn`, `gamemodes/modules/ui/mod_admin_panel.pwn`.
+
+  * **Tasks:**
+
+    * Compile 32-bit `libsarp_bridge.so` (`-m32`, linking `libcurl4:i386` + `nlohmann::json`) in the `Dockerfile` `builder` stage, deploy it into `/opt/omp-server/components/libsarp_bridge.so` (and `/opt/omp-server/plugins/sarp_bridge.so`) in the `runtime` stage, remove legacy `mysql.so`, and verify `GET /api/v1/health` on startup (`[SA:RP] [Bridge] Connected to sarpEngine (realm=sa_main): OK`).
+
+    * Convert `core/mod_database.pwn` into a thin Dirty-Flag persistence facade delegating to `core/mod_bridge.pwn` (`Engine_RequestAsync` / `Engine_CallSyncInit`) with causal write ordering (Lane 0 FIFO mutation lane + concurrent read lanes) and automatic `Windows-1251 <-> UTF-8` transcoding.
+
+    * Migrate all Pawn persistence modules (`mod_account`, `mod_admin`, `mod_character`, `mod_skills`, `mod_items`, `mod_storage`, `mod_crafting`, `mod_economy`, `mod_ports`, `mod_logistics`, `mod_banking`, `mod_organizations`, `mod_properties`, `mod_vehicles`, `mod_telecom`, `mod_forensics`, `mod_medical`, `mod_audit`, `mod_admin_panel`) from `mysql_tquery` / `mysql_query` to `sarpEngine` `/api/v1/*` REST endpoints and eliminate legacy RAM-only startup fallbacks.
+
+  * **Definition of Done (DoD):** `./build.sh` compiles `gamemodes/main.amx` with `0 errors, 0 warnings` and zero `mysql_*` references; `sarp-engine` and `sar_omp_server` containers build and start cleanly on `sarp_core_net`, `GET /api/v1/health` returns `200 OK`, and `sar_omp_server` loads all world entities live from PostgreSQL via `sarpEngine` with zero `"MySQL is unavailable"` warnings.
+
 ## AI Assistant Workflow Protocol for This Roadmap
 
 When generating code for any roadmap item in your IDE (Cursor / Windsurf / VS Code / Antigravity), follow this standard execution loop:

@@ -220,14 +220,10 @@ new Iterator:EnterpriseIter<MAX_ENTERPRISES>;
 static stock STREAMER_TAG_3D_TEXT_LABEL:sEnterpriseLabel[MAX_ENTERPRISES];
 static stock STREAMER_TAG_PICKUP:sEnterprisePickup[MAX_ENTERPRISES];
 static stock sNextEnterpriseDbId = 17;
-static stock bool:sEnterpriseExtendedSchema = false;
-static stock bool:sEnterprisePhase15Schema = false;
 
 static stock sEnterpriseWorkPoints[MAX_ENTERPRISE_WORK_POINTS][E_ENT_WORK_POINT];
 new Iterator:WorkPointIter<MAX_ENTERPRISE_WORK_POINTS>;
 static stock sNextWorkPointDbId = 1;
-static stock bool:sWorkPointsTableExists = false;
-static stock bool:sWorkPointsPhase15Schema = false;
 
 static stock sPlayerWorkState[MAX_PLAYERS][E_PLAYER_WORK_STATE];
 static stock sLastCarrySprintWarnTick[MAX_PLAYERS];
@@ -1310,6 +1306,28 @@ static stock Internal_LoadBuiltinWorkPoints()
     }
 }
 
+static stock Internal_ParseVisualPresetCode(const code[])
+{
+    if (!strcmp(code, "PRESET_TIMBER_LOG", true))       return ENT_VISUAL_PRESET_TIMBER;
+    if (!strcmp(code, "PRESET_HAY_CROP", true))         return ENT_VISUAL_PRESET_HAY;
+    if (!strcmp(code, "PRESET_OIL_BARREL", true))       return ENT_VISUAL_PRESET_OIL;
+    if (!strcmp(code, "PRESET_INDUSTRIAL_CRATE", true)) return ENT_VISUAL_PRESET_CRATE;
+    return ENT_VISUAL_PRESET_ORE;
+}
+
+static stock Internal_EncodeVisualPresetCode(preset, dest[], maxLen = sizeof(dest))
+{
+    switch (preset)
+    {
+        case ENT_VISUAL_PRESET_TIMBER: format(dest, maxLen, "PRESET_TIMBER_LOG");
+        case ENT_VISUAL_PRESET_HAY:    format(dest, maxLen, "PRESET_HAY_CROP");
+        case ENT_VISUAL_PRESET_OIL:    format(dest, maxLen, "PRESET_OIL_BARREL");
+        case ENT_VISUAL_PRESET_CRATE:  format(dest, maxLen, "PRESET_INDUSTRIAL_CRATE");
+        default:                       format(dest, maxLen, "PRESET_ORE_ROCK");
+    }
+    return 1;
+}
+
 static stock Internal_LoadEnterprisesSync()
 {
     Iter_Init(EnterpriseIter);
@@ -1320,68 +1338,14 @@ static stock Internal_LoadEnterprisesSync()
         sEnterprisePickup[i] = STREAMER_TAG_PICKUP:INVALID_STREAMER_ID;
     }
 
-    if (!DB_IsConnected())
+    if (!Engine_CallSyncInit("GET", "/economy/enterprises", "{}"))
     {
-        Internal_LoadBuiltinEnterprises();
-        printf("%s [Systems/Crafting] MySQL is unavailable: the built-in enterprise registry is loaded (%d entries).",
-            SERVER_LOG_PREFIX, TOTAL_BUILTIN_ENTERPRISES);
-        return TOTAL_BUILTIN_ENTERPRISES;
-    }
-
-    sEnterpriseExtendedSchema = false;
-    sEnterprisePhase15Schema = false;
-    new const Cache:colCache = mysql_query(gMySQL,
-        "SELECT COUNT(*) AS `cnt` FROM `information_schema`.`COLUMNS` WHERE `TABLE_SCHEMA` = DATABASE() AND `TABLE_NAME` = 'enterprises' AND `COLUMN_NAME` = 'work_mode';",
-        true);
-    if (cache_is_valid(colCache))
-    {
-        new colCnt = 0;
-        cache_get_value_name_int(0, "cnt", colCnt);
-        sEnterpriseExtendedSchema = (colCnt > 0);
-        cache_delete(colCache);
-    }
-
-    new const Cache:p15Cache = mysql_query(gMySQL,
-        "SELECT COUNT(*) AS `cnt` FROM `information_schema`.`COLUMNS` WHERE `TABLE_SCHEMA` = DATABASE() AND `TABLE_NAME` = 'enterprises' AND `COLUMN_NAME` = 'is_registered';",
-        true);
-    if (cache_is_valid(p15Cache))
-    {
-        new p15Cnt = 0;
-        cache_get_value_name_int(0, "cnt", p15Cnt);
-        sEnterprisePhase15Schema = (p15Cnt > 0);
-        cache_delete(p15Cache);
-    }
-
-    new Cache:cache;
-    if (sEnterprisePhase15Schema)
-    {
-        cache = mysql_query(gMySQL,
-            "SELECT `id`, `name`, `enterprise_type`, `ownership`, IFNULL(`owner_char_id`, 0) AS `owner_char`, IFNULL(`owner_org_id`, 0) AS `owner_org`, `warehouse_storage_id`, `reserve_usd`, `wage_per_kg_usd`, `pos_x`, `pos_y`, `pos_z`, IFNULL(`auction_price_usd`, 0) AS `auction_price`, IFNULL(`work_mode`, 'NONE') AS `work_mode`, IFNULL(`visual_preset`, 1) AS `visual_preset`, IFNULL(`require_tool`, 0) AS `require_tool`, IFNULL(`work_duration_sec`, 5) AS `work_duration_sec`, IFNULL(`yield_item_def_id`, 0) AS `yield_item_def_id`, IFNULL(`yield_min_g`, 10) AS `yield_min_g`, IFNULL(`yield_max_g`, 20) AS `yield_max_g`, IFNULL(`is_registered`, 1) AS `is_registered`, IFNULL(`property_id`, 0) AS `property_id`, IFNULL(`max_work_nodes`, 6) AS `max_work_nodes`, IFNULL(`interior`, 0) AS `interior`, IFNULL(`virtual_world`, 0) AS `virtual_world`, IFNULL(`pickup_model`, 1274) AS `pickup_model` FROM `enterprises` ORDER BY `id` ASC;",
-            true);
-    }
-    else if (sEnterpriseExtendedSchema)
-    {
-        cache = mysql_query(gMySQL,
-            "SELECT `id`, `name`, `enterprise_type`, `ownership`, IFNULL(`owner_char_id`, 0) AS `owner_char`, IFNULL(`owner_org_id`, 0) AS `owner_org`, `warehouse_storage_id`, `reserve_usd`, `wage_per_kg_usd`, `pos_x`, `pos_y`, `pos_z`, IFNULL(`auction_price_usd`, 0) AS `auction_price`, IFNULL(`work_mode`, 'NONE') AS `work_mode`, IFNULL(`visual_preset`, 1) AS `visual_preset`, IFNULL(`require_tool`, 0) AS `require_tool`, IFNULL(`work_duration_sec`, 5) AS `work_duration_sec`, IFNULL(`yield_item_def_id`, 0) AS `yield_item_def_id`, IFNULL(`yield_min_g`, 10) AS `yield_min_g`, IFNULL(`yield_max_g`, 20) AS `yield_max_g` FROM `enterprises` ORDER BY `id` ASC;",
-            true);
-    }
-    else
-    {
-        cache = mysql_query(gMySQL,
-            "SELECT `id`, `name`, `enterprise_type`, `ownership`, IFNULL(`owner_char_id`, 0) AS `owner_char`, IFNULL(`owner_org_id`, 0) AS `owner_org`, `warehouse_storage_id`, `reserve_usd`, `wage_per_kg_usd`, `pos_x`, `pos_y`, `pos_z`, IFNULL(`auction_price_usd`, 0) AS `auction_price` FROM `enterprises` ORDER BY `id` ASC;",
-            true);
-    }
-
-    if (!cache_is_valid(cache))
-    {
-        Internal_LoadBuiltinEnterprises();
-        printf("%s [Systems/Crafting] [WARN] Failed to read enterprises: embedded registry loaded.",
+        printf("%s [Systems/Crafting] [ERROR] Failed to fetch /api/v1/economy/enterprises from sarpEngine!",
             SERVER_LOG_PREFIX);
-        return TOTAL_BUILTIN_ENTERPRISES;
+        return 0;
     }
 
-    new rowCount = 0;
-    cache_get_row_count(rowCount);
+    new const rowCount = Bridge_RespArraySize("enterprises");
     new loadedCount = 0;
 
     for (new row = 0; row < rowCount; row++)
@@ -1392,16 +1356,21 @@ static stock Internal_LoadEnterprisesSync()
             break;
         }
 
-        new name[64], typeStr[24], ownershipStr[16];
-        cache_get_value_name(row, "name", name, sizeof(name));
-        cache_get_value_name(row, "enterprise_type", typeStr, sizeof(typeStr));
-        cache_get_value_name(row, "ownership", ownershipStr, sizeof(ownershipStr));
+        new name[64], typeStr[24], ownershipStr[16], workModeStr[16];
+        new presetCode[32], intCode[32], markerCode[32];
+        Bridge_RespArrayGetString("enterprises", row, "name", name, sizeof(name));
+        Bridge_RespArrayGetString("enterprises", row, "enterprise_type", typeStr, sizeof(typeStr));
+        Bridge_RespArrayGetString("enterprises", row, "ownership", ownershipStr, sizeof(ownershipStr));
+        Bridge_RespArrayGetString("enterprises", row, "work_mode", workModeStr, sizeof(workModeStr));
+        Bridge_RespArrayGetString("enterprises", row, "visual_preset_code", presetCode, sizeof(presetCode));
+        Bridge_RespArrayGetString("enterprises", row, "interior_code", intCode, sizeof(intCode));
+        Bridge_RespArrayGetString("enterprises", row, "marker_code", markerCode, sizeof(markerCode));
 
         Internal_ResetEnterprise(slotId);
         Iter_Add(EnterpriseIter, slotId);
 
         sEnterprises[slotId][E_ENT_VALID] = true;
-        cache_get_value_name_int(row, "id", sEnterprises[slotId][E_ENT_DB_ID]);
+        sEnterprises[slotId][E_ENT_DB_ID] = Bridge_RespArrayGetInt("enterprises", row, "id");
         if (sEnterprises[slotId][E_ENT_DB_ID] >= sNextEnterpriseDbId)
         {
             sNextEnterpriseDbId = sEnterprises[slotId][E_ENT_DB_ID] + 1;
@@ -1409,70 +1378,39 @@ static stock Internal_LoadEnterprisesSync()
         format(sEnterprises[slotId][E_ENT_NAME], 64, "%s", name);
         sEnterprises[slotId][E_ENT_TYPE] = E_ENTERPRISE_TYPE:Internal_ParseEnterpriseType(typeStr);
         sEnterprises[slotId][E_ENT_OWNERSHIP] = E_ENTERPRISE_OWNERSHIP:Internal_ParseOwnership(ownershipStr);
-        cache_get_value_name_int(row, "owner_char", sEnterprises[slotId][E_ENT_OWNER_CHAR_ID]);
-        cache_get_value_name_int(row, "owner_org", sEnterprises[slotId][E_ENT_OWNER_ORG_ID]);
-        cache_get_value_name_int(row, "warehouse_storage_id", sEnterprises[slotId][E_ENT_WAREHOUSE_DB_ID]);
-        cache_get_value_name_int(row, "reserve_usd", sEnterprises[slotId][E_ENT_RESERVE_USD]);
-        cache_get_value_name_int(row, "wage_per_kg_usd", sEnterprises[slotId][E_ENT_WAGE_PER_KG_USD]);
-        cache_get_value_name_float(row, "pos_x", sEnterprises[slotId][E_ENT_POS_X]);
-        cache_get_value_name_float(row, "pos_y", sEnterprises[slotId][E_ENT_POS_Y]);
-        cache_get_value_name_float(row, "pos_z", sEnterprises[slotId][E_ENT_POS_Z]);
-        cache_get_value_name_int(row, "auction_price", sEnterprises[slotId][E_ENT_AUCTION_PRICE_USD]);
+        sEnterprises[slotId][E_ENT_OWNER_CHAR_ID] = Bridge_RespArrayGetInt("enterprises", row, "owner_char");
+        sEnterprises[slotId][E_ENT_OWNER_ORG_ID] = Bridge_RespArrayGetInt("enterprises", row, "owner_org");
+        sEnterprises[slotId][E_ENT_WAREHOUSE_DB_ID] = Bridge_RespArrayGetInt("enterprises", row, "warehouse_storage_id");
+        sEnterprises[slotId][E_ENT_RESERVE_USD] = Bridge_RespArrayGetInt("enterprises", row, "reserve_usd");
+        sEnterprises[slotId][E_ENT_WAGE_PER_KG_USD] = Bridge_RespArrayGetInt("enterprises", row, "wage_per_kg_usd", 5);
+        sEnterprises[slotId][E_ENT_POS_X] = Bridge_RespArrayGetFloat("enterprises", row, "pos_x");
+        sEnterprises[slotId][E_ENT_POS_Y] = Bridge_RespArrayGetFloat("enterprises", row, "pos_y");
+        sEnterprises[slotId][E_ENT_POS_Z] = Bridge_RespArrayGetFloat("enterprises", row, "pos_z");
+        sEnterprises[slotId][E_ENT_AUCTION_PRICE_USD] = Bridge_RespArrayGetInt("enterprises", row, "auction_price");
 
-        if (sEnterpriseExtendedSchema)
-        {
-            new workModeStr[16], reqToolInt = 0;
-            cache_get_value_name(row, "work_mode", workModeStr, sizeof(workModeStr));
-            sEnterprises[slotId][E_ENT_WORK_MODE] = Internal_ParseWorkMode(workModeStr);
-            cache_get_value_name_int(row, "visual_preset", sEnterprises[slotId][E_ENT_VISUAL_PRESET]);
-            cache_get_value_name_int(row, "require_tool", reqToolInt);
-            sEnterprises[slotId][E_ENT_REQUIRE_TOOL] = (reqToolInt != 0);
-            cache_get_value_name_int(row, "work_duration_sec", sEnterprises[slotId][E_ENT_WORK_DURATION_SEC]);
-            cache_get_value_name_int(row, "yield_item_def_id", sEnterprises[slotId][E_ENT_YIELD_ITEM_DEF_ID]);
-            cache_get_value_name_int(row, "yield_min_g", sEnterprises[slotId][E_ENT_YIELD_MIN_G]);
-            cache_get_value_name_int(row, "yield_max_g", sEnterprises[slotId][E_ENT_YIELD_MAX_G]);
-        }
-        else
-        {
-            new const E_ENTERPRISE_TYPE:eType = sEnterprises[slotId][E_ENT_TYPE];
-            sEnterprises[slotId][E_ENT_WORK_MODE] = Internal_IsPrimaryEnterpriseType(eType) ? ENT_WORK_INVENTORY : ENT_WORK_NONE;
-            sEnterprises[slotId][E_ENT_VISUAL_PRESET] = Internal_GetDefaultVisualPreset(eType);
-            sEnterprises[slotId][E_ENT_REQUIRE_TOOL] = (Internal_GetRequiredToolItem(eType) > 0);
-            sEnterprises[slotId][E_ENT_WORK_DURATION_SEC] = 5;
-            sEnterprises[slotId][E_ENT_YIELD_ITEM_DEF_ID] = Internal_GetPrimaryResourceItem(eType);
-            sEnterprises[slotId][E_ENT_YIELD_MIN_G] = 10;
-            sEnterprises[slotId][E_ENT_YIELD_MAX_G] = 20;
-        }
+        sEnterprises[slotId][E_ENT_WORK_MODE] = Internal_ParseWorkMode(workModeStr);
+        sEnterprises[slotId][E_ENT_VISUAL_PRESET] = Internal_ParseVisualPresetCode(presetCode);
+        sEnterprises[slotId][E_ENT_REQUIRE_TOOL] = (Bridge_RespArrayGetInt("enterprises", row, "require_tool") != 0);
+        sEnterprises[slotId][E_ENT_WORK_DURATION_SEC] = Bridge_RespArrayGetInt("enterprises", row, "work_duration_sec", 5);
+        sEnterprises[slotId][E_ENT_YIELD_ITEM_DEF_ID] = Bridge_RespArrayGetInt("enterprises", row, "yield_item_def_id");
+        sEnterprises[slotId][E_ENT_YIELD_MIN_G] = Bridge_RespArrayGetInt("enterprises", row, "yield_min_g", 10);
+        sEnterprises[slotId][E_ENT_YIELD_MAX_G] = Bridge_RespArrayGetInt("enterprises", row, "yield_max_g", 20);
 
-        if (sEnterprisePhase15Schema)
+        sEnterprises[slotId][E_ENT_IS_REGISTERED] = (Bridge_RespArrayGetInt("enterprises", row, "is_registered", 1) != 0);
+        sEnterprises[slotId][E_ENT_PROPERTY_ID] = Bridge_RespArrayGetInt("enterprises", row, "property_id");
+        sEnterprises[slotId][E_ENT_MAX_WORK_NODES] = Bridge_RespArrayGetInt("enterprises", row, "max_work_nodes", DEFAULT_PLAYER_ENT_MAX_NODES);
+        sEnterprises[slotId][E_ENT_INTERIOR] = Bridge_ResolveInteriorId(intCode);
+        sEnterprises[slotId][E_ENT_VW] = Bridge_RespArrayGetInt("enterprises", row, "dimension_id");
+        sEnterprises[slotId][E_ENT_PICKUP_MODEL] = Bridge_ResolveMarkerModelId(markerCode);
+
+        if (sEnterprises[slotId][E_ENT_MAX_WORK_NODES] <= 0)
         {
-            new isRegInt = 1;
-            cache_get_value_name_int(row, "is_registered", isRegInt);
-            sEnterprises[slotId][E_ENT_IS_REGISTERED] = (isRegInt != 0);
-            cache_get_value_name_int(row, "property_id", sEnterprises[slotId][E_ENT_PROPERTY_ID]);
-            cache_get_value_name_int(row, "max_work_nodes", sEnterprises[slotId][E_ENT_MAX_WORK_NODES]);
-            cache_get_value_name_int(row, "interior", sEnterprises[slotId][E_ENT_INTERIOR]);
-            cache_get_value_name_int(row, "virtual_world", sEnterprises[slotId][E_ENT_VW]);
-            cache_get_value_name_int(row, "pickup_model", sEnterprises[slotId][E_ENT_PICKUP_MODEL]);
-            if (sEnterprises[slotId][E_ENT_MAX_WORK_NODES] <= 0)
-            {
-                sEnterprises[slotId][E_ENT_MAX_WORK_NODES] = DEFAULT_PLAYER_ENT_MAX_NODES;
-            }
-            if (sEnterprises[slotId][E_ENT_PICKUP_MODEL] <= 0)
-            {
-                sEnterprises[slotId][E_ENT_PICKUP_MODEL] = 1274;
-            }
-        }
-        else
-        {
-            sEnterprises[slotId][E_ENT_IS_REGISTERED] = (sEnterprises[slotId][E_ENT_TYPE] != ENTERPRISE_CHOP_SHOP);
-            sEnterprises[slotId][E_ENT_PROPERTY_ID] = 0;
             sEnterprises[slotId][E_ENT_MAX_WORK_NODES] = DEFAULT_PLAYER_ENT_MAX_NODES;
-            sEnterprises[slotId][E_ENT_INTERIOR] = 0;
-            sEnterprises[slotId][E_ENT_VW] = 0;
+        }
+        if (sEnterprises[slotId][E_ENT_PICKUP_MODEL] <= 0)
+        {
             sEnterprises[slotId][E_ENT_PICKUP_MODEL] = 1274;
         }
-
         if (sEnterprises[slotId][E_ENT_YIELD_ITEM_DEF_ID] <= 0 &&
             Internal_IsPrimaryEnterpriseType(sEnterprises[slotId][E_ENT_TYPE]))
         {
@@ -1481,7 +1419,8 @@ static stock Internal_LoadEnterprisesSync()
 
         loadedCount++;
     }
-    cache_delete(cache);
+
+
 
     foreach (new enterpriseId : EnterpriseIter)
     {
@@ -1492,7 +1431,7 @@ static stock Internal_LoadEnterprisesSync()
         }
     }
 
-    printf("%s [Systems/Crafting] Business registry loaded from MySQL (records: %d).",
+    printf("%s [Systems/Crafting] Business registry loaded from sarpEngine (records: %d).",
         SERVER_LOG_PREFIX, loadedCount);
     return loadedCount;
 }
@@ -1507,63 +1446,14 @@ static stock Internal_LoadWorkPointsSync()
         Internal_ResetWorkPoint(i);
     }
 
-    if (!DB_IsConnected())
+    if (!Engine_CallSyncInit("GET", "/economy/workpoints", "{}"))
     {
-        Internal_LoadBuiltinWorkPoints();
-        return TOTAL_BUILTIN_WORK_POINTS;
+        printf("%s [Systems/Crafting] [ERROR] Failed to fetch /api/v1/economy/workpoints from sarpEngine!",
+            SERVER_LOG_PREFIX);
+        return 0;
     }
 
-    sWorkPointsTableExists = false;
-    new const Cache:tblCache = mysql_query(gMySQL,
-        "SELECT COUNT(*) AS `cnt` FROM `information_schema`.`TABLES` WHERE `TABLE_SCHEMA` = DATABASE() AND `TABLE_NAME` = 'enterprise_work_points';",
-        true);
-    if (cache_is_valid(tblCache))
-    {
-        new tblCnt = 0;
-        cache_get_value_name_int(0, "cnt", tblCnt);
-        sWorkPointsTableExists = (tblCnt > 0);
-        cache_delete(tblCache);
-    }
-
-    if (!sWorkPointsTableExists)
-    {
-        Internal_LoadBuiltinWorkPoints();
-        return TOTAL_BUILTIN_WORK_POINTS;
-    }
-
-    sWorkPointsPhase15Schema = false;
-    new const Cache:wpColCache = mysql_query(gMySQL,
-        "SELECT COUNT(*) AS `cnt` FROM `information_schema`.`COLUMNS` WHERE `TABLE_SCHEMA` = DATABASE() AND `TABLE_NAME` = 'enterprise_work_points' AND `COLUMN_NAME` = 'object_model';",
-        true);
-    if (cache_is_valid(wpColCache))
-    {
-        new wpColCnt = 0;
-        cache_get_value_name_int(0, "cnt", wpColCnt);
-        sWorkPointsPhase15Schema = (wpColCnt > 0);
-        cache_delete(wpColCache);
-    }
-
-    new Cache:wpCache;
-    if (sWorkPointsPhase15Schema)
-    {
-        wpCache = mysql_query(gMySQL,
-            "SELECT `id`, `enterprise_id`, `node_index`, `pos_x`, `pos_y`, `pos_z`, `interior`, `virtual_world`, `cooldown_sec`, IFNULL(`object_model`, 0) AS `object_model`, IFNULL(`output_item_id`, 0) AS `output_item_id` FROM `enterprise_work_points` ORDER BY `enterprise_id` ASC, `node_index` ASC;",
-            true);
-    }
-    else
-    {
-        wpCache = mysql_query(gMySQL,
-            "SELECT `id`, `enterprise_id`, `node_index`, `pos_x`, `pos_y`, `pos_z`, `interior`, `virtual_world`, `cooldown_sec` FROM `enterprise_work_points` ORDER BY `enterprise_id` ASC, `node_index` ASC;",
-            true);
-    }
-    if (!cache_is_valid(wpCache))
-    {
-        Internal_LoadBuiltinWorkPoints();
-        return TOTAL_BUILTIN_WORK_POINTS;
-    }
-
-    new rows = 0;
-    cache_get_row_count(rows);
+    new const rows = Bridge_RespArraySize("workpoints");
     new loaded = 0;
     for (new r = 0; r < rows; r++)
     {
@@ -1575,30 +1465,37 @@ static stock Internal_LoadWorkPointsSync()
         Iter_Add(WorkPointIter, wpSlot);
         Internal_ResetWorkPoint(wpSlot);
 
+        new intCode[32], propCode[32];
+        Bridge_RespArrayGetString("workpoints", r, "interior_code", intCode, sizeof(intCode));
+        Bridge_RespArrayGetString("workpoints", r, "prop_code", propCode, sizeof(propCode));
+
         sEnterpriseWorkPoints[wpSlot][E_EWP_VALID] = true;
-        cache_get_value_name_int(r, "id", sEnterpriseWorkPoints[wpSlot][E_EWP_DB_ID]);
+        sEnterpriseWorkPoints[wpSlot][E_EWP_DB_ID] = Bridge_RespArrayGetInt("workpoints", r, "id");
         if (sEnterpriseWorkPoints[wpSlot][E_EWP_DB_ID] >= sNextWorkPointDbId)
         {
             sNextWorkPointDbId = sEnterpriseWorkPoints[wpSlot][E_EWP_DB_ID] + 1;
         }
-        cache_get_value_name_int(r, "enterprise_id", sEnterpriseWorkPoints[wpSlot][E_EWP_ENTERPRISE_DB_ID]);
-        cache_get_value_name_int(r, "node_index", sEnterpriseWorkPoints[wpSlot][E_EWP_NODE_INDEX]);
-        cache_get_value_name_float(r, "pos_x", sEnterpriseWorkPoints[wpSlot][E_EWP_POS_X]);
-        cache_get_value_name_float(r, "pos_y", sEnterpriseWorkPoints[wpSlot][E_EWP_POS_Y]);
-        cache_get_value_name_float(r, "pos_z", sEnterpriseWorkPoints[wpSlot][E_EWP_POS_Z]);
-        cache_get_value_name_int(r, "interior", sEnterpriseWorkPoints[wpSlot][E_EWP_INTERIOR]);
-        cache_get_value_name_int(r, "virtual_world", sEnterpriseWorkPoints[wpSlot][E_EWP_VW]);
-        cache_get_value_name_int(r, "cooldown_sec", sEnterpriseWorkPoints[wpSlot][E_EWP_COOLDOWN_SEC]);
-        if (sWorkPointsPhase15Schema)
+        sEnterpriseWorkPoints[wpSlot][E_EWP_ENTERPRISE_DB_ID] = Bridge_RespArrayGetInt("workpoints", r, "enterprise_id");
+        sEnterpriseWorkPoints[wpSlot][E_EWP_NODE_INDEX] = Bridge_RespArrayGetInt("workpoints", r, "node_index");
+        sEnterpriseWorkPoints[wpSlot][E_EWP_POS_X] = Bridge_RespArrayGetFloat("workpoints", r, "pos_x");
+        sEnterpriseWorkPoints[wpSlot][E_EWP_POS_Y] = Bridge_RespArrayGetFloat("workpoints", r, "pos_y");
+        sEnterpriseWorkPoints[wpSlot][E_EWP_POS_Z] = Bridge_RespArrayGetFloat("workpoints", r, "pos_z");
+        sEnterpriseWorkPoints[wpSlot][E_EWP_INTERIOR] = Bridge_ResolveInteriorId(intCode);
+        sEnterpriseWorkPoints[wpSlot][E_EWP_VW] = Bridge_RespArrayGetInt("workpoints", r, "dimension_id");
+        sEnterpriseWorkPoints[wpSlot][E_EWP_COOLDOWN_SEC] = Bridge_RespArrayGetInt("workpoints", r, "cooldown_sec", 30);
+        if (propCode[0] == '\0' || !strcmp(propCode, "PROP_DEFAULT_NODE", true))
         {
-            cache_get_value_name_int(r, "object_model", sEnterpriseWorkPoints[wpSlot][E_EWP_OBJECT_MODEL]);
-            cache_get_value_name_int(r, "output_item_id", sEnterpriseWorkPoints[wpSlot][E_EWP_OUTPUT_ITEM_ID]);
+            sEnterpriseWorkPoints[wpSlot][E_EWP_OBJECT_MODEL] = 0;
         }
+        else
+        {
+            sEnterpriseWorkPoints[wpSlot][E_EWP_OBJECT_MODEL] = Bridge_ResolvePropModelId(propCode);
+        }
+        sEnterpriseWorkPoints[wpSlot][E_EWP_OUTPUT_ITEM_ID] = Bridge_RespArrayGetInt("workpoints", r, "output_item_id");
         loaded++;
     }
-    cache_delete(wpCache);
 
-    printf("%s [Systems/Crafting] Enterprise work checkpoints loaded from MySQL (nodes: %d).",
+    printf("%s [Systems/Crafting] Enterprise work checkpoints loaded from sarpEngine (nodes: %d).",
         SERVER_LOG_PREFIX, loaded);
     return loaded;
 }
@@ -1711,43 +1608,26 @@ static stock Internal_LoadRecipesSync()
     }
     Iter_Init(RecipeIter);
 
-    if (!DB_IsConnected())
+    if (!Engine_CallSyncInit("GET", "/economy/recipes", "{}"))
     {
-        Internal_SeedFallbackRecipes();
-        printf("%s [Systems/Crafting] MySQL is unavailable: the built-in set of recipes has been loaded (%d pcs.).",
-            SERVER_LOG_PREFIX, TOTAL_FALLBACK_RECIPES);
-        return TOTAL_FALLBACK_RECIPES;
-    }
-
-    // Разрешенный синхронный запрос строго внутри OnGameModeInit
-    new const Cache:recipeCache = mysql_query(gMySQL,
-        "SELECT `id`, `output_item_id`, `output_amount`, `station_type`, IFNULL(`required_skill`, '') AS `required_skill`, `min_skill_level`, `craft_time_sec` FROM `craft_recipes` ORDER BY `id` ASC;",
-        true);
-
-    if (!cache_is_valid(recipeCache))
-    {
-        Internal_SeedFallbackRecipes();
-        printf("%s [Systems/Crafting] [WARN] Failed to read craft_recipes: built-in set loaded.",
+        printf("%s [Systems/Crafting] [ERROR] Failed to fetch /api/v1/economy/recipes from sarpEngine!",
             SERVER_LOG_PREFIX);
-        return TOTAL_FALLBACK_RECIPES;
+        return 0;
     }
 
-    new recipeRows = 0;
-    cache_get_row_count(recipeRows);
+    new const recipeRows = Bridge_RespArraySize("recipes");
     new loadedRecipes = 0;
 
     for (new row = 0; row < recipeRows; row++)
     {
-        new dbId, outputItemId, outputAmount, minSkill, craftTime;
         new stationStr[24], skillStr[32];
-
-        cache_get_value_name_int(row, "id", dbId);
-        cache_get_value_name_int(row, "output_item_id", outputItemId);
-        cache_get_value_name_int(row, "output_amount", outputAmount);
-        cache_get_value_name(row, "station_type", stationStr, sizeof(stationStr));
-        cache_get_value_name(row, "required_skill", skillStr, sizeof(skillStr));
-        cache_get_value_name_int(row, "min_skill_level", minSkill);
-        cache_get_value_name_int(row, "craft_time_sec", craftTime);
+        new const dbId = Bridge_RespArrayGetInt("recipes", row, "id");
+        new const outputItemId = Bridge_RespArrayGetInt("recipes", row, "output_item_id");
+        new const outputAmount = Bridge_RespArrayGetInt("recipes", row, "output_amount");
+        Bridge_RespArrayGetString("recipes", row, "station_type", stationStr, sizeof(stationStr));
+        Bridge_RespArrayGetString("recipes", row, "required_skill", skillStr, sizeof(skillStr));
+        new const minSkill = Bridge_RespArrayGetInt("recipes", row, "min_skill_level");
+        new const craftTime = Bridge_RespArrayGetInt("recipes", row, "craft_time_sec", 1);
 
         new const recipeSlot = Internal_AddRecipe(
             dbId,
@@ -1763,36 +1643,25 @@ static stock Internal_LoadRecipesSync()
             loadedRecipes++;
         }
     }
-    cache_delete(recipeCache);
 
-    // Загрузка входных ингредиентов
-    new const Cache:inputCache = mysql_query(gMySQL,
-        "SELECT `recipe_id`, `input_item_id`, `input_amount` FROM `craft_recipe_inputs` ORDER BY `recipe_id` ASC;",
-        true);
-
-    if (cache_is_valid(inputCache))
+    new const inputRows = Bridge_RespArraySize("inputs");
+    for (new row = 0; row < inputRows; row++)
     {
-        new inputRows = 0;
-        cache_get_row_count(inputRows);
+        new const recipeDbId = Bridge_RespArrayGetInt("inputs", row, "recipe_id");
+        new const inputItemId = Bridge_RespArrayGetInt("inputs", row, "input_item_id");
+        new const inputAmount = Bridge_RespArrayGetInt("inputs", row, "input_amount");
 
-        for (new row = 0; row < inputRows; row++)
+        foreach (new recipeSlot : RecipeIter)
         {
-            new recipeDbId, inputItemId, inputAmount;
-            cache_get_value_name_int(row, "recipe_id", recipeDbId);
-            cache_get_value_name_int(row, "input_item_id", inputItemId);
-            cache_get_value_name_int(row, "input_amount", inputAmount);
-
-            foreach (new recipeSlot : RecipeIter)
+            if (sRecipes[recipeSlot][E_RECIPE_DB_ID] == recipeDbId)
             {
-                if (sRecipes[recipeSlot][E_RECIPE_DB_ID] == recipeDbId)
-                {
-                    Internal_AddRecipeInput(recipeSlot, inputItemId, inputAmount);
-                    break;
-                }
+                Internal_AddRecipeInput(recipeSlot, inputItemId, inputAmount);
+                break;
             }
         }
-        cache_delete(inputCache);
     }
+
+
 
     new bool:hasProcessedMetalRecipe = false;
     foreach (new rSlot : RecipeIter)
@@ -1813,7 +1682,7 @@ static stock Internal_LoadRecipesSync()
         }
     }
 
-    printf("%s [Systems/Crafting] Crafting recipes loaded from MySQL (recipes: %d).",
+    printf("%s [Systems/Crafting] Crafting recipes loaded from sarpEngine (recipes: %d).",
         SERVER_LOG_PREFIX, loadedRecipes);
     return loadedRecipes;
 }
@@ -1954,11 +1823,11 @@ stock bool:Enterprise_AdminAssignByDbId(db_enterprise_id, owner_char_id)
 
     if (DB_IsConnected())
     {
-        new query[256];
-        mysql_format(gMySQL, query, sizeof(query),
-            "UPDATE `enterprises` SET `ownership` = 'PRIVATE', `owner_char_id` = %d, `owner_org_id` = NULL, `auction_price_usd` = NULL WHERE `id` = %d;",
-            owner_char_id, db_enterprise_id);
-        mysql_tquery(gMySQL, query);
+        new payload[192];
+        format(payload, sizeof(payload),
+            "{\"id\":%d,\"ownership\":\"PRIVATE\",\"owner_char_id\":%d,\"owner_org_id\":0,\"auction_price_usd\":0}",
+            db_enterprise_id, owner_char_id);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/economy/enterprises/save", payload);
     }
     return true;
 }
@@ -1978,11 +1847,11 @@ stock bool:Enterprise_AdminClearByDbId(db_enterprise_id)
 
     if (DB_IsConnected())
     {
-        new query[256];
-        mysql_format(gMySQL, query, sizeof(query),
-            "UPDATE `enterprises` SET `ownership` = 'UNOWNED', `owner_char_id` = NULL, `owner_org_id` = NULL, `auction_price_usd` = NULL WHERE `id` = %d;",
+        new payload[192];
+        format(payload, sizeof(payload),
+            "{\"id\":%d,\"ownership\":\"UNOWNED\",\"owner_char_id\":0,\"owner_org_id\":0,\"auction_price_usd\":0}",
             db_enterprise_id);
-        mysql_tquery(gMySQL, query);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/economy/enterprises/save", payload);
     }
     return true;
 }
@@ -2032,12 +1901,12 @@ stock Enterprise_AddReserve(enterprise_id, amount)
 
     if (DB_IsConnected())
     {
-        new query[192];
-        mysql_format(gMySQL, query, sizeof(query),
-            "UPDATE `enterprises` SET `reserve_usd` = `reserve_usd` + %d WHERE `id` = %d;",
-            amount,
-            sEnterprises[enterprise_id][E_ENT_DB_ID]);
-        mysql_tquery(gMySQL, query);
+        new payload[128];
+        format(payload, sizeof(payload),
+            "{\"id\":%d,\"reserve_delta\":%d}",
+            sEnterprises[enterprise_id][E_ENT_DB_ID],
+            amount);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/economy/enterprises/save", payload);
     }
     return 1;
 }
@@ -2058,13 +1927,12 @@ stock bool:Enterprise_TakeReserve(enterprise_id, amount)
 
     if (DB_IsConnected())
     {
-        new query[224];
-        mysql_format(gMySQL, query, sizeof(query),
-            "UPDATE `enterprises` SET `reserve_usd` = `reserve_usd` - %d WHERE `id` = %d AND `reserve_usd` >= %d;",
-            amount,
+        new payload[128];
+        format(payload, sizeof(payload),
+            "{\"id\":%d,\"reserve_delta\":-%d}",
             sEnterprises[enterprise_id][E_ENT_DB_ID],
             amount);
-        mysql_tquery(gMySQL, query);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/economy/enterprises/save", payload);
     }
     return true;
 }
@@ -2098,12 +1966,12 @@ stock Enterprise_SetWagePerKg(enterprise_id, wageUsd)
 
     if (DB_IsConnected())
     {
-        new query[160];
-        mysql_format(gMySQL, query, sizeof(query),
-            "UPDATE `enterprises` SET `wage_per_kg_usd` = %d WHERE `id` = %d;",
-            wageUsd,
-            sEnterprises[enterprise_id][E_ENT_DB_ID]);
-        mysql_tquery(gMySQL, query);
+        new payload[128];
+        format(payload, sizeof(payload),
+            "{\"id\":%d,\"wage_per_kg_usd\":%d}",
+            sEnterprises[enterprise_id][E_ENT_DB_ID],
+            wageUsd);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/economy/enterprises/save", payload);
     }
     return 1;
 }
@@ -2186,12 +2054,12 @@ stock Enterprise_SetPrivateOwner(enterprise_id, owner_char_id)
 
     if (DB_IsConnected())
     {
-        new query[192];
-        mysql_format(gMySQL, query, sizeof(query),
-            "UPDATE `enterprises` SET `ownership` = 'PRIVATE', `owner_char_id` = %d, `owner_org_id` = NULL, `auction_price_usd` = NULL WHERE `id` = %d;",
-            owner_char_id,
-            sEnterprises[enterprise_id][E_ENT_DB_ID]);
-        mysql_tquery(gMySQL, query);
+        new payload[192];
+        format(payload, sizeof(payload),
+            "{\"id\":%d,\"ownership\":\"PRIVATE\",\"owner_char_id\":%d,\"owner_org_id\":0,\"auction_price_usd\":0}",
+            sEnterprises[enterprise_id][E_ENT_DB_ID],
+            owner_char_id);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/economy/enterprises/save", payload);
     }
     return 1;
 }
@@ -2211,12 +2079,12 @@ stock bool:Enterprise_TransferToChar(enterprise_id, new_owner_char_id)
 
     if (DB_IsConnected())
     {
-        new query[224];
-        mysql_format(gMySQL, query, sizeof(query),
-            "UPDATE `enterprises` SET `ownership` = 'PRIVATE', `owner_char_id` = %d, `owner_org_id` = NULL, `auction_price_usd` = NULL WHERE `id` = %d;",
-            new_owner_char_id,
-            sEnterprises[enterprise_id][E_ENT_DB_ID]);
-        mysql_tquery(gMySQL, query);
+        new payload[192];
+        format(payload, sizeof(payload),
+            "{\"id\":%d,\"ownership\":\"PRIVATE\",\"owner_char_id\":%d,\"owner_org_id\":0,\"auction_price_usd\":0}",
+            sEnterprises[enterprise_id][E_ENT_DB_ID],
+            new_owner_char_id);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/economy/enterprises/save", payload);
     }
     return true;
 }
@@ -2240,12 +2108,12 @@ stock bool:Enterprise_ReleaseToAuction(enterprise_id, auction_price_usd = 250000
 
     if (DB_IsConnected())
     {
-        new query[224];
-        mysql_format(gMySQL, query, sizeof(query),
-            "UPDATE `enterprises` SET `ownership` = 'UNOWNED', `owner_char_id` = NULL, `owner_org_id` = NULL, `auction_price_usd` = %d WHERE `id` = %d;",
-            auction_price_usd,
-            sEnterprises[enterprise_id][E_ENT_DB_ID]);
-        mysql_tquery(gMySQL, query);
+        new payload[192];
+        format(payload, sizeof(payload),
+            "{\"id\":%d,\"ownership\":\"UNOWNED\",\"owner_char_id\":0,\"owner_org_id\":0,\"auction_price_usd\":%d}",
+            sEnterprises[enterprise_id][E_ENT_DB_ID],
+            auction_price_usd);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/economy/enterprises/save", payload);
     }
     return true;
 }
@@ -2610,13 +2478,13 @@ stock WorkPoint_SetCooldownForEnterprise(ent_db_id, cooldown_sec)
         }
     }
 
-    if (DB_IsConnected() && sWorkPointsTableExists)
+    if (DB_IsConnected())
     {
-        new query[192];
-        mysql_format(gMySQL, query, sizeof(query),
-            "UPDATE `enterprise_work_points` SET `cooldown_sec` = %d WHERE `enterprise_id` = %d;",
-            cooldown_sec, ent_db_id);
-        mysql_tquery(gMySQL, query);
+        new payload[160];
+        format(payload, sizeof(payload),
+            "{\"action\":\"set_enterprise_cooldown\",\"enterprise_id\":%d,\"cooldown_sec\":%d}",
+            ent_db_id, cooldown_sec);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/economy/workpoints/save", payload);
     }
     return updated;
 }
@@ -2634,13 +2502,13 @@ stock bool:WorkPoint_SetNodeCooldown(wp_slot, cooldown_sec)
     sEnterpriseWorkPoints[wp_slot][E_EWP_COOLDOWN_SEC] = cooldown_sec;
     Internal_UpdateWorkPointLabelText(wp_slot);
 
-    if (DB_IsConnected() && sWorkPointsTableExists && sEnterpriseWorkPoints[wp_slot][E_EWP_DB_ID] > 0)
+    if (DB_IsConnected() && sEnterpriseWorkPoints[wp_slot][E_EWP_DB_ID] > 0)
     {
-        new query[192];
-        mysql_format(gMySQL, query, sizeof(query),
-            "UPDATE `enterprise_work_points` SET `cooldown_sec` = %d WHERE `id` = %d;",
-            cooldown_sec, sEnterpriseWorkPoints[wp_slot][E_EWP_DB_ID]);
-        mysql_tquery(gMySQL, query);
+        new payload[128];
+        format(payload, sizeof(payload),
+            "{\"action\":\"update\",\"id\":%d,\"cooldown_sec\":%d}",
+            sEnterpriseWorkPoints[wp_slot][E_EWP_DB_ID], cooldown_sec);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/economy/workpoints/save", payload);
     }
     return true;
 }
@@ -2895,26 +2763,18 @@ stock WorkPoint_AddNode(ent_db_id, Float:x, Float:y, Float:z, interior = 0, vw =
 
     Internal_RefreshWorkPointVisuals(wpSlot);
 
-    if (DB_IsConnected() && sWorkPointsTableExists)
+    if (DB_IsConnected())
     {
-        new query[384];
-        if (sWorkPointsPhase15Schema)
-        {
-            mysql_format(gMySQL, query, sizeof(query),
-                "INSERT INTO `enterprise_work_points` (`id`, `enterprise_id`, `node_index`, `pos_x`, `pos_y`, `pos_z`, `interior`, `virtual_world`, `cooldown_sec`, `object_model`, `output_item_id`) VALUES (%d, %d, %d, %.3f, %.3f, %.3f, %d, %d, %d, %d, %d);",
-                dbId, ent_db_id, nodeIndex, x, y, z, interior, vw,
-                sEnterpriseWorkPoints[wpSlot][E_EWP_COOLDOWN_SEC],
-                sEnterpriseWorkPoints[wpSlot][E_EWP_OBJECT_MODEL],
-                sEnterpriseWorkPoints[wpSlot][E_EWP_OUTPUT_ITEM_ID]);
-        }
-        else
-        {
-            mysql_format(gMySQL, query, sizeof(query),
-                "INSERT INTO `enterprise_work_points` (`id`, `enterprise_id`, `node_index`, `pos_x`, `pos_y`, `pos_z`, `interior`, `virtual_world`, `cooldown_sec`) VALUES (%d, %d, %d, %.3f, %.3f, %.3f, %d, %d, %d);",
-                dbId, ent_db_id, nodeIndex, x, y, z, interior, vw,
-                sEnterpriseWorkPoints[wpSlot][E_EWP_COOLDOWN_SEC]);
-        }
-        mysql_tquery(gMySQL, query);
+        new intCode[32], propCode[32], payload[384];
+        Bridge_EncodeInteriorCode(interior, intCode, sizeof(intCode));
+        Bridge_EncodePropCode(sEnterpriseWorkPoints[wpSlot][E_EWP_OBJECT_MODEL], propCode, sizeof(propCode));
+        format(payload, sizeof(payload),
+            "{\"action\":\"create\",\"id\":%d,\"enterprise_id\":%d,\"node_index\":%d,\"pos_x\":%.3f,\"pos_y\":%.3f,\"pos_z\":%.3f,\"interior_code\":\"%s\",\"dimension_id\":%d,\"cooldown_sec\":%d,\"prop_code\":\"%s\",\"output_item_id\":%d}",
+            dbId, ent_db_id, nodeIndex, x, y, z, intCode, vw,
+            sEnterpriseWorkPoints[wpSlot][E_EWP_COOLDOWN_SEC],
+            propCode,
+            sEnterpriseWorkPoints[wpSlot][E_EWP_OUTPUT_ITEM_ID]);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/economy/workpoints/save", payload);
     }
     return wpSlot;
 }
@@ -2934,13 +2794,14 @@ stock bool:WorkPoint_MoveNode(wp_slot, Float:x, Float:y, Float:z, interior = 0, 
     sEnterpriseWorkPoints[wp_slot][E_EWP_VW] = vw;
     Internal_RefreshWorkPointVisuals(wp_slot);
 
-    if (DB_IsConnected() && sWorkPointsTableExists && sEnterpriseWorkPoints[wp_slot][E_EWP_DB_ID] > 0)
+    if (DB_IsConnected() && sEnterpriseWorkPoints[wp_slot][E_EWP_DB_ID] > 0)
     {
-        new query[256];
-        mysql_format(gMySQL, query, sizeof(query),
-            "UPDATE `enterprise_work_points` SET `pos_x` = %.3f, `pos_y` = %.3f, `pos_z` = %.3f, `interior` = %d, `virtual_world` = %d WHERE `id` = %d;",
-            x, y, z, interior, vw, sEnterpriseWorkPoints[wp_slot][E_EWP_DB_ID]);
-        mysql_tquery(gMySQL, query);
+        new intCode[32], payload[256];
+        Bridge_EncodeInteriorCode(interior, intCode, sizeof(intCode));
+        format(payload, sizeof(payload),
+            "{\"action\":\"update\",\"id\":%d,\"pos_x\":%.3f,\"pos_y\":%.3f,\"pos_z\":%.3f,\"interior_code\":\"%s\",\"dimension_id\":%d}",
+            sEnterpriseWorkPoints[wp_slot][E_EWP_DB_ID], x, y, z, intCode, vw);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/economy/workpoints/save", payload);
     }
     return true;
 }
@@ -2957,16 +2818,16 @@ stock bool:WorkPoint_SetNodeModelAndOutput(wp_slot, object_model, output_item_id
     sEnterpriseWorkPoints[wp_slot][E_EWP_OUTPUT_ITEM_ID] = (output_item_id > 0) ? output_item_id : 0;
     Internal_RefreshWorkPointVisuals(wp_slot);
 
-    if (DB_IsConnected() && sWorkPointsTableExists && sWorkPointsPhase15Schema &&
-        sEnterpriseWorkPoints[wp_slot][E_EWP_DB_ID] > 0)
+    if (DB_IsConnected() && sEnterpriseWorkPoints[wp_slot][E_EWP_DB_ID] > 0)
     {
-        new query[224];
-        mysql_format(gMySQL, query, sizeof(query),
-            "UPDATE `enterprise_work_points` SET `object_model` = %d, `output_item_id` = %d WHERE `id` = %d;",
-            sEnterpriseWorkPoints[wp_slot][E_EWP_OBJECT_MODEL],
-            sEnterpriseWorkPoints[wp_slot][E_EWP_OUTPUT_ITEM_ID],
-            sEnterpriseWorkPoints[wp_slot][E_EWP_DB_ID]);
-        mysql_tquery(gMySQL, query);
+        new propCode[32], payload[224];
+        Bridge_EncodePropCode(sEnterpriseWorkPoints[wp_slot][E_EWP_OBJECT_MODEL], propCode, sizeof(propCode));
+        format(payload, sizeof(payload),
+            "{\"action\":\"update\",\"id\":%d,\"prop_code\":\"%s\",\"output_item_id\":%d}",
+            sEnterpriseWorkPoints[wp_slot][E_EWP_DB_ID],
+            propCode,
+            sEnterpriseWorkPoints[wp_slot][E_EWP_OUTPUT_ITEM_ID]);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/economy/workpoints/save", payload);
     }
     return true;
 }
@@ -3155,12 +3016,13 @@ stock bool:Enterprise_SetName(enterprise_id, const new_name[])
 
     if (DB_IsConnected())
     {
-        new query[224];
-        mysql_format(gMySQL, query, sizeof(query),
-            "UPDATE `enterprises` SET `name` = '%e' WHERE `id` = %d;",
-            sEnterprises[enterprise_id][E_ENT_NAME],
-            sEnterprises[enterprise_id][E_ENT_DB_ID]);
-        mysql_tquery(gMySQL, query);
+        new escapedName[128], payload[224];
+        Bridge_EscapeJson(sEnterprises[enterprise_id][E_ENT_NAME], escapedName, sizeof(escapedName));
+        format(payload, sizeof(payload),
+            "{\"id\":%d,\"name\":\"%s\"}",
+            sEnterprises[enterprise_id][E_ENT_DB_ID],
+            escapedName);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/economy/enterprises/save", payload);
     }
     return true;
 }
@@ -3187,20 +3049,12 @@ stock bool:Enterprise_SetPosition(enterprise_id, Float:x, Float:y, Float:z, inte
 
     if (DB_IsConnected())
     {
-        new query[256];
-        if (sEnterprisePhase15Schema)
-        {
-            mysql_format(gMySQL, query, sizeof(query),
-                "UPDATE `enterprises` SET `pos_x` = %.3f, `pos_y` = %.3f, `pos_z` = %.3f, `interior` = %d, `virtual_world` = %d WHERE `id` = %d;",
-                x, y, z, interior, vw, sEnterprises[enterprise_id][E_ENT_DB_ID]);
-        }
-        else
-        {
-            mysql_format(gMySQL, query, sizeof(query),
-                "UPDATE `enterprises` SET `pos_x` = %.3f, `pos_y` = %.3f, `pos_z` = %.3f WHERE `id` = %d;",
-                x, y, z, sEnterprises[enterprise_id][E_ENT_DB_ID]);
-        }
-        mysql_tquery(gMySQL, query);
+        new intCode[32], payload[256];
+        Bridge_EncodeInteriorCode(interior, intCode, sizeof(intCode));
+        format(payload, sizeof(payload),
+            "{\"id\":%d,\"pos_x\":%.3f,\"pos_y\":%.3f,\"pos_z\":%.3f,\"interior_code\":\"%s\",\"dimension_id\":%d}",
+            sEnterprises[enterprise_id][E_ENT_DB_ID], x, y, z, intCode, vw);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/economy/enterprises/save", payload);
     }
     return true;
 }
@@ -3214,13 +3068,14 @@ stock bool:Enterprise_SetPickupModel(enterprise_id, pickup_model)
     sEnterprises[enterprise_id][E_ENT_PICKUP_MODEL] = pickup_model;
     Internal_RefreshEnterpriseLabel(enterprise_id);
 
-    if (DB_IsConnected() && sEnterprisePhase15Schema)
+    if (DB_IsConnected())
     {
-        new query[160];
-        mysql_format(gMySQL, query, sizeof(query),
-            "UPDATE `enterprises` SET `pickup_model` = %d WHERE `id` = %d;",
-            pickup_model, sEnterprises[enterprise_id][E_ENT_DB_ID]);
-        mysql_tquery(gMySQL, query);
+        new markerCode[32], payload[160];
+        Bridge_EncodeMarkerCode(pickup_model, markerCode, sizeof(markerCode));
+        format(payload, sizeof(payload),
+            "{\"id\":%d,\"marker_code\":\"%s\"}",
+            sEnterprises[enterprise_id][E_ENT_DB_ID], markerCode);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/economy/enterprises/save", payload);
     }
     return true;
 }
@@ -3235,14 +3090,14 @@ stock bool:Enterprise_SetWorkMode(enterprise_id, E_ENTERPRISE_WORK_MODE:work_mod
     Internal_RefreshEnterpriseLabel(enterprise_id);
     Internal_RefreshEnterpriseWorkPointVisuals(sEnterprises[enterprise_id][E_ENT_DB_ID]);
 
-    if (DB_IsConnected() && sEnterpriseExtendedSchema)
+    if (DB_IsConnected())
     {
-        new modeStr[16], query[192];
+        new modeStr[16], payload[160];
         Internal_WorkModeToString(work_mode, modeStr, sizeof(modeStr));
-        mysql_format(gMySQL, query, sizeof(query),
-            "UPDATE `enterprises` SET `work_mode` = '%e' WHERE `id` = %d;",
-            modeStr, sEnterprises[enterprise_id][E_ENT_DB_ID]);
-        mysql_tquery(gMySQL, query);
+        format(payload, sizeof(payload),
+            "{\"id\":%d,\"work_mode\":\"%s\"}",
+            sEnterprises[enterprise_id][E_ENT_DB_ID], modeStr);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/economy/enterprises/save", payload);
     }
     return true;
 }
@@ -3264,15 +3119,16 @@ stock bool:Enterprise_SetYieldAndPreset(enterprise_id, yield_item_def_id, visual
     Internal_RefreshEnterpriseLabel(enterprise_id);
     Internal_RefreshEnterpriseWorkPointVisuals(sEnterprises[enterprise_id][E_ENT_DB_ID]);
 
-    if (DB_IsConnected() && sEnterpriseExtendedSchema)
+    if (DB_IsConnected())
     {
-        new query[224];
-        mysql_format(gMySQL, query, sizeof(query),
-            "UPDATE `enterprises` SET `yield_item_def_id` = %d, `visual_preset` = %d WHERE `id` = %d;",
+        new presetCode[32], payload[224];
+        Internal_EncodeVisualPresetCode(sEnterprises[enterprise_id][E_ENT_VISUAL_PRESET], presetCode, sizeof(presetCode));
+        format(payload, sizeof(payload),
+            "{\"id\":%d,\"yield_item_def_id\":%d,\"visual_preset_code\":\"%s\"}",
+            sEnterprises[enterprise_id][E_ENT_DB_ID],
             sEnterprises[enterprise_id][E_ENT_YIELD_ITEM_DEF_ID],
-            sEnterprises[enterprise_id][E_ENT_VISUAL_PRESET],
-            sEnterprises[enterprise_id][E_ENT_DB_ID]);
-        mysql_tquery(gMySQL, query);
+            presetCode);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/economy/enterprises/save", payload);
     }
     return true;
 }
@@ -3289,13 +3145,11 @@ stock bool:WorkPoint_DeleteNode(wp_slot)
     Internal_ResetWorkPoint(wp_slot);
     Iter_Remove(WorkPointIter, wp_slot);
 
-    if (DB_IsConnected() && sWorkPointsTableExists && dbId > 0)
+    if (DB_IsConnected() && dbId > 0)
     {
-        new query[160];
-        mysql_format(gMySQL, query, sizeof(query),
-            "DELETE FROM `enterprise_work_points` WHERE `id` = %d;",
-            dbId);
-        mysql_tquery(gMySQL, query);
+        new payload[96];
+        format(payload, sizeof(payload), "{\"id\":%d}", dbId);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/economy/workpoints/delete", payload);
     }
     return true;
 }
@@ -3319,13 +3173,11 @@ stock WorkPoint_DeleteAllForEnterprise(ent_db_id)
         }
     }
 
-    if (DB_IsConnected() && sWorkPointsTableExists)
+    if (DB_IsConnected())
     {
-        new query[160];
-        mysql_format(gMySQL, query, sizeof(query),
-            "DELETE FROM `enterprise_work_points` WHERE `enterprise_id` = %d;",
-            ent_db_id);
-        mysql_tquery(gMySQL, query);
+        new payload[96];
+        format(payload, sizeof(payload), "{\"enterprise_id\":%d}", ent_db_id);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/economy/workpoints/delete", payload);
     }
     return removed;
 }
@@ -3480,115 +3332,43 @@ stock Enterprise_CreateDynamic(
 
     if (DB_IsConnected())
     {
-        new typeStr[24], ownStr[16], modeStr[16];
-        new ownerCharSql[16], ownerOrgSql[16], auctionSql[16], propIdSql[16];
-
+        new typeStr[24], ownStr[16], modeStr[16], presetCode[32], intCode[32], markerCode[32], escapedName[128];
         Internal_EnterpriseTypeToString(type, typeStr, sizeof(typeStr));
         Internal_OwnershipToString(ownership, ownStr, sizeof(ownStr));
         Internal_WorkModeToString(work_mode, modeStr, sizeof(modeStr));
+        Internal_EncodeVisualPresetCode(sEnterprises[slotId][E_ENT_VISUAL_PRESET], presetCode, sizeof(presetCode));
+        Bridge_EncodeInteriorCode(sEnterprises[slotId][E_ENT_INTERIOR], intCode, sizeof(intCode));
+        Bridge_EncodeMarkerCode(sEnterprises[slotId][E_ENT_PICKUP_MODEL], markerCode, sizeof(markerCode));
+        Bridge_EscapeJson(sEnterprises[slotId][E_ENT_NAME], escapedName, sizeof(escapedName));
 
-        if (sEnterprises[slotId][E_ENT_OWNER_CHAR_ID] > 0)
-            format(ownerCharSql, sizeof(ownerCharSql), "%d", sEnterprises[slotId][E_ENT_OWNER_CHAR_ID]);
-        else
-            format(ownerCharSql, sizeof(ownerCharSql), "NULL");
-
-        if (sEnterprises[slotId][E_ENT_OWNER_ORG_ID] > 0)
-            format(ownerOrgSql, sizeof(ownerOrgSql), "%d", sEnterprises[slotId][E_ENT_OWNER_ORG_ID]);
-        else
-            format(ownerOrgSql, sizeof(ownerOrgSql), "NULL");
-
-        if (sEnterprises[slotId][E_ENT_AUCTION_PRICE_USD] > 0)
-            format(auctionSql, sizeof(auctionSql), "%d", sEnterprises[slotId][E_ENT_AUCTION_PRICE_USD]);
-        else
-            format(auctionSql, sizeof(auctionSql), "NULL");
-
-        if (sEnterprises[slotId][E_ENT_PROPERTY_ID] > 0)
-            format(propIdSql, sizeof(propIdSql), "%d", sEnterprises[slotId][E_ENT_PROPERTY_ID]);
-        else
-            format(propIdSql, sizeof(propIdSql), "NULL");
-
-        new query[1280];
-        if (sEnterprisePhase15Schema)
-        {
-            mysql_format(gMySQL, query, sizeof(query),
-                "INSERT INTO `enterprises` (`id`, `name`, `enterprise_type`, `ownership`, `owner_char_id`, `owner_org_id`, `warehouse_storage_id`, `reserve_usd`, `wage_per_kg_usd`, `pos_x`, `pos_y`, `pos_z`, `auction_price_usd`, `work_mode`, `visual_preset`, `require_tool`, `work_duration_sec`, `yield_item_def_id`, `yield_min_g`, `yield_max_g`, `is_registered`, `property_id`, `max_work_nodes`, `interior`, `virtual_world`, `pickup_model`) VALUES (%d, '%e', '%e', '%e', %s, %s, %d, %d, %d, %.3f, %.3f, %.3f, %s, '%e', %d, %d, %d, %d, %d, %d, %d, %s, %d, %d, %d, %d);",
-                entDbId,
-                sEnterprises[slotId][E_ENT_NAME],
-                typeStr,
-                ownStr,
-                ownerCharSql,
-                ownerOrgSql,
-                storageDbId,
-                sEnterprises[slotId][E_ENT_RESERVE_USD],
-                sEnterprises[slotId][E_ENT_WAGE_PER_KG_USD],
-                pos_x, pos_y, pos_z,
-                auctionSql,
-                modeStr,
-                sEnterprises[slotId][E_ENT_VISUAL_PRESET],
-                sEnterprises[slotId][E_ENT_REQUIRE_TOOL] ? 1 : 0,
-                sEnterprises[slotId][E_ENT_WORK_DURATION_SEC],
-                sEnterprises[slotId][E_ENT_YIELD_ITEM_DEF_ID],
-                sEnterprises[slotId][E_ENT_YIELD_MIN_G],
-                sEnterprises[slotId][E_ENT_YIELD_MAX_G],
-                sEnterprises[slotId][E_ENT_IS_REGISTERED] ? 1 : 0,
-                propIdSql,
-                sEnterprises[slotId][E_ENT_MAX_WORK_NODES],
-                sEnterprises[slotId][E_ENT_INTERIOR],
-                sEnterprises[slotId][E_ENT_VW],
-                sEnterprises[slotId][E_ENT_PICKUP_MODEL]);
-        }
-        else if (sEnterpriseExtendedSchema)
-        {
-            if (type == ENTERPRISE_WORKBENCH_CHEM)
-            {
-                format(typeStr, sizeof(typeStr), "FACTORY");
-            }
-            mysql_format(gMySQL, query, sizeof(query),
-                "INSERT INTO `enterprises` (`id`, `name`, `enterprise_type`, `ownership`, `owner_char_id`, `owner_org_id`, `warehouse_storage_id`, `reserve_usd`, `wage_per_kg_usd`, `pos_x`, `pos_y`, `pos_z`, `auction_price_usd`, `work_mode`, `visual_preset`, `require_tool`, `work_duration_sec`, `yield_item_def_id`, `yield_min_g`, `yield_max_g`) VALUES (%d, '%e', '%e', '%e', %s, %s, %d, %d, %d, %.3f, %.3f, %.3f, %s, '%e', %d, %d, %d, %d, %d, %d);",
-                entDbId,
-                sEnterprises[slotId][E_ENT_NAME],
-                typeStr,
-                ownStr,
-                ownerCharSql,
-                ownerOrgSql,
-                storageDbId,
-                sEnterprises[slotId][E_ENT_RESERVE_USD],
-                sEnterprises[slotId][E_ENT_WAGE_PER_KG_USD],
-                pos_x, pos_y, pos_z,
-                auctionSql,
-                modeStr,
-                sEnterprises[slotId][E_ENT_VISUAL_PRESET],
-                sEnterprises[slotId][E_ENT_REQUIRE_TOOL] ? 1 : 0,
-                sEnterprises[slotId][E_ENT_WORK_DURATION_SEC],
-                sEnterprises[slotId][E_ENT_YIELD_ITEM_DEF_ID],
-                sEnterprises[slotId][E_ENT_YIELD_MIN_G],
-                sEnterprises[slotId][E_ENT_YIELD_MAX_G]);
-        }
-        else
-        {
-            if (type == ENTERPRISE_WORKBENCH_CHEM)
-            {
-                format(typeStr, sizeof(typeStr), "FACTORY");
-            }
-            if (ownership == ENTERPRISE_OWN_ORG_OWNED)
-            {
-                format(ownStr, sizeof(ownStr), "PRIVATE");
-            }
-            mysql_format(gMySQL, query, sizeof(query),
-                "INSERT INTO `enterprises` (`id`, `name`, `enterprise_type`, `ownership`, `owner_char_id`, `owner_org_id`, `warehouse_storage_id`, `reserve_usd`, `wage_per_kg_usd`, `pos_x`, `pos_y`, `pos_z`, `auction_price_usd`) VALUES (%d, '%e', '%e', '%e', %s, %s, %d, %d, %d, %.3f, %.3f, %.3f, %s);",
-                entDbId,
-                sEnterprises[slotId][E_ENT_NAME],
-                typeStr,
-                ownStr,
-                ownerCharSql,
-                ownerOrgSql,
-                storageDbId,
-                sEnterprises[slotId][E_ENT_RESERVE_USD],
-                sEnterprises[slotId][E_ENT_WAGE_PER_KG_USD],
-                pos_x, pos_y, pos_z,
-                auctionSql);
-        }
-        mysql_pquery(gMySQL, query);
+        new payload[1152];
+        format(payload, sizeof(payload),
+            "{\"action\":\"create\",\"id\":%d,\"name\":\"%s\",\"enterprise_type\":\"%s\",\"ownership\":\"%s\",\"owner_char_id\":%d,\"owner_org_id\":%d,\"warehouse_storage_id\":%d,\"reserve_usd\":%d,\"wage_per_kg_usd\":%d,\"pos_x\":%.3f,\"pos_y\":%.3f,\"pos_z\":%.3f,\"auction_price_usd\":%d,\"work_mode\":\"%s\",\"visual_preset_code\":\"%s\",\"require_tool\":%s,\"work_duration_sec\":%d,\"yield_item_def_id\":%d,\"yield_min_g\":%d,\"yield_max_g\":%d,\"is_registered\":%s,\"property_id\":%d,\"max_work_nodes\":%d,\"interior_code\":\"%s\",\"dimension_id\":%d,\"marker_code\":\"%s\"}",
+            entDbId,
+            escapedName,
+            typeStr,
+            ownStr,
+            sEnterprises[slotId][E_ENT_OWNER_CHAR_ID],
+            sEnterprises[slotId][E_ENT_OWNER_ORG_ID],
+            storageDbId,
+            sEnterprises[slotId][E_ENT_RESERVE_USD],
+            sEnterprises[slotId][E_ENT_WAGE_PER_KG_USD],
+            pos_x, pos_y, pos_z,
+            sEnterprises[slotId][E_ENT_AUCTION_PRICE_USD],
+            modeStr,
+            presetCode,
+            sEnterprises[slotId][E_ENT_REQUIRE_TOOL] ? ("true") : ("false"),
+            sEnterprises[slotId][E_ENT_WORK_DURATION_SEC],
+            sEnterprises[slotId][E_ENT_YIELD_ITEM_DEF_ID],
+            sEnterprises[slotId][E_ENT_YIELD_MIN_G],
+            sEnterprises[slotId][E_ENT_YIELD_MAX_G],
+            sEnterprises[slotId][E_ENT_IS_REGISTERED] ? ("true") : ("false"),
+            sEnterprises[slotId][E_ENT_PROPERTY_ID],
+            sEnterprises[slotId][E_ENT_MAX_WORK_NODES],
+            intCode,
+            sEnterprises[slotId][E_ENT_VW],
+            markerCode);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/economy/enterprises/save", payload);
     }
     return slotId;
 }
@@ -3659,112 +3439,42 @@ stock bool:Enterprise_UpdateDynamic(
 
     if (DB_IsConnected())
     {
-        new typeStr[24], ownStr[16], modeStr[16];
-        new ownerCharSql[16], ownerOrgSql[16], auctionSql[16], propIdSql[16];
-
+        new typeStr[24], ownStr[16], modeStr[16], presetCode[32], intCode[32], markerCode[32], escapedName[128];
         Internal_EnterpriseTypeToString(type, typeStr, sizeof(typeStr));
         Internal_OwnershipToString(ownership, ownStr, sizeof(ownStr));
         Internal_WorkModeToString(work_mode, modeStr, sizeof(modeStr));
+        Internal_EncodeVisualPresetCode(sEnterprises[enterprise_id][E_ENT_VISUAL_PRESET], presetCode, sizeof(presetCode));
+        Bridge_EncodeInteriorCode(sEnterprises[enterprise_id][E_ENT_INTERIOR], intCode, sizeof(intCode));
+        Bridge_EncodeMarkerCode(sEnterprises[enterprise_id][E_ENT_PICKUP_MODEL], markerCode, sizeof(markerCode));
+        Bridge_EscapeJson(sEnterprises[enterprise_id][E_ENT_NAME], escapedName, sizeof(escapedName));
 
-        if (sEnterprises[enterprise_id][E_ENT_OWNER_CHAR_ID] > 0)
-            format(ownerCharSql, sizeof(ownerCharSql), "%d", sEnterprises[enterprise_id][E_ENT_OWNER_CHAR_ID]);
-        else
-            format(ownerCharSql, sizeof(ownerCharSql), "NULL");
-
-        if (sEnterprises[enterprise_id][E_ENT_OWNER_ORG_ID] > 0)
-            format(ownerOrgSql, sizeof(ownerOrgSql), "%d", sEnterprises[enterprise_id][E_ENT_OWNER_ORG_ID]);
-        else
-            format(ownerOrgSql, sizeof(ownerOrgSql), "NULL");
-
-        if (sEnterprises[enterprise_id][E_ENT_AUCTION_PRICE_USD] > 0)
-            format(auctionSql, sizeof(auctionSql), "%d", sEnterprises[enterprise_id][E_ENT_AUCTION_PRICE_USD]);
-        else
-            format(auctionSql, sizeof(auctionSql), "NULL");
-
-        if (sEnterprises[enterprise_id][E_ENT_PROPERTY_ID] > 0)
-            format(propIdSql, sizeof(propIdSql), "%d", sEnterprises[enterprise_id][E_ENT_PROPERTY_ID]);
-        else
-            format(propIdSql, sizeof(propIdSql), "NULL");
-
-        new query[1280];
-        if (sEnterprisePhase15Schema)
-        {
-            mysql_format(gMySQL, query, sizeof(query),
-                "UPDATE `enterprises` SET `name` = '%e', `enterprise_type` = '%e', `ownership` = '%e', `owner_char_id` = %s, `owner_org_id` = %s, `reserve_usd` = %d, `wage_per_kg_usd` = %d, `pos_x` = %.3f, `pos_y` = %.3f, `pos_z` = %.3f, `auction_price_usd` = %s, `work_mode` = '%e', `visual_preset` = %d, `require_tool` = %d, `work_duration_sec` = %d, `yield_item_def_id` = %d, `yield_min_g` = %d, `yield_max_g` = %d, `is_registered` = %d, `property_id` = %s, `max_work_nodes` = %d, `interior` = %d, `virtual_world` = %d, `pickup_model` = %d WHERE `id` = %d;",
-                sEnterprises[enterprise_id][E_ENT_NAME],
-                typeStr,
-                ownStr,
-                ownerCharSql,
-                ownerOrgSql,
-                sEnterprises[enterprise_id][E_ENT_RESERVE_USD],
-                sEnterprises[enterprise_id][E_ENT_WAGE_PER_KG_USD],
-                pos_x, pos_y, pos_z,
-                auctionSql,
-                modeStr,
-                sEnterprises[enterprise_id][E_ENT_VISUAL_PRESET],
-                sEnterprises[enterprise_id][E_ENT_REQUIRE_TOOL] ? 1 : 0,
-                sEnterprises[enterprise_id][E_ENT_WORK_DURATION_SEC],
-                sEnterprises[enterprise_id][E_ENT_YIELD_ITEM_DEF_ID],
-                sEnterprises[enterprise_id][E_ENT_YIELD_MIN_G],
-                sEnterprises[enterprise_id][E_ENT_YIELD_MAX_G],
-                sEnterprises[enterprise_id][E_ENT_IS_REGISTERED] ? 1 : 0,
-                propIdSql,
-                sEnterprises[enterprise_id][E_ENT_MAX_WORK_NODES],
-                sEnterprises[enterprise_id][E_ENT_INTERIOR],
-                sEnterprises[enterprise_id][E_ENT_VW],
-                sEnterprises[enterprise_id][E_ENT_PICKUP_MODEL],
-                sEnterprises[enterprise_id][E_ENT_DB_ID]);
-        }
-        else if (sEnterpriseExtendedSchema)
-        {
-            if (type == ENTERPRISE_WORKBENCH_CHEM)
-            {
-                format(typeStr, sizeof(typeStr), "FACTORY");
-            }
-            mysql_format(gMySQL, query, sizeof(query),
-                "UPDATE `enterprises` SET `name` = '%e', `enterprise_type` = '%e', `ownership` = '%e', `owner_char_id` = %s, `owner_org_id` = %s, `reserve_usd` = %d, `wage_per_kg_usd` = %d, `pos_x` = %.3f, `pos_y` = %.3f, `pos_z` = %.3f, `auction_price_usd` = %s, `work_mode` = '%e', `visual_preset` = %d, `require_tool` = %d, `work_duration_sec` = %d, `yield_item_def_id` = %d, `yield_min_g` = %d, `yield_max_g` = %d WHERE `id` = %d;",
-                sEnterprises[enterprise_id][E_ENT_NAME],
-                typeStr,
-                ownStr,
-                ownerCharSql,
-                ownerOrgSql,
-                sEnterprises[enterprise_id][E_ENT_RESERVE_USD],
-                sEnterprises[enterprise_id][E_ENT_WAGE_PER_KG_USD],
-                pos_x, pos_y, pos_z,
-                auctionSql,
-                modeStr,
-                sEnterprises[enterprise_id][E_ENT_VISUAL_PRESET],
-                sEnterprises[enterprise_id][E_ENT_REQUIRE_TOOL] ? 1 : 0,
-                sEnterprises[enterprise_id][E_ENT_WORK_DURATION_SEC],
-                sEnterprises[enterprise_id][E_ENT_YIELD_ITEM_DEF_ID],
-                sEnterprises[enterprise_id][E_ENT_YIELD_MIN_G],
-                sEnterprises[enterprise_id][E_ENT_YIELD_MAX_G],
-                sEnterprises[enterprise_id][E_ENT_DB_ID]);
-        }
-        else
-        {
-            if (type == ENTERPRISE_WORKBENCH_CHEM)
-            {
-                format(typeStr, sizeof(typeStr), "FACTORY");
-            }
-            if (ownership == ENTERPRISE_OWN_ORG_OWNED)
-            {
-                format(ownStr, sizeof(ownStr), "PRIVATE");
-            }
-            mysql_format(gMySQL, query, sizeof(query),
-                "UPDATE `enterprises` SET `name` = '%e', `enterprise_type` = '%e', `ownership` = '%e', `owner_char_id` = %s, `owner_org_id` = %s, `reserve_usd` = %d, `wage_per_kg_usd` = %d, `pos_x` = %.3f, `pos_y` = %.3f, `pos_z` = %.3f, `auction_price_usd` = %s WHERE `id` = %d;",
-                sEnterprises[enterprise_id][E_ENT_NAME],
-                typeStr,
-                ownStr,
-                ownerCharSql,
-                ownerOrgSql,
-                sEnterprises[enterprise_id][E_ENT_RESERVE_USD],
-                sEnterprises[enterprise_id][E_ENT_WAGE_PER_KG_USD],
-                pos_x, pos_y, pos_z,
-                auctionSql,
-                sEnterprises[enterprise_id][E_ENT_DB_ID]);
-        }
-        mysql_tquery(gMySQL, query);
+        new payload[1152];
+        format(payload, sizeof(payload),
+            "{\"action\":\"update\",\"id\":%d,\"name\":\"%s\",\"enterprise_type\":\"%s\",\"ownership\":\"%s\",\"owner_char_id\":%d,\"owner_org_id\":%d,\"reserve_usd\":%d,\"wage_per_kg_usd\":%d,\"pos_x\":%.3f,\"pos_y\":%.3f,\"pos_z\":%.3f,\"auction_price_usd\":%d,\"work_mode\":\"%s\",\"visual_preset_code\":\"%s\",\"require_tool\":%s,\"work_duration_sec\":%d,\"yield_item_def_id\":%d,\"yield_min_g\":%d,\"yield_max_g\":%d,\"is_registered\":%s,\"property_id\":%d,\"max_work_nodes\":%d,\"interior_code\":\"%s\",\"dimension_id\":%d,\"marker_code\":\"%s\"}",
+            sEnterprises[enterprise_id][E_ENT_DB_ID],
+            escapedName,
+            typeStr,
+            ownStr,
+            sEnterprises[enterprise_id][E_ENT_OWNER_CHAR_ID],
+            sEnterprises[enterprise_id][E_ENT_OWNER_ORG_ID],
+            sEnterprises[enterprise_id][E_ENT_RESERVE_USD],
+            sEnterprises[enterprise_id][E_ENT_WAGE_PER_KG_USD],
+            pos_x, pos_y, pos_z,
+            sEnterprises[enterprise_id][E_ENT_AUCTION_PRICE_USD],
+            modeStr,
+            presetCode,
+            sEnterprises[enterprise_id][E_ENT_REQUIRE_TOOL] ? ("true") : ("false"),
+            sEnterprises[enterprise_id][E_ENT_WORK_DURATION_SEC],
+            sEnterprises[enterprise_id][E_ENT_YIELD_ITEM_DEF_ID],
+            sEnterprises[enterprise_id][E_ENT_YIELD_MIN_G],
+            sEnterprises[enterprise_id][E_ENT_YIELD_MAX_G],
+            sEnterprises[enterprise_id][E_ENT_IS_REGISTERED] ? ("true") : ("false"),
+            sEnterprises[enterprise_id][E_ENT_PROPERTY_ID],
+            sEnterprises[enterprise_id][E_ENT_MAX_WORK_NODES],
+            intCode,
+            sEnterprises[enterprise_id][E_ENT_VW],
+            markerCode);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/economy/enterprises/save", payload);
     }
     return true;
 }
@@ -3809,17 +3519,11 @@ stock bool:Enterprise_DeleteDynamic(enterprise_id)
 
     if (DB_IsConnected() && entDbId > 0)
     {
-        new query[256];
-        mysql_format(gMySQL, query, sizeof(query),
-            "DELETE FROM `enterprises` WHERE `id` = %d;", entDbId);
-        mysql_tquery(gMySQL, query);
-
-        if (storageDbId > 0)
-        {
-            mysql_format(gMySQL, query, sizeof(query),
-                "DELETE FROM `storages` WHERE `id` = %d;", storageDbId);
-            mysql_tquery(gMySQL, query);
-        }
+        new payload[160];
+        format(payload, sizeof(payload),
+            "{\"enterprise_id\":%d,\"warehouse_storage_id\":%d}",
+            entDbId, storageDbId);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/economy/enterprises/delete", payload);
     }
 
     Internal_ResetEnterprise(enterprise_id);
