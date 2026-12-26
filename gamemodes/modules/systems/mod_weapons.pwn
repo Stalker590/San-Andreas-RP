@@ -315,17 +315,17 @@ stock Weapons_FormatModFlagsShort(meta_int1, output[], len = sizeof(output))
     output[0] = EOS;
     if (meta_int1 == 0)
     {
-        format(output, len, "Stock");
+        format(output, len, "База");
         return 0;
     }
 
     new count = 0;
-    if (meta_int1 & _:WEAPON_MOD_SUPPRESSOR)     { strcat(output, count ? "|Supp"  : "Supp",  len); count++; }
-    if (meta_int1 & _:WEAPON_MOD_OPTICAL_SCOPE)  { strcat(output, count ? "|4xOpt" : "4xOpt", len); count++; }
-    if (meta_int1 & _:WEAPON_MOD_TACTICAL_STOCK) { strcat(output, count ? "|Stock" : "Stock", len); count++; }
-    if (meta_int1 & _:WEAPON_MOD_FOREGRIP)       { strcat(output, count ? "|Grip"  : "Grip",  len); count++; }
-    if (meta_int1 & _:WEAPON_MOD_EXTENDED_MAG)   { strcat(output, count ? "|45Mag" : "45Mag", len); count++; }
-    if (meta_int1 & _:WEAPON_MOD_TACTICAL_SLING) { strcat(output, count ? "|Sling" : "Sling", len); count++; }
+    if (meta_int1 & _:WEAPON_MOD_SUPPRESSOR)     { strcat(output, count ? "|Глуш"  : "Глуш",  len); count++; }
+    if (meta_int1 & _:WEAPON_MOD_OPTICAL_SCOPE)  { strcat(output, count ? "|4xОпт" : "4xОпт", len); count++; }
+    if (meta_int1 & _:WEAPON_MOD_TACTICAL_STOCK) { strcat(output, count ? "|Прикл" : "Прикл", len); count++; }
+    if (meta_int1 & _:WEAPON_MOD_FOREGRIP)       { strcat(output, count ? "|Рук"   : "Рук",  len); count++; }
+    if (meta_int1 & _:WEAPON_MOD_EXTENDED_MAG)   { strcat(output, count ? "|45Маг" : "45Маг", len); count++; }
+    if (meta_int1 & _:WEAPON_MOD_TACTICAL_SLING) { strcat(output, count ? "|Рем"   : "Рем", len); count++; }
     return count;
 }
 
@@ -657,7 +657,7 @@ stock bool:Weapons_ToggleEquipFirearm(playerid, item_slot)
     new const layer1Slot = Character_GetLayer1Slot(playerid);
     if (Storage_GetItemStorageSlot(item_slot) != layer1Slot)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Weapon]: Move the firearm to Layer 1 before equipping it.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Зброя]: Перемістіть вогнепальну зброю в Шар 1, перш ніж брати її в руки.");
         return false;
     }
 
@@ -675,7 +675,7 @@ stock bool:Weapons_ToggleEquipFirearm(playerid, item_slot)
         sPlayerEquippedFirearmSlot[playerid] = INVALID_STORAGE_ITEM_SLOT;
         sPlayerScopeZoomActive[playerid] = false;
         ResetPlayerWeapons(playerid);
-        SendClientMessage(playerid, COLOR_UI_INFO, "[Weapon]: You holstered your firearm.");
+        SendClientMessage(playerid, COLOR_UI_INFO, "[Зброя]: Ви прибрали вогнепальну зброю в кобуру.");
         return true;
     }
 
@@ -692,21 +692,21 @@ stock bool:Weapons_ToggleEquipFirearm(playerid, item_slot)
     }
     else
     {
-        format(calName, sizeof(calName), "Internal");
+        format(calName, sizeof(calName), "Вбудований");
     }
 
     new msg[192];
     if (rounds > 0)
     {
         format(msg, sizeof(msg),
-            "[Weapon]: Equipped \"%s\" (%d round(s) of %s available in Layer 1).",
+            "[Зброя]: Взято \"%s\" (у Шарі 1 є %d наб. калібру %s).",
             itemName, rounds, calName);
         SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
     }
     else
     {
         format(msg, sizeof(msg),
-            "[Weapon]: \"%s\" selected, but you have 0 rounds of %s in Layer 1 (weapon remains holstered).",
+            "[Зброя]: Обрано \"%s\", але у вас 0 наб. %s у Шарі 1 (зброя залишається в кобурі).",
             itemName, calName);
         SendClientMessage(playerid, COLOR_UI_WARNING, msg);
     }
@@ -728,7 +728,7 @@ stock bool:Weapons_AttachModification(playerid, weapon_item_slot, mod_item_slot)
         Storage_GetItemStorageSlot(weapon_item_slot) != layer1Slot ||
         Storage_GetItemStorageSlot(mod_item_slot) != layer1Slot)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Weapon]: Both the firearm and the attachment must be in Layer 1.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Зброя]: І вогнепальна зброя, і модифікація мають бути в Шарі 1.");
         return false;
     }
 
@@ -738,27 +738,27 @@ stock bool:Weapons_AttachModification(playerid, weapon_item_slot, mod_item_slot)
 
     if (modFlag == WEAPON_MOD_NONE || !Weapons_IsModCompatible(weaponDefId, modDefId))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Weapon]: This modification is not compatible with the selected firearm.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Зброя]: Ця модифікація несумісна з обраною вогнепальною зброєю.");
         return false;
     }
 
     new const currentMeta1 = Storage_GetItemMetaInt1(weapon_item_slot);
     if ((currentMeta1 & _:modFlag) != 0)
     {
-        SendClientMessage(playerid, COLOR_UI_WARNING, "[Weapon]: This modification slot is already occupied on the firearm.");
+        SendClientMessage(playerid, COLOR_UI_WARNING, "[Зброя]: Цей слот модифікації на зброї вже зайнятий.");
         return false;
     }
 
     if (!Storage_AcquireMutex(layer1Slot, playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Weapon]: Your inventory is busy with another transaction.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Зброя]: Ваш інвентар зайнятий іншою операцією.");
         return false;
     }
 
     if (!Storage_RemoveItem(layer1Slot, mod_item_slot, 1))
     {
         Storage_ReleaseMutex(layer1Slot);
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Weapon]: Failed to consume attachment item from Layer 1.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Зброя]: Не вдалося використати модифікацію з Шару 1.");
         return false;
     }
 
@@ -775,7 +775,7 @@ stock bool:Weapons_AttachModification(playerid, weapon_item_slot, mod_item_slot)
     Item_GetName(modDefId, modName, sizeof(modName));
 
     new msg[192];
-    format(msg, sizeof(msg), "[Weapon]: Attached \"%s\" onto \"%s\".", modName, weaponName);
+    format(msg, sizeof(msg), "[Зброя]: Встановлено \"%s\" на \"%s\".", modName, weaponName);
     SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
 
     new details[192];
@@ -797,14 +797,14 @@ stock bool:Weapons_DetachModification(playerid, weapon_item_slot, E_WEAPON_MOD_F
     new const layer1Slot = Character_GetLayer1Slot(playerid);
     if (!Storage_IsValidSlot(layer1Slot) || Storage_GetItemStorageSlot(weapon_item_slot) != layer1Slot)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Weapon]: The firearm must be in your Layer 1 inventory.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Зброя]: Вогнепальна зброя має бути у вашому інвентарі (Шар 1).");
         return false;
     }
 
     new const currentMeta1 = Storage_GetItemMetaInt1(weapon_item_slot);
     if ((currentMeta1 & _:modFlag) == 0)
     {
-        SendClientMessage(playerid, COLOR_UI_WARNING, "[Weapon]: This modification is not installed on the firearm.");
+        SendClientMessage(playerid, COLOR_UI_WARNING, "[Зброя]: Ця модифікація не встановлена на цій зброї.");
         return false;
     }
 
@@ -816,7 +816,7 @@ stock bool:Weapons_DetachModification(playerid, weapon_item_slot, E_WEAPON_MOD_F
 
     if (!Storage_AcquireMutex(layer1Slot, playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Weapon]: Your inventory is busy with another transaction.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Зброя]: Ваш інвентар зайнятий іншою операцією.");
         return false;
     }
 
@@ -826,7 +826,7 @@ stock bool:Weapons_DetachModification(playerid, weapon_item_slot, E_WEAPON_MOD_F
     {
         Storage_ReleaseMutex(layer1Slot);
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Weapon]: Not enough free weight or volume in Layer 1 to detach this modification.");
+            "[Зброя]: Недостатньо вільної ваги або об'єму в Шарі 1 для зняття модифікації.");
         return false;
     }
 
@@ -848,7 +848,7 @@ stock bool:Weapons_DetachModification(playerid, weapon_item_slot, E_WEAPON_MOD_F
     Item_GetName(modDefId, modName, sizeof(modName));
 
     new msg[192];
-    format(msg, sizeof(msg), "[Weapon]: Detached \"%s\" from \"%s\" and placed it in Layer 1.", modName, weaponName);
+    format(msg, sizeof(msg), "[Зброя]: Знято \"%s\" з \"%s\" і переміщено до Шару 1.", modName, weaponName);
     SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
 
     new details[192];
@@ -870,14 +870,14 @@ stock bool:Weapons_CleanAndOilFirearm(playerid, weapon_item_slot)
     new const layer1Slot = Character_GetLayer1Slot(playerid);
     if (!Storage_IsValidSlot(layer1Slot) || Storage_GetItemStorageSlot(weapon_item_slot) != layer1Slot)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Weapon]: The firearm must be in Layer 1 to clean and oil it.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Зброя]: Для чищення та змащення зброя має бути в Шарі 1.");
         return false;
     }
 
     new const Float:curDura = Storage_GetItemDurability(weapon_item_slot);
     if (curDura >= 99.9 && !Weapons_IsJammed(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_INFO, "[Weapon]: This firearm is already in pristine condition (100%).");
+        SendClientMessage(playerid, COLOR_UI_INFO, "[Зброя]: Ця зброя вже в ідеальному стані (100%).");
         return false;
     }
 
@@ -902,7 +902,7 @@ stock bool:Weapons_CleanAndOilFirearm(playerid, weapon_item_slot)
     if (oilSlot == INVALID_STORAGE_ITEM_SLOT && kitSlot == INVALID_STORAGE_ITEM_SLOT)
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Weapon]: You need Weapon Oil or a Gunsmith Kit in Layer 1 to clean and lubricate this firearm.");
+            "[Зброя]: Для чищення та змащення потрібне збройове масло або набір зброяра в Шарі 1.");
         return false;
     }
 
@@ -923,7 +923,7 @@ stock bool:Weapons_CleanAndOilFirearm(playerid, weapon_item_slot)
         if (kitDura <= 0.0)
         {
             Storage_RemoveItem(layer1Slot, kitSlot, 1);
-            SendClientMessage(playerid, COLOR_UI_WARNING, "[Weapon]: Your Gunsmith Kit has worn out completely.");
+            SendClientMessage(playerid, COLOR_UI_WARNING, "[Зброя]: Ваш набір зброяра повністю зносився.");
         }
         else
         {
@@ -943,10 +943,10 @@ stock bool:Weapons_CleanAndOilFirearm(playerid, weapon_item_slot)
     Survival_RecalculateEncumbrance(playerid);
     CallLocalFunction("OnPlayerHudNeedsUpdate", "d", playerid);
 
-    Internal_SendProximityRoleplay(playerid, "cleans and oils the firearm mechanism.");
+    Internal_SendProximityRoleplay(playerid, "чистить і змащує механізм вогнепальної зброї.");
     new msg[160];
     format(msg, sizeof(msg),
-        "[Weapon]: Firearm cleaned and lubricated. Condition restored to %.0f%% and jam risk reset.",
+        "[Зброя]: Зброю почищено та змащено. Стан відновлено до %.0f%%, ризик заклинювання скинуто.",
         newDura);
     SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
     return true;
@@ -978,7 +978,7 @@ stock bool:Weapons_ClearFirearmJam(playerid, weapon_item_slot = INVALID_STORAGE_
     new const nowTick = GetTickCount();
     if (nowTick >= sWeaponJamUntil[playerid] && weapon_item_slot == INVALID_STORAGE_ITEM_SLOT)
     {
-        SendClientMessage(playerid, COLOR_UI_INFO, "[Weapon]: Your firearm bolt is not currently jammed.");
+        SendClientMessage(playerid, COLOR_UI_INFO, "[Зброя]: Затвор вашої зброї зараз не заклинений.");
         return false;
     }
 
@@ -987,14 +987,14 @@ stock bool:Weapons_ClearFirearmJam(playerid, weapon_item_slot = INVALID_STORAGE_
     if (random(100) < successChance)
     {
         sWeaponJamUntil[playerid] = 0;
-        Internal_SendProximityRoleplay(playerid, "racks the charging handle and clears the jammed cartridge.");
-        SendClientMessage(playerid, COLOR_UI_SUCCESS, "[Weapon]: Bolt jam cleared! The firearm is ready to fire.");
+        Internal_SendProximityRoleplay(playerid, "пересмикує затвор і усуває перекіс набою.");
+        SendClientMessage(playerid, COLOR_UI_SUCCESS, "[Зброя]: Заклинювання усунено! Зброя готова до стрільби.");
         return true;
     }
 
     sWeaponJamUntil[playerid] = nowTick + 900;
-    Internal_SendProximityRoleplay(playerid, "struggles to clear a stubborn casing from the ejection port.");
-    SendClientMessage(playerid, COLOR_UI_WARNING, "[Weapon]: The spent casing is stuck tight! Try clearing the jam again.");
+    Internal_SendProximityRoleplay(playerid, "намагається витягти застряглу гільзу з вікна викиду.");
+    SendClientMessage(playerid, COLOR_UI_WARNING, "[Зброя]: Стріляна гільза міцно застрягла! Спробуйте усунути заклинювання ще раз.");
     return false;
 }
 
@@ -1009,28 +1009,28 @@ stock bool:Weapons_FileOffSerialNumber(playerid, weapon_item_slot)
     new const layer1Slot = Character_GetLayer1Slot(playerid);
     if (!Storage_IsValidSlot(layer1Slot) || Storage_GetItemStorageSlot(weapon_item_slot) != layer1Slot)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Weapon]: The firearm must be in Layer 1.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Зброя]: Вогнепальна зброя має бути в Шарі 1.");
         return false;
     }
 
     new const defId = Storage_GetItemDefId(weapon_item_slot);
     if (Item_GetCategory(defId) != ITEM_CAT_FIREARM)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Weapon]: Only firearms carry a factory serial number.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Зброя]: Заводський серійний номер має лише вогнепальна зброя.");
         return false;
     }
 
     if (Weapons_IsSerialFiledOff(weapon_item_slot))
     {
         SendClientMessage(playerid, COLOR_UI_WARNING,
-            "[Weapon]: The serial number on this firearm has already been filed off (CONTRABAND).");
+            "[Зброя]: Серійний номер на цій зброї вже спиляно (КОНТРАБАНДА).");
         return false;
     }
 
     if (Skills_Get(playerid, SKILL_GUNSMITHING) < WEAPON_GUNSMITH_FILE_SERIAL_SKILL)
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Weapon]: Filing off a firearm serial number requires Gunsmithing skill 400+.");
+            "[Зброя]: Для спилювання серійного номера потрібна навичка Зброярства 400+.");
         return false;
     }
 
@@ -1049,7 +1049,7 @@ stock bool:Weapons_FileOffSerialNumber(playerid, weapon_item_slot)
     if (kitSlot == INVALID_STORAGE_ITEM_SLOT)
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Weapon]: You need a Gunsmith Kit in Layer 1 to grind off the receiver serial number.");
+            "[Зброя]: Для спилювання серійного номера потрібен набір зброяра в Шарі 1.");
         return false;
     }
 
@@ -1068,9 +1068,9 @@ stock bool:Weapons_FileOffSerialNumber(playerid, weapon_item_slot)
     Storage_SetItemMetaStr(weapon_item_slot, "FILED_SERIAL");
     Skills_Add(playerid, SKILL_GUNSMITHING, 6);
 
-    Internal_SendProximityRoleplay(playerid, "files the serial number off a firearm receiver with a gunsmith file.");
+    Internal_SendProximityRoleplay(playerid, "спилює напилком серійний номер зі ствольної коробки зброї.");
     SendClientMessage(playerid, COLOR_UI_WARNING,
-        "[Weapon]: You filed off the factory serial number! The firearm is now untraceable contraband.");
+        "[Зброя]: Ви спиляли заводський серійний номер! Тепер це невідстежувана контрабанда.");
 
     new weaponName[ITEM_DISPLAY_NAME_LEN];
     Item_GetName(defId, weaponName, sizeof(weaponName));
@@ -1092,21 +1092,21 @@ stock bool:Weapons_DisassembleFirearm(playerid, weapon_item_slot)
     new const layer1Slot = Character_GetLayer1Slot(playerid);
     if (!Storage_IsValidSlot(layer1Slot) || Storage_GetItemStorageSlot(weapon_item_slot) != layer1Slot)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Weapon]: The firearm must be in Layer 1 to disassemble it.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Зброя]: Для розбирання зброя має бути в Шарі 1.");
         return false;
     }
 
     new const defId = Storage_GetItemDefId(weapon_item_slot);
     if (Item_GetCategory(defId) != ITEM_CAT_FIREARM)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Weapon]: Only firearms can be disassembled into gunsmithing parts.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Зброя]: На збройові деталі можна розібрати лише вогнепальну зброю.");
         return false;
     }
 
     if (Skills_Get(playerid, SKILL_GUNSMITHING) < WEAPON_GUNSMITH_DISASSEMBLE_SKILL)
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Weapon]: Disassembling a firearm for parts requires Gunsmithing skill 500+.");
+            "[Зброя]: Для розбирання зброї на деталі потрібна навичка Зброярства 500+.");
         return false;
     }
 
@@ -1114,13 +1114,13 @@ stock bool:Weapons_DisassembleFirearm(playerid, weapon_item_slot)
     if (meta1 != 0)
     {
         SendClientMessage(playerid, COLOR_UI_WARNING,
-            "[Weapon]: Detach all installed modifications before disassembling the firearm.");
+            "[Зброя]: Зніміть усі встановлені модифікації перед розбиранням зброї.");
         return false;
     }
 
     if (!Storage_AcquireMutex(layer1Slot, playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Weapon]: Inventory is busy with another transaction.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Зброя]: Інвентар зайнятий іншою операцією.");
         return false;
     }
 
@@ -1159,7 +1159,7 @@ stock bool:Weapons_DisassembleFirearm(playerid, weapon_item_slot)
 
     new msg[192];
     format(msg, sizeof(msg),
-        "[Weapon]: You disassembled \"%s\" and salvaged %dx Steel Sheet and %dx Springs & Pins.",
+        "[Зброя]: Ви розібрали \"%s\" і отримали %dx Лист сталі та %dx Пружини й штифти.",
         weaponName, steelCount, springsCount);
     SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
 
@@ -1348,7 +1348,7 @@ hook OnPlayerWeaponShot(playerid, WEAPON:weaponid, BULLET_HIT_TYPE:hittype, hiti
         {
             sLastJamNoticeTick[playerid] = nowTick;
             SendClientMessage(playerid, COLOR_UI_ERROR,
-                "[Weapon]: The bolt is jammed! Clear the jam via /inv -> Clear Jam (/clearjam) or wait.");
+                "[Зброя]: Затвор заклинило! Усуньте через /inv -> Усунути клин (/clearjam) або зачекайте.");
         }
         return 0;
     }
@@ -1357,7 +1357,7 @@ hook OnPlayerWeaponShot(playerid, WEAPON:weaponid, BULLET_HIT_TYPE:hittype, hiti
     if (itemSlot == INVALID_STORAGE_ITEM_SLOT)
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Anticheat]: This firearm or its caliber ammunition is missing from Layer 1. Shot blocked.");
+            "[Античит]: Цієї зброї або набоїв її калібру немає в Шарі 1. Постріл заблоковано.");
         SetPlayerAmmo(playerid, weaponid, 0);
         return 0;
     }
@@ -1374,7 +1374,7 @@ hook OnPlayerWeaponShot(playerid, WEAPON:weaponid, BULLET_HIT_TYPE:hittype, hiti
             SetPlayerAmmo(playerid, weaponid, 0);
             Character_SyncLayer1Weapons(playerid);
             SendClientMessage(playerid, COLOR_UI_WARNING,
-                "[Weapon]: Out of caliber ammunition in Layer 1! The empty firearm remains in your inventory.");
+                "[Зброя]: Закінчилися набої цього калібру в Шарі 1! Порожня зброя залишилася в інвентарі.");
             return 0;
         }
     }
@@ -1433,7 +1433,7 @@ hook OnPlayerWeaponShot(playerid, WEAPON:weaponid, BULLET_HIT_TYPE:hittype, hiti
         Survival_RecalculateEncumbrance(playerid);
         CallLocalFunction("OnPlayerHudNeedsUpdate", "d", playerid);
         SendClientMessage(playerid, COLOR_UI_WARNING,
-            "[Weapon]: Magazine empty! All matching caliber rounds in Layer 1 have been expended.");
+            "[Зброя]: Магазин порожній! Усі набої відповідного калібру в Шарі 1 витрачено.");
         return 1;
     }
 
@@ -1455,9 +1455,9 @@ hook OnPlayerWeaponShot(playerid, WEAPON:weaponid, BULLET_HIT_TYPE:hittype, hiti
         sWeaponJamUntil[playerid] = nowTick + WEAPON_JAM_BLOCK_MS;
         sLastJamNoticeTick[playerid] = nowTick;
 
-        Internal_SendProximityRoleplay(playerid, "racks the bolt of a jammed firearm.");
+        Internal_SendProximityRoleplay(playerid, "пересмикує затвор заклиненої зброї.");
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Weapon]: Cartridge feed malfunction! Bolt jammed for 1.5s (use /clearjam or clean weapon with Weapon Oil).");
+            "[Зброя]: Затримка подачі набою! Затвор заклинило на 1.5 с (/clearjam або почистіть зброю маслом).");
         return 0;
     }
 
@@ -1474,7 +1474,7 @@ CMD:scope(playerid, params[])
 
     if (!Character_IsLoaded(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Weapon]: Your character has not yet been loaded.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Зброя]: Ваш персонаж ще не завантажений.");
         return 1;
     }
 
@@ -1495,14 +1495,14 @@ CMD:scope(playerid, params[])
     if (!Storage_IsValidItemSlot(itemSlot))
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Weapon]: Equip a firearm with an installed 4x ACOG / PSO-1 Optical Scope first.");
+            "[Зброя]: Спочатку візьміть зброю зі встановленим оптичним прицілом 4x ACOG / ПСО-1.");
         return 1;
     }
 
     if (!Weapons_ItemHasMod(itemSlot, WEAPON_MOD_OPTICAL_SCOPE))
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Weapon]: This firearm does not have a 4x ACOG / PSO-1 Optical Scope attached.");
+            "[Зброя]: На цій зброї не встановлено оптичний приціл 4x ACOG / ПСО-1.");
         return 1;
     }
 
@@ -1513,12 +1513,12 @@ CMD:scope(playerid, params[])
     if (sPlayerScopeZoomActive[playerid])
     {
         SendClientMessage(playerid, COLOR_UI_SUCCESS,
-            "[Weapon]: 4x Optical Scope zoom mode ENABLED (aim to use magnified reticle; effective range +35%).");
+            "[Зброя]: Режим 4x оптики УВІМКНЕНО (прицільтеся для збільшення; ефективна дальність +35%).");
     }
     else
     {
         SendClientMessage(playerid, COLOR_UI_INFO,
-            "[Weapon]: 4x Optical Scope zoom mode DISABLED (iron sights / standard shoulder aim).");
+            "[Зброя]: Режим 4x оптики ВИМКНЕНО (механічний приціл / стандартне прицілювання).");
     }
     return 1;
 }
@@ -1542,14 +1542,14 @@ CMD:unload(playerid, params[])
 
     if (!Character_IsLoaded(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Weapon]: Your character has not yet been loaded.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Зброя]: Ваш персонаж ще не завантажений.");
         return 1;
     }
 
     new const nowTick = GetTickCount();
     if ((nowTick - sLastWeaponCommandTick[playerid]) < WEAPON_COMMAND_COOLDOWN_MS)
     {
-        SendClientMessage(playerid, COLOR_UI_WARNING, "[Weapon]: Not so fast. Wait a moment.");
+        SendClientMessage(playerid, COLOR_UI_WARNING, "[Зброя]: Не так швидко. Зачекайте мить.");
         return 1;
     }
     sLastWeaponCommandTick[playerid] = nowTick;
@@ -1569,14 +1569,14 @@ CMD:unload(playerid, params[])
 
         new msg[160];
         format(msg, sizeof(msg),
-            "[Weapon]: Unloaded %d round(s) into physical caliber ammunition stacks in Layer 1.",
+            "[Зброя]: Вивантажено %d наб. у фізичні пачки калібру в Шарі 1.",
             migrated);
         SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
         return 1;
     }
 
     SendClientMessage(playerid, COLOR_UI_INFO,
-        "[Weapon]: All ammunition is already stored as physical caliber stacks in Layer 1. Use /inv to split or drop ammo.");
+        "[Зброя]: Усі набої вже зберігаються в Шарі 1. Використовуйте /inv, щоб розділити або скинути їх.");
     return 1;
 }
 
@@ -1586,14 +1586,14 @@ CMD:combine(playerid, params[])
 
     if (!Character_IsLoaded(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Weapon]: Your character has not yet been loaded.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Зброя]: Ваш персонаж ще не завантажений.");
         return 1;
     }
 
     new const nowTick = GetTickCount();
     if ((nowTick - sLastWeaponCommandTick[playerid]) < WEAPON_COMMAND_COOLDOWN_MS)
     {
-        SendClientMessage(playerid, COLOR_UI_WARNING, "[Weapon]: Not so fast. Wait a moment.");
+        SendClientMessage(playerid, COLOR_UI_WARNING, "[Зброя]: Не так швидко. Зачекайте мить.");
         return 1;
     }
     sLastWeaponCommandTick[playerid] = nowTick;
@@ -1610,7 +1610,7 @@ CMD:combine(playerid, params[])
     CallLocalFunction("OnPlayerHudNeedsUpdate", "d", playerid);
 
     SendClientMessage(playerid, COLOR_UI_SUCCESS,
-        "[Weapon]: Caliber ammunition stacks in Layer 1 synchronized with your equipped firearms.");
+        "[Зброя]: Запаси набоїв у Шарі 1 синхронізовано з вашою зброєю.");
     return 1;
 }
 

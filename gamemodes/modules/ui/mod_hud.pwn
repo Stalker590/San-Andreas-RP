@@ -49,7 +49,7 @@ static stock Internal_CreatePlayerHud(playerid)
         playerid,
         HUD_PANEL_POS_X,
         HUD_PANEL_POS_Y,
-        "Weight: 0.0 / 25.0 kg~n~Hunger: 100% | Thirst: 100%~n~Status: NORMAL~n~Wanted: 0/100 | Radio: OFF"
+        "Вага: 0.0 / 25.0 кг~n~Голод: 100% | Спрага: 100%~n~Стан: НОРМА~n~Розшук: 0/100 | Рація: ВИМК."
     );
 
     if (td != INVALID_PLAYER_TEXT_DRAW)
@@ -86,31 +86,31 @@ static stock Internal_BuildStatusFlags(playerid, output[], len = sizeof(output))
 
     if (Survival_IsOverweight(playerid))
     {
-        strcat(output, "~r~OVERWEIGHT", len);
+        strcat(output, "~r~ПЕРЕВАНТАЖЕННЯ", len);
         count++;
     }
     if (Medical_IsBleeding(playerid))
     {
         if (count > 0) strcat(output, " ~w~| ", len);
-        strcat(output, "~r~BLEEDING", len);
+        strcat(output, "~r~КРОВОТЕЧА", len);
         count++;
     }
     if (Survival_IsInWithdrawal(playerid))
     {
         if (count > 0) strcat(output, " ~w~| ", len);
-        strcat(output, "~p~WITHDRAWAL", len);
+        strcat(output, "~p~ЛОМКА", len);
         count++;
     }
     if (Survival_IsCuffed(playerid))
     {
         if (count > 0) strcat(output, " ~w~| ", len);
-        strcat(output, "~y~HANDCUFFED", len);
+        strcat(output, "~y~КАЙДАНКИ", len);
         count++;
     }
 
     if (count == 0)
     {
-        strcat(output, "~g~NORMAL", len);
+        strcat(output, "~g~НОРМА", len);
     }
 }
 
@@ -161,18 +161,18 @@ stock HUD_RefreshPlayer(playerid)
     new radioBuf[32];
     if (radioKhz > 0)
     {
-        format(radioBuf, sizeof(radioBuf), "%d.%03d MHz", radioKhz / 1000, radioKhz % 1000);
+        format(radioBuf, sizeof(radioBuf), "%d.%03d МГц", radioKhz / 1000, radioKhz % 1000);
     }
     else
     {
-        format(radioBuf, sizeof(radioBuf), "OFF");
+        format(radioBuf, sizeof(radioBuf), "ВИМК.");
     }
 
     new hudString[256];
     format(
         hudString,
         sizeof(hudString),
-        "Weight: %d.%d / %d.%d kg~n~Hunger: %d%% | Thirst: %d%%~n~Status: %s~w~~n~Wanted: %d/100 | Radio: %s",
+        "Вага: %d.%d / %d.%d кг~n~Голод: %d%% | Спрага: %d%%~n~Стан: %s~w~~n~Розшук: %d/100 | Рація: %s",
         curWeightG / 1000, (curWeightG % 1000) / 100,
         maxWeightG / 1000, (maxWeightG % 1000) / 100,
         hungerPct,

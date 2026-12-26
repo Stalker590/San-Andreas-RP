@@ -197,7 +197,7 @@ timer Account_DelayedKickTimer[450](playerid, expectedToken)
 static stock Internal_KickWithReasonDialog(playerid, dialogId, const title[], const body[])
 {
     sPlayerAccounts[playerid][E_ACC_STATE] = ACC_STATE_KICK_PENDING;
-    ShowPlayerDialog(playerid, dialogId, DIALOG_STYLE_MSGBOX, title, body, "Close", "");
+    ShowPlayerDialog(playerid, dialogId, DIALOG_STYLE_MSGBOX, title, body, "Закрити", "");
     defer Account_DelayedKickTimer(playerid, Config_GetPlayerSessionToken(playerid));
 }
 
@@ -209,7 +209,7 @@ static stock Internal_ShowRegisterPasswordDialog(playerid, const errorNotice[] =
     if (errorNotice[0] != EOS)
     {
         format(body, sizeof(body),
-            "{FFFFFF}Welcome to the State of San Andreas, {FFC800}%s{FFFFFF}!\n\nThis character name is available for registration.\nThe project is built on a fair market economy, realistic item weight, and complete freedom of action.\n\n{FF4444}Error: %s{FFFFFF}\n\nCreate a strong password to protect your account (%d to %d characters):",
+            "{FFFFFF}Ласкаво просимо до штату Сан-Андреас, {FFC800}%s{FFFFFF}!\n\nЦе ім'я персонажа вільне для реєстрації.\nПроєкт побудовано на чесній ринковій економіці, реалістичній вазі предметів та повній свободі дій.\n\n{FF4444}Помилка: %s{FFFFFF}\n\nПридумайте надійний пароль для захисту акаунта (від %d до %d символів):",
             sPlayerAccounts[playerid][E_ACC_USERNAME],
             errorNotice,
             ACCOUNT_PASSWORD_MIN_LEN,
@@ -218,7 +218,7 @@ static stock Internal_ShowRegisterPasswordDialog(playerid, const errorNotice[] =
     else
     {
         format(body, sizeof(body),
-            "{FFFFFF}Welcome to the State of San Andreas, {FFC800}%s{FFFFFF}!\n\nThis character name is available for registration.\nThe project is built on a fair market economy, realistic item weight, and complete freedom of action.\n\nCreate a strong password to protect your account (%d to %d characters):",
+            "{FFFFFF}Ласкаво просимо до штату Сан-Андреас, {FFC800}%s{FFFFFF}!\n\nЦе ім'я персонажа вільне для реєстрації.\nПроєкт побудовано на чесній ринковій економіці, реалістичній вазі предметів та повній свободі дій.\n\nПридумайте надійний пароль для захисту акаунта (від %d до %d символів):",
             sPlayerAccounts[playerid][E_ACC_USERNAME],
             ACCOUNT_PASSWORD_MIN_LEN,
             ACCOUNT_PASSWORD_MAX_LEN);
@@ -228,10 +228,10 @@ static stock Internal_ShowRegisterPasswordDialog(playerid, const errorNotice[] =
         playerid,
         DIALOG_ACC_REGISTER_PASSWORD,
         DIALOG_STYLE_PASSWORD,
-        "{FFC800}SAN ANDREAS RP {FFFFFF}| Account Registration (Step 1/2)",
+        "{FFC800}SAN ANDREAS RP {FFFFFF}| Реєстрація акаунта (Крок 1/2)",
         body,
-        "Register",
-        "Cancel");
+        "Реєстрація",
+        "Скасувати");
 }
 
 static stock Internal_ShowRegisterEmailDialog(playerid, const errorNotice[] = "")
@@ -242,14 +242,14 @@ static stock Internal_ShowRegisterEmailDialog(playerid, const errorNotice[] = ""
     if (errorNotice[0] != EOS)
     {
         format(body, sizeof(body),
-            "{FFFFFF}Enter an email address to recover access to your account {FFC800}%s{FFFFFF}.\nIf you do not want to link an email right now, click \"Skip\".\n\n{FF4444}Error: %s{FFFFFF}\n\nEnter a valid email address (for example: player@example.com):",
+            "{FFFFFF}Вкажіть електронну пошту для відновлення доступу до акаунта {FFC800}%s{FFFFFF}.\nЯкщо не бажаєте прив'язувати пошту зараз, натисніть \"Пропустити\".\n\n{FF4444}Помилка: %s{FFFFFF}\n\nВведіть коректну адресу email (наприклад: player@example.com):",
             sPlayerAccounts[playerid][E_ACC_USERNAME],
             errorNotice);
     }
     else
     {
         format(body, sizeof(body),
-            "{FFFFFF}Enter an email address to recover access to your account {FFC800}%s{FFFFFF}.\nIf you do not want to link an email right now, click \"Skip\".\n\nEnter a valid email address (for example: player@example.com):",
+            "{FFFFFF}Вкажіть електронну пошту для відновлення доступу до акаунта {FFC800}%s{FFFFFF}.\nЯкщо не бажаєте прив'язувати пошту зараз, натисніть \"Пропустити\".\n\nВведіть коректну адресу email (наприклад: player@example.com):",
             sPlayerAccounts[playerid][E_ACC_USERNAME]);
     }
 
@@ -257,10 +257,10 @@ static stock Internal_ShowRegisterEmailDialog(playerid, const errorNotice[] = ""
         playerid,
         DIALOG_ACC_REGISTER_EMAIL,
         DIALOG_STYLE_INPUT,
-        "{FFC800}SAN ANDREAS RP {FFFFFF}| Email Linking (Step 2/2)",
+        "{FFC800}SAN ANDREAS RP {FFFFFF}| Прив'язка пошти (Крок 2/2)",
         body,
-        "Next",
-        "Skip");
+        "Далі",
+        "Пропустити");
 }
 
 static stock Internal_ShowLoginPasswordDialog(playerid, const errorNotice[] = "")
@@ -273,7 +273,7 @@ static stock Internal_ShowLoginPasswordDialog(playerid, const errorNotice[] = ""
     if (errorNotice[0] != EOS)
     {
         format(body, sizeof(body),
-            "{FFFFFF}Welcome back to the State of San Andreas, {FFC800}%s{FFFFFF}!\nYour account is registered in the state database.\n\n{FF4444}%s (attempts left: %d of %d){FFFFFF}\n\nEnter your account password to log in:",
+            "{FFFFFF}З поверненням до штату Сан-Андреас, {FFC800}%s{FFFFFF}!\nВаш акаунт зареєстрований у базі даних штату.\n\n{FF4444}%s (залишилось спроб: %d з %d){FFFFFF}\n\nВведіть пароль від акаунта для входу:",
             sPlayerAccounts[playerid][E_ACC_USERNAME],
             errorNotice,
             remainingAttempts,
@@ -282,7 +282,7 @@ static stock Internal_ShowLoginPasswordDialog(playerid, const errorNotice[] = ""
     else
     {
         format(body, sizeof(body),
-            "{FFFFFF}Welcome back to the State of San Andreas, {FFC800}%s{FFFFFF}!\nYour account is registered in the state database.\n\n{88CCFF}Login attempts available: %d of %d{FFFFFF}\n\nEnter your account password to log in:",
+            "{FFFFFF}З поверненням до штату Сан-Андреас, {FFC800}%s{FFFFFF}!\nВаш акаунт зареєстрований у базі даних штату.\n\n{88CCFF}Доступно спроб входу: %d з %d{FFFFFF}\n\nВведіть пароль від акаунта для входу:",
             sPlayerAccounts[playerid][E_ACC_USERNAME],
             remainingAttempts,
             ACCOUNT_MAX_LOGIN_ATTEMPTS);
@@ -292,10 +292,10 @@ static stock Internal_ShowLoginPasswordDialog(playerid, const errorNotice[] = ""
         playerid,
         DIALOG_ACC_LOGIN_PASSWORD,
         DIALOG_STYLE_PASSWORD,
-        "{FFC800}SAN ANDREAS RP {FFFFFF}| Account Login",
+        "{FFC800}SAN ANDREAS RP {FFFFFF}| Вхід в акаунт",
         body,
-        "Login",
-        "Cancel");
+        "Увійти",
+        "Скасувати");
 }
 
 
@@ -447,8 +447,8 @@ public OnAccountLookupCompleted(playerid, sessionToken)
         Internal_KickWithReasonDialog(
             playerid,
             DIALOG_ACC_BAN_NOTICE,
-            "{FF4444}SAN ANDREAS RP {FFFFFF}| Service Unavailable",
-            "{FF4444}The central authentication engine is temporarily unreachable.{FFFFFF}\n\nPlease try reconnecting in a few moments.");
+            "{FF4444}SAN ANDREAS RP {FFFFFF}| Сервіс недоступний",
+            "{FF4444}Центральний сервер авторизації тимчасово недоступний.{FFFFFF}\n\nСпробуйте підключитися повторно за кілька хвилин.");
         return 1;
     }
 
@@ -497,14 +497,14 @@ public OnAccountLookupCompleted(playerid, sessionToken)
             }
             else
             {
-                format(banReasonText, sizeof(banReasonText), "Violation of server rules");
+                format(banReasonText, sizeof(banReasonText), "Порушення правил сервера");
             }
 
             if (banExpiresUnix > nowUnix)
             {
                 new const hoursLeft = ((banExpiresUnix - nowUnix) / 3600) + 1;
                 format(banMsg, sizeof(banMsg),
-                    "{FF4444}Access to the server is temporarily restricted!{FFFFFF}\n\nAccount: {FFC800}%s{FFFFFF}\nBan reason: {FFAA00}%s{FFFFFF}\nTime remaining: {88CCFF}~%d h.{FFFFFF}\nYour IP address: {AFAFAF}%s{FFFFFF}",
+                    "{FF4444}Доступ до сервера тимчасово обмежено!{FFFFFF}\n\nАкаунт: {FFC800}%s{FFFFFF}\nПричина блокування: {FFAA00}%s{FFFFFF}\nЗалишилось часу: {88CCFF}~%d год.{FFFFFF}\nВаша IP-адреса: {AFAFAF}%s{FFFFFF}",
                     sPlayerAccounts[playerid][E_ACC_USERNAME],
                     banReasonText,
                     hoursLeft,
@@ -513,7 +513,7 @@ public OnAccountLookupCompleted(playerid, sessionToken)
             else
             {
                 format(banMsg, sizeof(banMsg),
-                    "{FF4444}Your account or hardware has been permanently blocked!{FFFFFF}\n\nAccount: {FFC800}%s{FFFFFF}\nBan reason: {FFAA00}%s{FFFFFF}\nYour IP address: {AFAFAF}%s{FFFFFF}",
+                    "{FF4444}Ваш акаунт або пристрій заблоковано назавжди!{FFFFFF}\n\nАкаунт: {FFC800}%s{FFFFFF}\nПричина блокування: {FFAA00}%s{FFFFFF}\nВаша IP-адреса: {AFAFAF}%s{FFFFFF}",
                     sPlayerAccounts[playerid][E_ACC_USERNAME],
                     banReasonText,
                     sPlayerAccounts[playerid][E_ACC_IP]);
@@ -522,7 +522,7 @@ public OnAccountLookupCompleted(playerid, sessionToken)
             Internal_KickWithReasonDialog(
                 playerid,
                 DIALOG_ACC_BAN_NOTICE,
-                "{FF4444}SAN ANDREAS RP {FFFFFF}| Access Blocked",
+                "{FF4444}SAN ANDREAS RP {FFFFFF}| Доступ заблоковано",
                 banMsg);
             return 1;
         }
@@ -556,8 +556,8 @@ public OnAccountPasswordHashed(playerid, sessionToken)
     if (strlen(sPlayerAccounts[playerid][E_ACC_PASSWORD_HASH]) < 55)
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "A system error occurred while hashing your password. Please try again.");
-        Internal_ShowRegisterPasswordDialog(playerid, "bcrypt hash generation error.");
+            "Системна помилка під час хешування пароля. Спробуйте ще раз.");
+        Internal_ShowRegisterPasswordDialog(playerid, "Помилка генерації хешу bcrypt.");
         return 1;
     }
 
@@ -566,8 +566,8 @@ public OnAccountPasswordHashed(playerid, sessionToken)
         Internal_KickWithReasonDialog(
             playerid,
             DIALOG_ACC_BAN_NOTICE,
-            "{FF4444}SAN ANDREAS RP {FFFFFF}| Service Unavailable",
-            "{FF4444}The central authentication engine is temporarily unreachable.{FFFFFF}\n\nPlease try reconnecting in a few moments.");
+            "{FF4444}SAN ANDREAS RP {FFFFFF}| Сервіс недоступний",
+            "{FF4444}Центральний сервер авторизації тимчасово недоступний.{FFFFFF}\n\nСпробуйте підключитися повторно за кілька хвилин.");
         return 1;
     }
 
@@ -613,7 +613,7 @@ public OnAccountRegisteredInDb(playerid, sessionToken)
 
     if (!Bridge_RespOk())
     {
-        Internal_ShowRegisterPasswordDialog(playerid, "Failed to register account in sarpEngine. Please try again.");
+        Internal_ShowRegisterPasswordDialog(playerid, "Не вдалося зареєструвати акаунт у системі. Спробуйте ще раз.");
         return 1;
     }
 
@@ -626,7 +626,7 @@ public OnAccountRegisteredInDb(playerid, sessionToken)
     }
 
     SendClientMessage(playerid, COLOR_UI_SUCCESS,
-        "Your account has been successfully registered in the state database! Moving on to character creation...");
+        "Ваш акаунт успішно зареєстровано в базі даних штату! Переходимо до створення персонажа...");
     Internal_StartSessionRecord(playerid, true);
     return 1;
 }
@@ -646,7 +646,7 @@ public OnAccountPasswordVerified(playerid, bool:success, sessionToken)
         {
             new kickBody[384];
             format(kickBody, sizeof(kickBody),
-                "{FF4444}The limit of incorrect password attempts has been exceeded (%d of %d).{FFFFFF}\n\nThe connection to the server has been closed to protect account {FFC800}%s{FFFFFF}.\nThe unauthorized login attempt has been recorded in the security log.",
+                "{FF4444}Перевищено ліміт спроб введення пароля (%d з %d).{FFFFFF}\n\nЗ'єднання з сервером розірвано для захисту акаунта {FFC800}%s{FFFFFF}.\nСпробу несанкціонованого входу зафіксовано в журналі безпеки.",
                 sPlayerAccounts[playerid][E_ACC_LOGIN_ATTEMPTS],
                 ACCOUNT_MAX_LOGIN_ATTEMPTS,
                 sPlayerAccounts[playerid][E_ACC_USERNAME]);
@@ -663,17 +663,17 @@ public OnAccountPasswordVerified(playerid, bool:success, sessionToken)
             Internal_KickWithReasonDialog(
                 playerid,
                 DIALOG_ACC_BAN_NOTICE,
-                "{FF4444}SAN ANDREAS RP {FFFFFF}| Account Protection",
+                "{FF4444}SAN ANDREAS RP {FFFFFF}| Захист акаунта",
                 kickBody);
             return 1;
         }
 
-        Internal_ShowLoginPasswordDialog(playerid, "Incorrect password!");
+        Internal_ShowLoginPasswordDialog(playerid, "Невірний пароль!");
         return 1;
     }
 
     SendClientMessage(playerid, COLOR_UI_SUCCESS,
-        "Login successful! Loading your character data...");
+        "Вхід успішний! Завантаження даних персонажа...");
     Internal_StartSessionRecord(playerid, false);
     return 1;
 }
@@ -896,7 +896,7 @@ hook OnPlayerConnect(playerid)
         SendClientMessage(playerid, -1, " ");
     }
     SendClientMessage(playerid, COLOR_SERVER_GOLD,
-        "Welcome to SAN ANDREAS RP | Fair market, honest physics and survival!");
+        "Ласкаво просимо до SAN ANDREAS RP | Чесний ринок, реалістична фізика та виживання!");
 
     // Отложенный запуск фонового аудиопотока (через 1000 мс после подключения)
     sPlayerLoginAudioActive[playerid] = true;
@@ -907,13 +907,13 @@ hook OnPlayerConnect(playerid)
     {
         new rejectMsg[512];
         format(rejectMsg, sizeof(rejectMsg),
-            "{FF4444}Invalid roleplay name format (Non-RP nickname)!{FFFFFF}\n\nYour current nickname: {FFC800}%s{FFFFFF}\n\nThe server enforces a strict American name standard in the format {66CC66}First_Last{FFFFFF} using Latin characters.\nExamples of valid names: {88CCFF}Donald_Trump{FFFFFF}, {88CCFF}John_Gotti{FFFFFF}, {88CCFF}Arthur_Morgan{FFFFFF}.\n\nPlease change your name in the SA-MP / open.mp launcher and reconnect.",
+            "{FF4444}Некоректний формат RP-імені (Non-RP нікнейм)!{FFFFFF}\n\nВаш поточний нікнейм: {FFC800}%s{FFFFFF}\n\nНа сервері діє суворий американський стандарт імені у форматі {66CC66}First_Last{FFFFFF} латиницею.\nПриклади коректних імен: {88CCFF}Donald_Trump{FFFFFF}, {88CCFF}John_Gotti{FFFFFF}, {88CCFF}Arthur_Morgan{FFFFFF}.\n\nЗмініть ім'я в лаунчері SA-MP / open.mp і підключіться знову.",
             sPlayerAccounts[playerid][E_ACC_USERNAME]);
 
         Internal_KickWithReasonDialog(
             playerid,
             DIALOG_ACC_NONRP_NICK,
-            "{FF4444}SAN ANDREAS RP {FFFFFF}| Character Name Format",
+            "{FF4444}SAN ANDREAS RP {FFFFFF}| Формат імені персонажа",
             rejectMsg);
         return 1;
     }
@@ -926,8 +926,8 @@ hook OnPlayerConnect(playerid)
         Internal_KickWithReasonDialog(
             playerid,
             DIALOG_ACC_BAN_NOTICE,
-            "{FF4444}SAN ANDREAS RP {FFFFFF}| Service Unavailable",
-            "{FF4444}The central authentication engine is temporarily unreachable.{FFFFFF}\n\nPlease try reconnecting in a few moments.");
+            "{FF4444}SAN ANDREAS RP {FFFFFF}| Сервіс недоступний",
+            "{FF4444}Центральний сервер авторизації тимчасово недоступний.{FFFFFF}\n\nСпробуйте підключитися повторно за кілька хвилин.");
         return 1;
     }
 
@@ -1037,7 +1037,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             if (!response)
             {
                 SendClientMessage(playerid, COLOR_UI_WARNING,
-                    "You declined account registration. See you in the State of San Andreas!");
+                    "Ви відмовилися від реєстрації акаунта. До зустрічі в штаті Сан-Андреас!");
                 defer Account_DelayedKickTimer(playerid, Config_GetPlayerSessionToken(playerid));
                 return Y_HOOKS_BREAK_RETURN_1;
             }
@@ -1047,7 +1047,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             {
                 Internal_ShowRegisterPasswordDialog(
                     playerid,
-                    "Password length must be between 6 and 32 characters!");
+                    "Довжина пароля має бути від 6 до 32 символів!");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
 
@@ -1057,7 +1057,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 {
                     Internal_ShowRegisterPasswordDialog(
                         playerid,
-                        "The password must not contain spaces or control characters!");
+                        "Пароль не може містити пробілів або керуючих символів!");
                     return Y_HOOKS_BREAK_RETURN_1;
                 }
             }
@@ -1088,7 +1088,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             {
                 Internal_ShowRegisterEmailDialog(
                     playerid,
-                    "Invalid email address format!");
+                    "Некоректний формат електронної пошти!");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
 
@@ -1102,14 +1102,14 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             if (!response)
             {
                 SendClientMessage(playerid, COLOR_UI_WARNING,
-                    "You interrupted the login procedure. The connection has been closed.");
+                    "Ви перервали процедуру входу. З'єднання розірвано.");
                 defer Account_DelayedKickTimer(playerid, Config_GetPlayerSessionToken(playerid));
                 return Y_HOOKS_BREAK_RETURN_1;
             }
 
             if (strlen(inputtext) < 1)
             {
-                Internal_ShowLoginPasswordDialog(playerid, "The password field cannot be empty!");
+                Internal_ShowLoginPasswordDialog(playerid, "Поле пароля не може бути порожнім!");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
 

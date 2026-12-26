@@ -223,27 +223,27 @@ static stock sOrgArmoryRowCount[MAX_PLAYERS];
 
 static stock const sBuiltinOrgs[21][E_BUILTIN_ORG] =
 {
-    { 1,  "State Government of San Andreas", "GOV",   ORG_STATUS_STATE_AGENCY,  5,  1,  100000000, 100100, 1481.0,  -1771.0, 18.8 },
-    { 2,  "Los Santos Police Department", "LSPD", ORG_STATUS_STATE_AGENCY, 23, 2,  5000000,  101100, 1554.9,  -1675.6, 16.2 },
-    { 3,  "San Fierro Police Department", "SFPD", ORG_STATUS_STATE_AGENCY, 23, 3, 5000000, 102100, -1605.5, 710.8,   13.9 },
-    { 4,  "Las Venturas Police Department", "LVPD", ORG_STATUS_STATE_AGENCY, 23, 4, 5000000, 103100, 2287.0, 2431.8, 10.8 },
-    { 5,  "County Sheriff's Department", "SASD", ORG_STATUS_STATE_AGENCY, 23, 5, 4500000, 104100, 627.6,  -571.8, 17.9 },
-    { 6,  "Los Santos National Guard", "LSA", ORG_STATUS_STATE_AGENCY, 3, 6, 8000000, 105100, 2728.5, -2451.4, 17.6 },
-    { 7,  "San Fierro Naval Forces", "SFA", ORG_STATUS_STATE_AGENCY, 3, 7, 8000000, 106100, -1346.8, 492.4, 11.2 },
-    { 8,  "Area 69 Military Garrison", "LVA", ORG_STATUS_STATE_AGENCY, 3, 8, 10000000, 107100, 213.8, 1872.5, 13.1 },
-    { 9,  "Federal Bureau of Investigation", "FBI", ORG_STATUS_STATE_AGENCY, 31, 9, 12000000, 108100, -2442.2, 502.3, 30.1 },
-    { 10, "Central Intelligence Agency", "CIA", ORG_STATUS_STATE_AGENCY, 63, 10, 15000000, 109100, 1245.5, -764.2, 92.1 },
-    { 11, "Immigration and Customs Enforcement", "ICE", ORG_STATUS_STATE_AGENCY, 23, 11, 4000000, 110100, 55.6, -1531.9, 5.1 },
-    { 12, "Department of Health and Emergency Services", "EMS", ORG_STATUS_STATE_AGENCY, 1, 12, 6000000, 112100, 1172.8, -1323.4, 15.4 },
-    { 13, "Blackwater San Andreas PMC", "PMC", ORG_STATUS_PRIVATE_CORP, 3, 13, 7500000, 200100, 2504.3, 2772.9, 10.8 },
-    { 14, "Port Authority and Logistics", "PORT", ORG_STATUS_STATE_AGENCY, 17, 14, 10000000, 201100, 2746.1, -2437.2, 13.6 },
-    { 15, "San Andreas News Network", "NEWS", ORG_STATUS_PRIVATE_CORP, 1, 15, 2500000, 202100, 777.8, -1330.2, 13.5 },
+    { 1,  "Уряд штату Сан-Андреас", "GOV",   ORG_STATUS_STATE_AGENCY,  5,  1,  100000000, 100100, 1481.0,  -1771.0, 18.8 },
+    { 2,  "Департамент поліції Лос-Сантоса", "LSPD", ORG_STATUS_STATE_AGENCY, 23, 2,  5000000,  101100, 1554.9,  -1675.6, 16.2 },
+    { 3,  "Департамент поліції Сан-Фієрро", "SFPD", ORG_STATUS_STATE_AGENCY, 23, 3, 5000000, 102100, -1605.5, 710.8,   13.9 },
+    { 4,  "Департамент поліції Лас-Вентураса", "LVPD", ORG_STATUS_STATE_AGENCY, 23, 4, 5000000, 103100, 2287.0, 2431.8, 10.8 },
+    { 5,  "Департамент шерифа округу", "SASD", ORG_STATUS_STATE_AGENCY, 23, 5, 4500000, 104100, 627.6,  -571.8, 17.9 },
+    { 6,  "Національна гвардія Лос-Сантоса", "LSA", ORG_STATUS_STATE_AGENCY, 3, 6, 8000000, 105100, 2728.5, -2451.4, 17.6 },
+    { 7,  "Військово-морські сили Сан-Фієрро", "SFA", ORG_STATUS_STATE_AGENCY, 3, 7, 8000000, 106100, -1346.8, 492.4, 11.2 },
+    { 8,  "Військовий гарнізон Зони 69", "LVA", ORG_STATUS_STATE_AGENCY, 3, 8, 10000000, 107100, 213.8, 1872.5, 13.1 },
+    { 9,  "Федеральне бюро розслідувань", "FBI", ORG_STATUS_STATE_AGENCY, 31, 9, 12000000, 108100, -2442.2, 502.3, 30.1 },
+    { 10, "Центральне розвідувальне управління", "CIA", ORG_STATUS_STATE_AGENCY, 63, 10, 15000000, 109100, 1245.5, -764.2, 92.1 },
+    { 11, "Імміграційна та митна служба", "ICE", ORG_STATUS_STATE_AGENCY, 23, 11, 4000000, 110100, 55.6, -1531.9, 5.1 },
+    { 12, "Департамент охорони здоров'я та екстрених служб", "EMS", ORG_STATUS_STATE_AGENCY, 1, 12, 6000000, 112100, 1172.8, -1323.4, 15.4 },
+    { 13, "ПВК Blackwater San Andreas", "PMC", ORG_STATUS_PRIVATE_CORP, 3, 13, 7500000, 200100, 2504.3, 2772.9, 10.8 },
+    { 14, "Портове управління та логістика", "PORT", ORG_STATUS_STATE_AGENCY, 17, 14, 10000000, 201100, 2746.1, -2437.2, 13.6 },
+    { 15, "Інформаційна мережа Сан-Андреас", "NEWS", ORG_STATUS_PRIVATE_CORP, 1, 15, 2500000, 202100, 777.8, -1330.2, 13.5 },
     { 16, "Grove Street Families", "GROVE", ORG_STATUS_UNREGISTERED, 0, 16, 0, 420100, 2495.3, -1690.7, 14.8 },
-    { 17, "Ballas Gang", "BALLAS", ORG_STATUS_UNREGISTERED, 0, 17, 0, 420200, 2000.2, -1114.1, 27.1 },
+    { 17, "Банда Ballas", "BALLAS", ORG_STATUS_UNREGISTERED, 0, 17, 0, 420200, 2000.2, -1114.1, 27.1 },
     { 18, "Los Santos Vagos", "VAGOS", ORG_STATUS_UNREGISTERED, 0, 18, 0, 420300, 2808.5, -1176.9, 25.4 },
     { 19, "Varrios Los Aztecas", "AZTEC", ORG_STATUS_UNREGISTERED, 0, 19, 0, 420400, 1882.4, -2023.7, 13.5 },
-    { 20, "San Fierro Triad Syndicate", "TRIAD", ORG_STATUS_UNREGISTERED, 0, 20, 0, 420500, -2172.6, 680.1, 55.2 },
-    { 21, "Las Venturas Crime Family", "MAFIA", ORG_STATUS_UNREGISTERED, 0, 21, 0, 420600, 2196.4, 1677.1, 12.4 }
+    { 20, "Синдикат Тріад Сан-Фієрро", "TRIAD", ORG_STATUS_UNREGISTERED, 0, 20, 0, 420500, -2172.6, 680.1, 55.2 },
+    { 21, "Кримінальна сім'я Лас-Вентураса", "MAFIA", ORG_STATUS_UNREGISTERED, 0, 21, 0, 420600, 2196.4, 1677.1, 12.4 }
 };
 
 // =============================================================================
@@ -273,10 +273,10 @@ stock Organizations_GetStatusTitleRu(E_ORG_LEGAL_STATUS:status, output[], len = 
 {
     switch (status)
     {
-        case ORG_STATUS_UNREGISTERED: format(output, len, "Unregistered Organization");
-        case ORG_STATUS_PRIVATE_CORP: format(output, len, "Private Corporation");
-        case ORG_STATUS_STATE_AGENCY: format(output, len, "State Agency");
-        default:                      format(output, len, "Unknown Status");
+        case ORG_STATUS_UNREGISTERED: format(output, len, "Незареєстрована організація");
+        case ORG_STATUS_PRIVATE_CORP: format(output, len, "Приватна корпорація");
+        case ORG_STATUS_STATE_AGENCY: format(output, len, "Державна установа");
+        default:                      format(output, len, "Невідомий статус");
     }
     return 1;
 }
@@ -385,7 +385,7 @@ static stock Internal_RefreshOrgMarkers(org_slot)
     {
         new vaultLabel[192];
         format(vaultLabel, sizeof(vaultLabel),
-            "[%s] Organization Vault\n%s\nPress [Y] (/act) | /orgvault | /vaultbreak",
+            "[%s] Сховище організації\n%s\nНатисніть [Y] (/act) | /orgvault | /vaultbreak",
             sOrgs[org_slot][E_ORG_TAG],
             sOrgs[org_slot][E_ORG_NAME]);
 
@@ -424,7 +424,7 @@ static stock Internal_RefreshOrgMarkers(org_slot)
     {
         new armoryLabel[192];
         format(armoryLabel, sizeof(armoryLabel),
-            "[%s] Armory & Equipment Locker\n%s\nPress [Y] (/act) or /armory",
+            "[%s] Арсенал та шафа спорядження\n%s\nНатисніть [Y] (/act) або /armory",
             sOrgs[org_slot][E_ORG_TAG],
             sOrgs[org_slot][E_ORG_NAME]);
 
@@ -654,11 +654,11 @@ static stock Internal_SeedDefaultRanks(org_slot)
 
     new const rankTitles[5][ORG_RANK_TITLE_LEN] =
     {
-        "Intern", "Employee", "Specialist", "Deputy Director", "Director"
+        "Стажер", "Співробітник", "Спеціаліст", "Заступник директора", "Директор"
     };
     new const rankTitlesCrime[5][ORG_RANK_TITLE_LEN] =
     {
-        "Rookie", "Soldier", "Enforcer", "Right Hand", "Leader"
+        "Новачок", "Боєць", "Виконавець", "Права рука", "Лідер"
     };
     new const rankPerms[5] = { 3, 7, 15, 31, 127 };
 
@@ -1334,7 +1334,7 @@ public Organizations_SendFinancialAlert(source_org_id, actor_char_id, amount, co
         {
             new alert[256];
             format(alert, sizeof(alert),
-                "[Financial analytics] Suspicious transaction on %d USD. %s",
+                "[Фінансова аналітика] Підозріла транзакція на %d USD. %s",
                 amount, details);
             SendClientMessage(playerid, COLOR_UI_WARNING, alert);
         }
@@ -1375,7 +1375,7 @@ static stock Internal_CanManageOrganization(playerid, E_ORG_PERM:perm)
     if (!Organizations_PlayerHasPermission(playerid, perm))
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "Insufficient permissions: Your position does not have the appropriate permissions.");
+            "Недостатньо прав: ваша посада не має відповідних повноважень.");
         return 0;
     }
     return 1;
@@ -1387,7 +1387,7 @@ static stock bool:Internal_OrgCommandAllowed(playerid)
     if ((nowTick - sOrgLastCommandTick[playerid]) < ORG_COMMAND_COOLDOWN_MS)
     {
         SendClientMessage(playerid, COLOR_UI_WARNING,
-            "Not so fast: Wait for the previous operation to complete.");
+            "Не так швидко: дочекайтеся завершення попередньої операції.");
         return false;
     }
     sOrgLastCommandTick[playerid] = nowTick;
@@ -1479,11 +1479,11 @@ static stock Internal_FormatRadioFreq(freq, output[], len = sizeof(output))
 {
     if (freq <= 0)
     {
-        format(output, len, "not configured");
+        format(output, len, "не налаштовано");
     }
     else
     {
-        format(output, len, "%d.%d MHz", freq / 1000, (freq % 1000) / 100);
+        format(output, len, "%d.%d МГц", freq / 1000, (freq % 1000) / 100);
     }
     return 1;
 }
@@ -1496,7 +1496,7 @@ static stock Internal_ShowOrgList(playerid)
 {
     new rowCount = 0;
     sOrgDialogBuffer[0] = '\0';
-    strcat(sOrgDialogBuffer, "Create a new organization\n", sizeof(sOrgDialogBuffer));
+    strcat(sOrgDialogBuffer, "Створити нову організацію\n", sizeof(sOrgDialogBuffer));
 
     foreach (new slot : OrganizationIter)
     {
@@ -1527,10 +1527,10 @@ static stock Internal_ShowOrgList(playerid)
         playerid,
         DIALOG_ORG_LIST,
         DIALOG_STYLE_LIST,
-        "{FFC800}Register of Factions of the State of San Andreas",
+        "{FFC800}Реєстр фракцій штату Сан-Андреас",
         sOrgDialogBuffer,
-        "Select",
-        "Close");
+        "Вибрати",
+        "Закрити");
     return 1;
 }
 
@@ -1539,7 +1539,7 @@ static stock Internal_ShowOrgInfo(playerid, org_db_id)
     new const slot = Organizations_FindByDbId(org_db_id);
     if (slot < 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "Organization not found.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Організацію не знайдено.");
         return 0;
     }
 
@@ -1550,21 +1550,21 @@ static stock Internal_ShowOrgInfo(playerid, org_db_id)
 
     new body[896];
     format(body, sizeof(body),
-        "{FFC800}Name:{FFFFFF} %s\n" \
-        "{FFC800}Tag:{FFFFFF} %s\n" \
-        "{FFC800}Legal status:{FFFFFF} %s\n" \
-        "{FFC800}System faction:{FFFFFF} %s\n" \
-        "{FFC800}Charter flags:{FFFFFF} %d\n" \
-        "{FFC800}Radio Frequency:{FFFFFF} %s\n" \
-        "{FFC800}Headquarters:{FFFFFF} %.1f, %.1f, %.1f\n" \
-        "{FFC800}Vault Safe Marker:{FFFFFF} %.1f, %.1f, %.1f (Int %d | VW %d)\n" \
-        "{FFC800}Armory Locker Marker:{FFFFFF} %.1f, %.1f, %.1f (Int %d | VW %d)\n" \
-        "{FFC800}Non-cash account:{FFFFFF} %s (%s)\n" \
-        "{FFC800}Positions in the hierarchy:{FFFFFF} %d",
+        "{FFC800}Назва:{FFFFFF} %s\n" \
+        "{FFC800}Тег:{FFFFFF} %s\n" \
+        "{FFC800}Юридичний статус:{FFFFFF} %s\n" \
+        "{FFC800}Системна фракція:{FFFFFF} %s\n" \
+        "{FFC800}Прапори статуту:{FFFFFF} %d\n" \
+        "{FFC800}Радіочастота:{FFFFFF} %s\n" \
+        "{FFC800}Штаб:{FFFFFF} %.1f, %.1f, %.1f\n" \
+        "{FFC800}Маркер сховища:{FFFFFF} %.1f, %.1f, %.1f (Int %d | VW %d)\n" \
+        "{FFC800}Маркер арсеналу:{FFFFFF} %.1f, %.1f, %.1f (Int %d | VW %d)\n" \
+        "{FFC800}Безготівковий рахунок:{FFFFFF} %s (%s)\n" \
+        "{FFC800}Посад в ієрархії:{FFFFFF} %d",
         sOrgs[slot][E_ORG_NAME],
         sOrgs[slot][E_ORG_TAG],
         statusName,
-        sOrgs[slot][E_ORG_IS_PERMANENT] ? ("Yes") : ("No"),
+        sOrgs[slot][E_ORG_IS_PERMANENT] ? ("Так") : ("Ні"),
         sOrgs[slot][E_ORG_CHARTER_FLAGS],
         radioText,
         sOrgs[slot][E_ORG_HQ_X], sOrgs[slot][E_ORG_HQ_Y], sOrgs[slot][E_ORG_HQ_Z],
@@ -1573,16 +1573,16 @@ static stock Internal_ShowOrgInfo(playerid, org_db_id)
         sOrgs[slot][E_ORG_ARMORY_X], sOrgs[slot][E_ORG_ARMORY_Y], sOrgs[slot][E_ORG_ARMORY_Z],
         sOrgs[slot][E_ORG_ARMORY_INTERIOR], sOrgs[slot][E_ORG_ARMORY_VW],
         bankText,
-        sOrgs[slot][E_ORG_BANK_FROZEN] ? ("frozen") : ("active"),
+        sOrgs[slot][E_ORG_BANK_FROZEN] ? ("заморожено") : ("активний"),
         sOrgs[slot][E_ORG_RANK_COUNT]);
 
     ShowPlayerDialog(
         playerid,
         DIALOG_ORG_INFO,
         DIALOG_STYLE_MSGBOX,
-        "{FFC800}Organization card",
+        "{FFC800}Картка організації",
         body,
-        "Close",
+        "Закрити",
         "");
     return 1;
 }
@@ -1599,72 +1599,72 @@ static stock Internal_ShowOrgMenu(playerid)
     new const slot = Organizations_FindByDbId(orgId);
     if (slot < 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "Your organization was not found in the registry.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Вашу організацію не знайдено в реєстрі.");
         return 0;
     }
 
     new count = 0;
     sOrgDialogBuffer[0] = '\0';
-    strcat(sOrgDialogBuffer, "Information about the organization\n", sizeof(sOrgDialogBuffer));
+    strcat(sOrgDialogBuffer, "Інформація про організацію\n", sizeof(sOrgDialogBuffer));
     sOrgMenuAction[playerid][count++] = ORG_MENU_INFO;
 
-    strcat(sOrgDialogBuffer, "Hierarchy of positions and access rights matrix\n", sizeof(sOrgDialogBuffer));
+    strcat(sOrgDialogBuffer, "Ієрархія посад та матриця прав доступу\n", sizeof(sOrgDialogBuffer));
     sOrgMenuAction[playerid][count++] = ORG_MENU_RANKS;
 
     if (Organizations_PlayerHasPermission(playerid, ORG_PERM_RANKS))
     {
-        strcat(sOrgDialogBuffer, "Designer of positions and departments\n", sizeof(sOrgDialogBuffer));
+        strcat(sOrgDialogBuffer, "Конструктор посад і підрозділів\n", sizeof(sOrgDialogBuffer));
         sOrgMenuAction[playerid][count++] = ORG_MENU_RANK_BUILDER;
 
-        strcat(sOrgDialogBuffer, "Legal status and charter\n", sizeof(sOrgDialogBuffer));
+        strcat(sOrgDialogBuffer, "Юридичний статус і статут\n", sizeof(sOrgDialogBuffer));
         sOrgMenuAction[playerid][count++] = ORG_MENU_CHARTER;
     }
 
     if (Organizations_PlayerHasPermission(playerid, ORG_PERM_HIRE))
     {
-        strcat(sOrgDialogBuffer, "Employee List and HR Management\n", sizeof(sOrgDialogBuffer));
+        strcat(sOrgDialogBuffer, "Список співробітників і кадрове управління\n", sizeof(sOrgDialogBuffer));
         sOrgMenuAction[playerid][count++] = ORG_MENU_MEMBERS;
     }
 
     if (Organizations_PlayerHasPermission(playerid, ORG_PERM_ARMORY))
     {
-        strcat(sOrgDialogBuffer, "Open armored treasury-safe (/orgvault)\n", sizeof(sOrgDialogBuffer));
+        strcat(sOrgDialogBuffer, "Відкрити броньований сейф-сховище (/orgvault)\n", sizeof(sOrgDialogBuffer));
         sOrgMenuAction[playerid][count++] = ORG_MENU_VAULT;
 
-        strcat(sOrgDialogBuffer, "Armory equipment requisition (/armory)\n", sizeof(sOrgDialogBuffer));
+        strcat(sOrgDialogBuffer, "Отримання спорядження з арсеналу (/armory)\n", sizeof(sOrgDialogBuffer));
         sOrgMenuAction[playerid][count++] = ORG_MENU_ARMORY;
     }
 
     if (Organizations_PlayerHasPermission(playerid, ORG_PERM_MANAGE_POINTS) ||
         Organizations_PlayerHasPermission(playerid, ORG_PERM_RANKS))
     {
-        strcat(sOrgDialogBuffer, "Place Vault Safe Marker Here (/orgsetpoint vault)\n", sizeof(sOrgDialogBuffer));
+        strcat(sOrgDialogBuffer, "Встановити маркер сховища тут (/orgsetpoint vault)\n", sizeof(sOrgDialogBuffer));
         sOrgMenuAction[playerid][count++] = ORG_MENU_SET_VAULT_POINT;
 
-        strcat(sOrgDialogBuffer, "Place Armory Locker Marker Here (/orgsetpoint armory)\n", sizeof(sOrgDialogBuffer));
+        strcat(sOrgDialogBuffer, "Встановити маркер арсеналу тут (/orgsetpoint armory)\n", sizeof(sOrgDialogBuffer));
         sOrgMenuAction[playerid][count++] = ORG_MENU_SET_ARMORY_POINT;
     }
 
     if (Organizations_PlayerHasPermission(playerid, ORG_PERM_BANK))
     {
-        strcat(sOrgDialogBuffer, "Non-cash account of the organization\n", sizeof(sOrgDialogBuffer));
+        strcat(sOrgDialogBuffer, "Безготівковий рахунок організації\n", sizeof(sOrgDialogBuffer));
         sOrgMenuAction[playerid][count++] = ORG_MENU_BANK;
     }
 
     if (Organizations_PlayerHasPermission(playerid, ORG_PERM_RADIO))
     {
-        strcat(sOrgDialogBuffer, "Radio Frequency Setting\n", sizeof(sOrgDialogBuffer));
+        strcat(sOrgDialogBuffer, "Налаштування радіочастоти\n", sizeof(sOrgDialogBuffer));
         sOrgMenuAction[playerid][count++] = ORG_MENU_RADIO;
     }
 
-    strcat(sOrgDialogBuffer, "Leave organization\n", sizeof(sOrgDialogBuffer));
+    strcat(sOrgDialogBuffer, "Покинути організацію\n", sizeof(sOrgDialogBuffer));
     sOrgMenuAction[playerid][count++] = ORG_MENU_LEAVE;
 
     sOrgMenuActionCount[playerid] = count;
 
     new caption[160];
     format(caption, sizeof(caption),
-        "{FFC800}%s [%s] {FFFFFF}| Control panel",
+        "{FFC800}%s [%s] {FFFFFF}| Панель управління",
         sOrgs[slot][E_ORG_NAME], sOrgs[slot][E_ORG_TAG]);
     ShowPlayerDialog(
         playerid,
@@ -1672,8 +1672,8 @@ static stock Internal_ShowOrgMenu(playerid)
         DIALOG_STYLE_LIST,
         caption,
         sOrgDialogBuffer,
-        "Select",
-        "Close");
+        "Вибрати",
+        "Закрити");
     return 1;
 }
 
@@ -1683,7 +1683,7 @@ static stock Internal_ShowRankList(playerid, bool:editMode)
     new const slot = Organizations_FindByDbId(orgId);
     if (slot < 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "Organization not found.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Організацію не знайдено.");
         return 0;
     }
 
@@ -1696,7 +1696,7 @@ static stock Internal_ShowRankList(playerid, bool:editMode)
             continue;
         }
         new row[192];
-        format(row, sizeof(row), "%d. %s | salary: %d USD | rights: %d\n",
+        format(row, sizeof(row), "%d. %s | зарплата: %d USD | права: %d\n",
             sOrgRanks[slot][r][E_ORG_RANK_ORDER],
             sOrgRanks[slot][r][E_ORG_RANK_TITLE],
             sOrgRanks[slot][r][E_ORG_RANK_SALARY_USD],
@@ -1712,7 +1712,7 @@ static stock Internal_ShowRankList(playerid, bool:editMode)
 
     if (count == 0)
     {
-        SendClientMessage(playerid, COLOR_UI_WARNING, "There are no positions configured in the organization yet.");
+        SendClientMessage(playerid, COLOR_UI_WARNING, "В організації ще не налаштовано жодної посади.");
         return 0;
     }
 
@@ -1720,10 +1720,10 @@ static stock Internal_ShowRankList(playerid, bool:editMode)
         playerid,
         DIALOG_ORG_RANKS,
         DIALOG_STYLE_LIST,
-        editMode ? ("{FFC800}Organization position constructor") : ("{FFC800}Hierarchy of organizational positions"),
+        editMode ? ("{FFC800}Конструктор посад організації") : ("{FFC800}Ієрархія посад організації"),
         sOrgDialogBuffer,
-        editMode ? ("Edit") : ("Close"),
-        "Back");
+        editMode ? ("Змінити") : ("Закрити"),
+        "Назад");
     return 1;
 }
 
@@ -1740,11 +1740,11 @@ static stock Internal_ShowRankEdit(playerid, rank_index)
 
     new body[640];
     format(body, sizeof(body),
-        "{FFC800}Position:{FFFFFF} %s\n" \
-        "{FFC800}Order in hierarchy:{FFFFFF} %d\n" \
-        "{FFC800}Salary:{FFFFFF} %d USD\n" \
-        "{FFC800}Permission mask:{FFFFFF} %d\n\n" \
-        "1 - walkie-talkie, 2 - vehicle depot, 4 - armory and warehouse, 8 - hiring and firing, 16 - treasury and bank, 32 - rank management, 64 - vault & armory marker placement.",
+        "{FFC800}Посада:{FFFFFF} %s\n" \
+        "{FFC800}Порядок в ієрархії:{FFFFFF} %d\n" \
+        "{FFC800}Зарплата:{FFFFFF} %d USD\n" \
+        "{FFC800}Маска прав:{FFFFFF} %d\n\n" \
+        "1 - рація, 2 - автопарк, 4 - арсенал і склад, 8 - найм і звільнення, 16 - казна й банк, 32 - керування посадами, 64 - розміщення маркерів сховища й арсеналу.",
         sOrgRanks[slot][rank_index][E_ORG_RANK_TITLE],
         sOrgRanks[slot][rank_index][E_ORG_RANK_ORDER],
         sOrgRanks[slot][rank_index][E_ORG_RANK_SALARY_USD],
@@ -1754,13 +1754,13 @@ static stock Internal_ShowRankEdit(playerid, rank_index)
         playerid,
         DIALOG_ORG_RANK_EDIT,
         DIALOG_STYLE_LIST,
-        "{FFC800}Editing position",
-        "Change job title\n" \
-        "Change salary\n" \
-        "Configure position permissions\n" \
-        "Delete position",
-        "Select",
-        "Back");
+        "{FFC800}Редагування посади",
+        "Змінити назву посади\n" \
+        "Змінити зарплату\n" \
+        "Налаштувати права посади\n" \
+        "Видалити посаду",
+        "Вибрати",
+        "Назад");
     return 1;
 }
 
@@ -1778,13 +1778,13 @@ static stock Internal_ShowRankPermissions(playerid, rank_index)
 
     new body[640];
     format(body, sizeof(body),
-        "%s walkie-talkie and communication control\n" \
-        "%s access to the vehicle fleet\n" \
-        "%s access to armory and warehouse\n" \
-        "%s hiring, firing and promotion\n" \
-        "%s access to treasury and bank account\n" \
-        "%s management of positions and charter\n" \
-        "%s placement of vault & armory markers (/orgsetpoint)",
+        "%s рація та керування зв'язком\n" \
+        "%s доступ до автопарку\n" \
+        "%s доступ до арсеналу та складу\n" \
+        "%s найм, звільнення та підвищення\n" \
+        "%s доступ до казни та банківського рахунку\n" \
+        "%s керування посадами та статутом\n" \
+        "%s розміщення маркерів сховища й арсеналу (/orgsetpoint)",
         (mask & _:ORG_PERM_RADIO) ? ("[X]") : ("[ ]"),
         (mask & _:ORG_PERM_FLEET) ? ("[X]") : ("[ ]"),
         (mask & _:ORG_PERM_ARMORY) ? ("[X]") : ("[ ]"),
@@ -1797,10 +1797,10 @@ static stock Internal_ShowRankPermissions(playerid, rank_index)
         playerid,
         DIALOG_ORG_RANK_PERMS,
         DIALOG_STYLE_LIST,
-        "{FFC800}Matrix of position rights",
+        "{FFC800}Матриця прав посади",
         body,
-        "Switch",
-        "Back");
+        "Перемкнути",
+        "Назад");
     return 1;
 }
 
@@ -1814,9 +1814,9 @@ static stock Internal_ShowMemberActions(playerid)
 
     new body[384];
     format(body, sizeof(body),
-        "{FFC800}Employee:{FFFFFF} %s\n" \
-        "{FFC800}Character ID:{FFFFFF} %d\n\n" \
-        "Select a personnel action.",
+        "{FFC800}Співробітник:{FFFFFF} %s\n" \
+        "{FFC800}ID персонажа:{FFFFFF} %d\n\n" \
+        "Оберіть кадрове рішення.",
         sOrgMemberName[playerid][memberIndex],
         sOrgMemberCharId[playerid][memberIndex]);
 
@@ -1824,10 +1824,10 @@ static stock Internal_ShowMemberActions(playerid)
         playerid,
         DIALOG_ORG_MEMBER_ACTIONS,
         DIALOG_STYLE_LIST,
-        "{FFC800}Employee management",
+        "{FFC800}Управління співробітником",
         body,
-        "Select",
-        "Back");
+        "Вибрати",
+        "Назад");
     return 1;
 }
 
@@ -1863,7 +1863,7 @@ static stock Internal_ShowPromotionRanks(playerid)
 
     if (count == 0)
     {
-        SendClientMessage(playerid, COLOR_UI_WARNING, "There are no positions available for appointment.");
+        SendClientMessage(playerid, COLOR_UI_WARNING, "Немає посад, доступних для призначення.");
         return 0;
     }
 
@@ -1871,10 +1871,10 @@ static stock Internal_ShowPromotionRanks(playerid)
         playerid,
         DIALOG_ORG_PROMOTE,
         DIALOG_STYLE_LIST,
-        "{FFC800}Appointment to position",
+        "{FFC800}Призначення на посаду",
         sOrgDialogBuffer,
-        "Assign",
-        "Back");
+        "Призначити",
+        "Назад");
     return 1;
 }
 
@@ -1888,13 +1888,13 @@ static stock Internal_ShowBankMenu(playerid)
     if (!Organizations_HasCharterFlag(orgId, FLAG_CAN_BANK))
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "Your organization does not have the right to a non-cash bank account (there is no right to a bank account).");
+            "Ваша організація не має права на безготівковий банківський рахунок (відсутній прапор банку в статуті).");
         return 0;
     }
     if (Organizations_IsBankFrozen(orgId))
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "The organization's bank account has been frozen by a court order or the FBI.");
+            "Банківський рахунок організації заморожено за рішенням суду або FBI.");
         return 0;
     }
 
@@ -1903,19 +1903,19 @@ static stock Internal_ShowBankMenu(playerid)
 
     new body[256];
     format(body, sizeof(body),
-        "{FFC800}Balance sheet of the organization:{FFFFFF} %s\n\n" \
-        "1. Top up your account from your personal bank account\n" \
-        "2. Withdraw funds to your personal bank account",
+        "{FFC800}Баланс рахунку організації:{FFFFFF} %s\n\n" \
+        "1. Поповнити рахунок із особистого банківського рахунку\n" \
+        "2. Вивести кошти на особистий банківський рахунок",
         balanceStr);
 
     ShowPlayerDialog(
         playerid,
         DIALOG_ORG_BANK,
         DIALOG_STYLE_LIST,
-        "{FFC800}Non-cash account of the organization",
+        "{FFC800}Безготівковий рахунок організації",
         body,
-        "Select",
-        "Back");
+        "Вибрати",
+        "Назад");
     return 1;
 }
 
@@ -1926,27 +1926,27 @@ static stock Internal_ShowRadioInput(playerid)
 
     new body[256];
     format(body, sizeof(body),
-        "Current frequency: %s.\n\n" \
-        "Enter the new frequency in kilohertz: 100000 to 999900.\n" \
-        "For example, 100100 corresponds to a frequency of 100.1 MHz.",
+        "Поточна частота: %s.\n\n" \
+        "Введіть нову частоту в кілогерцах: від 100000 до 999900.\n" \
+        "Наприклад, 100100 відповідає частоті 100.1 МГц.",
         freqText);
     ShowPlayerDialog(
         playerid,
         DIALOG_ORG_RADIO_INPUT,
         DIALOG_STYLE_INPUT,
-        "{FFC800}Setting up an organization's radio frequency",
+        "{FFC800}Налаштування радіочастоти організації",
         body,
-        "Save",
-        "Cancel");
+        "Зберегти",
+        "Скасувати");
     return 1;
 }
 
 static stock Internal_ShowCharterHelp(playerid)
 {
     SendClientMessage(playerid, COLOR_UI_INFO,
-        "Organization charter: /orgcharter [id] [flag] [1/0]. Flags: 1 - bank, 2 - heavy weapons, 4 - orders,");
+        "Статут організації: /orgcharter [ID] [прапор] [1/0]. Прапори: 1 - банк, 2 - важке озброєння, 4 - ордери,");
     SendClientMessage(playerid, COLOR_UI_INFO,
-        "8 - wiretapping, 16 - border control, 32 - operations outside the legal framework. Available to Government.");
+        "8 - прослуховування, 16 - прикордонний контроль, 32 - таємні операції поза законом. Доступно Уряду.");
     return 1;
 }
 
@@ -1964,7 +1964,7 @@ static stock Internal_CreateRankDialog(playerid)
     }
     if (sOrgs[slot][E_ORG_RANK_COUNT] >= MAX_ORG_RANKS)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "The organization's 20-position limit has been reached.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Досягнуто ліміту у 20 посад організації.");
         return 0;
     }
 
@@ -1990,13 +1990,13 @@ static stock Internal_CreateRankDialog(playerid)
         slot,
         rankId,
         rankOrder,
-        "New position",
+        "Нова посада",
         0,
         _:ORG_PERM_RADIO);
 
     if (rankIndex < 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "Failed to create position.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Не вдалося створити посаду.");
         return 0;
     }
 
@@ -2004,7 +2004,7 @@ static stock Internal_CreateRankDialog(playerid)
     {
         new payload[256];
         format(payload, sizeof(payload),
-            "{\"action\":\"create\",\"id\":%d,\"org_id\":%d,\"rank_order\":%d,\"title\":\"New position\",\"salary_usd\":0,\"permissions_mask\":%d}",
+            "{\"action\":\"create\",\"id\":%d,\"org_id\":%d,\"rank_order\":%d,\"title\":\"Нова посада\",\"salary_usd\":0,\"permissions_mask\":%d}",
             rankId, orgId, rankOrder, _:ORG_PERM_RADIO);
         Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/organizations/ranks/save", payload);
     }
@@ -2028,12 +2028,12 @@ static stock Internal_DeleteRank(playerid, rank_index)
     }
     if (sOrgs[slot][E_ORG_RANK_COUNT] <= 1)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "You cannot delete the last position of an organization.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Не можна видалити останню посаду організації.");
         return 0;
     }
     if (rank_index == Internal_GetHighestRankIndex(slot))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "The top management position cannot be removed.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Вищу керівну посаду не можна видалити.");
         return 0;
     }
 
@@ -2055,7 +2055,7 @@ static stock Internal_DeleteRank(playerid, rank_index)
         {
             Character_SetOrgMembership(memberPlayer, orgId, 0);
             SendClientMessage(memberPlayer, COLOR_UI_WARNING,
-                "Your position has been abolished by the organization's management.");
+                "Вашу посаду скасовано керівництвом організації.");
         }
     }
 
@@ -2067,7 +2067,7 @@ static stock Internal_DeleteRank(playerid, rank_index)
     }
 
     Audit_Log(Character_GetId(playerid), "ORG_RANK_DELETE", "ORG", "ORG_RANK", 0, rankOrder, "Organization position deleted");
-    SendClientMessage(playerid, COLOR_UI_SUCCESS, "The position has been deleted. Employees were transferred to the reserve without positions.");
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Посаду видалено. Співробітників переведено до резерву без посади.");
     Internal_ShowRankList(playerid, true);
     return 1;
 }
@@ -2080,7 +2080,7 @@ static stock Internal_ApplyRankTitle(playerid, rank_index, const title[])
     }
     if (title[0] == EOS || strlen(title) >= ORG_RANK_TITLE_LEN)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "The job title must not be empty or longer than 47 characters.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Назва посади не може бути порожньою або довшою за 47 символів.");
         return 0;
     }
 
@@ -2103,7 +2103,7 @@ static stock Internal_ApplyRankTitle(playerid, rank_index, const title[])
         Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/organizations/ranks/save", payload);
     }
 
-    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Job title has been updated.");
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Назву посади оновлено.");
     Internal_ShowRankEdit(playerid, rank_index);
     return 1;
 }
@@ -2116,7 +2116,7 @@ static stock Internal_ApplyRankSalary(playerid, rank_index, salary)
     }
     if (salary < 0 || salary > 1000000)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "The salary must be between 0 and 1,000,000 USD.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Зарплата має бути від 0 до 1 000 000 USD.");
         return 0;
     }
 
@@ -2138,7 +2138,7 @@ static stock Internal_ApplyRankSalary(playerid, rank_index, salary)
         Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/organizations/ranks/save", payload);
     }
 
-    SendClientMessage(playerid, COLOR_UI_SUCCESS, "The salary for the position has been updated.");
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Зарплату для посади оновлено.");
     Internal_ShowRankEdit(playerid, rank_index);
     return 1;
 }
@@ -2195,13 +2195,13 @@ static stock Internal_CreateOrganizationFlow(playerid)
         if (actorOrg != ORG_GOVERNMENT_DB_ID || Organizations_GetPlayerRankOrder(playerid) < 5)
         {
             SendClientMessage(playerid, COLOR_UI_ERROR,
-                "A government department can only be established by the current governor of the state.");
+                "Державний департамент може заснувати лише чинний губернатор штату.");
             return 0;
         }
     }
     else if (actorOrg > 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "First, leave your current organization.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Спочатку покиньте вашу поточну організацію.");
         return 0;
     }
 
@@ -2209,7 +2209,7 @@ static stock Internal_CreateOrganizationFlow(playerid)
         Internal_OrgTagExists(sOrgCreateTag[playerid]))
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "An organization with the same name or tag already exists in the registry.");
+            "Організація з такою назвою або тегом уже існує в реєстрі.");
         return 0;
     }
 
@@ -2234,7 +2234,7 @@ static stock Internal_CreateOrganizationFlow(playerid)
             Organizations_GetBankBalance(ORG_GOVERNMENT_DB_ID) < cost)
         {
             SendClientMessage(playerid, COLOR_UI_ERROR,
-                "There are not enough funds in the Government treasury to establish the department.");
+                "У скарбниці Уряду недостатньо коштів для заснування департаменту.");
             return 0;
         }
     }
@@ -2242,24 +2242,24 @@ static stock Internal_CreateOrganizationFlow(playerid)
     {
         if (!Banking_HasAccount(playerid))
         {
-            SendClientMessage(playerid, COLOR_UI_ERROR, "To pay for registration you need a personal bank account.");
+            SendClientMessage(playerid, COLOR_UI_ERROR, "Для оплати реєстрації потрібен особистий банківський рахунок.");
             return 0;
         }
         if (Banking_IsFrozen(playerid))
         {
-            SendClientMessage(playerid, COLOR_UI_ERROR, "Your bank account is frozen: registration payment is not possible.");
+            SendClientMessage(playerid, COLOR_UI_ERROR, "Ваш банківський рахунок заморожено: оплата реєстрації неможлива.");
             return 0;
         }
         if (Banking_GetBalance(playerid) < cost)
         {
-            SendClientMessage(playerid, COLOR_UI_ERROR, "There are insufficient funds in the bank account for registration.");
+            SendClientMessage(playerid, COLOR_UI_ERROR, "На банківському рахунку недостатньо коштів для реєстрації.");
             return 0;
         }
     }
 
     if (Iter_Free(OrganizationIter) == INVALID_ITERATOR_SLOT)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "The register of factions is full. Contact the administration.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Реєстр фракцій переповнено. Зверніться до адміністрації.");
         return 0;
     }
 
@@ -2282,7 +2282,7 @@ static stock Internal_CreateOrganizationFlow(playerid)
 
     if (orgSlot < 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "Failed to create organization: internal pool limit.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Не вдалося створити організацію: внутрішній ліміт пулу.");
         return 0;
     }
 
@@ -2301,7 +2301,7 @@ static stock Internal_CreateOrganizationFlow(playerid)
     {
         Iter_Remove(OrganizationIter, orgSlot);
         Internal_ResetOrganizationSlot(orgSlot);
-        SendClientMessage(playerid, COLOR_UI_ERROR, "Failed to create the organization's treasury.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Не вдалося створити сховище організації.");
         return 0;
     }
 
@@ -2313,7 +2313,7 @@ static stock Internal_CreateOrganizationFlow(playerid)
         orgSlot,
         memberRankId,
         1,
-        "Organization Employee",
+        "Співробітник організації",
         1000,
         _:ORG_PERM_RADIO | _:ORG_PERM_FLEET);
     if (memberRankIndex < 0)
@@ -2321,7 +2321,7 @@ static stock Internal_CreateOrganizationFlow(playerid)
         Storage_DestroyExpiredOrEmpty(vaultSlot);
         Iter_Remove(OrganizationIter, orgSlot);
         Internal_ResetOrganizationSlot(orgSlot);
-        SendClientMessage(playerid, COLOR_UI_ERROR, "Failed to create an organization base position.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Не вдалося створити базову посаду організації.");
         return 0;
     }
 
@@ -2330,7 +2330,7 @@ static stock Internal_CreateOrganizationFlow(playerid)
         orgSlot,
         leaderRankId,
         2,
-        "Leader of the organization",
+        "Керівник організації",
         5000,
         ORG_PERM_FULL_MASK);
     if (leaderRankIndex < 0)
@@ -2338,7 +2338,7 @@ static stock Internal_CreateOrganizationFlow(playerid)
         Storage_DestroyExpiredOrEmpty(vaultSlot);
         Iter_Remove(OrganizationIter, orgSlot);
         Internal_ResetOrganizationSlot(orgSlot);
-        SendClientMessage(playerid, COLOR_UI_ERROR, "Failed to create leader position.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Не вдалося створити посаду керівника.");
         return 0;
     }
 
@@ -2366,12 +2366,12 @@ static stock Internal_CreateOrganizationFlow(playerid)
         Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/organizations/save", payload);
 
         format(payload, sizeof(payload),
-            "{\"action\":\"create\",\"id\":%d,\"org_id\":%d,\"rank_order\":1,\"title\":\"Organization Employee\",\"salary_usd\":1000,\"permissions_mask\":%d}",
+            "{\"action\":\"create\",\"id\":%d,\"org_id\":%d,\"rank_order\":1,\"title\":\"Співробітник організації\",\"salary_usd\":1000,\"permissions_mask\":%d}",
             memberRankId, newOrgId, _:ORG_PERM_RADIO | _:ORG_PERM_FLEET);
         Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/organizations/ranks/save", payload);
 
         format(payload, sizeof(payload),
-            "{\"action\":\"create\",\"id\":%d,\"org_id\":%d,\"rank_order\":2,\"title\":\"Leader of the organization\",\"salary_usd\":5000,\"permissions_mask\":%d}",
+            "{\"action\":\"create\",\"id\":%d,\"org_id\":%d,\"rank_order\":2,\"title\":\"Керівник організації\",\"salary_usd\":5000,\"permissions_mask\":%d}",
             leaderRankId, newOrgId, ORG_PERM_FULL_MASK);
         Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/organizations/ranks/save", payload);
     }
@@ -2382,7 +2382,7 @@ static stock Internal_CreateOrganizationFlow(playerid)
     }
     else
     {
-        Banking_DebitAccount(playerid, cost, "Registration of an organization");
+        Banking_DebitAccount(playerid, cost, "Реєстрація організації");
     }
     Character_SetOrgMembership(playerid, newOrgId, leaderRankId);
     sNextOrgDbId++;
@@ -2390,7 +2390,7 @@ static stock Internal_CreateOrganizationFlow(playerid)
     new amountStr[32], msg[256];
     Utils_FormatMoney(cost, amountStr);
     format(msg, sizeof(msg),
-        "Organization \"%s\" [%s] has been successfully registered. Cost: %s. You have been appointed leader.",
+        "Організацію \"%s\" [%s] успішно зареєстровано. Вартість: %s. Вас призначено керівником.",
         sOrgCreateName[playerid], sOrgCreateTag[playerid], amountStr);
     SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
 
@@ -2406,12 +2406,12 @@ static stock Internal_ShowCreateStatus(playerid)
         playerid,
         DIALOG_ORG_CREATE_STATUS,
         DIALOG_STYLE_LIST,
-        "{FFC800}Registration of a new organization",
-        "Unregistered group (250,000 USD)\n" \
-        "Private corporation with bank account (USD 500,000)\n" \
-        "Government Department (USD 2,000,000, Government only)",
-        "Select",
-        "Cancel");
+        "{FFC800}Реєстрація нової організації",
+        "Незареєстроване об'єднання (250 000 USD)\n" \
+        "Приватна корпорація з банківським рахунком (500 000 USD)\n" \
+        "Державний департамент (2 000 000 USD, лише Уряд)",
+        "Вибрати",
+        "Скасувати");
     return 1;
 }
 
@@ -2421,11 +2421,11 @@ static stock Internal_ShowCreateName(playerid)
         playerid,
         DIALOG_ORG_CREATE_NAME,
         DIALOG_STYLE_INPUT,
-        "{FFC800}Name of organization",
-        "Enter the full name of the organization (up to 63 characters).\n" \
-        "The name will appear in the registry and control panel.",
-        "Next",
-        "Cancel");
+        "{FFC800}Назва організації",
+        "Введіть повну назву організації (до 63 символів).\n" \
+        "Назва відображатиметься в реєстрі та панелі управління.",
+        "Далі",
+        "Скасувати");
     return 1;
 }
 
@@ -2433,18 +2433,18 @@ static stock Internal_ShowCreateTag(playerid)
 {
     new body[256];
     format(body, sizeof(body),
-        "Organization: %s\n\n" \
-        "Enter a short organization tag (up to 7 characters, Latin or numbers).\n" \
-        "The tag is used in walkie-talkies and employee lists.",
+        "Організація: %s\n\n" \
+        "Введіть короткий тег організації (до 7 символів, латиниця або цифри).\n" \
+        "Тег використовується в раціях і списках співробітників.",
         sOrgCreateName[playerid]);
     ShowPlayerDialog(
         playerid,
         DIALOG_ORG_CREATE_TAG,
         DIALOG_STYLE_INPUT,
-        "{FFC800}Organization tag",
+        "{FFC800}Тег організації",
         body,
-        "Register",
-        "Cancel");
+        "Зареєструвати",
+        "Скасувати");
     return 1;
 }
 
@@ -2457,7 +2457,7 @@ static stock Internal_LoadMembers(playerid)
     }
     if (!DB_IsConnected())
     {
-        SendClientMessage(playerid, COLOR_UI_WARNING, "The list of employees is only available when the database is connected.");
+        SendClientMessage(playerid, COLOR_UI_WARNING, "Список співробітників доступний лише при підключеній базі даних.");
         return 0;
     }
 
@@ -2564,14 +2564,14 @@ static stock Internal_ExecuteVaultHeist(playerid)
     }
     if (Survival_IsCuffed(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "You are handcuffed and cannot crack the safe.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Ви в кайданках і не можете зламати сейф.");
         return 0;
     }
 
     new const nowTick = GetTickCount();
     if ((nowTick - sOrgLastHeistTick[playerid]) < ORG_VAULT_HEIST_COOLDOWN_MS)
     {
-        SendClientMessage(playerid, COLOR_UI_WARNING, "The instrument is cooling down: wait a few seconds.");
+        SendClientMessage(playerid, COLOR_UI_WARNING, "Інструмент ще не готовий: зачекайте кілька секунд.");
         return 0;
     }
     sOrgLastHeistTick[playerid] = nowTick;
@@ -2580,19 +2580,19 @@ static stock Internal_ExecuteVaultHeist(playerid)
     new const orgSlot = Internal_FindNearestOrgVault(playerid, STORAGE_INTERACT_DISTANCE, orgDbId);
     if (orgSlot < 0 || !Organizations_IsValid(orgDbId))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "There is no armored treasury of the organization nearby.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Поруч немає броньованого сховища організації.");
         return 0;
     }
 
     new const vaultSlot = Organizations_GetVaultStorage(orgDbId);
     if (!Storage_IsValidSlot(vaultSlot))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "The treasury vault is damaged and inaccessible.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Сейф сховища пошкоджено та він недоступний.");
         return 0;
     }
     if (!Storage_GetIsLocked(vaultSlot))
     {
-        SendClientMessage(playerid, COLOR_UI_WARNING, "The treasury is already open. Take the contents.");
+        SendClientMessage(playerid, COLOR_UI_WARNING, "Сховище вже відкрито. Забирайте вміст.");
         return 0;
     }
 
@@ -2601,7 +2601,7 @@ static stock Internal_ExecuteVaultHeist(playerid)
     if (!hasExplosive && !hasLockpick)
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "To break into the treasury, you need an explosive package with a detonator or a set of master keys.");
+            "Для зламу сховища потрібен вибуховий пакет із детонатором або набір відмичок.");
         return 0;
     }
 
@@ -2647,7 +2647,7 @@ static stock Internal_ExecuteVaultHeist(playerid)
             Character_GetWantedLevel(playerid) + 5);
         Character_ResetActivePlaySeconds(playerid);
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "The castle survived! A hidden alarm went off, and traces of a break-in remained at the site.");
+            "Замок витримав! Спрацювала прихована сигналізація, а на місці залишилися сліди зламу.");
         Audit_Log(Character_GetId(playerid), "ORG_VAULT_HEIST_FAIL", "CHARACTER", "ORG_VAULT",
             0, 0, "Unsuccessful attempt to hack the organization's treasury");
         return 0;
@@ -2685,21 +2685,21 @@ static stock Internal_ExecuteVaultHeist(playerid)
     if (moved > 0)
     {
         format(msg, sizeof(msg),
-            "The treasury of the organization \"%s\" has been opened! You took out %d stack(s) of property.",
+            "Сховище організації \"%s\" зламано! Ви винесли %d од. майна.",
             orgName, moved);
         SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
     }
     else
     {
         format(msg, sizeof(msg),
-            "The treasury of the organization \"%s\" has been opened, but there is no property in it or your inventory is full.",
+            "Сховище організації \"%s\" зламано, але в ньому немає майна або ваш інвентар переповнений.",
             orgName);
         SendClientMessage(playerid, COLOR_UI_WARNING, msg);
     }
 
     new alarm[192];
     format(alarm, sizeof(alarm),
-        "[Alarm] The treasury of the \"%s\" organization has been opened by an outsider!", orgName);
+        "[Тривога] Сховище організації \"%s\" зламано стороннім!", orgName);
     Organizations_NotifyMembers(orgDbId, alarm);
 
     Character_SetWantedLevel(playerid, Character_GetWantedLevel(playerid) + 10);
@@ -2717,12 +2717,12 @@ static stock Internal_OpenOrgVault(playerid)
     new const orgId = Character_GetOrgId(playerid);
     if (orgId <= 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "You are not a member of an organization.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Ви не перебуваєте в організації.");
         return 0;
     }
     if (!Organizations_PlayerHasPermission(playerid, ORG_PERM_ARMORY))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "Your position does not have access to the armory or treasury.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Ваша посада не має доступу до арсеналу або сховища.");
         return 0;
     }
 
@@ -2730,7 +2730,7 @@ static stock Internal_OpenOrgVault(playerid)
     new const vaultSlot = Organizations_GetVaultStorage(orgId);
     if (orgSlot < 0 || !Storage_IsValidSlot(vaultSlot))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "The organization's treasury is not accessible.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Сховище організації недоступне.");
         return 0;
     }
 
@@ -2822,20 +2822,20 @@ static stock Internal_OpenOrgArmory(playerid)
     new const orgId = Character_GetOrgId(playerid);
     if (orgId <= 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "You are not a member of an organization.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Ви не перебуваєте в організації.");
         return 0;
     }
     if (!Organizations_PlayerHasPermission(playerid, ORG_PERM_ARMORY))
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "Your rank does not hold the Armory & Warehouse permission (ORG_PERM_ARMORY).");
+            "Ваша посада не має доступу до арсеналу та складу (ORG_PERM_ARMORY).");
         return 0;
     }
 
     new const orgSlot = Organizations_FindByDbId(orgId);
     if (orgSlot < 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "Organization not found.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Організацію не знайдено.");
         return 0;
     }
 
@@ -2851,24 +2851,24 @@ static stock Internal_OpenOrgArmory(playerid)
         dist > ORG_ARMORY_INTERACT_RADIUS)
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "Stand within 3.5m of your organization's Armory Locker marker to requisition equipment.");
+            "Підійдіть ближче ніж на 3.5 м до маркера арсеналу вашої організації, щоб отримати спорядження.");
         return 0;
     }
 
     new const vaultSlot = Organizations_GetVaultStorage(orgId);
     if (!Storage_IsValidSlot(vaultSlot))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "The organization's vault storage is unavailable.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Сховище організації недоступне.");
         return 0;
     }
 
     sOrgArmoryRowCount[playerid] = 0;
     sOrgDialogBuffer[0] = '\0';
-    strcat(sOrgDialogBuffer, "Equipment Item\tVault Stock / Loaded Ammo\tCondition\tUnit Weight\n", sizeof(sOrgDialogBuffer));
+    strcat(sOrgDialogBuffer, "Спорядження\tЗапас / Набої\tСтан\tВага од.\n", sizeof(sOrgDialogBuffer));
 
     sOrgArmoryItemSlotMap[playerid][0] = -1;
     sOrgArmoryRowCount[playerid] = 1;
-    strcat(sOrgDialogBuffer, "{FFC800}>> Open Full Organization Vault (/orgvault)\tDeposit or inspect all items\t100%\t-\n", sizeof(sOrgDialogBuffer));
+    strcat(sOrgDialogBuffer, "{FFC800}>> Відкрити повне сховище (/orgvault)\tПокласти або оглянути речі\t100%\t-\n", sizeof(sOrgDialogBuffer));
 
     new itemSlot = Storage_GetFirstItemSlot(vaultSlot);
     while (itemSlot != INVALID_STORAGE_ITEM_SLOT && sOrgArmoryRowCount[playerid] < ORG_MAX_ARMORY_ROWS)
@@ -2885,14 +2885,14 @@ static stock Internal_OpenOrgArmory(playerid)
 
             if (Item_GetGtaWeaponId(defId) > 0)
             {
-                format(stockInfo, sizeof(stockInfo), "%d unit(s) | %d rnds", qty, ammo);
+                format(stockInfo, sizeof(stockInfo), "%d шт. | %d патр.", qty, ammo);
             }
             else
             {
-                format(stockInfo, sizeof(stockInfo), "%d unit(s)", qty);
+                format(stockInfo, sizeof(stockInfo), "%d шт.", qty);
             }
 
-            format(row, sizeof(row), "%s\t%s\t%.0f%%\t%d g\n",
+            format(row, sizeof(row), "%s\t%s\t%.0f%%\t%d г\n",
                 itemName, stockInfo, dura, unitWeightG);
             if ((strlen(sOrgDialogBuffer) + strlen(row)) >= sizeof(sOrgDialogBuffer))
             {
@@ -2906,10 +2906,10 @@ static stock Internal_OpenOrgArmory(playerid)
     }
 
     new title[144];
-    format(title, sizeof(title), "{FFC800}[%s] Armory Requisition {FFFFFF}| Zero-Faucet Vault Draw",
+    format(title, sizeof(title), "{FFC800}[%s] Отримання спорядження {FFFFFF}| Сховище фракції",
         sOrgs[orgSlot][E_ORG_TAG]);
     ShowPlayerDialog(playerid, DIALOG_ORG_ARMORY, DIALOG_STYLE_TABLIST_HEADERS,
-        title, sOrgDialogBuffer, "Requisition", "Close");
+        title, sOrgDialogBuffer, "Отримати", "Закрити");
     return 1;
 }
 
@@ -2918,14 +2918,14 @@ static stock Internal_SetOrgPoint(playerid, bool:isVault)
     new const orgId = Character_GetOrgId(playerid);
     if (orgId <= 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "You are not a member of an organization.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Ви не перебуваєте в організації.");
         return 0;
     }
     if (!Organizations_PlayerHasPermission(playerid, ORG_PERM_MANAGE_POINTS) &&
         !Organizations_PlayerHasPermission(playerid, ORG_PERM_RANKS))
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "Insufficient permissions: your rank does not hold ORG_PERM_MANAGE_POINTS.");
+            "Недостатньо прав: ваша посада не має дозволу ORG_PERM_MANAGE_POINTS.");
         return 0;
     }
 
@@ -2949,7 +2949,7 @@ static stock Internal_SetOrgPoint(playerid, bool:isVault)
     if (hqDist > ORG_HQ_SETPOINT_RADIUS && !insideOrgProp)
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "You can only place organization markers within 50m of your HQ or inside an ORG_OWNED property belonging to your faction.");
+            "Маркери організації можна розміщувати лише в межах 50 м від штабу або в нерухомості ORG_OWNED вашої фракції.");
         return 0;
     }
 
@@ -2975,7 +2975,7 @@ static stock Internal_SetOrgPoint(playerid, bool:isVault)
 
         new msg[192], details[160];
         format(msg, sizeof(msg),
-            "[%s] Organization Vault marker relocated to (%.1f, %.1f, %.1f | Int %d | VW %d).",
+            "[%s] Маркер сховища організації перенесено на (%.1f, %.1f, %.1f | Int %d | VW %d).",
             sOrgs[orgSlot][E_ORG_TAG], px, py, pz, interior, vw);
         Organizations_NotifyMembers(orgId, msg);
 
@@ -3005,7 +3005,7 @@ static stock Internal_SetOrgPoint(playerid, bool:isVault)
 
         new msg[192], details[160];
         format(msg, sizeof(msg),
-            "[%s] Armory & Equipment Locker marker relocated to (%.1f, %.1f, %.1f | Int %d | VW %d).",
+            "[%s] Маркер арсеналу та спорядження перенесено на (%.1f, %.1f, %.1f | Int %d | VW %d).",
             sOrgs[orgSlot][E_ORG_TAG], px, py, pz, interior, vw);
         Organizations_NotifyMembers(orgId, msg);
 
@@ -3035,14 +3035,14 @@ public OnOrgMembersLoaded(playerid, sessionToken)
     sOrgMemberCount[playerid] = 0;
     if (!Bridge_RespOk())
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "Failed to load organization employees from sarpEngine.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Не вдалося завантажити список співробітників із сервера.");
         return 0;
     }
 
     new const rows = Bridge_RespArraySize("rows");
     if (rows <= 0)
     {
-        SendClientMessage(playerid, COLOR_UI_WARNING, "The organization has no employees yet.");
+        SendClientMessage(playerid, COLOR_UI_WARNING, "В організації поки немає співробітників.");
         return 1;
     }
 
@@ -3066,7 +3066,7 @@ public OnOrgMembersLoaded(playerid, sessionToken)
         count++;
 
         new row[192];
-        format(row, sizeof(row), "%s | %s | rank %d\n", name, rankTitle, rankOrder);
+        format(row, sizeof(row), "%s | %s | ранг %d\n", name, rankTitle, rankOrder);
         if ((strlen(dialogBody) + strlen(row)) >= sizeof(dialogBody))
         {
             break;
@@ -3079,10 +3079,10 @@ public OnOrgMembersLoaded(playerid, sessionToken)
         playerid,
         DIALOG_ORG_MEMBERS,
         DIALOG_STYLE_LIST,
-        "{FFC800}Employees of the organization",
+        "{FFC800}Співробітники організації",
         dialogBody,
-        "Manage",
-        "Back");
+        "Керувати",
+        "Назад");
     return 1;
 }
 
@@ -3263,12 +3263,12 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     if (orgId > 0 && Organizations_GetPlayerRankOrder(playerid) >= 5)
                     {
                         SendClientMessage(playerid, COLOR_UI_ERROR,
-                            "A leader cannot leave the organization. Transfer leadership or disband the structure.");
+                            "Керівник не може покинути організацію. Передайте керівництво або розпустіть структуру.");
                     }
                     else
                     {
                         Organizations_RevokeMembership(playerid);
-                        SendClientMessage(playerid, COLOR_UI_SUCCESS, "You have left the organization.");
+                        SendClientMessage(playerid, COLOR_UI_SUCCESS, "Ви покинули організацію.");
                         Audit_Log(Character_GetId(playerid), "ORG_LEAVE", "CHARACTER", "ORG", 0, 0,
                             "Leaving the organization");
                     }
@@ -3321,19 +3321,19 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     }
                     new body[256];
                     format(body, sizeof(body),
-                        "Enter a new job title.\nCurrent title: %s.",
+                        "Введіть нову назву посади.\nПоточна назва: %s.",
                         title);
                     ShowPlayerDialog(playerid, DIALOG_ORG_RANK_TITLE_INPUT, DIALOG_STYLE_INPUT,
-                        "{FFC800}Job title", body, "Save", "Cancel");
+                        "{FFC800}Назва посади", body, "Зберегти", "Скасувати");
                 }
                 case 1:
                 {
                     sOrgInputRankIndex[playerid] = rankIndex;
                     ShowPlayerDialog(playerid, DIALOG_ORG_RANK_SALARY_INPUT, DIALOG_STYLE_INPUT,
-                        "{FFC800}Salary position",
-                        "Enter the new position salary in USD (integer from 0 to 1,000,000).",
+                        "{FFC800}Зарплата посади",
+                        "Введіть нову зарплату посади в USD (ціле число від 0 до 1 000 000).",
                         "Save",
-                        "Cancel");
+                        "Скасувати");
                 }
                 case 2:
                 {
@@ -3384,7 +3384,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             new salary = 0;
             if (!Internal_ParsePositiveInt(inputtext, salary) && strcmp(inputtext, "0") != 0)
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "Please enter a valid USD integer.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "Введіть коректне ціле число в USD.");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
             if (strcmp(inputtext, "0") == 0)
@@ -3431,7 +3431,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     new const targetPlayer = Internal_FindPlayerByCharId(memberCharId);
                     if (targetPlayer == INVALID_PLAYER_ID)
                     {
-                        SendClientMessage(playerid, COLOR_UI_ERROR, "The employee must be online to be terminated.");
+                        SendClientMessage(playerid, COLOR_UI_ERROR, "Для звільнення співробітник має бути в мережі.");
                         return Y_HOOKS_BREAK_RETURN_1;
                     }
                     if (!Internal_CanManageOrganization(playerid, ORG_PERM_HIRE))
@@ -3440,28 +3440,28 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     }
                     if (targetPlayer == playerid)
                     {
-                        SendClientMessage(playerid, COLOR_UI_ERROR, "You can't fire yourself.");
+                        SendClientMessage(playerid, COLOR_UI_ERROR, "Ви не можете звільнити самого себе.");
                         return Y_HOOKS_BREAK_RETURN_1;
                     }
                     if (Utils_GetDistanceBetweenPlayers(playerid, targetPlayer) > STORAGE_INTERACT_DISTANCE)
                     {
-                        SendClientMessage(playerid, COLOR_UI_ERROR, "The employee is too far away.");
+                        SendClientMessage(playerid, COLOR_UI_ERROR, "Співробітник занадто далеко.");
                         return Y_HOOKS_BREAK_RETURN_1;
                     }
                     if (Character_GetOrgId(targetPlayer) != Character_GetOrgId(playerid))
                     {
-                        SendClientMessage(playerid, COLOR_UI_ERROR, "The employee is no longer a member of your organization.");
+                        SendClientMessage(playerid, COLOR_UI_ERROR, "Співробітник більше не перебуває у вашій організації.");
                         return Y_HOOKS_BREAK_RETURN_1;
                     }
                     if (Organizations_GetPlayerRankOrder(playerid) <= Organizations_GetPlayerRankOrder(targetPlayer))
                     {
-                        SendClientMessage(playerid, COLOR_UI_ERROR, "You cannot fire an employee of equal or higher rank.");
+                        SendClientMessage(playerid, COLOR_UI_ERROR, "Ви не можете звільнити співробітника рівного або вищого рангу.");
                         return Y_HOOKS_BREAK_RETURN_1;
                     }
 
                     Organizations_RevokeMembership(targetPlayer);
-                    SendClientMessage(playerid, COLOR_UI_SUCCESS, "The employee has been dismissed from the organization.");
-                    SendClientMessage(targetPlayer, COLOR_UI_WARNING, "You have been fired from the organization.");
+                    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Співробітника звільнено з організації.");
+                    SendClientMessage(targetPlayer, COLOR_UI_WARNING, "Вас звільнено з організації.");
                     Audit_Log(Character_GetId(playerid), "ORG_FIRE", "ORG", "CHARACTER",
                         0, 0, "Dismissal of an employee of the organization");
                     Internal_LoadMembers(playerid);
@@ -3494,17 +3494,17 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             new const targetPlayer = Internal_FindPlayerByCharId(memberCharId);
             if (targetPlayer == INVALID_PLAYER_ID)
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "The employee must be online.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "Співробітник має бути в мережі.");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
             if (targetPlayer == playerid)
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "You cannot change your own position.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "Ви не можете змінити власну посаду.");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
             if (Utils_GetDistanceBetweenPlayers(playerid, targetPlayer) > STORAGE_INTERACT_DISTANCE)
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "The employee is too far away.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "Співробітник занадто далеко.");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
 
@@ -3521,12 +3521,12 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             new const newOrder = sOrgRanks[orgSlot][rankIndex][E_ORG_RANK_ORDER];
             if (actorOrder <= targetOrder)
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "You cannot promote an employee of equal or higher rank.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "Ви не можете підвищити співробітника рівного або вищого рангу.");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
             if (newOrder >= actorOrder)
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "You cannot assign a position no lower than your own.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "Ви не можете призначити посаду не нижче власної.");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
 
@@ -3536,9 +3536,9 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 sOrgRanks[orgSlot][rankIndex][E_ORG_RANK_DB_ID]);
 
             new msg[192];
-            format(msg, sizeof(msg), "You have been assigned to position: %s.",
+            format(msg, sizeof(msg), "Вас призначено на посаду: %s.",
                 sOrgRanks[orgSlot][rankIndex][E_ORG_RANK_TITLE]);
-            SendClientMessage(playerid, COLOR_UI_SUCCESS, "The employee's position has been updated.");
+            SendClientMessage(playerid, COLOR_UI_SUCCESS, "Посаду співробітника оновлено.");
             SendClientMessage(targetPlayer, COLOR_UI_SUCCESS, msg);
 
             Audit_Log(Character_GetId(playerid), "ORG_PROMOTE", "ORG", "CHARACTER",
@@ -3564,19 +3564,19 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 {
                     sOrgBankAction[playerid] = _:ORG_BANK_ACTION_DEPOSIT;
                     ShowPlayerDialog(playerid, DIALOG_ORG_BANK_AMOUNT, DIALOG_STYLE_INPUT,
-                        "{FFC800}Replenishment of an organization's account",
-                        "Enter the USD amount to transfer from your personal bank account to your organization's account.",
-                        "Translate",
-                        "Cancel");
+                        "{FFC800}Поповнення рахунку організації",
+                        "Введіть суму в USD для переказу з особистого банківського рахунку на рахунок організації.",
+                        "Переказати",
+                        "Скасувати");
                 }
                 case 1:
                 {
                     sOrgBankAction[playerid] = _:ORG_BANK_ACTION_WITHDRAW;
                     ShowPlayerDialog(playerid, DIALOG_ORG_BANK_AMOUNT, DIALOG_STYLE_INPUT,
-                        "{FFC800}Withdrawal of funds from an organization",
-                        "Enter the USD amount to transfer from the organization's account to your personal bank account.",
-                        "Translate",
-                        "Cancel");
+                        "{FFC800}Виведення коштів із рахунку організації",
+                        "Введіть суму в USD для переказу з рахунку організації на ваш особистий банківський рахунок.",
+                        "Переказати",
+                        "Скасувати");
                 }
             }
             return Y_HOOKS_BREAK_RETURN_1;
@@ -3592,20 +3592,20 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             new amount = 0;
             if (!Internal_ParsePositiveInt(inputtext, amount))
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "Enter the correct amount in numbers.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "Введіть коректну суму цифрами.");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
 
             new const orgId = Character_GetOrgId(playerid);
             if (sOrgBankAction[playerid] == _:ORG_BANK_ACTION_DEPOSIT)
             {
-                if (!Banking_DebitAccount(playerid, amount, "Replenishment of an organization's account"))
+                if (!Banking_DebitAccount(playerid, amount, "Поповнення рахунку організації"))
                 {
-                    SendClientMessage(playerid, COLOR_UI_ERROR, "Failed to debit funds from your personal account.");
+                    SendClientMessage(playerid, COLOR_UI_ERROR, "Не вдалося списати кошти з особистого рахунку.");
                     return Y_HOOKS_BREAK_RETURN_1;
                 }
                 Organizations_AddBankBalance(orgId, amount);
-                SendClientMessage(playerid, COLOR_UI_SUCCESS, "The organization's account has been replenished.");
+                SendClientMessage(playerid, COLOR_UI_SUCCESS, "Рахунок організації поповнено.");
                 Audit_Log(Character_GetId(playerid), "ORG_BANK_DEPOSIT", "CHARACTER_BANK", "ORG_BANK",
                     0, amount, "Replenishment of an organization's account");
             }
@@ -3613,16 +3613,16 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             {
                 if (!Organizations_TakeBankBalance(orgId, amount))
                 {
-                    SendClientMessage(playerid, COLOR_UI_ERROR, "There are insufficient funds in the organization's account.");
+                    SendClientMessage(playerid, COLOR_UI_ERROR, "На рахунку організації недостатньо коштів.");
                     return Y_HOOKS_BREAK_RETURN_1;
                 }
-                if (!Banking_CreditAccount(playerid, amount, "Withdrawing funds from an organization"))
+                if (!Banking_CreditAccount(playerid, amount, "Виведення коштів із рахунку організації"))
                 {
                     Organizations_AddBankBalance(orgId, amount);
-                    SendClientMessage(playerid, COLOR_UI_ERROR, "Failed to credit funds to personal account.");
+                    SendClientMessage(playerid, COLOR_UI_ERROR, "Не вдалося зарахувати кошти на особистий рахунок.");
                     return Y_HOOKS_BREAK_RETURN_1;
                 }
-                SendClientMessage(playerid, COLOR_UI_SUCCESS, "The funds have been transferred to your personal account.");
+                SendClientMessage(playerid, COLOR_UI_SUCCESS, "Кошти переказано на ваш особистий рахунок.");
                 Audit_Log(Character_GetId(playerid), "ORG_BANK_WITHDRAW", "ORG_BANK", "CHARACTER_BANK",
                     0, amount, "Withdrawing funds from an organization");
             }
@@ -3642,7 +3642,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             if (!Internal_ParsePositiveInt(inputtext, freq) || freq < 100000 || freq > 999900)
             {
                 SendClientMessage(playerid, COLOR_UI_ERROR,
-                    "The frequency must be an integer between 100000 and 999900 kilohertz.");
+                    "Частота має бути цілим числом від 100000 до 999900 кілогерц.");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
             if (!Internal_CanManageOrganization(playerid, ORG_PERM_RADIO))
@@ -3666,7 +3666,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 
             new freqText[32], msg[160];
             Internal_FormatRadioFreq(freq, freqText, sizeof(freqText));
-            format(msg, sizeof(msg), "The organization's radio frequency is set to: %s.", freqText);
+            format(msg, sizeof(msg), "Радіочастоту організації встановлено на: %s.", freqText);
             SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
             Audit_Log(Character_GetId(playerid), "ORG_RADIO", "ORG", "ORG_RADIO", 0, freq,
                 "Changing an organization's radio frequency");
@@ -3696,7 +3696,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             }
             if (strlen(inputtext) < 3 || strlen(inputtext) >= ORG_NAME_LEN)
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "The name must contain from 3 to 63 characters.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "Назва має містити від 3 до 63 символів.");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
             format(sOrgCreateName[playerid], ORG_NAME_LEN, "%s", inputtext);
@@ -3712,13 +3712,13 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             }
             if (strlen(inputtext) < 2 || strlen(inputtext) >= ORG_TAG_LEN)
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "The tag must contain from 2 to 7 characters.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "Тег має містити від 2 до 7 символів.");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
             if (!Internal_IsValidOrgTag(inputtext))
             {
                 SendClientMessage(playerid, COLOR_UI_ERROR,
-                    "The tag can only contain Latin letters, numbers, hyphens and underscores.");
+                    "Тег може містити лише латинські літери, цифри, дефіс і підкреслення.");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
             format(sOrgCreateTag[playerid], ORG_TAG_LEN, "%s", inputtext);
@@ -3738,7 +3738,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             }
             if (!Character_IsLoaded(playerid) || Survival_IsCuffed(playerid))
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "You cannot requisition equipment right now.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "Зараз ви не можете отримати спорядження.");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
 
@@ -3752,7 +3752,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             new const orgSlot = Organizations_FindByDbId(orgId);
             if (orgSlot < 0 || !Organizations_PlayerHasPermission(playerid, ORG_PERM_ARMORY))
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "Your rank does not hold armory requisition permission.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "Ваша посада не має права на отримання спорядження з арсеналу.");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
 
@@ -3766,7 +3766,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 GetPlayerVirtualWorld(playerid) != sOrgs[orgSlot][E_ORG_ARMORY_VW] ||
                 dist > ORG_ARMORY_INTERACT_RADIUS + 0.5)
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "You moved too far away from the Armory Locker marker.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "Ви відійшли занадто далеко від маркера арсеналу.");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
 
@@ -3774,7 +3774,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             new const layer1 = Character_GetLayer1Slot(playerid);
             if (!Storage_IsValidSlot(vaultSlot) || !Storage_IsValidSlot(layer1))
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "Vault or character inventory container is unavailable.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "Сховище або інвентар персонажа недоступні.");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
 
@@ -3793,7 +3793,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             if (!foundInVault || Storage_GetItemAmount(targetItemSlot) <= 0)
             {
                 SendClientMessage(playerid, COLOR_UI_WARNING,
-                    "That equipment item was already drawn from the organization vault.");
+                    "Цей предмет спорядження вже забрали зі сховища організації.");
                 Internal_OpenOrgArmory(playerid);
                 return Y_HOOKS_BREAK_RETURN_1;
             }
@@ -3804,7 +3804,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 !Organizations_PlayerHasPermission(playerid, ORG_PERM_MANAGE_POINTS))
             {
                 SendClientMessage(playerid, COLOR_UI_ERROR,
-                    "Rank Loadout Restriction: Heavy and tactical weapons require rank order 2 or higher.");
+                    "Обмеження за посадою: важке та тактичне озброєння доступне з 2-го рангу і вище.");
                 Internal_OpenOrgArmory(playerid);
                 return Y_HOOKS_BREAK_RETURN_1;
             }
@@ -3831,7 +3831,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             if (res != STORAGE_RES_OK)
             {
                 SendClientMessage(playerid, COLOR_UI_ERROR,
-                    "Failed to draw item from the armory (check your Layer 1 inventory weight/volume capacity).");
+                    "Не вдалося взяти предмет з арсеналу (перевірте ліміт ваги та об'єму вашого інвентарю).");
                 Internal_OpenOrgArmory(playerid);
                 return Y_HOOKS_BREAK_RETURN_1;
             }
@@ -3842,7 +3842,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             new itemName[64], msg[192], details[160];
             Item_GetName(defId, itemName, sizeof(itemName));
             format(msg, sizeof(msg),
-                "[%s Armory]: Requisitioned 1x %s from the organization vault.",
+                "[Арсенал %s]: Отримано 1x %s зі сховища організації.",
                 sOrgs[orgSlot][E_ORG_TAG], itemName);
             SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
 
@@ -3936,29 +3936,29 @@ CMD:orginvite(playerid, params[])
     new values[2];
     if (Internal_ParseInts(params, values, 2) < 1)
     {
-        SendClientMessage(playerid, COLOR_UI_INFO, "Usage: /orginvite [player id]");
+        SendClientMessage(playerid, COLOR_UI_INFO, "Використання: /orginvite [ID гравця]");
         return 1;
     }
 
     new const targetid = values[0];
     if (targetid < 0 || targetid >= MAX_PLAYERS || !Character_IsLoaded(targetid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "The player was not found online.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Гравця не знайдено в мережі.");
         return 1;
     }
     if (targetid == playerid)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "You can't invite yourself.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Ви не можете запросити самого себе.");
         return 1;
     }
     if (Utils_GetDistanceBetweenPlayers(playerid, targetid) > STORAGE_INTERACT_DISTANCE)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "The player is too far away.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Гравець занадто далеко.");
         return 1;
     }
     if (Character_GetOrgId(targetid) > 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "The player is already a member of another organization.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Гравець уже перебуває в іншій організації.");
         return 1;
     }
 
@@ -3967,7 +3967,7 @@ CMD:orginvite(playerid, params[])
     new const rankIndex = Internal_GetEntryRankIndex(orgSlot);
     if (orgSlot < 0 || rankIndex < 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "There are no configured positions in the organization.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "В організації немає налаштованих посад.");
         return 1;
     }
 
@@ -3979,9 +3979,9 @@ CMD:orginvite(playerid, params[])
     Organizations_GetRankTitle(orgId, rankIndex, rankTitle, sizeof(rankTitle));
 
     new msg[224];
-    format(msg, sizeof(msg), "You have been accepted into the organization \"%s\" for the position %s.", orgName, rankTitle);
+    format(msg, sizeof(msg), "Вас прийнято до організації \"%s\" на посаду %s.", orgName, rankTitle);
     SendClientMessage(targetid, COLOR_UI_SUCCESS, msg);
-    format(msg, sizeof(msg), "The player has been accepted into the organization for the position %s.", rankTitle);
+    format(msg, sizeof(msg), "Гравця прийнято до організації на посаду %s.", rankTitle);
     SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
 
     Audit_Log(Character_GetId(playerid), "ORG_INVITE", "ORG", "CHARACTER",
@@ -4007,40 +4007,40 @@ CMD:orgfire(playerid, params[])
     new values[2];
     if (Internal_ParseInts(params, values, 2) < 1)
     {
-        SendClientMessage(playerid, COLOR_UI_INFO, "Usage: /orgfire [player id]");
+        SendClientMessage(playerid, COLOR_UI_INFO, "Використання: /orgfire [ID гравця]");
         return 1;
     }
 
     new const targetid = values[0];
     if (targetid < 0 || targetid >= MAX_PLAYERS || !Character_IsLoaded(targetid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "The player was not found online.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Гравця не знайдено в мережі.");
         return 1;
     }
     if (targetid == playerid)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "You can't fire yourself.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Ви не можете звільнити самого себе.");
         return 1;
     }
     if (Utils_GetDistanceBetweenPlayers(playerid, targetid) > STORAGE_INTERACT_DISTANCE)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "The player is too far away.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Гравець занадто далеко.");
         return 1;
     }
     if (Character_GetOrgId(targetid) != Character_GetOrgId(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "The player is not a member of your organization.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Гравець не перебуває у вашій організації.");
         return 1;
     }
     if (Organizations_GetPlayerRankOrder(playerid) <= Organizations_GetPlayerRankOrder(targetid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "You cannot fire an employee of equal or higher rank.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Ви не можете звільнити співробітника рівного або вищого рангу.");
         return 1;
     }
 
     Organizations_RevokeMembership(targetid);
-    SendClientMessage(targetid, COLOR_UI_WARNING, "You have been fired from the organization.");
-    SendClientMessage(playerid, COLOR_UI_SUCCESS, "The employee was fired.");
+    SendClientMessage(targetid, COLOR_UI_WARNING, "Вас звільнено з організації.");
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Співробітника звільнено.");
 
     Audit_Log(Character_GetId(playerid), "ORG_FIRE", "ORG", "CHARACTER",
         0, Character_GetId(targetid), "Dismissal of an employee of the organization");
@@ -4125,7 +4125,7 @@ CMD:orgcharter(playerid, params[])
     if (Character_GetOrgId(playerid) != ORG_GOVERNMENT_DB_ID || Organizations_GetPlayerRankOrder(playerid) < 5)
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "Only the current governor of a state can change the charters of factions.");
+            "Лише чинний губернатор штату може змінювати статути фракцій.");
         return 1;
     }
 
@@ -4141,12 +4141,12 @@ CMD:orgcharter(playerid, params[])
     new const enabled = values[2];
     if (!Organizations_IsValid(orgId))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "Organization not found.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Організацію не знайдено.");
         return 1;
     }
     if (flagValue != 1 && flagValue != 2 && flagValue != 4 && flagValue != 8 && flagValue != 16 && flagValue != 32)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "Invalid charter flag.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Некоректний прапор статуту.");
         return 1;
     }
 
@@ -4154,8 +4154,8 @@ CMD:orgcharter(playerid, params[])
 
     new msg[192];
     format(msg, sizeof(msg),
-        "Charter flag of the %d organization #%d %s.",
-        flagValue, orgId, (enabled != 0) ? ("issued") : ("withdrawn"));
+        "Прапор статуту %d організації #%d %s.",
+        flagValue, orgId, (enabled != 0) ? ("видано") : ("відкликано"));
     SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
 
     Audit_Log(Character_GetId(playerid), "ORG_CHARTER", "GOVERNMENT", "ORG",
@@ -4176,7 +4176,7 @@ CMD:orgstatus(playerid, params[])
     if (Character_GetOrgId(playerid) != ORG_GOVERNMENT_DB_ID || Organizations_GetPlayerRankOrder(playerid) < 5)
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "Only the current governor of the state can change the legal status of factions.");
+            "Лише чинний губернатор штату може змінювати юридичний статус фракцій.");
         return 1;
     }
 
@@ -4184,7 +4184,7 @@ CMD:orgstatus(playerid, params[])
     if (Internal_ParseInts(params, values, 2) < 2)
     {
         SendClientMessage(playerid, COLOR_UI_INFO,
-            "Usage: /orgstatus [id] [1-unincorporated, 2-corporation, 3-government agency]");
+            "Використання: /orgstatus [ID] [1 - незареєстрована, 2 - корпорація, 3 - держустанова]");
         return 1;
     }
 
@@ -4192,12 +4192,12 @@ CMD:orgstatus(playerid, params[])
     new const statusValue = values[1];
     if (!Organizations_IsValid(orgId))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "Organization not found.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Організацію не знайдено.");
         return 1;
     }
     if (statusValue < 1 || statusValue > 3)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "Invalid legal status.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Некоректний юридичний статус.");
         return 1;
     }
 
@@ -4205,7 +4205,7 @@ CMD:orgstatus(playerid, params[])
 
     new statusTitle[48], msg[192];
     Organizations_GetStatusTitleRu(E_ORG_LEGAL_STATUS:(statusValue - 1), statusTitle, sizeof(statusTitle));
-    format(msg, sizeof(msg), "The legal status of organization #%d has been changed: %s.", orgId, statusTitle);
+    format(msg, sizeof(msg), "Юридичний статус організації #%d змінено: %s.", orgId, statusTitle);
     SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
 
     Audit_Log(Character_GetId(playerid), "ORG_STATUS", "GOVERNMENT", "ORG",
@@ -4226,33 +4226,33 @@ CMD:orgfreeze(playerid, params[])
     if (!Internal_CanFreezeOrgBank(playerid))
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "Only the Government, FBI or CIA with appropriate authority can freeze an organization's account.");
+            "Заморожувати рахунок організації можуть лише Уряд, FBI або CIA з відповідними повноваженнями.");
         return 1;
     }
 
     new values[2];
     if (Internal_ParseInts(params, values, 2) < 2)
     {
-        SendClientMessage(playerid, COLOR_UI_INFO, "Usage: /orgfreeze [organization id] [1/0]");
+        SendClientMessage(playerid, COLOR_UI_INFO, "Використання: /orgfreeze [ID організації] [1/0]");
         return 1;
     }
 
     new const orgId = values[0];
     if (!Organizations_IsValid(orgId))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "Organization not found.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Організацію не знайдено.");
         return 1;
     }
 
     Organizations_SetBankFrozen(orgId, (values[1] != 0));
 
     new msg[192];
-    format(msg, sizeof(msg), "Organization bank account #%d %s.",
-        orgId, (values[1] != 0) ? ("frozen") : ("defrosted"));
+    format(msg, sizeof(msg), "Банківський рахунок організації #%d %s.",
+        orgId, (values[1] != 0) ? ("заморожено") : ("розморожено"));
     SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
 
-    format(msg, sizeof(msg), "[Finance] Your organization's bank account is %s.",
-        (values[1] != 0) ? ("frozen by decision of the investigation") : ("defrosted"));
+    format(msg, sizeof(msg), "[Фінанси] Банківський рахунок вашої організації %s.",
+        (values[1] != 0) ? ("заморожено за рішенням слідства") : ("розморожено"));
     Organizations_NotifyMembers(orgId, msg);
 
     Audit_Log(Character_GetId(playerid), "ORG_FREEZE", "GOVERNMENT", "ORG_BANK",
@@ -4288,7 +4288,7 @@ CMD:orgsetpoint(playerid, params[])
     }
     if (params[i] == EOS)
     {
-        SendClientMessage(playerid, COLOR_UI_INFO, "Usage: /orgsetpoint [vault|armory]");
+        SendClientMessage(playerid, COLOR_UI_INFO, "Використання: /orgsetpoint [vault|armory]");
         return 1;
     }
     if (!strcmp(params[i], "vault", true))
@@ -4302,7 +4302,7 @@ CMD:orgsetpoint(playerid, params[])
         return 1;
     }
 
-    SendClientMessage(playerid, COLOR_UI_INFO, "Usage: /orgsetpoint [vault|armory]");
+    SendClientMessage(playerid, COLOR_UI_INFO, "Використання: /orgsetpoint [vault|armory]");
     return 1;
 }
 

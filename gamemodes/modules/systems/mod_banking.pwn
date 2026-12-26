@@ -116,10 +116,10 @@ static stock Internal_GetCurrencyNameRu(currency, output[], len = sizeof(output)
 {
     switch (currency)
     {
-        case CURRENCY_USD: format(output, len, "US dollars (USD)");
-        case CURRENCY_EUR: format(output, len, "Euro (EUR)");
-        case CURRENCY_CNY: format(output, len, "Chinese Yuan (CNY)");
-        default:           format(output, len, "Unknown currency");
+        case CURRENCY_USD: format(output, len, "Долари США (USD)");
+        case CURRENCY_EUR: format(output, len, "Євро (EUR)");
+        case CURRENCY_CNY: format(output, len, "Китайський юань (CNY)");
+        default:           format(output, len, "Невідома валюта");
     }
     return 1;
 }
@@ -128,11 +128,11 @@ static stock Internal_GetCashFlagNameRu(cash_flag, output[], len = sizeof(output
 {
     if (cash_flag == CASH_FLAG_DIRTY)
     {
-        format(output, len, "dirty");
+        format(output, len, "брудна");
     }
     else
     {
-        format(output, len, "clean");
+        format(output, len, "чиста");
     }
     return 1;
 }
@@ -415,13 +415,13 @@ static stock Internal_ShowMainMenu(playerid)
     if (hasAccount)
     {
         format(caption, sizeof(caption),
-            "{FFC800}Central Bank of San Andreas {FFFFFF}| Balance: {66CC66}%s",
+            "{FFC800}Центральний банк Сан-Андреасу {FFFFFF}| Баланс: {66CC66}%s",
             balanceStr);
     }
     else
     {
         format(caption, sizeof(caption),
-            "{FFC800}Central Bank of San Andreas {FFFFFF}| Account not opened");
+            "{FFC800}Центральний банк Сан-Андреасу {FFFFFF}| Рахунок не відкрито");
     }
 
     new body[1024];
@@ -430,26 +430,26 @@ static stock Internal_ShowMainMenu(playerid)
 
     if (hasAccount)
     {
-        strcat(body, "Top up your account with cash\n", sizeof(body));
+        strcat(body, "Поповнити рахунок готівкою\n", sizeof(body));
         sBankMenuAction[playerid][actionCount++] = _:BANK_ACTION_DEPOSIT;
-        strcat(body, "Withdraw cash from account\n", sizeof(body));
+        strcat(body, "Зняти готівку з рахунку\n", sizeof(body));
         sBankMenuAction[playerid][actionCount++] = _:BANK_ACTION_WITHDRAW;
-        strcat(body, "Transfer to another client using IBAN\n", sizeof(body));
+        strcat(body, "Переказ іншому клієнту за IBAN\n", sizeof(body));
         sBankMenuAction[playerid][actionCount++] = _:BANK_ACTION_TRANSFER_IBAN;
-        strcat(body, "Physical currency exchange\n", sizeof(body));
+        strcat(body, "Обмін фізичної валюти\n", sizeof(body));
         sBankMenuAction[playerid][actionCount++] = _:BANK_ACTION_EXCHANGE;
-        strcat(body, "Account statement\n", sizeof(body));
+        strcat(body, "Виписка за рахунком\n", sizeof(body));
         sBankMenuAction[playerid][actionCount++] = _:BANK_ACTION_STATEMENT;
-        strcat(body, "Legalize dirty cash through business\n", sizeof(body));
+        strcat(body, "Легалізувати брудну готівку через бізнес\n", sizeof(body));
         sBankMenuAction[playerid][actionCount++] = _:BANK_ACTION_LAUNDER;
-        strcat(body, "Check cash and currency bundles\n", sizeof(body));
+        strcat(body, "Перевірити готівку та валютні пачки\n", sizeof(body));
         sBankMenuAction[playerid][actionCount++] = _:BANK_ACTION_CASH_INFO;
     }
     else
     {
-        strcat(body, "Open a bank account\n", sizeof(body));
+        strcat(body, "Відкрити банківський рахунок\n", sizeof(body));
         sBankMenuAction[playerid][actionCount++] = _:BANK_ACTION_OPEN_ACCOUNT;
-        strcat(body, "Check cash and currency bundles\n", sizeof(body));
+        strcat(body, "Перевірити готівку та валютні пачки\n", sizeof(body));
         sBankMenuAction[playerid][actionCount++] = _:BANK_ACTION_CASH_INFO;
     }
 
@@ -460,8 +460,8 @@ static stock Internal_ShowMainMenu(playerid)
         DIALOG_STYLE_LIST,
         caption,
         body,
-        "Select",
-        "Close");
+        "Обрати",
+        "Закрити");
     return 1;
 }
 
@@ -477,13 +477,13 @@ static stock Internal_ShowExchangeMenu(playerid)
         playerid,
         DIALOG_BANK_EXCHANGE_MENU,
         DIALOG_STYLE_LIST,
-        "{FFC800}Central Bank exchange office",
-        "Buy euros for US dollars (rate 1 EUR = 1.08 USD)\n" \
-        "Sell euros for US dollars (rate 1 EUR = 1.04 USD)\n" \
-        "Buy Chinese yuan for US dollars (rate 1 CNY = 0.15 USD)\n" \
-        "Sell Chinese yuan for US dollars (rate 1 CNY = 0.13 USD)",
-        "Select",
-        "Close");
+        "{FFC800}Обмінний пункт Центрального банку",
+        "Купити євро за долари США (курс 1 EUR = 1.08 USD)\n" \
+        "Продати євро за долари США (курс 1 EUR = 1.04 USD)\n" \
+        "Купити китайські юані за долари США (курс 1 CNY = 0.15 USD)\n" \
+        "Продати китайські юані за долари США (курс 1 CNY = 0.13 USD)",
+        "Обрати",
+        "Закрити");
     return 1;
 }
 
@@ -503,22 +503,22 @@ static stock Internal_ShowCashInfo(playerid)
 
     new body[512];
     format(body, sizeof(body),
-        "{FFC800}Cash in your inventory:{FFFFFF}\n" \
-        "- US dollars (USD), net: {66CC66}%s{FFFFFF}\n" \
-        "- Euro (EUR), net: {66CC66}%s{FFFFFF}\n" \
-        "- Chinese Yuan (CNY), net: {66CC66}%s{FFFFFF}\n" \
-        "- US dollars (USD), dirty: {FFAA00}%s{FFFFFF}\n\n" \
-        "Dirty cash is not accepted at ATMs. They can be legalized through the cash desk of your own legal business.",
+        "{FFC800}Готівка у вашому інвентарі:{FFFFFF}\n" \
+        "- Долари США (USD), чисті: {66CC66}%s{FFFFFF}\n" \
+        "- Євро (EUR), чисті: {66CC66}%s{FFFFFF}\n" \
+        "- Китайський юань (CNY), чисті: {66CC66}%s{FFFFFF}\n" \
+        "- Долари США (USD), брудні: {FFAA00}%s{FFFFFF}\n\n" \
+        "Брудна готівка не приймається в банкоматах. Її можна легалізувати через касу власного легального бізнесу.",
         usdStr, eurStr, cnyStr, dirtyStr);
 
     ShowPlayerDialog(
         playerid,
         DIALOG_BANK_STATEMENT,
         DIALOG_STYLE_MSGBOX,
-        "{FFC800}Cash and currency bundles",
+        "{FFC800}Готівка та валютні пачки",
         body,
-        "Understood",
-        "Close");
+        "Зрозуміло",
+        "Закрити");
     return 1;
 }
 
@@ -529,11 +529,11 @@ static stock Internal_ShowDepositInput(playerid)
         playerid,
         DIALOG_BANK_AMOUNT,
         DIALOG_STYLE_INPUT,
-        "{FFC800}Top up your bank account",
-        "Enter the amount of net USD cash to be deposited into the account.\n" \
-        "Dirty cash is not accepted at the ATM.",
-        "Contribute",
-        "Cancel");
+        "{FFC800}Поповнення банківського рахунку",
+        "Введіть суму чистої готівки USD для внесення на рахунок.\n" \
+        "Брудна готівка в банкоматі не приймається.",
+        "Внести",
+        "Скасувати");
     return 1;
 }
 
@@ -545,17 +545,17 @@ static stock Internal_ShowWithdrawInput(playerid)
 
     new body[256];
     format(body, sizeof(body),
-        "Enter the USD amount for cash withdrawal.\n" \
-        "Available account balance: %s.",
+        "Введіть суму в USD для зняття готівкою.\n" \
+        "Доступний баланс рахунку: %s.",
         balanceStr);
     ShowPlayerDialog(
         playerid,
         DIALOG_BANK_AMOUNT,
         DIALOG_STYLE_INPUT,
-        "{FFC800}Withdraw cash from your account",
+        "{FFC800}Зняття готівки з рахунку",
         body,
-        "Remove",
-        "Cancel");
+        "Зняти",
+        "Скасувати");
     return 1;
 }
 
@@ -566,11 +566,11 @@ static stock Internal_ShowTransferIbanInput(playerid)
         playerid,
         DIALOG_BANK_TRANSFER_IBAN,
         DIALOG_STYLE_INPUT,
-        "{FFC800}Transfer via IBAN",
-        "Enter the recipient's IBAN in the format SA00XXXX00000000.\n" \
-        "Transfers are made in US dollars (USD) only.",
-        "Continue",
-        "Cancel");
+        "{FFC800}Переказ за IBAN",
+        "Введіть IBAN отримувача у форматі SA00XXXX00000000.\n" \
+        "Перекази здійснюються лише в доларах США (USD).",
+        "Далі",
+        "Скасувати");
     return 1;
 }
 
@@ -582,19 +582,19 @@ static stock Internal_ShowTransferAmountInput(playerid)
 
     new body[320];
     format(body, sizeof(body),
-        "Recipient: %s\n" \
-        "Available balance: %s\n\n" \
-        "Enter the transfer amount in USD.",
+        "Отримувач: %s\n" \
+        "Доступний баланс: %s\n\n" \
+        "Введіть суму переказу в USD.",
         sBankTargetIban[playerid],
         balanceStr);
     ShowPlayerDialog(
         playerid,
         DIALOG_BANK_TRANSFER_AMOUNT,
         DIALOG_STYLE_INPUT,
-        "{FFC800}Bank transfer amount",
+        "{FFC800}Сума банківського переказу",
         body,
-        "Translate",
-        "Cancel");
+        "Переказати",
+        "Скасувати");
     return 1;
 }
 
@@ -603,7 +603,7 @@ static stock Internal_ShowStatement(playerid)
     if (!DB_IsConnected())
     {
         SendClientMessage(playerid, COLOR_UI_WARNING,
-            "The statement is temporarily unavailable: there is no connection to the banking database.");
+            "Виписка тимчасово недоступна: немає зв'язку з банківською базою.");
         return 0;
     }
 
@@ -611,7 +611,7 @@ static stock Internal_ShowStatement(playerid)
     if (charId <= 0)
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "Your character ID could not be determined.");
+            "Не вдалося визначити ID вашого персонажа.");
         return 0;
     }
 
@@ -635,34 +635,34 @@ static stock Internal_ExecuteDeposit(playerid, amount)
 {
     if (!Character_HasBankAccount(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "You do not have an open bank account.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "У вас немає відкритого банківського рахунку.");
         return 0;
     }
     if (Character_IsBankFrozen(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "Your bank account has been frozen by a court order or by the FBI.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Ваш банківський рахунок заморожено за рішенням суду або FBI.");
         return 0;
     }
     if (amount <= 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "The replenishment amount must be positive.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Сума поповнення має бути додатною.");
         return 0;
     }
     if (Internal_CountCash(playerid, CURRENCY_USD, CASH_FLAG_CLEAN) < amount)
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "You do not have enough net USD cash to fund your account.");
+            "У вас недостатньо чистої готівки USD для поповнення рахунку.");
         return 0;
     }
     if (!Internal_RemoveCash(playerid, CURRENCY_USD, CASH_FLAG_CLEAN, amount))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "Could not remove cash from inventory.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Не вдалося вилучити готівку з інвентарю.");
         return 0;
     }
-    if (!Banking_CreditAccount(playerid, amount, "Top up your account with cash"))
+    if (!Banking_CreditAccount(playerid, amount, "Поповнення рахунку готівкою"))
     {
         Internal_AddCash(playerid, CURRENCY_USD, CASH_FLAG_CLEAN, amount);
-        SendClientMessage(playerid, COLOR_UI_ERROR, "The bank rejected the top-up transaction.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Банк відхилив операцію поповнення.");
         return 0;
     }
 
@@ -672,7 +672,7 @@ static stock Internal_ExecuteDeposit(playerid, amount)
 
     new msg[192];
     format(msg, sizeof(msg),
-        "You have deposited %s into your bank account. Current balance: %s.",
+        "Ви внесли %s на банківський рахунок. Поточний баланс: %s.",
         amountStr, balanceStr);
     SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
     return 1;
@@ -682,22 +682,22 @@ static stock Internal_ExecuteWithdraw(playerid, amount)
 {
     if (!Character_HasBankAccount(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "You do not have an open bank account.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "У вас немає відкритого банківського рахунку.");
         return 0;
     }
     if (Character_IsBankFrozen(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "Your bank account is frozen. Cash withdrawals are not possible.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Ваш банківський рахунок заморожено. Зняття готівки неможливе.");
         return 0;
     }
     if (amount <= 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "The withdrawal amount must be positive.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Сума зняття має бути додатною.");
         return 0;
     }
     if (Character_GetBankBalanceUsd(playerid) < amount)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "There are insufficient funds in the account to withdraw the specified amount.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "На рахунку недостатньо коштів для зняття вказаної суми.");
         return 0;
     }
 
@@ -710,21 +710,21 @@ static stock Internal_ExecuteWithdraw(playerid, amount)
             (Storage_GetCurrentVolume(layer1Slot) + cashVolumeMl) > Storage_GetMaxVolume(layer1Slot))
         {
             SendClientMessage(playerid, COLOR_UI_ERROR,
-                "There is not enough space in your inventory for this amount of cash.");
+                "В інвентарі недостатньо місця для такої суми готівки.");
             return 0;
         }
     }
 
-    if (!Banking_DebitAccount(playerid, amount, "Withdrawing cash from your account"))
+    if (!Banking_DebitAccount(playerid, amount, "Зняття готівки з рахунку"))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "The bank rejected the withdrawal transaction.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Банк відхилив операцію зняття коштів.");
         return 0;
     }
     if (!Internal_AddCash(playerid, CURRENCY_USD, CASH_FLAG_CLEAN, amount))
     {
-        Banking_CreditAccount(playerid, amount, "Refund after unsuccessful withdrawal");
+        Banking_CreditAccount(playerid, amount, "Повернення після невдалого зняття");
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "Failed to issue cash: inventory is full. The operation has been cancelled.");
+            "Не вдалося видати готівку: інвентар переповнений. Операцію скасовано.");
         return 0;
     }
 
@@ -734,7 +734,7 @@ static stock Internal_ExecuteWithdraw(playerid, amount)
 
     new msg[192];
     format(msg, sizeof(msg),
-        "You withdrew %s in cash. Current balance: %s.",
+        "Ви зняли %s готівкою. Поточний баланс: %s.",
         amountStr, balanceStr);
     SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
     return 1;
@@ -744,17 +744,17 @@ static stock Internal_ExecuteExchange(playerid, fromCurrency, toCurrency, amount
 {
     if (amount <= 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "The exchange amount must be positive.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Сума обміну має бути додатною.");
         return 0;
     }
     if (fromCurrency == toCurrency)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "Choose different currencies to exchange.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Оберіть різні валюти для обміну.");
         return 0;
     }
     if (Internal_CountCash(playerid, fromCurrency, CASH_FLAG_CLEAN) < amount)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "You do not have enough net cash in the selected currency.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "У вас недостатньо чистої готівки у вибраній валюті.");
         return 0;
     }
 
@@ -777,25 +777,25 @@ static stock Internal_ExecuteExchange(playerid, fromCurrency, toCurrency, amount
     }
     else
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "This exchange rate is not supported.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Цей напрямок обміну не підтримується.");
         return 0;
     }
 
     if (targetAmount <= 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "The amount is too small to exchange.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Сума занадто мала для обміну.");
         return 0;
     }
 
     if (!Internal_RemoveCash(playerid, fromCurrency, CASH_FLAG_CLEAN, amount))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "The original currency could not be withdrawn.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Не вдалося списати вихідну валюту.");
         return 0;
     }
     if (!Internal_AddCash(playerid, toCurrency, CASH_FLAG_CLEAN, targetAmount))
     {
         Internal_AddCash(playerid, fromCurrency, CASH_FLAG_CLEAN, amount);
-        SendClientMessage(playerid, COLOR_UI_ERROR, "There is not enough space for the target currency. Exchange cancelled.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Недостатньо місця для цільової валюти. Обмін скасовано.");
         return 0;
     }
 
@@ -807,7 +807,7 @@ static stock Internal_ExecuteExchange(playerid, fromCurrency, toCurrency, amount
 
     new msg[256];
     format(msg, sizeof(msg),
-        "The exchange is completed: %s %s -> %s %s.",
+        "Обмін завершено: %s %s -> %s %s.",
         fromStr, fromName, toStr, toName);
     SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
 
@@ -838,17 +838,17 @@ static stock Internal_ShowLaunderMenu(playerid)
     if (!Character_HasBankAccount(playerid))
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "To legalize dirty cash, an open bank account is required.");
+            "Для легалізації брудної готівки потрібен відкритий банківський рахунок.");
         return 0;
     }
     if (Character_IsBankFrozen(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "Your bank account is frozen: legalization is impossible.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Ваш банківський рахунок заморожено: легалізація неможлива.");
         return 0;
     }
     if (Internal_CountCash(playerid, CURRENCY_USD, CASH_FLAG_DIRTY) <= 0)
     {
-        SendClientMessage(playerid, COLOR_UI_WARNING, "You don't have dirty US dollars cash.");
+        SendClientMessage(playerid, COLOR_UI_WARNING, "У вас немає брудної готівки в доларах США.");
         return 0;
     }
 
@@ -902,7 +902,7 @@ static stock Internal_ShowLaunderMenu(playerid)
     if (rowCount == 0)
     {
         SendClientMessage(playerid, COLOR_UI_WARNING,
-            "There is no legal business near you with a cash register for legalizing cash.");
+            "Поруч немає вашого легального бізнесу з касою для легалізації готівки.");
         return 0;
     }
 
@@ -910,10 +910,10 @@ static stock Internal_ShowLaunderMenu(playerid)
         playerid,
         DIALOG_BANK_LAUNDER_LIST,
         DIALOG_STYLE_LIST,
-        "{FFC800}Legalization of dirty cash through a business cash register",
+        "{FFC800}Легалізація брудної готівки через касу бізнесу",
         dialogBody,
-        "Select",
-        "Cancel");
+        "Обрати",
+        "Скасувати");
     return 1;
 }
 
@@ -921,18 +921,18 @@ static stock Internal_ExecuteLaunder(playerid, enterpriseId, amount)
 {
     if (!Enterprise_IsValid(enterpriseId))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "Business not found.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Бізнес не знайдено.");
         return 0;
     }
     if (Enterprise_GetOwnership(enterpriseId) != ENTERPRISE_OWN_PRIVATE ||
         Enterprise_GetOwnerCharId(enterpriseId) != Character_GetId(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "You do not own this business.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Ви не є власником цього бізнесу.");
         return 0;
     }
     if (!Internal_IsLaunderEnterpriseType(Enterprise_GetType(enterpriseId)))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "This business is not authorized to accept cash.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Цей бізнес не має права приймати готівку для легалізації.");
         return 0;
     }
 
@@ -940,28 +940,28 @@ static stock Internal_ExecuteLaunder(playerid, enterpriseId, amount)
     if (!Enterprise_GetPos(enterpriseId, ex, ey, ez) ||
         !Utils_IsPlayerNearPoint(playerid, BANK_LAUNDER_INTERACT_DISTANCE, ex, ey, ez))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "You are too far from the company's cash desk.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Ви занадто далеко від каси підприємства.");
         return 0;
     }
 
     if (!Character_HasBankAccount(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "You do not have a bank account to deposit net funds.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "У вас немає банківського рахунку для зарахування чистих коштів.");
         return 0;
     }
     if (Character_IsBankFrozen(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "Your bank account is frozen.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Ваш банківський рахунок заморожено.");
         return 0;
     }
     if (amount <= 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "The amount of legalization must be positive.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Сума легалізації має бути додатною.");
         return 0;
     }
     if (Internal_CountCash(playerid, CURRENCY_USD, CASH_FLAG_DIRTY) < amount)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "You don't have enough dirty US dollars cash.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "У вас недостатньо брудної готівки в доларах США.");
         return 0;
     }
 
@@ -979,19 +979,19 @@ static stock Internal_ExecuteLaunder(playerid, enterpriseId, amount)
     new const netAmount = amount - taxAmount;
     if (netAmount <= 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "After paying the tax, the amount to be credited is zero.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Після сплати податку сума до зарахування дорівнює нулю.");
         return 0;
     }
 
     if (!Internal_RemoveCash(playerid, CURRENCY_USD, CASH_FLAG_DIRTY, amount))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "Failed to remove dirty cash from inventory.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Не вдалося вилучити брудну готівку з інвентарю.");
         return 0;
     }
-    if (!Banking_CreditAccount(playerid, netAmount, "Legalization of cash through the company's cash register"))
+    if (!Banking_CreditAccount(playerid, netAmount, "Легалізація готівки через касу підприємства"))
     {
         Internal_AddCash(playerid, CURRENCY_USD, CASH_FLAG_DIRTY, amount);
-        SendClientMessage(playerid, COLOR_UI_ERROR, "The bank rejected the transfer of net funds.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Банк відхилив зарахування чистих коштів.");
         return 0;
     }
 
@@ -1011,7 +1011,7 @@ static stock Internal_ExecuteLaunder(playerid, enterpriseId, amount)
 
     new msg[288];
     format(msg, sizeof(msg),
-        "Legalization completed: %s dirty cash. Tax %d%% (%s) was withheld, %s was credited to the account.",
+        "Легалізацію завершено: %s брудної готівки. Утримано податок %d%% (%s), на рахунок зараховано %s.",
         amountStr, taxPercent, taxStr, netStr);
     SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
 
@@ -1037,11 +1037,11 @@ static stock Internal_ExecuteLaunder(playerid, enterpriseId, amount)
         sBankLaunderAlertSent[enterpriseId] = true;
         new alertText[192];
         format(alertText, sizeof(alertText),
-            "Anomalous daily cash turnover of the enterprise #%d: %d USD. Financial verification required.",
+            "Аномальний денний обіг готівки підприємства #%d: %d USD. Потрібна фінперевірка.",
             Enterprise_GetDbId(enterpriseId), sBankDailyLaunderVolume[enterpriseId]);
         Organizations_SendFinancialAlert(0, Character_GetId(playerid), sBankDailyLaunderVolume[enterpriseId], alertText);
         SendClientMessage(playerid, COLOR_UI_WARNING,
-            "Attention: the increased cash turnover attracted the attention of analysts from the FBI and the Ministry of Finance.");
+            "Увага: підвищений обіг готівки привернув увагу аналітиків FBI та Мінфіну.");
     }
     return 1;
 }
@@ -1050,19 +1050,19 @@ static stock Internal_OpenBankAccount(playerid)
 {
     if (Character_HasBankAccount(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_WARNING, "You already have an open bank account.");
+        SendClientMessage(playerid, COLOR_UI_WARNING, "У вас вже є відкритий банківський рахунок.");
         return 0;
     }
     if (!Internal_IsPlayerNearBankBranch(playerid))
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "You can open an account only at a branch of the Central Bank of San Andreas.");
+            "Відкрити рахунок можна лише у відділенні Центрального банку Сан-Андреасу.");
         return 0;
     }
     if (Character_GetCitizenship(playerid) != CITIZENSHIP_CITIZEN)
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "A bank account is opened only to US citizens with an SSN.");
+            "Банківський рахунок відкривається лише громадянам США з SSN.");
         return 0;
     }
 
@@ -1071,19 +1071,19 @@ static stock Internal_OpenBankAccount(playerid)
     if (ssn[0] == EOS)
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "A valid Social Security Number (SSN) is required to open an account.");
+            "Для відкриття рахунку потрібен дійсний номер соціального страхування (SSN).");
         return 0;
     }
     if (Roles_HasPerk(Character_GetRoleId(playerid), PERK_FIRE_RESIST_50))
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "Your character's religious beliefs prohibit him from using the banking system.");
+            "Релігійні переконання персонажа забороняють користуватися банківською системою.");
         return 0;
     }
     if (!Internal_HasPassportWithSsn(playerid, ssn))
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "To open an account, present a passport with a valid SSN number in the secret Layer 2.");
+            "Для відкриття рахунку потрібен паспорт із дійсним SSN у таємному Шарі 2.");
         return 0;
     }
 
@@ -1120,13 +1120,13 @@ static stock Internal_OpenBankAccount(playerid)
     if (cardIssued)
     {
         format(msg, sizeof(msg),
-            "The bank account has been successfully opened. Your IBAN: %s. Debit card issued in Layer 2.",
+            "Банківський рахунок успішно відкрито. Ваш IBAN: %s. Дебетову картку видано в Шар 2.",
             iban);
     }
     else
     {
         format(msg, sizeof(msg),
-            "The bank account has been successfully opened. Your IBAN: %s. To receive the card, free up space in Layer 2.",
+            "Банківський рахунок успішно відкрито. Ваш IBAN: %s. Щоб отримати картку, звільніть місце в Шарі 2.",
             iban);
     }
     SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
@@ -1260,14 +1260,14 @@ public OnBankStatementLoaded(playerid, sessionToken)
     if (!Bridge_RespOk())
     {
         SendClientMessage(playerid, COLOR_UI_WARNING,
-            "The statement is temporarily unavailable: the banking network did not respond.");
+            "Виписка тимчасово недоступна: банківська мережа не відповіла.");
         return 1;
     }
 
     new rows = Bridge_RespArraySize("rows");
     if (rows <= 0)
     {
-        SendClientMessage(playerid, COLOR_UI_INFO, "There are no bank transactions on your account yet.");
+        SendClientMessage(playerid, COLOR_UI_INFO, "За вашим рахунком ще немає банківських операцій.");
         return 1;
     }
     if (rows > BANK_STATEMENT_MAX_ROWS)
@@ -1277,7 +1277,7 @@ public OnBankStatementLoaded(playerid, sessionToken)
 
     new body[BANK_STATEMENT_BUFFER_LEN];
     body[0] = '\0';
-    strcat(body, "{FFC800}Last banking transactions:{FFFFFF}\n\n", sizeof(body));
+    strcat(body, "{FFC800}Останні банківські операції:{FFFFFF}\n\n", sizeof(body));
 
     for (new r = 0; r < rows; r++)
     {
@@ -1306,10 +1306,10 @@ public OnBankStatementLoaded(playerid, sessionToken)
         playerid,
         DIALOG_BANK_STATEMENT,
         DIALOG_STYLE_MSGBOX,
-        "{FFC800}Bank statement",
+        "{FFC800}Банківська виписка",
         body,
-        "Understood",
-        "Close");
+        "Зрозуміло",
+        "Закрити");
     return 1;
 }
 
@@ -1327,7 +1327,7 @@ public OnBankAccountOpened(playerid, sessionToken, const iban[])
     if (!Bridge_RespOk())
     {
         SendClientMessage(playerid, COLOR_UI_WARNING,
-            "The bank could not confirm your account registration. Visit a branch again later.");
+            "Банк не зміг підтвердити реєстрацію рахунку. Зверніться до відділення пізніше.");
         return 1;
     }
 
@@ -1353,14 +1353,14 @@ public OnBankTransferLookup(playerid, sessionToken, amount, const targetIban[])
     }
     if (!Bridge_RespOk())
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "The banking network is temporarily unavailable.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Банківська мережа тимчасово недоступна.");
         return 1;
     }
 
     if (Bridge_RespArraySize("rows") <= 0)
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "The recipient with the specified IBAN was not found in the banking system.");
+            "Отримувача з указаним IBAN не знайдено в банківській системі.");
         return 1;
     }
 
@@ -1370,27 +1370,27 @@ public OnBankTransferLookup(playerid, sessionToken, amount, const targetIban[])
 
     if (targetCharId <= 0 || targetAccId <= 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "The recipient's bank account is incorrect.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Банківський рахунок отримувача некоректний.");
         return 1;
     }
     if (targetCharId == Character_GetId(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "You cannot transfer money to your own account.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Не можна переказувати кошти на власний рахунок.");
         return 1;
     }
     if (targetFrozen != 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "The recipient's account is frozen. The transfer was rejected.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Рахунок отримувача заморожено. Переказ відхилено.");
         return 1;
     }
     if (Character_IsBankFrozen(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "Your account is frozen. Transfers are not possible.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Ваш рахунок заморожено. Перекази неможливі.");
         return 1;
     }
     if (Character_GetBankBalanceUsd(playerid) < amount)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "There are insufficient funds in your account for the transfer.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "На вашому рахунку недостатньо коштів для переказу.");
         return 1;
     }
 
@@ -1432,7 +1432,7 @@ public OnBankTransferCommitted(playerid, sessionToken, amount, targetCharId, tar
     if (!Bridge_RespOk())
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "The transfer was declined by the bank: insufficient funds or the account is frozen.");
+            "Банк відхилив переказ: недостатньо коштів або рахунок заморожено.");
         return 1;
     }
 
@@ -1445,7 +1445,7 @@ public OnBankTransferCommitted(playerid, sessionToken, amount, targetCharId, tar
 
         new targetMsg[192];
         format(targetMsg, sizeof(targetMsg),
-            "A transfer of %d USD has been credited to your bank account.",
+            "На ваш банківський рахунок надійшов переказ %d USD.",
             amount);
         SendClientMessage(targetPlayer, COLOR_UI_SUCCESS, targetMsg);
     }
@@ -1456,7 +1456,7 @@ public OnBankTransferCommitted(playerid, sessionToken, amount, targetCharId, tar
 
     new msg[224];
     format(msg, sizeof(msg),
-        "Transfer of %s to IBAN %s is complete. Your balance: %s.",
+        "Переказ %s на IBAN %s виконано. Ваш баланс: %s.",
         amountStr, targetIban, balanceStr);
     SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
 
@@ -1561,7 +1561,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             new parsedAmount = 0;
             if (!Internal_ParsePositiveInt(inputtext, parsedAmount))
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "Enter a valid positive amount in numbers.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "Введіть коректну додатну суму цифрами.");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
 
@@ -1572,7 +1572,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             {
                 case BANK_ACTION_DEPOSIT: Internal_ExecuteDeposit(playerid, parsedAmount);
                 case BANK_ACTION_WITHDRAW: Internal_ExecuteWithdraw(playerid, parsedAmount);
-                default: SendClientMessage(playerid, COLOR_UI_ERROR, "Unknown banking transaction.");
+                default: SendClientMessage(playerid, COLOR_UI_ERROR, "Невідома банківська операція.");
             }
             return Y_HOOKS_BREAK_RETURN_1;
         }
@@ -1600,12 +1600,12 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             if (strlen(iban) != BANK_IBAN_LENGTH || iban[0] != 'S' || iban[1] != 'A' || !ibanCharsValid)
             {
                 SendClientMessage(playerid, COLOR_UI_ERROR,
-                    "Invalid IBAN format. Expected 16 characters starting with SA (e.g. SA42LSBK12345678).");
+                    "Некоректний формат IBAN. Очікується 16 символів, починаючи з SA (напр. SA42LSBK12345678).");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
             if (!DB_IsConnected())
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "The banking network is temporarily unavailable.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "Банківська мережа тимчасово недоступна.");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
 
@@ -1625,7 +1625,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             new amount = 0;
             if (!Internal_ParsePositiveInt(inputtext, amount))
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "Enter the correct transfer amount in numbers.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "Введіть коректну суму переказу цифрами.");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
 
@@ -1664,18 +1664,18 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 
             new body[320];
             format(body, sizeof(body),
-                "Enter the amount of dirty cash USD for legalization.\n" \
-                "Available in inventory: %s.\n" \
-                "The tax ranges from 15%% to 25%% depending on the amount.",
+                "Введіть суму брудної готівки USD для легалізації.\n" \
+                "Доступно в інвентарі: %s.\n" \
+                "Податок становить від 15%% до 25%% залежно від суми.",
                 dirtyStr);
             ShowPlayerDialog(
                 playerid,
                 DIALOG_BANK_LAUNDER_AMOUNT,
                 DIALOG_STYLE_INPUT,
-                "{FFC800}Legalization of dirty cash",
+                "{FFC800}Легалізація брудної готівки",
                 body,
-                "Legalize",
-                "Cancel");
+                "Легалізувати",
+                "Скасувати");
             return Y_HOOKS_BREAK_RETURN_1;
         }
 
@@ -1720,17 +1720,17 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             Internal_GetCurrencyNameRu(sBankExchangeFrom[playerid], fromName, sizeof(fromName));
             new body[256];
             format(body, sizeof(body),
-                "Enter the amount in currency %s for exchange.\n" \
-                "The bank carries out the exchange at the current internal rate.",
+                "Введіть суму у валюті %s для обміну.\n" \
+                "Банк здійснює обмін за поточним внутрішнім курсом.",
                 fromName);
             ShowPlayerDialog(
                 playerid,
                 DIALOG_BANK_EXCHANGE_AMOUNT,
                 DIALOG_STYLE_INPUT,
-                "{FFC800}Currency exchange",
+                "{FFC800}Обмін валют",
                 body,
-                "Exchange",
-                "Cancel");
+                "Обміняти",
+                "Скасувати");
             return Y_HOOKS_BREAK_RETURN_1;
         }
 
@@ -1743,7 +1743,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             new amount = 0;
             if (!Internal_ParsePositiveInt(inputtext, amount))
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "Enter the correct exchange amount.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "Введіть коректну суму обміну.");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
             Internal_ExecuteExchange(
@@ -1764,7 +1764,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             new amount = 0;
             if (!Internal_ParsePositiveInt(inputtext, amount))
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "Enter the correct amount of legalization in numbers.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "Введіть коректну суму легалізації цифрами.");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
             Internal_ExecuteLaunder(playerid, sBankLaunderEnterprise[playerid], amount);
@@ -1788,7 +1788,7 @@ CMD:bank(playerid, params[])
     new const nowTick = GetTickCount();
     if ((nowTick - sBankLastCommandTick[playerid]) < BANK_COMMAND_COOLDOWN_MS)
     {
-        SendClientMessage(playerid, COLOR_UI_WARNING, "Not so fast: Wait for the previous operation to complete.");
+        SendClientMessage(playerid, COLOR_UI_WARNING, "Не так швидко: дочекайтеся завершення попередньої операції.");
         return 1;
     }
     sBankLastCommandTick[playerid] = nowTick;
@@ -1818,7 +1818,7 @@ CMD:launder(playerid, params[])
     new const nowTick = GetTickCount();
     if ((nowTick - sBankLastCommandTick[playerid]) < BANK_COMMAND_COOLDOWN_MS)
     {
-        SendClientMessage(playerid, COLOR_UI_WARNING, "Not so fast: Wait for the previous operation to complete.");
+        SendClientMessage(playerid, COLOR_UI_WARNING, "Не так швидко: дочекайтеся завершення попередньої операції.");
         return 1;
     }
     sBankLastCommandTick[playerid] = nowTick;

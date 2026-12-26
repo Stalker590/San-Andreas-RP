@@ -232,11 +232,11 @@ static stock Internal_GetRaceTitleRu(E_CHAR_RACE:race, output[], len = sizeof(ou
 {
     switch (race)
     {
-        case CHAR_RACE_CAUCASIAN: format(output, len, "Caucasian");
-        case CHAR_RACE_AFRO:      format(output, len, "African American");
-        case CHAR_RACE_LATINO:    format(output, len, "Latin American");
-        case CHAR_RACE_ASIAN:     format(output, len, "Asian");
-        default:                  format(output, len, "Caucasian");
+        case CHAR_RACE_CAUCASIAN: format(output, len, "Європеоїд");
+        case CHAR_RACE_AFRO:      format(output, len, "Афроамериканець");
+        case CHAR_RACE_LATINO:    format(output, len, "Латиноамериканець");
+        case CHAR_RACE_ASIAN:     format(output, len, "Азіат");
+        default:                  format(output, len, "Європеоїд");
     }
 }
 
@@ -347,11 +347,11 @@ static stock Internal_ShowWizardStep1Gender(playerid)
         playerid,
         DIALOG_CHAR_SELECT_GENDER,
         DIALOG_STYLE_LIST,
-        "{FFC800}Character Creation (Step 1/4) {FFFFFF}| Gender selection",
-        "{88CCFF}1.{FFFFFF} Male\n" \
-        "{FF88CC}2.{FFFFFF} Female",
-        "Next",
-        "Cancel");
+        "{FFC800}Створення персонажа (Крок 1/4) {FFFFFF}| Вибір статі",
+        "{88CCFF}1.{FFFFFF} Чоловіча\n" \
+        "{FF88CC}2.{FFFFFF} Жіноча",
+        "Далі",
+        "Скасувати");
 }
 
 static stock Internal_ShowWizardStep2Race(playerid)
@@ -361,13 +361,13 @@ static stock Internal_ShowWizardStep2Race(playerid)
         playerid,
         DIALOG_CHAR_SELECT_RACE,
         DIALOG_STYLE_LIST,
-        "{FFC800}Character Creation (Step 2/4) {FFFFFF}| Ethnic origin",
-        "{FFFFFF}1. Caucasian\n" \
-        "{FFFFFF}2. African American\n" \
-        "{FFFFFF}3. Latin American\n" \
-        "{FFFFFF}4. Asian",
-        "Next",
-        "Back");
+        "{FFC800}Створення персонажа (Крок 2/4) {FFFFFF}| Етнічне походження",
+        "{FFFFFF}1. Європеоїд\n" \
+        "{FFFFFF}2. Афроамериканець\n" \
+        "{FFFFFF}3. Латиноамериканець\n" \
+        "{FFFFFF}4. Азіат",
+        "Далі",
+        "Назад");
 }
 
 static stock Internal_ShowWizardStep3Skin(playerid)
@@ -382,10 +382,10 @@ static stock Internal_ShowWizardStep3Skin(playerid)
 
     new body[512];
     format(body, sizeof(body),
-        "{FFC800}Automatic canonical image of the selected role{FFFFFF}\n" \
-        "Casual clothing set No. 1 (Skin ID %d)\n" \
-        "Casual clothing set No. 2 (Skin ID %d)\n" \
-        "Casual clothing set No. 3 (Skin ID %d)",
+        "{FFC800}Автоматичний канонічний образ обраної ролі{FFFFFF}\n" \
+        "Повсякденний комплект одягу №1 (Skin ID %d)\n" \
+        "Повсякденний комплект одягу №2 (Skin ID %d)\n" \
+        "Повсякденний комплект одягу №3 (Skin ID %d)",
         sCasualSkins[genderIdx][raceIdx][0],
         sCasualSkins[genderIdx][raceIdx][1],
         sCasualSkins[genderIdx][raceIdx][2]);
@@ -394,10 +394,10 @@ static stock Internal_ShowWizardStep3Skin(playerid)
         playerid,
         DIALOG_CHAR_SELECT_SKIN,
         DIALOG_STYLE_LIST,
-        "{FFC800}Character Creation (Step 3/4) {FFFFFF}| Starting appearance",
+        "{FFC800}Створення персонажа (Крок 3/4) {FFFFFF}| Стартова зовнішність",
         body,
-        "Next",
-        "Back");
+        "Далі",
+        "Назад");
 }
 
 static stock Internal_ShowWizardStep4RoleList(playerid)
@@ -421,10 +421,10 @@ static stock Internal_ShowWizardStep4RoleList(playerid)
         playerid,
         DIALOG_CHAR_SELECT_ROLE_LIST,
         DIALOG_STYLE_TABLIST_HEADERS,
-        "{FFC800}Character Creation (Step 4/4) {FFFFFF}| Choose from 25 starting roles",
+        "{FFC800}Створення персонажа (Крок 4/4) {FFFFFF}| Вибір з 25 стартових ролей",
         sRoleListDialogBuffer,
-        "Select",
-        "Back");
+        "Обрати",
+        "Назад");
 }
 
 static stock Internal_ShowWizardStep5ConfirmRole(playerid, role_id)
@@ -444,13 +444,13 @@ static stock Internal_ShowWizardStep5ConfirmRole(playerid, role_id)
 
     new fullDialog[1792];
     format(fullDialog, sizeof(fullDialog),
-        "{FFFFFF}Character name: {FFC800}%s{FFFFFF} | Gender: %s | Origin: %s\n" \
-        "Fixed starting level: {88CCFF}1 level {FFFFFF} | Age according to the formula (17 + Level): {88CCFF}18 years {FFFFFF} | Skin ID: {88CCFF}%d{FFFFFF}\n" \
+        "{FFFFFF}Ім'я персонажа: {FFC800}%s{FFFFFF} | Стать: %s | Походження: %s\n" \
+        "Фіксований стартовий рівень: {88CCFF}1 рівень{FFFFFF} | Вік за формулою (17 + Рівень): {88CCFF}18 років{FFFFFF} | Skin ID: {88CCFF}%d{FFFFFF}\n" \
         "--------------------------------------------------------------------------------\n" \
         "%s\n" \
-        "{AFAFAF}Confirm the choice of role for character creation and spawn in the game world.{FFFFFF}",
+        "{AFAFAF}Підтвердіть вибір ролі для створення персонажа та появи в ігровому світі.{FFFFFF}",
         sCharacters[playerid][E_CHAR_RP_NAME],
-        (sCharacters[playerid][E_CHAR_GENDER_VAL] == CHAR_GENDER_FEMALE) ? ("Female") : ("Male"),
+        (sCharacters[playerid][E_CHAR_GENDER_VAL] == CHAR_GENDER_FEMALE) ? ("Жіноча") : ("Чоловіча"),
         raceName,
         resolvedSkin,
         roleCard);
@@ -459,10 +459,10 @@ static stock Internal_ShowWizardStep5ConfirmRole(playerid, role_id)
         playerid,
         DIALOG_CHAR_CONFIRM_ROLE,
         DIALOG_STYLE_MSGBOX,
-        "{FFC800}SAN ANDREAS RP {FFFFFF}| Confirmation of biography and starting role",
+        "{FFC800}SAN ANDREAS RP {FFFFFF}| Підтвердження біографії та стартової ролі",
         fullDialog,
-        "Select",
-        "Back");
+        "Обрати",
+        "Назад");
 }
 
 // =============================================================================
@@ -717,7 +717,7 @@ public OnAccountAuthenticated(playerid, bool:isNewRegistration)
     else
     {
         SendClientMessage(playerid, COLOR_UI_INFO,
-            "Choose your character's gender, origin, appearance, and one of 25 starting roles.");
+            "Оберіть стать, походження, зовнішність та одну з 25 стартових ролей персонажа.");
         Internal_ShowWizardStep1Gender(playerid);
     }
     return 1;
@@ -735,7 +735,7 @@ public OnCharacterQueryLoaded(playerid, sessionToken)
     if (!Bridge_RespOk() || rows <= 0 || Bridge_RespArrayGetInt("rows", 0, "is_ck_dead", 0) != 0)
     {
         SendClientMessage(playerid, COLOR_UI_INFO,
-            "You don't have an active character yet. Complete the short hero creation questionnaire.");
+            "У вас ще немає активного персонажа. Пройдіть коротку анкету створення героя.");
         Internal_ShowWizardStep1Gender(playerid);
         return 1;
     }
@@ -1275,7 +1275,7 @@ stock Character_UndressToUnderwear(playerid, bool:notify = true)
     if (notify && IsPlayerConnected(playerid))
     {
         SendClientMessage(playerid, COLOR_UI_WARNING,
-            "[Wardrobe]: The worn set of clothes is removed. You were left in your underwear.");
+            "[Гардероб]: Надітий комплект одягу знято. Ви залишилися у спідній білизні.");
     }
     return 1;
 }
@@ -1328,7 +1328,7 @@ public OnStorageLostEquippedClothing(src_slot, item_slot, dst_slot)
     if (IsPlayerConnected(srcPlayer))
     {
         SendClientMessage(srcPlayer, COLOR_UI_WARNING,
-            "[Wardrobe]: A set of clothes has left your inventory. You were left in your underwear.");
+            "[Гардероб]: Комплект одягу покинув ваш інвентар. Ви залишилися у спідній білизні.");
     }
     return 1;
 }
@@ -1431,7 +1431,7 @@ stock Character_WearOutfitItem(playerid, item_slot)
     if (!Internal_DoesStorageBelongToPlayer(playerid, Storage_GetItemStorageSlot(item_slot)))
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Wardrobe]: This set of clothes is not in your inventory.");
+            "[Гардероб]: Цього комплекту одягу немає у вашому інвентарі.");
         return 0;
     }
 
@@ -1443,7 +1443,7 @@ stock Character_WearOutfitItem(playerid, item_slot)
         sCharacters[playerid][E_CHAR_EQUIPPED_OUTFIT_DB_ID] = 0;
         Internal_ApplyPlayerSkin(playerid, Character_GetUnderwearSkin(playerid), true);
         SendClientMessage(playerid, COLOR_UI_INFO,
-            "[Wardrobe]: You took off your set of clothes and put them in your bag.");
+            "[Гардероб]: Ви зняли комплект одягу та поклали його до сумки.");
         return 1;
     }
 
@@ -1461,7 +1461,7 @@ stock Character_WearOutfitItem(playerid, item_slot)
     Internal_ApplyPlayerSkin(playerid, skinId, true);
 
     SendClientMessage(playerid, COLOR_UI_SUCCESS,
-        "[Wardrobe]: You are wearing the selected set of clothes. It is marked with the status \"Equipped\".");
+        "[Гардероб]: Ви одягли обраний комплект одягу. Його позначено статусом \"Одягнено\".");
     return 1;
 }
 
@@ -2357,7 +2357,7 @@ timer Character_InventorySyncTimer[500](playerid, expectedToken, attempt)
         Character_SyncInventorySkin(playerid, true);
         Character_SyncLayer1Weapons(playerid);
         SendClientMessage(playerid, COLOR_UI_WARNING,
-            "[Inventory]: Loading took too long. Check your connection and sign in again.");
+            "[Інвентар]: Завантаження тривало занадто довго. Перевірте з'єднання та увійдіть знову.");
         return;
     }
 
@@ -2416,13 +2416,13 @@ stock Character_SpawnPlayerInWorld(playerid, bool:isFirstCreation = false)
         if (sCharacters[playerid][E_CHAR_SSN][0] != EOS)
             format(ssnDisplay, sizeof(ssnDisplay), "%s", sCharacters[playerid][E_CHAR_SSN]);
         else
-            format(ssnDisplay, sizeof(ssnDisplay), "Missing");
+            format(ssnDisplay, sizeof(ssnDisplay), "Відсутній");
 
         new msg[160];
         SendClientMessage(playerid, COLOR_SERVER_GOLD,
             "==========================================================================");
         format(msg, sizeof(msg),
-            "Character %s has been created successfully! Role: \"%s\" | Age: %d years (Level %d).",
+            "Персонажа %s успішно створено! Роль: \"%s\" | Вік: %d років (Рівень %d).",
             sCharacters[playerid][E_CHAR_RP_NAME],
             roleName,
             Character_GetAge(playerid),
@@ -2430,14 +2430,14 @@ stock Character_SpawnPlayerInWorld(playerid, bool:isFirstCreation = false)
         SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
 
         format(msg, sizeof(msg),
-            "Status: %s | SSN: %s | Cash: %s | Bank: %s.",
-            (sCharacters[playerid][E_CHAR_CITIZENSHIP] == CITIZENSHIP_CITIZEN) ? ("US citizen") : ("Immigrant"),
+            "Статус: %s | SSN: %s | Готівка: %s | Банк: %s.",
+            (sCharacters[playerid][E_CHAR_CITIZENSHIP] == CITIZENSHIP_CITIZEN) ? ("Громадянин США") : ("Іммігрант"),
             ssnDisplay,
             cashStr,
             bankStr);
         SendClientMessage(playerid, COLOR_UI_INFO, msg);
         SendClientMessage(playerid, COLOR_UI_INFO,
-            "Use /stats to view your passport and status, /skills for the skills matrix.");
+            "Використовуйте /stats для перегляду паспорта та статусу, /skills — для матриці навичок.");
         SendClientMessage(playerid, COLOR_SERVER_GOLD,
             "==========================================================================");
     }
@@ -2461,12 +2461,12 @@ stock Character_ShowStatsDialog(playerid)
     if (sCharacters[playerid][E_CHAR_SSN][0] != EOS)
         format(ssnDisplay, sizeof(ssnDisplay), "%s", sCharacters[playerid][E_CHAR_SSN]);
     else
-        format(ssnDisplay, sizeof(ssnDisplay), "Not assigned");
+        format(ssnDisplay, sizeof(ssnDisplay), "Не присвоєно");
 
     if (sCharacters[playerid][E_CHAR_BANK_IBAN][0] != EOS)
         format(ibanDisplay, sizeof(ibanDisplay), "%s", sCharacters[playerid][E_CHAR_BANK_IBAN]);
     else
-        format(ibanDisplay, sizeof(ibanDisplay), "No account");
+        format(ibanDisplay, sizeof(ibanDisplay), "Немає рахунку");
 
     new const layer1Slot = sCharacters[playerid][E_CHAR_LAYER1_SLOT];
     new const layer2Slot = sCharacters[playerid][E_CHAR_LAYER2_SLOT];
@@ -2478,30 +2478,30 @@ stock Character_ShowStatsDialog(playerid)
 
     new body[1280];
     format(body, sizeof(body),
-        "{FFC800}1. Legal profile and biography:{FFFFFF}\n" \
-        "- First and Last Name: {88CCFF}%s{FFFFFF} (Character ID: %d)\n" \
-        "- Level in the state: {66CC66}%d level {FFFFFF} (Progress: %d / %d sec.) | Age: {66CC66}%d years {FFFFFF}\n" \
-        "- Gender: %s | Origin: %s | Starting role: {FFC800}%s (#%d){FFFFFF}\n" \
-        "- Citizenship: %s | SSN: {88CCFF}%s{FFFFFF}\n" \
-        "- Wanted level: {FF4444}%d / 100{FFFFFF} (Decreased after: %d sec.)\n\n" \
-        "{FFC800}2. Finance and Banking:{FFFFFF}\n" \
-        "- Cash in Pockets (USD): {66CC66}%s{FFFFFF}\n" \
-        "- Bank account IBAN: {88CCFF}%s{FFFFFF} | Balance: {66CC66}%s{FFFFFF}\n" \
-        "- Credit debt: {FFAA00}%s{FFFFFF}\n\n" \
-        "{FFC800}3. Physiology and double-layer storage:{FFFFFF}\n" \
-        "- Health: %.1f HP | Armor: %.1f%% | Hunger: %.1f%% | Thirst: %.1f%% | Stress: %.1f%%\n" \
-        "- Layer 1 (Outer): {88CCFF}%d.%02d / %d.%02d kg{FFFFFF} | Layer 2 (Secret): {88CCFF}%d.%02d / %d.%02d kg{FFFFFF}",
+        "{FFC800}1. Правовий профіль та біографія:{FFFFFF}\n" \
+        "- Ім'я та прізвище: {88CCFF}%s{FFFFFF} (ID персонажа: %d)\n" \
+        "- Рівень у штаті: {66CC66}%d рівень{FFFFFF} (Прогрес: %d / %d сек.) | Вік: {66CC66}%d років{FFFFFF}\n" \
+        "- Стать: %s | Походження: %s | Стартова роль: {FFC800}%s (#%d){FFFFFF}\n" \
+        "- Громадянство: %s | SSN: {88CCFF}%s{FFFFFF}\n" \
+        "- Рівень розшуку: {FF4444}%d / 100{FFFFFF} (Зниження через: %d сек.)\n\n" \
+        "{FFC800}2. Фінанси та банкінг:{FFFFFF}\n" \
+        "- Готівка в кишенях (USD): {66CC66}%s{FFFFFF}\n" \
+        "- Банківський рахунок IBAN: {88CCFF}%s{FFFFFF} | Баланс: {66CC66}%s{FFFFFF}\n" \
+        "- Кредитна заборгованість: {FFAA00}%s{FFFFFF}\n\n" \
+        "{FFC800}3. Фізіологія та двошарове сховище:{FFFFFF}\n" \
+        "- Здоров'я: %.1f HP | Броня: %.1f%% | Голод: %.1f%% | Спрага: %.1f%% | Стрес: %.1f%%\n" \
+        "- Шар 1 (Зовнішній): {88CCFF}%d.%02d / %d.%02d кг{FFFFFF} | Шар 2 (Потайний): {88CCFF}%d.%02d / %d.%02d кг{FFFFFF}",
         sCharacters[playerid][E_CHAR_RP_NAME],
         sCharacters[playerid][E_CHAR_DB_ID],
         sCharacters[playerid][E_CHAR_LEVEL],
         sCharacters[playerid][E_CHAR_EXP_SECONDS],
         LEVEL_UP_ACTIVE_SECONDS,
         Character_GetAge(playerid),
-        (sCharacters[playerid][E_CHAR_GENDER_VAL] == CHAR_GENDER_FEMALE) ? ("Female") : ("Male"),
+        (sCharacters[playerid][E_CHAR_GENDER_VAL] == CHAR_GENDER_FEMALE) ? ("Жіноча") : ("Чоловіча"),
         raceName,
         roleName,
         sCharacters[playerid][E_CHAR_ROLE_ID],
-        (sCharacters[playerid][E_CHAR_CITIZENSHIP] == CITIZENSHIP_CITIZEN) ? ("US citizen") : ("Immigrant"),
+        (sCharacters[playerid][E_CHAR_CITIZENSHIP] == CITIZENSHIP_CITIZEN) ? ("Громадянин США") : ("Іммігрант"),
         ssnDisplay,
         sCharacters[playerid][E_CHAR_WANTED_LEVEL],
         WARRANT_DECAY_ACTIVE_SECONDS - sCharacters[playerid][E_CHAR_ACTIVE_PLAY_SECONDS],
@@ -2523,10 +2523,10 @@ stock Character_ShowStatsDialog(playerid)
         playerid,
         DIALOG_CHAR_STATS_VIEW,
         DIALOG_STYLE_MSGBOX,
-        "{FFC800}SAN ANDREAS RP {FFFFFF}| Personal file and character statistics",
+        "{FFC800}SAN ANDREAS RP {FFFFFF}| Особова справа та статистика персонажа",
         body,
         "Skills",
-        "Close");
+        "Закрити");
     return 1;
 }
 
@@ -2697,7 +2697,7 @@ task Character_SecondProgressionTask[1000]()
 
             new msg[144];
             format(msg, sizeof(msg),
-                "Congratulations! You have lived another year in the state of San Andreas. Your level: %d (Age: %d years).",
+                "Вітаємо! Ви прожили ще один рік у штаті Сан-Андреас. Ваш рівень: %d (Вік: %d років).",
                 sCharacters[playerid][E_CHAR_LEVEL],
                 Character_GetAge(playerid));
             SendClientMessage(playerid, COLOR_SERVER_GOLD, msg);
@@ -2822,7 +2822,7 @@ CMD:stats(playerid, params[])
     if (!Character_IsLoaded(playerid))
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "Your character has not yet been loaded. Complete authorization or hero creation.");
+            "Вашого персонажа ще не завантажено. Завершіть авторизацію або створення героя.");
         return 1;
     }
     Character_ShowStatsDialog(playerid);
@@ -2835,7 +2835,7 @@ CMD:roleinfo(playerid, params[])
     if (!Character_IsLoaded(playerid))
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "First complete character creation.");
+            "Спочатку завершіть створення персонажа.");
         return 1;
     }
 
@@ -2845,9 +2845,9 @@ CMD:roleinfo(playerid, params[])
         playerid,
         DIALOG_CHAR_ROLE_INFO,
         DIALOG_STYLE_MSGBOX,
-        "{FFC800}SAN ANDREAS RP {FFFFFF}| Description of your starting role",
+        "{FFC800}SAN ANDREAS RP {FFFFFF}| Опис вашої стартової ролі",
         card,
-        "Close",
+        "Закрити",
         "");
     return 1;
 }

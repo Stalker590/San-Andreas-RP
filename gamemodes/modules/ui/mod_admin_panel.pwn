@@ -644,8 +644,8 @@ static stock bool:AdminPanel_Require(playerid, E_ADMIN_PERM:perm, const action[]
     {
         return true;
     }
-    SendClientMessage(playerid, COLOR_UI_ERROR, "Insufficient rights for this action.");
-    Admin_LogDenied(playerid, action, "RBAC failure: insufficient rights");
+    SendClientMessage(playerid, COLOR_UI_ERROR, "Недостатньо прав для цієї дії.");
+    Admin_LogDenied(playerid, action, "Відмова RBAC: недостатньо прав");
     return false;
 }
 
@@ -689,12 +689,12 @@ static stock bool:AdminPanel_ValidTarget(playerid, target)
 {
     if (target < 0 || target >= MAX_PLAYERS || target == INVALID_PLAYER_ID)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "The player was not found or has already left the game.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Гравця не знайдено або він уже вийшов із гри.");
         return false;
     }
     if (!IsPlayerConnected(target) || !Character_IsLoaded(target))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "The player has not yet loaded a character.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Гравець ще не завантажив персонажа.");
         return false;
     }
     return true;
@@ -790,17 +790,17 @@ static stock AdminPanel_GetItemCategoryTitle(E_ITEM_CATEGORY:cat, output[], len 
 {
     switch (cat)
     {
-        case ITEM_CAT_NONE:              format(output, len, "All Items (1..114)");
-        case ITEM_CAT_MELEE:             format(output, len, "Melee Weapons & Tools");
-        case ITEM_CAT_FIREARM:           format(output, len, "Firearms & Rifles");
-        case ITEM_CAT_HEAVY_THROWABLE:   format(output, len, "Heavy Ordnance & Throwables");
-        case ITEM_CAT_GEAR_ELECTRONICS:  format(output, len, "Gear, Ammo, Armor & Mods");
-        case ITEM_CAT_MEDICAL_FOOD:      format(output, len, "Medical Supplies, Food & Drink");
-        case ITEM_CAT_ILLEGAL:           format(output, len, "Narcotics & Contraband");
-        case ITEM_CAT_DOCUMENT_CURRENCY: format(output, len, "Documents, Keys & Cash");
-        case ITEM_CAT_RAW:               format(output, len, "Tier 0 Raw Materials");
-        case ITEM_CAT_INTERMEDIATE:      format(output, len, "Tier 1 Factory Components");
-        default:                         format(output, len, "Miscellaneous");
+        case ITEM_CAT_NONE:              format(output, len, "Усі предмети (1..114)");
+        case ITEM_CAT_MELEE:             format(output, len, "Холодна зброя та інструменти");
+        case ITEM_CAT_FIREARM:           format(output, len, "Вогнепальна зброя та гвинтівки");
+        case ITEM_CAT_HEAVY_THROWABLE:   format(output, len, "Важка та метальна зброя");
+        case ITEM_CAT_GEAR_ELECTRONICS:  format(output, len, "Спорядження, набої, броня та моди");
+        case ITEM_CAT_MEDICAL_FOOD:      format(output, len, "Медикаменти, їжа та напої");
+        case ITEM_CAT_ILLEGAL:           format(output, len, "Наркотики та контрабанда");
+        case ITEM_CAT_DOCUMENT_CURRENCY: format(output, len, "Документи, ключі та готівка");
+        case ITEM_CAT_RAW:               format(output, len, "Сировина (Рівень 0)");
+        case ITEM_CAT_INTERMEDIATE:      format(output, len, "Заводські компоненти (Рівень 1)");
+        default:                         format(output, len, "Різне");
     }
     return 1;
 }
@@ -809,16 +809,16 @@ static stock AdminPanel_GetVehicleClassTitle(E_ADMIN_VEH_CLASS:vclass, output[],
 {
     switch (vclass)
     {
-        case ADMIN_VCLASS_ALL:           format(output, len, "All Vehicles (400..611)");
-        case ADMIN_VCLASS_SPORTS:        format(output, len, "Sports & Muscle Cars");
-        case ADMIN_VCLASS_SEDANS:        format(output, len, "Sedans, Coupes & Lowriders");
-        case ADMIN_VCLASS_SUVS_PICKUPS:  format(output, len, "SUVs, Off-Road & Pickups");
-        case ADMIN_VCLASS_TRUCKS_VANS:   format(output, len, "Heavy Trucks, Vans & Industrial");
-        case ADMIN_VCLASS_BIKES:         format(output, len, "Motorcycles, Quads & Bicycles");
-        case ADMIN_VCLASS_EMERGENCY_GOV: format(output, len, "Emergency, Police & Military");
-        case ADMIN_VCLASS_AIRCRAFT:      format(output, len, "Aircraft & Helicopters");
-        case ADMIN_VCLASS_BOATS_TRAINS:  format(output, len, "Boats & Rail");
-        default:                         format(output, len, "All Vehicles");
+        case ADMIN_VCLASS_ALL:           format(output, len, "Увесь транспорт (400..611)");
+        case ADMIN_VCLASS_SPORTS:        format(output, len, "Спорткари та маслкари");
+        case ADMIN_VCLASS_SEDANS:        format(output, len, "Седани, купе та лоурайдери");
+        case ADMIN_VCLASS_SUVS_PICKUPS:  format(output, len, "Позашляховики та пікапи");
+        case ADMIN_VCLASS_TRUCKS_VANS:   format(output, len, "Вантажівки, фургони та спецтехніка");
+        case ADMIN_VCLASS_BIKES:         format(output, len, "Мотоцикли, квадроцикли та велосипеди");
+        case ADMIN_VCLASS_EMERGENCY_GOV: format(output, len, "Екстрені, поліція та військові");
+        case ADMIN_VCLASS_AIRCRAFT:      format(output, len, "Літаки та гелікоптери");
+        case ADMIN_VCLASS_BOATS_TRAINS:  format(output, len, "Човни та залізниця");
+        default:                         format(output, len, "Увесь транспорт");
     }
     return 1;
 }
@@ -827,7 +827,7 @@ static stock AdminPanel_GetGtaVehicleName(model_id, output[], len = sizeof(outpu
 {
     if (model_id < ADMIN_VEHICLE_MODEL_MIN || model_id > ADMIN_VEHICLE_MODEL_MAX)
     {
-        format(output, len, "Unknown Vehicle (%d)", model_id);
+        format(output, len, "Невідомий транспорт (%d)", model_id);
         return 0;
     }
     format(output, len, "%s", sGtaVehicleModels[model_id - ADMIN_VEHICLE_MODEL_MIN][E_GVM_NAME]);
@@ -1071,14 +1071,14 @@ static stock AdminPanel_ShowSpawnCategories(playerid, E_ADMIN_SPAWN_KIND:kind, t
     AdminPanel_ResetDialogMap(playerid);
     new body[MAX_ADMIN_DIALOG_BUFFER];
     body[0] = EOS;
-    strcat(body, "Category / Action\tDetails & Count\n", sizeof(body));
+    strcat(body, "Категорія / Дія\tОпис і кількість\n", sizeof(body));
 
     AdminPanel_AddDialogMapRow(playerid, body, sizeof(body), ADMIN_MAP_SEARCH_ROW,
-        "[ Search by ID or Name... ]\tInstant lookup across catalog\n");
+        "[ Пошук за ID або назвою... ]\tШвидкий пошук у каталозі\n");
 
     new targetRow[160];
-    format(targetRow, sizeof(targetRow), "[ Target Player: %s (ID %d)%s ]\tClick to select another online player\n",
-        targetName, target, (target == playerid) ? (" [Self]") : (""));
+    format(targetRow, sizeof(targetRow), "[ Ціль: %s (ID %d)%s ]\tНатисніть, щоб обрати іншого гравця\n",
+        targetName, target, (target == playerid) ? (" [Себе]") : (""));
     AdminPanel_AddDialogMapRow(playerid, body, sizeof(body), ADMIN_MAP_CHANGE_TARGET, targetRow);
 
     if (kind == ADMIN_SPAWN_KIND_ITEM)
@@ -1112,14 +1112,14 @@ static stock AdminPanel_ShowSpawnCategories(playerid, E_ADMIN_SPAWN_KIND:kind, t
 
             new catTitle[64], rowLine[160];
             AdminPanel_GetItemCategoryTitle(cat, catTitle, sizeof(catTitle));
-            format(rowLine, sizeof(rowLine), "%s\t%d items\n", catTitle, count);
+            format(rowLine, sizeof(rowLine), "%s\t%d шт.\n", catTitle, count);
             AdminPanel_AddDialogMapRow(playerid, body, sizeof(body), _:cat, rowLine);
         }
 
         new title[128];
-        format(title, sizeof(title), "Item Spawner Catalog - Target: %s (ID %d)", targetName, target);
+        format(title, sizeof(title), "Каталог предметів - Ціль: %s (ID %d)", targetName, target);
         ShowPlayerDialog(playerid, DIALOG_ADMIN_SPAWN_CATEGORIES, DIALOG_STYLE_TABLIST_HEADERS,
-            title, body, "Select", "Back");
+            title, body, "Обрати", "Назад");
     }
     else
     {
@@ -1136,14 +1136,14 @@ static stock AdminPanel_ShowSpawnCategories(playerid, E_ADMIN_SPAWN_KIND:kind, t
 
             new classTitle[64], rowLine[160];
             AdminPanel_GetVehicleClassTitle(E_ADMIN_VEH_CLASS:vc, classTitle, sizeof(classTitle));
-            format(rowLine, sizeof(rowLine), "%s\t%d models\n", classTitle, count);
+            format(rowLine, sizeof(rowLine), "%s\t%d мод.\n", classTitle, count);
             AdminPanel_AddDialogMapRow(playerid, body, sizeof(body), vc, rowLine);
         }
 
         new title[128];
-        format(title, sizeof(title), "Vehicle Spawner Catalog - Target: %s (ID %d)", targetName, target);
+        format(title, sizeof(title), "Каталог транспорту - Ціль: %s (ID %d)", targetName, target);
         ShowPlayerDialog(playerid, DIALOG_ADMIN_SPAWN_CATEGORIES, DIALOG_STYLE_TABLIST_HEADERS,
-            title, body, "Select", "Back");
+            title, body, "Обрати", "Назад");
     }
     return 1;
 }
@@ -1182,7 +1182,7 @@ static stock AdminPanel_ShowSpawnCatalogPage(playerid)
 
     if (totalMatched == 0)
     {
-        SendClientMessage(playerid, COLOR_UI_WARNING, "No matching catalog entries found. Resetting search filter.");
+        SendClientMessage(playerid, COLOR_UI_WARNING, "Записів у каталозі не знайдено. Фільтр пошуку скинуто.");
         sAdminSpawnDraft[playerid][E_ASD_SEARCH_QUERY][0] = EOS;
         return AdminPanel_ShowSpawnCategories(playerid, kind, sAdminSpawnDraft[playerid][E_ASD_TARGET_ID]);
     }
@@ -1204,25 +1204,25 @@ static stock AdminPanel_ShowSpawnCatalogPage(playerid)
 
     if (kind == ADMIN_SPAWN_KIND_ITEM)
     {
-        strcat(body, "Item Name\tID & Specs\n", sizeof(body));
+        strcat(body, "Назва предмета\tID та характеристики\n", sizeof(body));
     }
     else
     {
-        strcat(body, "Vehicle Model\tModel ID & Default Fuel\n", sizeof(body));
+        strcat(body, "Модель транспорту\tID моделі та пальне\n", sizeof(body));
     }
 
     // Row 0: [ Search by ID or Name... ]
     if (sAdminSpawnDraft[playerid][E_ASD_SEARCH_QUERY][0] != EOS)
     {
         new searchRow[160];
-        format(searchRow, sizeof(searchRow), "[ Search by ID or Name... ]\tActive filter: \"%s\"\n",
+        format(searchRow, sizeof(searchRow), "[ Пошук за ID або назвою... ]\tАктивний фільтр: \"%s\"\n",
             sAdminSpawnDraft[playerid][E_ASD_SEARCH_QUERY]);
         AdminPanel_AddDialogMapRow(playerid, body, sizeof(body), ADMIN_MAP_SEARCH_ROW, searchRow);
     }
     else
     {
         AdminPanel_AddDialogMapRow(playerid, body, sizeof(body), ADMIN_MAP_SEARCH_ROW,
-            "[ Search by ID or Name... ]\tFilter or jump directly by ID/name\n");
+            "[ Пошук за ID або назвою... ]\tФільтр або перехід за ID/назвою\n");
     }
 
     for (new idx = startIdx; idx < endIdx; idx++)
@@ -1236,7 +1236,7 @@ static stock AdminPanel_ShowSpawnCatalogPage(playerid)
             Item_GetName(entityId, itemName, sizeof(itemName));
             new const weightG = Item_GetBaseWeight(entityId);
             new const volMl = Item_GetBaseVolume(entityId);
-            format(rowLine, sizeof(rowLine), "%s\tID %d | %d.%02d kg | %d.%02d L\n",
+            format(rowLine, sizeof(rowLine), "%s\tID %d | %d.%02d кг | %d.%02d л\n",
                 itemName, entityId,
                 weightG / 1000, (weightG % 1000) / 10,
                 volMl / 1000, (volMl % 1000) / 10);
@@ -1250,11 +1250,11 @@ static stock AdminPanel_ShowSpawnCatalogPage(playerid)
             Vehicle_GetDefaultFuelSpecs(entityId, defFuel, maxFuelMl);
             switch (defFuel)
             {
-                case FUEL_DIESEL:   format(fuelLabel, sizeof(fuelLabel), "DIESEL (%dL)", maxFuelMl / 1000);
-                case FUEL_JET_FUEL: format(fuelLabel, sizeof(fuelLabel), "JET_FUEL (%dL)", maxFuelMl / 1000);
-                default:            format(fuelLabel, sizeof(fuelLabel), "REGULAR (%dL)", maxFuelMl / 1000);
+                case FUEL_DIESEL:   format(fuelLabel, sizeof(fuelLabel), "Дизель (%dл)", maxFuelMl / 1000);
+                case FUEL_JET_FUEL: format(fuelLabel, sizeof(fuelLabel), "Авіапальне (%dл)", maxFuelMl / 1000);
+                default:            format(fuelLabel, sizeof(fuelLabel), "Бензин (%dл)", maxFuelMl / 1000);
             }
-            format(rowLine, sizeof(rowLine), "%s\tModel %d | %s\n",
+            format(rowLine, sizeof(rowLine), "%s\tМодель %d | %s\n",
                 modelName, entityId, fuelLabel);
         }
         AdminPanel_AddDialogMapRow(playerid, body, sizeof(body), entityId, rowLine);
@@ -1263,13 +1263,13 @@ static stock AdminPanel_ShowSpawnCatalogPage(playerid)
     if (page > 0)
     {
         new prevLine[128];
-        format(prevLine, sizeof(prevLine), "[<<] Previous Page\tPage %d of %d\n", page, totalPages);
+        format(prevLine, sizeof(prevLine), "[<<] Попередня сторінка\tСтор. %d із %d\n", page, totalPages);
         AdminPanel_AddDialogMapRow(playerid, body, sizeof(body), ADMIN_MAP_PREV_PAGE, prevLine);
     }
     if ((page + 1) < totalPages)
     {
         new nextLine[128];
-        format(nextLine, sizeof(nextLine), "[>>] Next Page\tPage %d of %d\n", page + 2, totalPages);
+        format(nextLine, sizeof(nextLine), "[>>] Наступна сторінка\tСтор. %d із %d\n", page + 2, totalPages);
         AdminPanel_AddDialogMapRow(playerid, body, sizeof(body), ADMIN_MAP_NEXT_PAGE, nextLine);
     }
 
@@ -1277,16 +1277,16 @@ static stock AdminPanel_ShowSpawnCatalogPage(playerid)
     if (kind == ADMIN_SPAWN_KIND_ITEM)
     {
         AdminPanel_GetItemCategoryTitle(E_ITEM_CATEGORY:sAdminSpawnDraft[playerid][E_ASD_CATEGORY_FILTER], catTitle, sizeof(catTitle));
-        format(title, sizeof(title), "Items: %s (Page %d/%d, %d total)", catTitle, page + 1, totalPages, totalMatched);
+        format(title, sizeof(title), "Предмети: %s (Стор. %d/%d, всього %d)", catTitle, page + 1, totalPages, totalMatched);
     }
     else
     {
         AdminPanel_GetVehicleClassTitle(E_ADMIN_VEH_CLASS:sAdminSpawnDraft[playerid][E_ASD_CATEGORY_FILTER], catTitle, sizeof(catTitle));
-        format(title, sizeof(title), "Vehicles: %s (Page %d/%d, %d total)", catTitle, page + 1, totalPages, totalMatched);
+        format(title, sizeof(title), "Транспорт: %s (Стор. %d/%d, всього %d)", catTitle, page + 1, totalPages, totalMatched);
     }
 
     ShowPlayerDialog(playerid, DIALOG_ADMIN_SPAWN_CATALOG, DIALOG_STYLE_TABLIST_HEADERS,
-        title, body, "Inspector", "Categories");
+        title, body, "Інспектор", "Категорії");
     return 1;
 }
 
@@ -1296,16 +1296,16 @@ static stock AdminPanel_ShowSpawnSearchPrompt(playerid, bool:fromInspector)
     if (sAdminSpawnDraft[playerid][E_ASD_KIND] == ADMIN_SPAWN_KIND_ITEM)
     {
         ShowPlayerDialog(playerid, DIALOG_ADMIN_SPAWN_SEARCH, DIALOG_STYLE_INPUT,
-            "Item Catalog Search",
-            "Enter an exact Item ID (1..114) to open the Inspector directly,\nor enter a partial item name/code to filter the catalog:\n(Leave blank to show all items)",
-            "Search", "Back");
+            "Пошук у каталозі предметів",
+            "Введіть точний ID предмета (1..114), щоб відкрити Інспектор,\nабо частину назви/коду для фільтрації каталогу:\n(Залиште порожнім, щоб показати всі предмети)",
+            "Пошук", "Назад");
     }
     else
     {
         ShowPlayerDialog(playerid, DIALOG_ADMIN_SPAWN_SEARCH, DIALOG_STYLE_INPUT,
-            "Vehicle Catalog Search",
-            "Enter an exact GTA SA Model ID (400..611) to open the Inspector directly,\nor enter a partial vehicle model name (e.g. Infernus, Sultan, LSPD):\n(Leave blank to show all vehicles)",
-            "Search", "Back");
+            "Пошук у каталозі транспорту",
+            "Введіть точний ID моделі GTA SA (400..611), щоб відкрити Інспектор,\nабо частину назви моделі (напр., Infernus, Sultan, LSPD):\n(Залиште порожнім, щоб показати весь транспорт)",
+            "Пошук", "Назад");
     }
     return 1;
 }
@@ -1331,15 +1331,15 @@ static stock AdminPanel_ShowSpawnInspector(playerid)
     AdminPanel_ResetDialogMap(playerid);
     new body[MAX_ADMIN_DIALOG_BUFFER];
     body[0] = EOS;
-    strcat(body, "Parameter\tValue\n", sizeof(body));
+    strcat(body, "Параметр\tЗначення\n", sizeof(body));
 
     // Row 0: [>>] SPAWN NOW | Execute with current parameters
     AdminPanel_AddDialogMapRow(playerid, body, sizeof(body), _:AIF_SPAWN_NOW,
-        "[>>] SPAWN NOW\tExecute with current parameters\n");
+        "[>>] ЗАСПАВНИТИ\tВиконати з поточними параметрами\n");
 
     new rowLine[224];
-    format(rowLine, sizeof(rowLine), "Target Player\t%s (ID %d)%s\n",
-        targetName, target, (target == playerid) ? (" [Self]") : (""));
+    format(rowLine, sizeof(rowLine), "Цільовий гравець\t%s (ID %d)%s\n",
+        targetName, target, (target == playerid) ? (" [Себе]") : (""));
     AdminPanel_AddDialogMapRow(playerid, body, sizeof(body), _:AIF_TARGET_PLAYER, rowLine);
 
     if (kind == ADMIN_SPAWN_KIND_ITEM)
@@ -1348,14 +1348,14 @@ static stock AdminPanel_ShowSpawnInspector(playerid)
         new itemName[ITEM_DISPLAY_NAME_LEN];
         Item_GetName(defId, itemName, sizeof(itemName));
 
-        format(rowLine, sizeof(rowLine), "Item\t%s (ID %d)\n", itemName, defId);
+        format(rowLine, sizeof(rowLine), "Предмет\t%s (ID %d)\n", itemName, defId);
         AdminPanel_AddDialogMapRow(playerid, body, sizeof(body), _:AIF_ENTITY_SELECT, rowLine);
 
-        format(rowLine, sizeof(rowLine), "Quantity\t%d pcs (Max stack: %d)\n",
+        format(rowLine, sizeof(rowLine), "Кількість\t%d шт. (Макс. стек: %d)\n",
             sAdminSpawnDraft[playerid][E_ASD_ITEM_AMOUNT], Item_GetMaxStack(defId));
         AdminPanel_AddDialogMapRow(playerid, body, sizeof(body), _:AIF_ITEM_QUANTITY, rowLine);
 
-        format(rowLine, sizeof(rowLine), "Condition / Durability\t%.1f%%\n",
+        format(rowLine, sizeof(rowLine), "Стан / Міцність\t%.1f%%\n",
             sAdminSpawnDraft[playerid][E_ASD_ITEM_DURABILITY]);
         AdminPanel_AddDialogMapRow(playerid, body, sizeof(body), _:AIF_ITEM_DURABILITY, rowLine);
 
@@ -1364,12 +1364,12 @@ static stock AdminPanel_ShowSpawnInspector(playerid)
         {
             new calName[ITEM_DISPLAY_NAME_LEN];
             Item_GetName(calDef, calName, sizeof(calName));
-            format(rowLine, sizeof(rowLine), "Loaded Ammo / Charges\t%d rnds (%s, ID %d)\n",
+            format(rowLine, sizeof(rowLine), "Набої / Заряди\t%d шт. (%s, ID %d)\n",
                 sAdminSpawnDraft[playerid][E_ASD_ITEM_AMMO], calName, calDef);
         }
         else
         {
-            format(rowLine, sizeof(rowLine), "Loaded Ammo / Charges\t%d\n",
+            format(rowLine, sizeof(rowLine), "Набої / Заряди\t%d\n",
                 sAdminSpawnDraft[playerid][E_ASD_ITEM_AMMO]);
         }
         AdminPanel_AddDialogMapRow(playerid, body, sizeof(body), _:AIF_ITEM_AMMO, rowLine);
@@ -1377,34 +1377,34 @@ static stock AdminPanel_ShowSpawnInspector(playerid)
         new const meta1 = sAdminSpawnDraft[playerid][E_ASD_ITEM_META1];
         if (defId == ITEM_ID_CLOTHING_OUTFIT)
         {
-            format(rowLine, sizeof(rowLine), "Attachment Flags / Metadata 1\tSkin Model ID: %d\n", meta1);
+            format(rowLine, sizeof(rowLine), "Модулі / Метадані 1\tID скіна: %d\n", meta1);
         }
         else if (defId == ITEM_ID_CASH_BUNDLE)
         {
-            format(rowLine, sizeof(rowLine), "Attachment Flags / Metadata 1\t%s (%d)\n",
-                (meta1 == CASH_FLAG_DIRTY) ? ("Dirty Cash [DIRTY_FLAG=1]") : ("Clean Legal Cash [0]"), meta1);
+            format(rowLine, sizeof(rowLine), "Модулі / Метадані 1\t%s (%d)\n",
+                (meta1 == CASH_FLAG_DIRTY) ? ("Брудні кошти [DIRTY_FLAG=1]") : ("Чисті кошти [0]"), meta1);
         }
         else if (defId == ITEM_ID_PHYSICAL_KEYS)
         {
-            format(rowLine, sizeof(rowLine), "Attachment Flags / Metadata 1\tBound Vehicle/Property DB ID: %d\n", meta1);
+            format(rowLine, sizeof(rowLine), "Модулі / Метадані 1\tDB ID авто/нерухомості: %d\n", meta1);
         }
         else if (Item_GetCategory(defId) == ITEM_CAT_FIREARM)
         {
             new modText[64];
             Weapons_FormatModFlagsShort(meta1, modText, sizeof(modText));
-            format(rowLine, sizeof(rowLine), "Attachment Flags / Metadata 1\tBitmask %d (%s)\n", meta1, modText);
+            format(rowLine, sizeof(rowLine), "Модулі / Метадані 1\tБітова маска %d (%s)\n", meta1, modText);
         }
         else
         {
-            format(rowLine, sizeof(rowLine), "Attachment Flags / Metadata 1\tmeta_int1 = %d\n", meta1);
+            format(rowLine, sizeof(rowLine), "Модулі / Метадані 1\tmeta_int1 = %d\n", meta1);
         }
         AdminPanel_AddDialogMapRow(playerid, body, sizeof(body), _:AIF_ITEM_META1, rowLine);
 
         new const meta2 = sAdminSpawnDraft[playerid][E_ASD_ITEM_META2];
         if (defId == ITEM_ID_CLOTHING_OUTFIT)
         {
-            format(rowLine, sizeof(rowLine), "Secondary Metadata / Tag\t%s (meta_int2 = %d)\n",
-                (meta2 == CLOTHING_STATE_EQUIPPED) ? ("Equipped [1]") : ("In Bag [0]"), meta2);
+            format(rowLine, sizeof(rowLine), "Додаткові метадані / Тег\t%s (meta_int2 = %d)\n",
+                (meta2 == CLOTHING_STATE_EQUIPPED) ? ("Одягнуто [1]") : ("У сумці [0]"), meta2);
         }
         else if (defId == ITEM_ID_CASH_BUNDLE)
         {
@@ -1415,29 +1415,29 @@ static stock AdminPanel_ShowSpawnInspector(playerid)
                 case CURRENCY_CNY: format(currStr, sizeof(currStr), "CNY (3)");
                 default:           format(currStr, sizeof(currStr), "USD (1)");
             }
-            format(rowLine, sizeof(rowLine), "Secondary Metadata / Tag\tCurrency: %s\n", currStr);
+            format(rowLine, sizeof(rowLine), "Додаткові метадані / Тег\tВалюта: %s\n", currStr);
         }
         else if (sAdminSpawnDraft[playerid][E_ASD_ITEM_META_STR][0] != EOS)
         {
-            format(rowLine, sizeof(rowLine), "Secondary Metadata / Tag\tmeta_int2 = %d | Tag: \"%s\"\n",
+            format(rowLine, sizeof(rowLine), "Додаткові метадані / Тег\tmeta_int2 = %d | Тег: \"%s\"\n",
                 meta2, sAdminSpawnDraft[playerid][E_ASD_ITEM_META_STR]);
         }
         else
         {
-            format(rowLine, sizeof(rowLine), "Secondary Metadata / Tag\tmeta_int2 = %d | Tag: (none)\n", meta2);
+            format(rowLine, sizeof(rowLine), "Додаткові метадані / Тег\tmeta_int2 = %d | Тег: (немає)\n", meta2);
         }
         AdminPanel_AddDialogMapRow(playerid, body, sizeof(body), _:AIF_ITEM_META2, rowLine);
 
-        format(rowLine, sizeof(rowLine), "Delivery Mode\t%s\n",
+        format(rowLine, sizeof(rowLine), "Спосіб видачі\t%s\n",
             (sAdminSpawnDraft[playerid][E_ASD_ITEM_DELIVERY] == 0)
-                ? ("Inventory Layer 1 (PLAYER_LAYER1)")
-                : ("Ground Drop (WORLD_DROP at Target)"));
+                ? ("Інвентар Шар 1 (PLAYER_LAYER1)")
+                : ("Скидання на землю (біля цілі)"));
         AdminPanel_AddDialogMapRow(playerid, body, sizeof(body), _:AIF_ITEM_DELIVERY, rowLine);
 
         new title[144];
-        format(title, sizeof(title), "Item Parameter Inspector - %s (ID %d)", itemName, defId);
+        format(title, sizeof(title), "Інспектор предмета - %s (ID %d)", itemName, defId);
         ShowPlayerDialog(playerid, DIALOG_ADMIN_SPAWN_INSPECTOR, DIALOG_STYLE_TABLIST_HEADERS,
-            title, body, "Select", "Catalog");
+            title, body, "Обрати", "Каталог");
     }
     else
     {
@@ -1445,10 +1445,10 @@ static stock AdminPanel_ShowSpawnInspector(playerid)
         new modelName[32];
         AdminPanel_GetGtaVehicleName(modelId, modelName, sizeof(modelName));
 
-        format(rowLine, sizeof(rowLine), "Model\t%s (Model ID %d)\n", modelName, modelId);
+        format(rowLine, sizeof(rowLine), "Модель\t%s (ID моделі %d)\n", modelName, modelId);
         AdminPanel_AddDialogMapRow(playerid, body, sizeof(body), _:AIF_ENTITY_SELECT, rowLine);
 
-        format(rowLine, sizeof(rowLine), "Primary / Secondary Color\t%d / %d\n",
+        format(rowLine, sizeof(rowLine), "Основний / Додатковий колір\t%d / %d\n",
             sAdminSpawnDraft[playerid][E_ASD_VEH_COLOR1],
             sAdminSpawnDraft[playerid][E_ASD_VEH_COLOR2]);
         AdminPanel_AddDialogMapRow(playerid, body, sizeof(body), _:AIF_VEH_COLORS, rowLine);
@@ -1456,49 +1456,49 @@ static stock AdminPanel_ShowSpawnInspector(playerid)
         new fuelName[24];
         switch (sAdminSpawnDraft[playerid][E_ASD_VEH_FUEL_TYPE])
         {
-            case FUEL_DIESEL:   format(fuelName, sizeof(fuelName), "DIESEL");
-            case FUEL_JET_FUEL: format(fuelName, sizeof(fuelName), "JET_FUEL");
-            default:            format(fuelName, sizeof(fuelName), "REGULAR");
+            case FUEL_DIESEL:   format(fuelName, sizeof(fuelName), "Дизель");
+            case FUEL_JET_FUEL: format(fuelName, sizeof(fuelName), "Авіапальне");
+            default:            format(fuelName, sizeof(fuelName), "Бензин");
         }
-        format(rowLine, sizeof(rowLine), "Fuel Type\t%s (Click to cycle)\n", fuelName);
+        format(rowLine, sizeof(rowLine), "Тип пального\t%s (Натисніть для зміни)\n", fuelName);
         AdminPanel_AddDialogMapRow(playerid, body, sizeof(body), _:AIF_VEH_FUEL_TYPE, rowLine);
 
-        format(rowLine, sizeof(rowLine), "Fuel Level\t%d%%\n",
+        format(rowLine, sizeof(rowLine), "Рівень пального\t%d%%\n",
             sAdminSpawnDraft[playerid][E_ASD_VEH_FUEL_PERCENT]);
         AdminPanel_AddDialogMapRow(playerid, body, sizeof(body), _:AIF_VEH_FUEL_LEVEL, rowLine);
 
-        format(rowLine, sizeof(rowLine), "Engine & Body Health\t%.1f / %.1f HP\n",
+        format(rowLine, sizeof(rowLine), "Стан двигуна та кузова\t%.1f / %.1f HP\n",
             sAdminSpawnDraft[playerid][E_ASD_VEH_ENGINE_HP],
             sAdminSpawnDraft[playerid][E_ASD_VEH_BODY_HP]);
         AdminPanel_AddDialogMapRow(playerid, body, sizeof(body), _:AIF_VEH_HEALTH, rowLine);
 
-        format(rowLine, sizeof(rowLine), "License Plate\t%s\n",
+        format(rowLine, sizeof(rowLine), "Номерний знак\t%s\n",
             sAdminSpawnDraft[playerid][E_ASD_VEH_PLATE]);
         AdminPanel_AddDialogMapRow(playerid, body, sizeof(body), _:AIF_VEH_PLATE, rowLine);
 
         new persistText[96];
         switch (sAdminSpawnDraft[playerid][E_ASD_VEH_PERSISTENCE])
         {
-            case 1: format(persistText, sizeof(persistText), "Personal Vehicle + Physical Key (ID 72)");
+            case 1: format(persistText, sizeof(persistText), "Особисте авто + фізичний ключ (ID 72)");
             case 2:
             {
                 new orgName[ORG_NAME_LEN];
                 if (!Organizations_GetName(sAdminSpawnDraft[playerid][E_ASD_VEH_ORG_ID], orgName, sizeof(orgName)))
                 {
-                    format(orgName, sizeof(orgName), "Org #%d", sAdminSpawnDraft[playerid][E_ASD_VEH_ORG_ID]);
+                    format(orgName, sizeof(orgName), "Орг. #%d", sAdminSpawnDraft[playerid][E_ASD_VEH_ORG_ID]);
                 }
-                format(persistText, sizeof(persistText), "Organization Fleet (%s, ID %d)",
+                format(persistText, sizeof(persistText), "Автопарк організації (%s, ID %d)",
                     orgName, sAdminSpawnDraft[playerid][E_ASD_VEH_ORG_ID]);
             }
-            default: format(persistText, sizeof(persistText), "Temporary Vehicle (RAM-only)");
+            default: format(persistText, sizeof(persistText), "Тимчасове авто (лише в ОЗП)");
         }
-        format(rowLine, sizeof(rowLine), "Persistence / Ownership\t%s\n", persistText);
+        format(rowLine, sizeof(rowLine), "Збереження / Власність\t%s\n", persistText);
         AdminPanel_AddDialogMapRow(playerid, body, sizeof(body), _:AIF_VEH_PERSISTENCE, rowLine);
 
         new title[144];
-        format(title, sizeof(title), "Vehicle Parameter Inspector - %s (%d)", modelName, modelId);
+        format(title, sizeof(title), "Інспектор транспорту - %s (%d)", modelName, modelId);
         ShowPlayerDialog(playerid, DIALOG_ADMIN_SPAWN_INSPECTOR, DIALOG_STYLE_TABLIST_HEADERS,
-            title, body, "Select", "Catalog");
+            title, body, "Обрати", "Каталог");
     }
     return 1;
 }
@@ -1526,7 +1526,7 @@ static stock AdminPanel_ExecuteItemSpawnDraft(playerid)
 
     if (!Item_IsValid(defId) || amount <= 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "Invalid item definition or quantity.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Некоректний ID предмета або кількість.");
         return 0;
     }
     if (durability < 1.0 || durability > 100.0)
@@ -1558,7 +1558,7 @@ static stock AdminPanel_ExecuteItemSpawnDraft(playerid)
 
         if (!Storage_IsValidSlot(dropSlot))
         {
-            SendClientMessage(playerid, COLOR_UI_ERROR, "Failed to allocate WORLD_DROP storage container.");
+            SendClientMessage(playerid, COLOR_UI_ERROR, "Не вдалося створити контейнер WORLD_DROP.");
             return 0;
         }
 
@@ -1578,7 +1578,7 @@ static stock AdminPanel_ExecuteItemSpawnDraft(playerid)
         if (res != STORAGE_RES_OK)
         {
             Storage_DestroyExpiredOrEmpty(dropSlot);
-            SendClientMessage(playerid, COLOR_UI_ERROR, "Failed to populate WORLD_DROP container (capacity or nesting limit exceeded).");
+            SendClientMessage(playerid, COLOR_UI_ERROR, "Не вдалося заповнити контейнер WORLD_DROP (перевищено ліміт місткості або вкладеності).");
             return 0;
         }
 
@@ -1589,7 +1589,7 @@ static stock AdminPanel_ExecuteItemSpawnDraft(playerid)
         }
 
         new msg[224];
-        format(msg, sizeof(msg), "Spawned %s (ID %d) x%d as a Ground Drop near %s (ID %d).",
+        format(msg, sizeof(msg), "Заспавнено %s (ID %d) x%d на землю біля %s (ID %d).",
             itemName, defId, amount, targetName, target);
         SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
 
@@ -1605,7 +1605,7 @@ static stock AdminPanel_ExecuteItemSpawnDraft(playerid)
     new const layer1Slot = Character_GetLayer1Slot(target);
     if (!Storage_IsValidSlot(layer1Slot))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "Target player's Layer 1 storage is not available.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Сховище Шару 1 цільового гравця недоступне.");
         return 0;
     }
 
@@ -1624,12 +1624,12 @@ static stock AdminPanel_ExecuteItemSpawnDraft(playerid)
 
     if (result == STORAGE_RES_LOCKED)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "Target inventory is currently locked by an active storage transaction.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Інвентар цілі зараз заблоковано активною транзакцією сховища.");
         return 0;
     }
     if (result != STORAGE_RES_OK)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "Failed to spawn item into Layer 1: inventory weight/volume or nesting limit exceeded.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Не вдалося видати предмет у Шар 1: перевищено ліміт ваги, об'єму або вкладеності.");
         return 0;
     }
 
@@ -1646,13 +1646,13 @@ static stock AdminPanel_ExecuteItemSpawnDraft(playerid)
     Character_SyncLayer1Weapons(target);
 
     new msg[224];
-    format(msg, sizeof(msg), "Issued %s (ID %d) x%d to %s (ID %d) [Layer 1].",
+    format(msg, sizeof(msg), "Видано %s (ID %d) x%d гравцю %s (ID %d) [Шар 1].",
         itemName, defId, amount, targetName, target);
     SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
     if (target != playerid)
     {
         new notify[192];
-        format(notify, sizeof(notify), "An administrator issued %s x%d to your inventory.", itemName, amount);
+        format(notify, sizeof(notify), "Адміністратор видав вам предмет %s x%d в інвентар.", itemName, amount);
         SendClientMessage(target, COLOR_UI_INFO, notify);
     }
 
@@ -1686,7 +1686,7 @@ static stock AdminPanel_ExecuteVehicleSpawnDraft(playerid)
     new const modelId = sAdminSpawnDraft[playerid][E_ASD_VEH_MODEL_ID];
     if (modelId < ADMIN_VEHICLE_MODEL_MIN || modelId > ADMIN_VEHICLE_MODEL_MAX)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "Invalid vehicle model ID (must be 400..611).");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Некоректний ID моделі транспорту (допустимо 400..611).");
         return 0;
     }
 
@@ -1707,7 +1707,7 @@ static stock AdminPanel_ExecuteVehicleSpawnDraft(playerid)
 
     if (slot < 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "Failed to spawn vehicle: server vehicle pool is full.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Не вдалося заспавнити транспорт: пул транспорту сервера переповнений.");
         return 0;
     }
 
@@ -1717,20 +1717,20 @@ static stock AdminPanel_ExecuteVehicleSpawnDraft(playerid)
 
     switch (persistence)
     {
-        case 1: format(modeLabel, sizeof(modeLabel), "Personal + Key ID 72");
-        case 2: format(modeLabel, sizeof(modeLabel), "Organization Fleet #%d", sAdminSpawnDraft[playerid][E_ASD_VEH_ORG_ID]);
-        default: format(modeLabel, sizeof(modeLabel), "Temporary");
+        case 1: format(modeLabel, sizeof(modeLabel), "Особистий + ключ ID 72");
+        case 2: format(modeLabel, sizeof(modeLabel), "Автопарк організації #%d", sAdminSpawnDraft[playerid][E_ASD_VEH_ORG_ID]);
+        default: format(modeLabel, sizeof(modeLabel), "Тимчасовий");
     }
 
     new msg[240];
-    format(msg, sizeof(msg), "Spawned %s (Model %d) [%s, Plate: %s] for %s (ID %d).",
+    format(msg, sizeof(msg), "Заспавнено %s (Модель %d) [%s, Номер: %s] для %s (ID %d).",
         modelName, modelId, modeLabel, sAdminSpawnDraft[playerid][E_ASD_VEH_PLATE], targetName, target);
     SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
 
     if (target != playerid)
     {
         new notify[192];
-        format(notify, sizeof(notify), "An administrator spawned a %s (%s) near you.", modelName, modeLabel);
+        format(notify, sizeof(notify), "Адміністратор заспавнив біля вас %s (%s).", modelName, modeLabel);
         SendClientMessage(target, COLOR_UI_INFO, notify);
     }
 
@@ -1772,7 +1772,7 @@ static stock AdminPanel_OpenInspectorParamEditor(playerid, E_ADMIN_INSPECTOR_FIE
         }
         case AIF_TARGET_PLAYER:
         {
-            return AdminPanel_ShowTargets(playerid, ATM_SPAWN_DRAFT_TARGET, "Inspector: Select Target Player");
+            return AdminPanel_ShowTargets(playerid, ATM_SPAWN_DRAFT_TARGET, "Інспектор: оберіть цільового гравця");
         }
         case AIF_ENTITY_SELECT:
         {
@@ -1783,18 +1783,18 @@ static stock AdminPanel_OpenInspectorParamEditor(playerid, E_ADMIN_INSPECTOR_FIE
             new const defId = sAdminSpawnDraft[playerid][E_ASD_ITEM_DEF_ID];
             new prompt[224];
             format(prompt, sizeof(prompt),
-                "Enter item quantity to spawn (1..%d):\nCurrent quantity: %d",
+                "Введіть кількість предмета (1..%d):\nПоточна кількість: %d",
                 Item_GetMaxStack(defId), sAdminSpawnDraft[playerid][E_ASD_ITEM_AMOUNT]);
             ShowPlayerDialog(playerid, DIALOG_ADMIN_SPAWN_PARAM_INPUT, DIALOG_STYLE_INPUT,
-                "Inspector: Item Quantity", prompt, "Apply", "Back");
+                "Інспектор: кількість предмета", prompt, "Застосувати", "Назад");
             return 1;
         }
         case AIF_ITEM_DURABILITY:
         {
             ShowPlayerDialog(playerid, DIALOG_ADMIN_SPAWN_PARAM_INPUT, DIALOG_STYLE_INPUT,
-                "Inspector: Condition / Durability",
-                "Enter item condition / durability percentage (1.0 - 100.0):",
-                "Apply", "Back");
+                "Інспектор: стан / міцність",
+                "Введіть стан / міцність предмета у відсотках (1.0 - 100.0):",
+                "Застосувати", "Назад");
             return 1;
         }
         case AIF_ITEM_AMMO:
@@ -1806,17 +1806,17 @@ static stock AdminPanel_OpenInspectorParamEditor(playerid, E_ADMIN_INSPECTOR_FIE
                 new calName[ITEM_DISPLAY_NAME_LEN], prompt[256];
                 Item_GetName(calDef, calName, sizeof(calName));
                 format(prompt, sizeof(prompt),
-                    "Enter number of physical %s rounds (ID %d) to include (0..2000):",
+                    "Введіть кількість набоїв %s (ID %d) для видачі (0..2000):",
                     calName, calDef);
                 ShowPlayerDialog(playerid, DIALOG_ADMIN_SPAWN_PARAM_INPUT, DIALOG_STYLE_INPUT,
-                    "Inspector: Loaded Ammo / Caliber Rounds", prompt, "Apply", "Back");
+                    "Інспектор: заряджені набої / калібр", prompt, "Застосувати", "Назад");
             }
             else
             {
                 ShowPlayerDialog(playerid, DIALOG_ADMIN_SPAWN_PARAM_INPUT, DIALOG_STYLE_INPUT,
-                    "Inspector: Loaded Ammo / Charges",
-                    "Enter loaded ammo or charge count (0..2000):",
-                    "Apply", "Back");
+                    "Інспектор: набої / заряди",
+                    "Введіть кількість набоїв або зарядів (0..2000):",
+                    "Застосувати", "Назад");
             }
             return 1;
         }
@@ -1826,9 +1826,9 @@ static stock AdminPanel_OpenInspectorParamEditor(playerid, E_ADMIN_INSPECTOR_FIE
             if (defId == ITEM_ID_CLOTHING_OUTFIT)
             {
                 ShowPlayerDialog(playerid, DIALOG_ADMIN_SPAWN_PARAM_INPUT, DIALOG_STYLE_INPUT,
-                    "Inspector: Clothing Outfit Skin ID",
-                    "Enter GTA SA Skin Model ID (1..311, excluding 74):",
-                    "Apply", "Back");
+                    "Інспектор: ID скіна одягу",
+                    "Введіть ID скіна GTA SA (1..311, крім 74):",
+                    "Застосувати", "Назад");
             }
             else if (defId == ITEM_ID_CASH_BUNDLE)
             {
@@ -1841,16 +1841,16 @@ static stock AdminPanel_OpenInspectorParamEditor(playerid, E_ADMIN_INSPECTOR_FIE
             else if (Item_GetCategory(defId) == ITEM_CAT_FIREARM)
             {
                 ShowPlayerDialog(playerid, DIALOG_ADMIN_SPAWN_PARAM_INPUT, DIALOG_STYLE_INPUT,
-                    "Inspector: Weapon Attachment Bitmask (meta_int1)",
-                    "Enter attachment bitmask (0..63) or sum of flags:\n1 = Suppressor | 2 = 4x Optical Scope | 4 = Tactical Stock\n8 = Vertical Foregrip | 16 = Extended 45-Rnd Mag | 32 = Tactical Sling\n(Example: 63 = All Modifications, 0 = Factory Stock)",
-                    "Apply", "Back");
+                    "Інспектор: бітова маска модулів зброї (meta_int1)",
+                    "Введіть бітову маску (0..63) або суму прапорців:\n1 = Глушник | 2 = Оптика 4x | 4 = Тактичний приклад\n8 = Вертикальне руків'я | 16 = Магазин 45 наб. | 32 = Тактичний ремінь\n(Приклад: 63 = усі модулі, 0 = заводська збірка)",
+                    "Застосувати", "Назад");
             }
             else
             {
                 ShowPlayerDialog(playerid, DIALOG_ADMIN_SPAWN_PARAM_INPUT, DIALOG_STYLE_INPUT,
-                    "Inspector: Primary Metadata (meta_int1)",
-                    "Enter integer value for meta_int1 (e.g. vehicle/property DB ID for keys):",
-                    "Apply", "Back");
+                    "Інспектор: основні метадані (meta_int1)",
+                    "Введіть ціле число для meta_int1 (напр., DB ID авто/нерухомості для ключів):",
+                    "Застосувати", "Назад");
             }
             return 1;
         }
@@ -1876,9 +1876,9 @@ static stock AdminPanel_OpenInspectorParamEditor(playerid, E_ADMIN_INSPECTOR_FIE
                 return AdminPanel_ShowSpawnInspector(playerid);
             }
             ShowPlayerDialog(playerid, DIALOG_ADMIN_SPAWN_PARAM_INPUT, DIALOG_STYLE_INPUT,
-                "Inspector: Secondary Metadata (meta_int2 & meta_str)",
-                "Enter meta_int2 and optional custom string tag separated by space:\nExample: 777001 LSPD-ISSUE",
-                "Apply", "Back");
+                "Інспектор: додаткові метадані (meta_int2 та meta_str)",
+                "Введіть meta_int2 та необов'язковий текстовий тег через пробіл:\nПриклад: 777001 LSPD-ISSUE",
+                "Застосувати", "Назад");
             return 1;
         }
         case AIF_ITEM_DELIVERY:
@@ -1890,9 +1890,9 @@ static stock AdminPanel_OpenInspectorParamEditor(playerid, E_ADMIN_INSPECTOR_FIE
         case AIF_VEH_COLORS:
         {
             ShowPlayerDialog(playerid, DIALOG_ADMIN_SPAWN_PARAM_INPUT, DIALOG_STYLE_INPUT,
-                "Inspector: Primary & Secondary Vehicle Colors",
-                "Enter Primary and Secondary GTA SA color IDs (0..255) separated by space:\nExample: 0 0 (Black) or 3 1 (Red/White)",
-                "Apply", "Back");
+                "Інспектор: основний і додатковий кольори авто",
+                "Введіть ID основного та додаткового кольорів GTA SA (0..255) через пробіл:\nПриклад: 0 0 (Чорний) або 3 1 (Червоний/Білий)",
+                "Застосувати", "Назад");
             return 1;
         }
         case AIF_VEH_FUEL_TYPE:
@@ -1908,25 +1908,25 @@ static stock AdminPanel_OpenInspectorParamEditor(playerid, E_ADMIN_INSPECTOR_FIE
         case AIF_VEH_FUEL_LEVEL:
         {
             ShowPlayerDialog(playerid, DIALOG_ADMIN_SPAWN_PARAM_INPUT, DIALOG_STYLE_INPUT,
-                "Inspector: Vehicle Fuel Level",
-                "Enter fuel tank fill percentage (0..100%):",
-                "Apply", "Back");
+                "Інспектор: рівень пального",
+                "Введіть рівень заповнення бака (0..100%):",
+                "Застосувати", "Назад");
             return 1;
         }
         case AIF_VEH_HEALTH:
         {
             ShowPlayerDialog(playerid, DIALOG_ADMIN_SPAWN_PARAM_INPUT, DIALOG_STYLE_INPUT,
-                "Inspector: Engine & Body Health",
-                "Enter Engine HP and Body HP (250.0 - 1000.0) separated by space:\nExample: 1000.0 1000.0",
-                "Apply", "Back");
+                "Інспектор: стан двигуна та кузова",
+                "Введіть HP двигуна та HP кузова (250.0 - 1000.0) через пробіл:\nПриклад: 1000.0 1000.0",
+                "Застосувати", "Назад");
             return 1;
         }
         case AIF_VEH_PLATE:
         {
             ShowPlayerDialog(playerid, DIALOG_ADMIN_SPAWN_PARAM_INPUT, DIALOG_STYLE_INPUT,
-                "Inspector: Vehicle License Plate",
-                "Enter license plate text (1..11 characters, default: SA-ADMIN):",
-                "Apply", "Back");
+                "Інспектор: номерний знак транспорту",
+                "Введіть текст номерного знака (1..11 символів, типово: SA-ADMIN):",
+                "Застосувати", "Назад");
             return 1;
         }
         case AIF_VEH_PERSISTENCE:
@@ -1936,9 +1936,9 @@ static stock AdminPanel_OpenInspectorParamEditor(playerid, E_ADMIN_INSPECTOR_FIE
             if (nextMode == 2)
             {
                 ShowPlayerDialog(playerid, DIALOG_ADMIN_SPAWN_PARAM_INPUT, DIALOG_STYLE_INPUT,
-                    "Inspector: Organization Fleet ID",
-                    "Enter target Organization ID (1..21+) for fleet assignment\n(Leave blank to use target player's current organization):",
-                    "Apply", "Skip");
+                    "Інспектор: ID автопарку організації",
+                    "Введіть ID організації (1..21+) для прив'язки транспорту\n(Залиште порожнім, щоб використати поточну організацію цілі):",
+                    "Застосувати", "Пропустити");
                 return 1;
             }
             return AdminPanel_ShowSpawnInspector(playerid);
@@ -1956,70 +1956,70 @@ static stock AdminPanel_ShowMain(playerid)
 
     AdminPanel_ResetMenu(playerid);
     new body[MAX_ADMIN_DIALOG_BUFFER];
-    strcat(body, "#\tSection\tDescription\n", sizeof(body));
+    strcat(body, "#\tРозділ\tОпис\n", sizeof(body));
 
     if (AdminPanel_HasRange(playerid, _:ADMIN_PERM_PLAYER_TELEPORT, _:ADMIN_PERM_PLAYER_SET_WANTED) ||
         Admin_HasPermission(playerid, ADMIN_PERM_PROP_GIVE) ||
         Admin_HasPermission(playerid, ADMIN_PERM_PROP_REMOVE))
     {
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AM_MAIN_PLAYERS, "Players\tOnline player management");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AM_MAIN_PLAYERS, "Гравці\tКерування гравцями онлайн");
     }
     if (AdminPanel_HasRange(playerid, _:ADMIN_PERM_ORG_SET_LEADER, _:ADMIN_PERM_ORG_MANAGE_RANKS))
     {
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AM_MAIN_ORGS, "Factions\tFactions and ranks");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AM_MAIN_ORGS, "Фракції\tОрганізації та ранги");
     }
     if (AdminPanel_HasRange(playerid, _:ADMIN_PERM_ECON_GIVE_CASH, _:ADMIN_PERM_ECON_ISSUE_DEBT) ||
         Admin_HasPermission(playerid, ADMIN_PERM_ENT_CREATE) ||
         Admin_HasPermission(playerid, ADMIN_PERM_ENT_EDIT))
     {
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AM_MAIN_ECONOMY, "Economy\tEnterprise Constructor, cash, bank & debt");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AM_MAIN_ECONOMY, "Економіка\tКонструктор підприємств, готівка, банк і борги");
     }
     if (AdminPanel_HasRange(playerid, _:ADMIN_PERM_INV_VIEW, _:ADMIN_PERM_INV_CLEAR))
     {
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AM_MAIN_INVENTORY, "Inventory\tItems and storage");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AM_MAIN_INVENTORY, "Інвентар\tПредмети та сховища");
     }
     if (AdminPanel_HasRange(playerid, _:ADMIN_PERM_VEH_SPAWN, _:ADMIN_PERM_VEH_TELEPORT))
     {
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AM_MAIN_VEHICLES, "Vehicle\tSpawn, keys and repairs");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AM_MAIN_VEHICLES, "Транспорт\tСпавн, ключі та ремонт");
     }
     if (AdminPanel_HasRange(playerid, _:ADMIN_PERM_WORLD_TELEPORT, _:ADMIN_PERM_SERVER_RESTART))
     {
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AM_MAIN_WORLD, "World and server\tWeather, time, announcements and database");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AM_MAIN_WORLD, "Світ і сервер\tПогода, час, оголошення та база даних");
     }
     if (AdminPanel_HasRange(playerid, _:ADMIN_PERM_MANAGE_ADMINS, _:ADMIN_PERM_MANAGE_ROLES))
     {
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AM_MAIN_ROLES, "Admin Roles\tRBAC ranks and administrators");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AM_MAIN_ROLES, "Адмін-ролі\tRBAC-ранги та адміністратори");
     }
     if (Admin_HasPermission(playerid, ADMIN_PERM_VIEW_AUDIT))
     {
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AM_MAIN_AUDIT, "Audit\tLatest administrative actions");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AM_MAIN_AUDIT, "Аудит\tОстанні дії адміністрації");
     }
     if (Admin_HasPermission(playerid, ADMIN_PERM_VIEW_ANTICHEAT))
     {
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AM_MAIN_ANTICHEAT, "Anti-cheat\tViolation statistics");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AM_MAIN_ANTICHEAT, "Античит\tСтатистика порушень");
     }
     if (Admin_HasPermission(playerid, ADMIN_PERM_PLAYER_SPECTATE))
     {
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AM_MAIN_SPECTATE, "Spectate\tHUD-panel /sp");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AM_MAIN_SPECTATE, "Стеження\tHUD-панель /sp");
     }
     if (Admin_HasPermission(playerid, ADMIN_PERM_PANEL_ACCESS) || Admin_IsRoot(playerid))
     {
         new repRow[128];
-        format(repRow, sizeof(repRow), "Player Reports (%d)\tIncoming /report tickets & /ans", AdminReports_GetActiveCount());
+        format(repRow, sizeof(repRow), "Скарги гравців (%d)\tВхідні тікети /report та /ans", AdminReports_GetActiveCount());
         AdminPanel_AddAction(playerid, body, sizeof(body), _:AM_MAIN_REPORTS, repRow);
     }
 
     if (sAdminMenuCount[playerid] == 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "Your role does not have any admin panel sections available.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Для вашої ролі немає доступних розділів адмін-панелі.");
         return 0;
     }
 
     new title[128];
     new roleName[64];
     Admin_GetRoleName(playerid, roleName, sizeof(roleName));
-    format(title, sizeof(title), "Admin panel - %s (level %d)", roleName, Admin_GetRoleLevel(playerid));
-    ShowPlayerDialog(playerid, DIALOG_ADMIN_MAIN, DIALOG_STYLE_TABLIST_HEADERS, title, body, "Select", "Close");
+    format(title, sizeof(title), "Адмін-панель - %s (рівень %d)", roleName, Admin_GetRoleLevel(playerid));
+    ShowPlayerDialog(playerid, DIALOG_ADMIN_MAIN, DIALOG_STYLE_TABLIST_HEADERS, title, body, "Обрати", "Закрити");
     return 1;
 }
 
@@ -2029,7 +2029,7 @@ static stock AdminPanel_ShowTargets(playerid, E_ADMIN_TARGET_MODE:mode, const ti
     sAdminTargetCount[playerid] = 0;
 
     new body[MAX_ADMIN_DIALOG_BUFFER];
-    strcat(body, "#\tPlayer\tID\tLevel\n", sizeof(body));
+    strcat(body, "#\tГравець\tID\tРівень\n", sizeof(body));
 
     foreach (new target : Player)
     {
@@ -2054,11 +2054,11 @@ static stock AdminPanel_ShowTargets(playerid, E_ADMIN_TARGET_MODE:mode, const ti
 
     if (sAdminTargetCount[playerid] == 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "There are no players on the server with a loaded character.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "На сервері немає гравців із завантаженим персонажем.");
         return 0;
     }
 
-    ShowPlayerDialog(playerid, DIALOG_ADMIN_TARGETS, DIALOG_STYLE_TABLIST_HEADERS, title, body, "Select", "Back");
+    ShowPlayerDialog(playerid, DIALOG_ADMIN_TARGETS, DIALOG_STYLE_TABLIST_HEADERS, title, body, "Обрати", "Назад");
     return 1;
 }
 
@@ -2072,86 +2072,86 @@ static stock AdminPanel_ShowPlayerActions(playerid)
 
     AdminPanel_ResetMenu(playerid);
     new body[MAX_ADMIN_DIALOG_BUFFER];
-    strcat(body, "#\tAction\n", sizeof(body));
+    strcat(body, "#\tДія\n", sizeof(body));
 
     if (Admin_HasPermission(playerid, ADMIN_PERM_PLAYER_TELEPORT))
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_TELEPORT, "Teleport to player (/goto)");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_TELEPORT, "Телепорт до гравця (/goto)");
     if (Admin_HasPermission(playerid, ADMIN_PERM_PLAYER_GET_HERE))
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_GET_HERE, "Teleport player to yourself (/gethere)");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_GET_HERE, "Телепорт гравця до себе (/gethere)");
     if (Admin_HasPermission(playerid, ADMIN_PERM_PLAYER_SPECTATE))
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_SPECTATE, "Player tracking (/sp)");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_SPECTATE, "Стеження за гравцем (/sp)");
     if (Admin_HasPermission(playerid, ADMIN_PERM_PLAYER_FREEZE))
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_FREEZE, "Freeze / defrost");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_FREEZE, "Заморозити / розморозити");
     if (Admin_HasPermission(playerid, ADMIN_PERM_PLAYER_SLAP))
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_SLAP, "Slap (knock down)");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_SLAP, "Ляпас (slap)");
     if (Admin_HasPermission(playerid, ADMIN_PERM_PLAYER_SET_STATS))
     {
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_SET_HP, "Set HP");
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_SET_ARMOUR, "Set armor");
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_SET_HUNGER, "Set hunger");
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_SET_THIRST, "Set thirst");
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_SET_STAMINA, "Set Stamina");
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_SET_STRESS, "Set stress");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_SET_HP, "Встановити HP");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_SET_ARMOUR, "Встановити броню");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_SET_HUNGER, "Встановити голод");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_SET_THIRST, "Встановити спрагу");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_SET_STAMINA, "Встановити витривалість");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_SET_STRESS, "Встановити стрес");
     }
     if (Admin_HasPermission(playerid, ADMIN_PERM_PLAYER_SET_SKIN))
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_SET_SKIN, "Change skin");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_SET_SKIN, "Змінити скін");
     if (Admin_HasPermission(playerid, ADMIN_PERM_PLAYER_KICK))
     {
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_KICK, "Kick with a reason");
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_QUIET_KICK, "Quiet kick");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_KICK, "Кік із причиною");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_QUIET_KICK, "Тихий кік");
     }
     if (Admin_HasPermission(playerid, ADMIN_PERM_PLAYER_BAN))
     {
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_BAN_TEMP, "Temporary ban");
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_BAN_PERM, "Permanent ban");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_BAN_TEMP, "Тимчасовий бан");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_BAN_PERM, "Перманентний бан");
     }
     if (Admin_HasPermission(playerid, ADMIN_PERM_PLAYER_MUTE))
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_MUTE, "Mute");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_MUTE, "Мут");
     if (Admin_HasPermission(playerid, ADMIN_PERM_PLAYER_WARN))
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_WARN, "Warning (warn)");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_WARN, "Попередження (warn)");
     if (Admin_HasPermission(playerid, ADMIN_PERM_PLAYER_JAIL))
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_JAIL, "Admin jail (demorgan)");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_JAIL, "Адмін-в'язниця (деморган)");
     if (Admin_HasPermission(playerid, ADMIN_PERM_PLAYER_SET_WANTED))
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_SET_WANTED, "Set wanted level");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_SET_WANTED, "Встановити рівень розшуку");
     if (Admin_HasPermission(playerid, ADMIN_PERM_CHAR_SET_LEVEL))
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_SET_LEVEL, "Set character level");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_SET_LEVEL, "Встановити рівень персонажа");
     if (Admin_HasPermission(playerid, ADMIN_PERM_CHAR_SET_EXP))
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_SET_EXP, "Set Experience (EXP)");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_SET_EXP, "Встановити досвід (EXP)");
     if (Admin_HasPermission(playerid, ADMIN_PERM_CHAR_SET_SKILLS))
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_SKILLS, "Skills editor (/skills)");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_SKILLS, "Редактор навичок (/skills)");
     if (Admin_HasPermission(playerid, ADMIN_PERM_CHAR_SET_LICENSES))
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_LICENSES, "Issue/withdraw a weapons license");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_LICENSES, "Видати/вилучити ліцензію на зброю");
     if (Admin_HasPermission(playerid, ADMIN_PERM_ECON_GIVE_CASH))
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_CASH, "Issue/withdraw cash");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_CASH, "Видати/вилучити готівку");
     if (Admin_HasPermission(playerid, ADMIN_PERM_ECON_SET_BANK))
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_BANK, "Set bank balance");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_BANK, "Встановити банківський баланс");
     if (Admin_HasPermission(playerid, ADMIN_PERM_ECON_ISSUE_DEBT))
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_DEBT, "Set bank debt");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_DEBT, "Встановити банківський борг");
     if (Admin_HasPermission(playerid, ADMIN_PERM_INV_VIEW))
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_INVENTORY, "Open player inventory");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_INVENTORY, "Відкрити інвентар гравця");
     if (Admin_HasPermission(playerid, ADMIN_PERM_INV_CLEAR))
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_CLEAR_INV, "Clear inventory");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_CLEAR_INV, "Очистити інвентар");
     if (Admin_HasPermission(playerid, ADMIN_PERM_INV_GIVE_ITEM))
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_GIVE_ITEM, "Give out item");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_GIVE_ITEM, "Видати предмет");
     if (Admin_HasPermission(playerid, ADMIN_PERM_VEH_SPAWN))
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_VEH_SPAWN, "Spawn a vehicle for a player");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_VEH_SPAWN, "Заспавнити транспорт для гравця");
     if (Admin_HasPermission(playerid, ADMIN_PERM_VEH_KEYS))
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_VEH_KEYS, "Give out keys to the nearest car");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_VEH_KEYS, "Видати ключі від найближчого авто");
     if (Admin_HasPermission(playerid, ADMIN_PERM_ORG_SET_LEADER) || Admin_HasPermission(playerid, ADMIN_PERM_ORG_SET_MEMBER))
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_ORG, "Assign to organization");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_ORG, "Призначити в організацію");
     if (Admin_HasPermission(playerid, ADMIN_PERM_PROP_GIVE))
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_PROPERTY, "Give out property");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_PROPERTY, "Видати нерухомість");
 
     if (sAdminMenuCount[playerid] == 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "Your role has no available actions for this player.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Для вашої ролі немає доступних дій із цим гравцем.");
         return 0;
     }
 
     new name[MAX_PLAYER_NAME + 1], title[128];
     AdminPanel_GetTargetName(target, name, sizeof(name));
-    format(title, sizeof(title), "Player %s (ID %d)", name, target);
-    ShowPlayerDialog(playerid, DIALOG_ADMIN_PLAYER_ACTIONS, DIALOG_STYLE_TABLIST_HEADERS, title, body, "Select", "Back");
+    format(title, sizeof(title), "Гравець %s (ID %d)", name, target);
+    ShowPlayerDialog(playerid, DIALOG_ADMIN_PLAYER_ACTIONS, DIALOG_STYLE_TABLIST_HEADERS, title, body, "Обрати", "Назад");
     return 1;
 }
 
@@ -2169,25 +2169,25 @@ static stock AdminPanel_ShowEconomyActions(playerid)
 
     AdminPanel_ResetMenu(playerid);
     new body[2048];
-    strcat(body, "#\tAction\n", sizeof(body));
+    strcat(body, "#\tДія\n", sizeof(body));
     if (Admin_HasPermission(playerid, ADMIN_PERM_ENT_CREATE))
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AE_ENT_CONSTRUCTOR, "{FFC800}Enterprise & Work Constructor (/createent)");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AE_ENT_CONSTRUCTOR, "{FFC800}Конструктор підприємств і робіт (/createent)");
     if (Admin_HasPermission(playerid, ADMIN_PERM_ENT_EDIT))
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AE_ENT_BROWSER, "{81D4FA}Edit Enterprises & Work Checkpoints (/editent)");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AE_ENT_BROWSER, "{81D4FA}Редагувати підприємства та робочі точки (/editent)");
     if (Admin_HasPermission(playerid, ADMIN_PERM_ECON_GIVE_CASH))
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AE_CASH, "Issue/withdraw cash (Target Player)");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AE_CASH, "Видати/вилучити готівку (цільовий гравець)");
     if (Admin_HasPermission(playerid, ADMIN_PERM_ECON_SET_BANK))
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AE_BANK, "Set bank balance (Target Player)");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AE_BANK, "Встановити банківський баланс (цільовий гравець)");
     if (Admin_HasPermission(playerid, ADMIN_PERM_ECON_ISSUE_DEBT) || Admin_HasPermission(playerid, ADMIN_PERM_ECON_CLEAR_DEBT))
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AE_DEBT, "Set bank debt (Target Player)");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AE_DEBT, "Встановити банківський борг (цільовий гравець)");
     if (Admin_HasPermission(playerid, ADMIN_PERM_ECON_CLEAR_DEBT))
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AE_CLEAR_DEBT, "Pay off bank debt (Target Player)");
-    AdminPanel_AddAction(playerid, body, sizeof(body), _:AE_SELECT_TARGET, "Select Target Player...");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AE_CLEAR_DEBT, "Погасити банківський борг (цільовий гравець)");
+    AdminPanel_AddAction(playerid, body, sizeof(body), _:AE_SELECT_TARGET, "Обрати цільового гравця...");
 
     new title[144];
-    format(title, sizeof(title), "Economy & Enterprises - Target: %s (ID %d)", targetName, target);
+    format(title, sizeof(title), "Економіка та підприємства - Ціль: %s (ID %d)", targetName, target);
     ShowPlayerDialog(playerid, DIALOG_ADMIN_ECONOMY, DIALOG_STYLE_TABLIST_HEADERS,
-        title, body, "Select", "Back");
+        title, body, "Обрати", "Назад");
     return 1;
 }
 
@@ -2205,19 +2205,19 @@ static stock AdminPanel_ShowInventoryActions(playerid)
 
     AdminPanel_ResetMenu(playerid);
     new body[1024];
-    strcat(body, "#\tAction\n", sizeof(body));
+    strcat(body, "#\tДія\n", sizeof(body));
     if (Admin_HasPermission(playerid, ADMIN_PERM_INV_GIVE_ITEM))
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AI_GIVE, "Item Spawner Catalog & Parameter Inspector (1..114)");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AI_GIVE, "Каталог предметів та інспектор параметрів (1..114)");
     if (Admin_HasPermission(playerid, ADMIN_PERM_INV_VIEW))
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AI_VIEW, "Inspect Target Inventory & Layers");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AI_VIEW, "Переглянути інвентар і шари цілі");
     if (Admin_HasPermission(playerid, ADMIN_PERM_INV_CLEAR))
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AI_CLEAR, "Clear Target Inventory");
-    AdminPanel_AddAction(playerid, body, sizeof(body), _:AI_ACTION_NONE, "Select Target Player...");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AI_CLEAR, "Очистити інвентар цілі");
+    AdminPanel_AddAction(playerid, body, sizeof(body), _:AI_ACTION_NONE, "Обрати цільового гравця...");
 
     new title[128];
-    format(title, sizeof(title), "Inventory & Assets - Target: %s (ID %d)", targetName, target);
+    format(title, sizeof(title), "Інвентар і предмети - Ціль: %s (ID %d)", targetName, target);
     ShowPlayerDialog(playerid, DIALOG_ADMIN_INVENTORY, DIALOG_STYLE_TABLIST_HEADERS,
-        title, body, "Select", "Back");
+        title, body, "Обрати", "Назад");
     return 1;
 }
 
@@ -2225,30 +2225,30 @@ static stock AdminPanel_ShowVehicles(playerid)
 {
     AdminPanel_ResetMenu(playerid);
     new body[2048];
-    strcat(body, "#\tAction\n", sizeof(body));
+    strcat(body, "#\tДія\n", sizeof(body));
     if (Admin_HasPermission(playerid, ADMIN_PERM_VEH_SPAWN))
     {
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AV_SPAWN_SELF, "Spawn a vehicle for yourself");
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AV_SPAWN_TARGET, "Spawn a vehicle for a player");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AV_SPAWN_SELF, "Заспавнити транспорт для себе");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AV_SPAWN_TARGET, "Заспавнити транспорт для гравця");
     }
     if (Admin_HasPermission(playerid, ADMIN_PERM_VEH_KEYS))
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AV_KEYS_TARGET, "Give the keys to the player");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AV_KEYS_TARGET, "Видати ключі гравцю");
     if (Admin_HasPermission(playerid, ADMIN_PERM_VEH_REPAIR))
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AV_REPAIR, "Repair nearby vehicle");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AV_REPAIR, "Відремонтувати найближчий транспорт");
     if (Admin_HasPermission(playerid, ADMIN_PERM_VEH_REFUEL))
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AV_REFUEL, "Refuel the nearest vehicle");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AV_REFUEL, "Заправити найближчий транспорт");
     if (Admin_HasPermission(playerid, ADMIN_PERM_VEH_REPAIR))
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AV_FLIP, "Overturn the nearest vehicle");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AV_FLIP, "Перевернути найближчий транспорт");
     if (Admin_HasPermission(playerid, ADMIN_PERM_VEH_DELETE))
     {
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AV_DESPAWN, "Remove nearby vehicle");
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AV_RESPAWN, "Return the vehicle to spawn");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AV_DESPAWN, "Видалити найближчий транспорт");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AV_RESPAWN, "Повернути транспорт на спавн");
     }
     if (Admin_HasPermission(playerid, ADMIN_PERM_VEH_TELEPORT))
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AV_TELEPORT, "Teleport vehicle to yourself");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AV_TELEPORT, "Телепортувати транспорт до себе");
 
     ShowPlayerDialog(playerid, DIALOG_ADMIN_VEHICLES, DIALOG_STYLE_TABLIST_HEADERS,
-        "Vehicle management", body, "Select", "Back");
+        "Керування транспортом", body, "Обрати", "Назад");
     return 1;
 }
 
@@ -2256,26 +2256,26 @@ static stock AdminPanel_ShowWorld(playerid)
 {
     AdminPanel_ResetMenu(playerid);
     new body[2048];
-    strcat(body, "#\tAction\n", sizeof(body));
+    strcat(body, "#\tДія\n", sizeof(body));
     if (Admin_HasPermission(playerid, ADMIN_PERM_WORLD_TELEPORT))
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AW_TELEPORT, "Teleport by coordinates");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AW_TELEPORT, "Телепорт за координатами");
     if (Admin_HasPermission(playerid, ADMIN_PERM_WORLD_WEATHER))
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AW_WEATHER, "Change the weather");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AW_WEATHER, "Змінити погоду");
     if (Admin_HasPermission(playerid, ADMIN_PERM_WORLD_TIME))
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AW_TIME, "Change time of day");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AW_TIME, "Змінити час доби");
     if (Admin_HasPermission(playerid, ADMIN_PERM_WORLD_ANNOUNCE))
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AW_ANNOUNCE, "Global Announcement (/ao)");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AW_ANNOUNCE, "Глобальне оголошення (/ao)");
     if (Admin_HasPermission(playerid, ADMIN_PERM_SERVER_SAVE))
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AW_SAVE, "Emergency database saving");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AW_SAVE, "Аварійне збереження бази даних");
     if (Admin_HasPermission(playerid, ADMIN_PERM_VIEW_AUDIT))
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AW_AUDIT, "Audit log");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AW_AUDIT, "Журнал аудиту");
     if (Admin_HasPermission(playerid, ADMIN_PERM_VIEW_ANTICHEAT))
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AW_ANTICHEAT, "Anti-cheat statistics");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AW_ANTICHEAT, "Статистика античиту");
     if (Admin_HasPermission(playerid, ADMIN_PERM_SERVER_RESTART))
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AW_RESTART, "Restart server");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AW_RESTART, "Перезапустити сервер");
 
     ShowPlayerDialog(playerid, DIALOG_ADMIN_WORLD, DIALOG_STYLE_TABLIST_HEADERS,
-        "World and server", body, "Select", "Back");
+        "Світ і сервер", body, "Обрати", "Назад");
     return 1;
 }
 
@@ -2289,7 +2289,7 @@ static stock AdminPanel_ShowRoles(playerid)
     }
 
     new body[MAX_ADMIN_DIALOG_BUFFER];
-    strcat(body, "#\tRole\tLevel\tType\n", sizeof(body));
+    strcat(body, "#\tРоль\tРівень\tТип\n", sizeof(body));
     new rows = 0;
     for (new i = 0; i < Admin_GetRoleCount() && rows < MAX_ADMIN_ROLES; i++)
     {
@@ -2303,7 +2303,7 @@ static stock AdminPanel_ShowRoles(playerid)
 
         new line[160], type[32];
         if (roleDb == Admin_GetRootRoleDbId()) format(type, sizeof(type), "Root");
-        else format(type, sizeof(type), "Custom");
+        else format(type, sizeof(type), "Користувацька");
         format(line, sizeof(line), "%d\t%s\t%d\t%s\n", rows, name, Admin_GetRoleLevelByDbId(roleDb), type);
         strcat(body, line, sizeof(body));
     }
@@ -2312,12 +2312,12 @@ static stock AdminPanel_ShowRoles(playerid)
     if (Admin_HasPermission(playerid, ADMIN_PERM_MANAGE_ROLES))
     {
         new line[128];
-        format(line, sizeof(line), "%d. Create a new admin role\n", rows + 1);
+        format(line, sizeof(line), "%d. Створити нову адмін-роль\n", rows + 1);
         strcat(body, line, sizeof(body));
     }
 
     ShowPlayerDialog(playerid, DIALOG_ADMIN_ROLES, DIALOG_STYLE_TABLIST_HEADERS,
-        "Admin Roles and Staff", body, "Select", "Back");
+        "Адмін-ролі та персонал", body, "Обрати", "Назад");
     return 1;
 }
 
@@ -2331,26 +2331,26 @@ static stock AdminPanel_ShowRoleActions(playerid)
 
     AdminPanel_ResetMenu(playerid);
     new body[2048];
-    strcat(body, "#\tAction\n", sizeof(body));
+    strcat(body, "#\tДія\n", sizeof(body));
     if (Admin_HasPermission(playerid, ADMIN_PERM_MANAGE_ROLES))
     {
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AR_PERMISSIONS, "Role Permission Matrix");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AR_PERMISSIONS, "Матриця прав ролі");
         if (roleDb != Admin_GetRootRoleDbId())
         {
-            AdminPanel_AddAction(playerid, body, sizeof(body), _:AR_DELETE, "Delete custom role");
+            AdminPanel_AddAction(playerid, body, sizeof(body), _:AR_DELETE, "Видалити користувацьку роль");
         }
     }
     if (Admin_HasPermission(playerid, ADMIN_PERM_MANAGE_ADMINS))
     {
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AR_ASSIGN_ONLINE, "Assign a role to an online player");
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AR_ASSIGN_OFFLINE, "Assign a role to an offline account");
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AR_REMOVE, "Remove the admin role from a player");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AR_ASSIGN_ONLINE, "Призначити роль гравцю онлайн");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AR_ASSIGN_OFFLINE, "Призначити роль офлайн-акаунту");
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AR_REMOVE, "Зняти адмін-роль із гравця");
     }
 
     new title[160];
-    format(title, sizeof(title), "Role: %s", name);
+    format(title, sizeof(title), "Роль: %s", name);
     ShowPlayerDialog(playerid, DIALOG_ADMIN_ROLE_ACTIONS, DIALOG_STYLE_TABLIST_HEADERS,
-        title, body, "Select", "Back");
+        title, body, "Обрати", "Назад");
     return 1;
 }
 
@@ -2364,12 +2364,12 @@ static stock AdminPanel_ShowRolePermissions(playerid)
     if (roleDb <= 0) return 0;
     if (roleDb == Admin_GetRootRoleDbId())
     {
-        SendClientMessage(playerid, COLOR_UI_WARNING, "The Root role has all rights and does not need to be configured.");
+        SendClientMessage(playerid, COLOR_UI_WARNING, "Роль Root має всі права і не потребує налаштування.");
         return 0;
     }
 
     new body[MAX_ADMIN_DIALOG_BUFFER];
-    strcat(body, "#\tRight\tCategory\tStatus\n", sizeof(body));
+    strcat(body, "#\tПраво\tКатегорія\tСтатус\n", sizeof(body));
     new rows = 0;
     for (new p = _:ADMIN_PERM_PANEL_ACCESS; p < _:ADMIN_PERM_COUNT; p++)
     {
@@ -2382,22 +2382,22 @@ static stock AdminPanel_ShowRolePermissions(playerid)
         new line[192];
         format(line, sizeof(line), "%d\t%s\t%s\t%s\n",
             rows, permName, category,
-            Admin_GetRolePermission(roleDb, E_ADMIN_PERM:p) ? ("Allowed") : ("Prohibited"));
+            Admin_GetRolePermission(roleDb, E_ADMIN_PERM:p) ? ("Дозволено") : ("Заборонено"));
         strcat(body, line, sizeof(body));
     }
 
     new title[160], roleName[MAX_ADMIN_ROLE_NAME];
     Admin_GetRoleNameByDbId(roleDb, roleName, sizeof(roleName));
-    format(title, sizeof(title), "Role rights: %s", roleName);
+    format(title, sizeof(title), "Права ролі: %s", roleName);
     ShowPlayerDialog(playerid, DIALOG_ADMIN_ROLE_PERMS, DIALOG_STYLE_TABLIST_HEADERS,
-        title, body, "Switch", "Back");
+        title, body, "Перемкнути", "Назад");
     return 1;
 }
 
 static stock AdminPanel_ShowOrgs(playerid)
 {
     new body[4096];
-    strcat(body, "#\tOrganization\tTag\tRanks\n", sizeof(body));
+    strcat(body, "#\tОрганізація\tТег\tРанги\n", sizeof(body));
     new rows = 0;
     for (new orgId = 1; orgId <= 21 && rows < 32; orgId++)
     {
@@ -2411,7 +2411,7 @@ static stock AdminPanel_ShowOrgs(playerid)
         strcat(body, line, sizeof(body));
     }
     ShowPlayerDialog(playerid, DIALOG_ADMIN_ORGS, DIALOG_STYLE_TABLIST_HEADERS,
-        "State factions", body, "Select", "Back");
+        "Державні фракції", body, "Обрати", "Назад");
     return 1;
 }
 
@@ -2422,7 +2422,7 @@ static stock AdminPanel_ShowOrgRanks(playerid)
 
     new body[4096], name[ORG_NAME_LEN];
     Organizations_GetName(orgId, name, sizeof(name));
-    strcat(body, "#\tPosition\tHierarchy\tSalary\n", sizeof(body));
+    strcat(body, "#\tПосада\tІєрархія\tЗарплата\n", sizeof(body));
 
     new rows = 0, rankCount = Organizations_GetRankCount(orgId);
     for (new r = 0; r < rankCount && rows < MAX_ORG_RANKS; r++)
@@ -2439,21 +2439,21 @@ static stock AdminPanel_ShowOrgRanks(playerid)
 
     if (rows == 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "The organization does not have ranks configured.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "В організації не налаштовано ранги.");
         return 0;
     }
 
     new title[160];
-    format(title, sizeof(title), "Organization: %s", name);
+    format(title, sizeof(title), "Організація: %s", name);
     ShowPlayerDialog(playerid, DIALOG_ADMIN_ORG_RANKS, DIALOG_STYLE_TABLIST_HEADERS,
-        title, body, "Assign", "Back");
+        title, body, "Призначити", "Назад");
     return 1;
 }
 
 static stock AdminPanel_ShowProperties(playerid)
 {
     new body[MAX_ADMIN_DIALOG_BUFFER];
-    strcat(body, "#\tID\tType\tOwner\n", sizeof(body));
+    strcat(body, "#\tID\tТип\tВласник\n", sizeof(body));
     new rows = 0;
     for (new slot = 0; slot < MAX_PROPERTIES && rows < MAX_ADMIN_PROPERTY_ROWS; slot++)
     {
@@ -2472,12 +2472,12 @@ static stock AdminPanel_ShowProperties(playerid)
 
     if (rows == 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "There is no busy property in the world.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "У світі немає доступної нерухомості.");
         return 0;
     }
 
     ShowPlayerDialog(playerid, DIALOG_ADMIN_PROPERTIES, DIALOG_STYLE_TABLIST_HEADERS,
-        "Property: given to the player", body, "Issue", "Back");
+        "Нерухомість: видача гравцю", body, "Видати", "Назад");
     return 1;
 }
 
@@ -2487,7 +2487,7 @@ static stock AdminPanel_ShowSkills(playerid)
     if (!AdminPanel_ValidTarget(playerid, target)) return 0;
 
     new body[MAX_ADMIN_DIALOG_BUFFER];
-    strcat(body, "#\tSkill\tCategory\tValue\n", sizeof(body));
+    strcat(body, "#\tНавичка\tКатегорія\tЗначення\n", sizeof(body));
     for (new s = 0; s < TOTAL_SKILL_TYPES; s++)
     {
         new skillName[SKILL_DISPLAY_NAME_LEN], category[SKILL_CATEGORY_NAME_LEN];
@@ -2501,9 +2501,9 @@ static stock AdminPanel_ShowSkills(playerid)
 
     new name[MAX_PLAYER_NAME + 1], title[160];
     AdminPanel_GetTargetName(target, name, sizeof(name));
-    format(title, sizeof(title), "Skills: %s", name);
+    format(title, sizeof(title), "Навички: %s", name);
     ShowPlayerDialog(playerid, DIALOG_ADMIN_SKILLS, DIALOG_STYLE_TABLIST_HEADERS,
-        title, body, "Edit", "Back");
+        title, body, "Змінити", "Назад");
     return 1;
 }
 
@@ -2511,7 +2511,7 @@ static stock AdminPanel_ShowInput(playerid, E_ADMIN_INPUT_ACTION:action, const c
 {
     sAdminPendingAction[playerid] = _:action;
     sAdminPendingTarget[playerid] = sAdminTarget[playerid];
-    ShowPlayerDialog(playerid, DIALOG_ADMIN_INPUT, DIALOG_STYLE_INPUT, caption, hint, "Apply", "Cancel");
+    ShowPlayerDialog(playerid, DIALOG_ADMIN_INPUT, DIALOG_STYLE_INPUT, caption, hint, "Застосувати", "Скасувати");
     return 1;
 }
 
@@ -2528,7 +2528,7 @@ static stock AdminPanel_ShowItemInput(playerid)
 static stock AdminPanel_ShowConfirm(playerid, E_ADMIN_CONFIRM_ACTION:action, const caption[], const body[])
 {
     sAdminConfirmAction[playerid] = action;
-    ShowPlayerDialog(playerid, DIALOG_ADMIN_CONFIRM, DIALOG_STYLE_MSGBOX, caption, body, "Confirm", "Cancel");
+    ShowPlayerDialog(playerid, DIALOG_ADMIN_CONFIRM, DIALOG_STYLE_MSGBOX, caption, body, "Підтвердити", "Скасувати");
     return 1;
 }
 
@@ -2571,7 +2571,7 @@ static stock AdminPanel_ApplyVehicleNearest(playerid, E_ADMIN_VEH_ACTION:action)
     new slot = Vehicle_AdminGetNearestSlot(playerid, 12.0);
     if (slot < 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "There is no vehicle nearby within a radius of 12 meters.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Поблизу в радіусі 12 метрів немає транспорту.");
         return 0;
     }
 
@@ -2581,37 +2581,37 @@ static stock AdminPanel_ApplyVehicleNearest(playerid, E_ADMIN_VEH_ACTION:action)
         {
             if (!AdminPanel_Require(playerid, ADMIN_PERM_VEH_REPAIR, "ADMIN_VEH_REPAIR")) return 0;
             Vehicle_AdminRepair(slot);
-            SendClientMessage(playerid, COLOR_UI_SUCCESS, "The vehicle has been completely renovated.");
-            AdminPanel_SendAudit(playerid, playerid, "ADMIN_VEH_REPAIR", 0, Vehicle_GetDbId(slot), "Vehicle repair");
+            SendClientMessage(playerid, COLOR_UI_SUCCESS, "Транспорт повністю відремонтовано.");
+            AdminPanel_SendAudit(playerid, playerid, "ADMIN_VEH_REPAIR", 0, Vehicle_GetDbId(slot), "Ремонт транспорту");
         }
         case AV_REFUEL:
         {
             if (!AdminPanel_Require(playerid, ADMIN_PERM_VEH_REFUEL, "ADMIN_VEH_REFUEL")) return 0;
             Vehicle_AdminRefuel(slot);
-            SendClientMessage(playerid, COLOR_UI_SUCCESS, "The vehicle is fueled to a full tank.");
-            AdminPanel_SendAudit(playerid, playerid, "ADMIN_VEH_REFUEL", 0, Vehicle_GetDbId(slot), "Refueling vehicles");
+            SendClientMessage(playerid, COLOR_UI_SUCCESS, "Транспорт заправлено до повного бака.");
+            AdminPanel_SendAudit(playerid, playerid, "ADMIN_VEH_REFUEL", 0, Vehicle_GetDbId(slot), "Заправка транспорту");
         }
         case AV_FLIP:
         {
             if (!AdminPanel_Require(playerid, ADMIN_PERM_VEH_REPAIR, "ADMIN_VEH_FLIP")) return 0;
             Vehicle_AdminFlip(slot);
-            SendClientMessage(playerid, COLOR_UI_SUCCESS, "The vehicle is overturned.");
-            AdminPanel_SendAudit(playerid, playerid, "ADMIN_VEH_FLIP", 0, Vehicle_GetDbId(slot), "Flip vehicle");
+            SendClientMessage(playerid, COLOR_UI_SUCCESS, "Транспорт перевернуто.");
+            AdminPanel_SendAudit(playerid, playerid, "ADMIN_VEH_FLIP", 0, Vehicle_GetDbId(slot), "Перевертання транспорту");
         }
         case AV_DESPAWN:
         {
             if (!AdminPanel_Require(playerid, ADMIN_PERM_VEH_DELETE, "ADMIN_VEH_DESPAWN")) return 0;
             new const dbId = Vehicle_GetDbId(slot);
             Vehicle_AdminDespawn(slot);
-            SendClientMessage(playerid, COLOR_UI_SUCCESS, "Vehicle has been removed from the world. Return: /vehrespawn.");
-            AdminPanel_SendAudit(playerid, playerid, "ADMIN_VEH_DESPAWN", 0, dbId, "Removing vehicles from the world");
+            SendClientMessage(playerid, COLOR_UI_SUCCESS, "Транспорт видалено зі світу. Повернути: /vehrespawn.");
+            AdminPanel_SendAudit(playerid, playerid, "ADMIN_VEH_DESPAWN", 0, dbId, "Видалення транспорту зі світу");
         }
         case AV_RESPAWN:
         {
             if (!AdminPanel_Require(playerid, ADMIN_PERM_VEH_DELETE, "ADMIN_VEH_RESPAWN")) return 0;
             Vehicle_AdminRespawn(slot);
-            SendClientMessage(playerid, COLOR_UI_SUCCESS, "The vehicle has been returned to the spawn point.");
-            AdminPanel_SendAudit(playerid, playerid, "ADMIN_VEH_RESPAWN", 0, Vehicle_GetDbId(slot), "Vehicle respawn");
+            SendClientMessage(playerid, COLOR_UI_SUCCESS, "Транспорт повернуто на точку спавну.");
+            AdminPanel_SendAudit(playerid, playerid, "ADMIN_VEH_RESPAWN", 0, Vehicle_GetDbId(slot), "Респавн транспорту");
         }
         case AV_TELEPORT:
         {
@@ -2627,8 +2627,8 @@ static stock AdminPanel_ApplyVehicleNearest(playerid, E_ADMIN_VEH_ACTION:action)
                 SetVehiclePos(runtime, x, y, z);
                 SetVehicleZAngle(runtime, a);
             }
-            SendClientMessage(playerid, COLOR_UI_SUCCESS, "The vehicle has been teleported to you.");
-            AdminPanel_SendAudit(playerid, playerid, "ADMIN_VEH_TELEPORT", 0, Vehicle_GetDbId(slot), "Vehicle teleport");
+            SendClientMessage(playerid, COLOR_UI_SUCCESS, "Транспорт телепортовано до вас.");
+            AdminPanel_SendAudit(playerid, playerid, "ADMIN_VEH_TELEPORT", 0, Vehicle_GetDbId(slot), "Телепорт транспорту");
         }
     }
     return 1;
@@ -2665,7 +2665,7 @@ static stock AdminPanel_CreateSpectateHud(playerid)
     PlayerTextDrawSetProportional(playerid, sAdminHudInfo[playerid], true);
     PlayerTextDrawUseBox(playerid, sAdminHudInfo[playerid], false);
 
-    sAdminHudFreeze[playerid] = CreatePlayerTextDraw(playerid, 16.0, 196.0, "Freeze");
+    sAdminHudFreeze[playerid] = CreatePlayerTextDraw(playerid, 16.0, 196.0, "Заморозити");
     PlayerTextDrawLetterSize(playerid, sAdminHudFreeze[playerid], 0.2, 0.8);
     PlayerTextDrawTextSize(playerid, sAdminHudFreeze[playerid], 96.0, 18.0);
     PlayerTextDrawAlignment(playerid, sAdminHudFreeze[playerid], TEXT_DRAW_ALIGN_LEFT);
@@ -2679,7 +2679,7 @@ static stock AdminPanel_CreateSpectateHud(playerid)
     PlayerTextDrawBoxColour(playerid, sAdminHudFreeze[playerid], 0x1E88E5AA);
     PlayerTextDrawSetSelectable(playerid, sAdminHudFreeze[playerid], true);
 
-    sAdminHudSlap[playerid] = CreatePlayerTextDraw(playerid, 118.0, 196.0, "Slap");
+    sAdminHudSlap[playerid] = CreatePlayerTextDraw(playerid, 118.0, 196.0, "Ляпас");
     PlayerTextDrawLetterSize(playerid, sAdminHudSlap[playerid], 0.2, 0.8);
     PlayerTextDrawTextSize(playerid, sAdminHudSlap[playerid], 70.0, 18.0);
     PlayerTextDrawAlignment(playerid, sAdminHudSlap[playerid], TEXT_DRAW_ALIGN_LEFT);
@@ -2693,7 +2693,7 @@ static stock AdminPanel_CreateSpectateHud(playerid)
     PlayerTextDrawBoxColour(playerid, sAdminHudSlap[playerid], 0xFB8C00AA);
     PlayerTextDrawSetSelectable(playerid, sAdminHudSlap[playerid], true);
 
-    sAdminHudKick[playerid] = CreatePlayerTextDraw(playerid, 194.0, 196.0, "Kick");
+    sAdminHudKick[playerid] = CreatePlayerTextDraw(playerid, 194.0, 196.0, "Кік");
     PlayerTextDrawLetterSize(playerid, sAdminHudKick[playerid], 0.2, 0.8);
     PlayerTextDrawTextSize(playerid, sAdminHudKick[playerid], 56.0, 18.0);
     PlayerTextDrawAlignment(playerid, sAdminHudKick[playerid], TEXT_DRAW_ALIGN_LEFT);
@@ -2707,7 +2707,7 @@ static stock AdminPanel_CreateSpectateHud(playerid)
     PlayerTextDrawBoxColour(playerid, sAdminHudKick[playerid], 0xE53935AA);
     PlayerTextDrawSetSelectable(playerid, sAdminHudKick[playerid], true);
 
-    sAdminHudClose[playerid] = CreatePlayerTextDraw(playerid, 256.0, 196.0, "Close");
+    sAdminHudClose[playerid] = CreatePlayerTextDraw(playerid, 256.0, 196.0, "Вихід");
     PlayerTextDrawLetterSize(playerid, sAdminHudClose[playerid], 0.2, 0.8);
     PlayerTextDrawTextSize(playerid, sAdminHudClose[playerid], 44.0, 18.0);
     PlayerTextDrawAlignment(playerid, sAdminHudClose[playerid], TEXT_DRAW_ALIGN_LEFT);
@@ -2761,7 +2761,7 @@ static stock AdminPanel_UpdateSpectateHud(playerid)
     new vehicleId = GetPlayerVehicleID(target);
     new info[512];
     format(info, sizeof(info),
-        "Spectate: %s (ID %d)~n~HP: %.0f | Armor: %.0f | Ping: %d ms~n~Vehicle: %d | X: %.1f Y: %.1f Z: %.1f~n~Interior: %d | Virtual world: %d",
+        "Стеження: %s (ID %d)~n~HP: %.0f | Броня: %.0f | Пінг: %d мс~n~Транспорт: %d | X: %.1f Y: %.1f Z: %.1f~n~Інтер'єр: %d | Вірт. світ: %d",
         name, target, hp, armour, GetPlayerPing(target), vehicleId, x, y, z,
         GetPlayerInterior(target), GetPlayerVirtualWorld(target));
     PlayerTextDrawSetString(playerid, sAdminHudInfo[playerid], info);
@@ -2780,7 +2780,7 @@ static stock AdminPanel_StartSpectate(playerid, target)
     }
     if (target == playerid)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "You can't look after yourself.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Ви не можете стежити за собою.");
         return 0;
     }
 
@@ -2804,9 +2804,9 @@ static stock AdminPanel_StartSpectate(playerid, target)
 
     new name[MAX_PLAYER_NAME + 1], msg[160];
     AdminPanel_GetTargetName(target, name, sizeof(name));
-    format(msg, sizeof(msg), "Spectate started: %s (ID %d). The exit is the \"Close\" button.", name, target);
+    format(msg, sizeof(msg), "Стеження розпочато: %s (ID %d). Для виходу натисніть кнопку \"Вихід\".", name, target);
     SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
-    AdminPanel_SendAudit(playerid, target, "ADMIN_SPECTATE_START", 0, 0, "Start of spectating");
+    AdminPanel_SendAudit(playerid, target, "ADMIN_SPECTATE_START", 0, 0, "Початок стеження");
     return 1;
 }
 
@@ -2840,9 +2840,9 @@ static stock AdminPanel_StopSpectate(playerid, bool:notify)
 
     if (notify)
     {
-        SendClientMessage(playerid, COLOR_UI_INFO, "Spectate completed.");
+        SendClientMessage(playerid, COLOR_UI_INFO, "Стеження завершено.");
     }
-    AdminPanel_SendAudit(playerid, target, "ADMIN_SPECTATE_STOP", 0, 0, "Ending spectating");
+    AdminPanel_SendAudit(playerid, target, "ADMIN_SPECTATE_STOP", 0, 0, "Завершення стеження");
     return 1;
 }
 
@@ -2858,7 +2858,7 @@ static stock AdminPanel_ShowAudit(playerid)
     }
     if (!DB_IsConnected())
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "The database is unavailable and the audit log is temporarily unavailable.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "База даних недоступна, журнал аудиту тимчасово не працює.");
         return 0;
     }
 
@@ -2887,7 +2887,7 @@ public OnAdminAuditLoaded(playerid, sessionToken)
     if (!Bridge_RespOk() || rows <= 0)
     {
         ShowPlayerDialog(playerid, DIALOG_ADMIN_AUDIT, DIALOG_STYLE_MSGBOX,
-            "Audit log", "There are no entries.", "Close", "");
+            "Журнал аудиту", "Записів немає.", "Закрити", "");
         return 1;
     }
 
@@ -2903,7 +2903,7 @@ public OnAdminAuditLoaded(playerid, sessionToken)
         Bridge_RespArrayGetString("rows", row, "created_at", created, sizeof(created));
 
         new line[256];
-        format(line, sizeof(line), "[%s] %s | admin: %d | target: %d | %s\n",
+        format(line, sizeof(line), "[%s] %s | адмін: %d | ціль: %d | %s\n",
             created, action, adminId, targetId, details);
         strcat(body, line, sizeof(body));
         if (strlen(body) > (MAX_ADMIN_DIALOG_BUFFER - 300))
@@ -2913,7 +2913,7 @@ public OnAdminAuditLoaded(playerid, sessionToken)
     }
 
     ShowPlayerDialog(playerid, DIALOG_ADMIN_AUDIT, DIALOG_STYLE_MSGBOX,
-        "Audit log (last 25)", body, "Close", "");
+        "Журнал аудиту (останні 25)", body, "Закрити", "");
     return 1;
 }
 
@@ -2926,11 +2926,11 @@ static stock AdminPanel_ShowAnticheat(playerid)
 
     new body[1024];
     format(body, sizeof(body),
-        "Total packages checked: %d\nViolations recorded: %d\nAnticheat kicks: %d\nAnticheat bans: %d\nIntegration tests: %s",
+        "Перевірено пакетів: %d\nЗафіксовано порушень: %d\nКіків античиту: %d\nБанів античиту: %d\nІнтеграційні тести: %s",
         AC_GetPacketsChecked(), AC_GetTotalViolations(), AC_GetTotalKicks(), AC_GetTotalBans(),
-        AC_AreIntegrationTestsPassed() ? ("passed") : ("failed"));
+        AC_AreIntegrationTestsPassed() ? ("пройдено") : ("провалено"));
     ShowPlayerDialog(playerid, DIALOG_ADMIN_ANTICHEAT, DIALOG_STYLE_MSGBOX,
-        "Anti-cheat: statistics", body, "Close", "");
+        "Античит: статистика", body, "Закрити", "");
     return 1;
 }
 
@@ -2947,62 +2947,62 @@ static stock AdminPanel_ShowHelp(playerid)
 
     new body[MAX_ADMIN_DIALOG_BUFFER];
     body[0] = EOS;
-    strcat(body, "Administrative commands:\n\n", sizeof(body));
-    if (Admin_HasPermission(playerid, ADMIN_PERM_PANEL_ACCESS)) strcat(body, "/apanel - main menu of the admin panel\n", sizeof(body));
-    if (Admin_HasPermission(playerid, ADMIN_PERM_PLAYER_TELEPORT)) strcat(body, "/goto [id] - teleport to player\n", sizeof(body));
-    if (Admin_HasPermission(playerid, ADMIN_PERM_PLAYER_GET_HERE)) strcat(body, "/gethere [id] - teleport the player to himself\n", sizeof(body));
-    if (Admin_HasPermission(playerid, ADMIN_PERM_PLAYER_SPECTATE)) strcat(body, "/sp [id] - spectating with HUD panel\n", sizeof(body));
-    if (Admin_HasPermission(playerid, ADMIN_PERM_PLAYER_FREEZE)) strcat(body, "/freeze [id] | /unfreeze [id] - freezing\n", sizeof(body));
-    if (Admin_HasPermission(playerid, ADMIN_PERM_PLAYER_SLAP)) strcat(body, "/slap [id] - slap\n", sizeof(body));
-    if (Admin_HasPermission(playerid, ADMIN_PERM_PLAYER_SET_STATS)) strcat(body, "/setstat [id] [hp|armour|hunger|thirst|stamina|stress] [value]\n", sizeof(body));
-    if (Admin_HasPermission(playerid, ADMIN_PERM_PLAYER_SET_SKIN)) strcat(body, "/setskin [id] [skin]\n", sizeof(body));
-    if (Admin_HasPermission(playerid, ADMIN_PERM_PLAYER_KICK)) strcat(body, "/kick [id] [reason] | /quietkick [id]\n", sizeof(body));
-    if (Admin_HasPermission(playerid, ADMIN_PERM_PLAYER_BAN)) strcat(body, "/ban [id] [minutes] [reason] (0 = forever) | /banoff nick|ip|hwid [value] [minutes] [reason]\n", sizeof(body));
-    if (Admin_HasPermission(playerid, ADMIN_PERM_PLAYER_UNBAN)) strcat(body, "/unban [account_id|nickname]\n", sizeof(body));
-    if (Admin_HasPermission(playerid, ADMIN_PERM_PLAYER_MUTE)) strcat(body, "/mute [id] [minutes] [reason]\n", sizeof(body));
-    if (Admin_HasPermission(playerid, ADMIN_PERM_PLAYER_WARN)) strcat(body, "/warn [id] [reason]\n", sizeof(body));
-    if (Admin_HasPermission(playerid, ADMIN_PERM_PLAYER_JAIL)) strcat(body, "/jail [id] [minutes] [reason] | /release [id]\n", sizeof(body));
+    strcat(body, "Команди адміністратора:\n\n", sizeof(body));
+    if (Admin_HasPermission(playerid, ADMIN_PERM_PANEL_ACCESS)) strcat(body, "/apanel - головне меню адмін-панелі\n", sizeof(body));
+    if (Admin_HasPermission(playerid, ADMIN_PERM_PLAYER_TELEPORT)) strcat(body, "/goto [id] - телепорт до гравця\n", sizeof(body));
+    if (Admin_HasPermission(playerid, ADMIN_PERM_PLAYER_GET_HERE)) strcat(body, "/gethere [id] - телепортувати гравця до себе\n", sizeof(body));
+    if (Admin_HasPermission(playerid, ADMIN_PERM_PLAYER_SPECTATE)) strcat(body, "/sp [id] - стеження з HUD-панеллю\n", sizeof(body));
+    if (Admin_HasPermission(playerid, ADMIN_PERM_PLAYER_FREEZE)) strcat(body, "/freeze [id] | /unfreeze [id] - заморожування\n", sizeof(body));
+    if (Admin_HasPermission(playerid, ADMIN_PERM_PLAYER_SLAP)) strcat(body, "/slap [id] - ляпас (slap)\n", sizeof(body));
+    if (Admin_HasPermission(playerid, ADMIN_PERM_PLAYER_SET_STATS)) strcat(body, "/setstat [id] [hp|armour|hunger|thirst|stamina|stress] [значення]\n", sizeof(body));
+    if (Admin_HasPermission(playerid, ADMIN_PERM_PLAYER_SET_SKIN)) strcat(body, "/setskin [id] [скін]\n", sizeof(body));
+    if (Admin_HasPermission(playerid, ADMIN_PERM_PLAYER_KICK)) strcat(body, "/kick [id] [причина] | /quietkick [id]\n", sizeof(body));
+    if (Admin_HasPermission(playerid, ADMIN_PERM_PLAYER_BAN)) strcat(body, "/ban [id] [хв] [причина] (0 = назавжди) | /banoff nick|ip|hwid [значення] [хв] [причина]\n", sizeof(body));
+    if (Admin_HasPermission(playerid, ADMIN_PERM_PLAYER_UNBAN)) strcat(body, "/unban [account_id|нік]\n", sizeof(body));
+    if (Admin_HasPermission(playerid, ADMIN_PERM_PLAYER_MUTE)) strcat(body, "/mute [id] [хв] [причина]\n", sizeof(body));
+    if (Admin_HasPermission(playerid, ADMIN_PERM_PLAYER_WARN)) strcat(body, "/warn [id] [причина]\n", sizeof(body));
+    if (Admin_HasPermission(playerid, ADMIN_PERM_PLAYER_JAIL)) strcat(body, "/jail [id] [хв] [причина] | /release [id]\n", sizeof(body));
     if (Admin_HasPermission(playerid, ADMIN_PERM_PLAYER_SET_STATS)) strcat(body, "/setaddiction [id] [0-100]\n", sizeof(body));
     if (Admin_HasPermission(playerid, ADMIN_PERM_CHAR_SET_STATUS)) strcat(body, "/setck [id] [0|1] | /setcitizen [id] [0|1] | /setssn [id] [SSN]\n", sizeof(body));
     if (Admin_HasPermission(playerid, ADMIN_PERM_PLAYER_MUTE)) strcat(body, "/unmute [id]\n", sizeof(body));
     if (Admin_HasPermission(playerid, ADMIN_PERM_PLAYER_SET_WANTED)) strcat(body, "/setwanted [id] [0-100]\n", sizeof(body));
-    if (Admin_HasPermission(playerid, ADMIN_PERM_CHAR_SET_LEVEL)) strcat(body, "/setlevel [id] [level]\n", sizeof(body));
-    if (Admin_HasPermission(playerid, ADMIN_PERM_CHAR_SET_EXP)) strcat(body, "/setexp [id] [seconds]\n", sizeof(body));
-    if (Admin_HasPermission(playerid, ADMIN_PERM_CHAR_SET_SKILLS)) strcat(body, "/skills [id] - skill editor\n", sizeof(body));
-    if (Admin_HasPermission(playerid, ADMIN_PERM_CHAR_SET_LICENSES)) strcat(body, "/setlicenses [id] - issue/withdraw a license\n", sizeof(body));
-    if (Admin_HasPermission(playerid, ADMIN_PERM_ECON_GIVE_CASH)) strcat(body, "/setcash [id] [amount] - issue/withdraw cash\n", sizeof(body));
-    if (Admin_HasPermission(playerid, ADMIN_PERM_ECON_SET_BANK)) strcat(body, "/setbank [id] [amount]\n", sizeof(body));
-    if (Admin_HasPermission(playerid, ADMIN_PERM_ECON_ISSUE_DEBT) || Admin_HasPermission(playerid, ADMIN_PERM_ECON_CLEAR_DEBT)) strcat(body, "/setdebt [id] [amount]\n", sizeof(body));
-    if (Admin_HasPermission(playerid, ADMIN_PERM_ORG_SET_LEADER) || Admin_HasPermission(playerid, ADMIN_PERM_ORG_SET_MEMBER)) strcat(body, "/setleader [id] [org_id] | /setfrac [id] [org_id] [rank]\n", sizeof(body));
-    if (Admin_HasPermission(playerid, ADMIN_PERM_INV_VIEW)) strcat(body, "/setinv [id] - player inventory\n", sizeof(body));
-    if (Admin_HasPermission(playerid, ADMIN_PERM_INV_GIVE_ITEM)) strcat(body, "/giveitem [id] [item_id] [quantity] [strength] [ammo] [meta1] [meta2]\n", sizeof(body));
+    if (Admin_HasPermission(playerid, ADMIN_PERM_CHAR_SET_LEVEL)) strcat(body, "/setlevel [id] [рівень]\n", sizeof(body));
+    if (Admin_HasPermission(playerid, ADMIN_PERM_CHAR_SET_EXP)) strcat(body, "/setexp [id] [секунди]\n", sizeof(body));
+    if (Admin_HasPermission(playerid, ADMIN_PERM_CHAR_SET_SKILLS)) strcat(body, "/skills [id] - редактор навичок\n", sizeof(body));
+    if (Admin_HasPermission(playerid, ADMIN_PERM_CHAR_SET_LICENSES)) strcat(body, "/setlicenses [id] - видати/вилучити ліцензію\n", sizeof(body));
+    if (Admin_HasPermission(playerid, ADMIN_PERM_ECON_GIVE_CASH)) strcat(body, "/setcash [id] [сума] - видати/вилучити готівку\n", sizeof(body));
+    if (Admin_HasPermission(playerid, ADMIN_PERM_ECON_SET_BANK)) strcat(body, "/setbank [id] [сума]\n", sizeof(body));
+    if (Admin_HasPermission(playerid, ADMIN_PERM_ECON_ISSUE_DEBT) || Admin_HasPermission(playerid, ADMIN_PERM_ECON_CLEAR_DEBT)) strcat(body, "/setdebt [id] [сума]\n", sizeof(body));
+    if (Admin_HasPermission(playerid, ADMIN_PERM_ORG_SET_LEADER) || Admin_HasPermission(playerid, ADMIN_PERM_ORG_SET_MEMBER)) strcat(body, "/setleader [id] [org_id] | /setfrac [id] [org_id] [ранг]\n", sizeof(body));
+    if (Admin_HasPermission(playerid, ADMIN_PERM_INV_VIEW)) strcat(body, "/setinv [id] - інвентар гравця\n", sizeof(body));
+    if (Admin_HasPermission(playerid, ADMIN_PERM_INV_GIVE_ITEM)) strcat(body, "/giveitem [id] [item_id] [кільк] [міцн] [набої] [meta1] [meta2]\n", sizeof(body));
     if (Admin_HasPermission(playerid, ADMIN_PERM_INV_CLEAR)) strcat(body, "/clearinv [id]\n", sizeof(body));
-    if (Admin_HasPermission(playerid, ADMIN_PERM_PROP_GIVE)) strcat(body, "/propgive [id] [property_id] - issue property\n", sizeof(body));
-    if (Admin_HasPermission(playerid, ADMIN_PERM_PROP_REMOVE)) strcat(body, "/propclear [property_id] - withdraw property\n", sizeof(body));
-    if (Admin_HasPermission(playerid, ADMIN_PERM_PROP_CREATE)) strcat(body, "/createprop - in-game property constructor & interior presets\n", sizeof(body));
+    if (Admin_HasPermission(playerid, ADMIN_PERM_PROP_GIVE)) strcat(body, "/propgive [id] [property_id] - видати нерухомість\n", sizeof(body));
+    if (Admin_HasPermission(playerid, ADMIN_PERM_PROP_REMOVE)) strcat(body, "/propclear [property_id] - вилучити нерухомість\n", sizeof(body));
+    if (Admin_HasPermission(playerid, ADMIN_PERM_PROP_CREATE)) strcat(body, "/createprop - конструктор нерухомості та інтер'єрів\n", sizeof(body));
     if (Admin_HasPermission(playerid, ADMIN_PERM_PROP_EDIT)) strcat(body, "/editprop [property_id?] | /delprop [property_id?] | /setpropgarage [property_id?]\n", sizeof(body));
-    if (Admin_HasPermission(playerid, ADMIN_PERM_PROP_GIVE)) strcat(body, "/bizgive [id] [enterprise_id] - issue enterprise\n", sizeof(body));
-    if (Admin_HasPermission(playerid, ADMIN_PERM_PROP_REMOVE)) strcat(body, "/bizclear [enterprise_id] - withdraw enterprise\n", sizeof(body));
-    if (Admin_HasPermission(playerid, ADMIN_PERM_PROP_GIVE)) strcat(body, "/bizlist - list of enterprises\n", sizeof(body));
-    if (Admin_HasPermission(playerid, ADMIN_PERM_VEH_SPAWN)) strcat(body, "/veh [model] [id?]\n", sizeof(body));
+    if (Admin_HasPermission(playerid, ADMIN_PERM_PROP_GIVE)) strcat(body, "/bizgive [id] [enterprise_id] - видати підприємство\n", sizeof(body));
+    if (Admin_HasPermission(playerid, ADMIN_PERM_PROP_REMOVE)) strcat(body, "/bizclear [enterprise_id] - вилучити підприємство\n", sizeof(body));
+    if (Admin_HasPermission(playerid, ADMIN_PERM_PROP_GIVE)) strcat(body, "/bizlist - список підприємств\n", sizeof(body));
+    if (Admin_HasPermission(playerid, ADMIN_PERM_VEH_SPAWN)) strcat(body, "/veh [модель] [id?]\n", sizeof(body));
     if (Admin_HasPermission(playerid, ADMIN_PERM_VEH_KEYS)) strcat(body, "/vehkeys [id?]\n", sizeof(body));
     if (Admin_HasPermission(playerid, ADMIN_PERM_VEH_REPAIR)) strcat(body, "/vfix | /vflip\n", sizeof(body));
     if (Admin_HasPermission(playerid, ADMIN_PERM_VEH_REFUEL)) strcat(body, "/vfuel\n", sizeof(body));
     if (Admin_HasPermission(playerid, ADMIN_PERM_VEH_DELETE)) strcat(body, "/vehdespawn | /vehrespawn\n", sizeof(body));
     if (Admin_HasPermission(playerid, ADMIN_PERM_VEH_TELEPORT)) strcat(body, "/vehtp\n", sizeof(body));
-    if (Admin_HasPermission(playerid, ADMIN_PERM_ENT_CREATE)) strcat(body, "/createent - in-game enterprise & work zone constructor\n", sizeof(body));
+    if (Admin_HasPermission(playerid, ADMIN_PERM_ENT_CREATE)) strcat(body, "/createent - конструктор підприємств і робочих зон\n", sizeof(body));
     if (Admin_HasPermission(playerid, ADMIN_PERM_ENT_EDIT)) strcat(body, "/editent [id] | /delent [id] | /addworkpoint | /delworkpoint\n", sizeof(body));
     if (Admin_HasPermission(playerid, ADMIN_PERM_WORLD_TELEPORT)) strcat(body, "/atp [x] [y] [z]\n", sizeof(body));
     if (Admin_HasPermission(playerid, ADMIN_PERM_WORLD_WEATHER)) strcat(body, "/weather [id]\n", sizeof(body));
     if (Admin_HasPermission(playerid, ADMIN_PERM_WORLD_TIME)) strcat(body, "/time [0-23]\n", sizeof(body));
-    if (Admin_HasPermission(playerid, ADMIN_PERM_WORLD_ANNOUNCE)) strcat(body, "/ao [text]\n", sizeof(body));
-    if (Admin_HasPermission(playerid, ADMIN_PERM_SERVER_SAVE)) strcat(body, "/asave - emergency saving of the database\n", sizeof(body));
-    if (Admin_HasPermission(playerid, ADMIN_PERM_VIEW_AUDIT)) strcat(body, "/alog - audit log\n", sizeof(body));
-    if (Admin_HasPermission(playerid, ADMIN_PERM_MANAGE_ADMINS)) strcat(body, "/arole [account_id] [role_id] (0 = remove role)\n", sizeof(body));
-    strcat(body, "/ahelp - this help\n", sizeof(body));
+    if (Admin_HasPermission(playerid, ADMIN_PERM_WORLD_ANNOUNCE)) strcat(body, "/ao [текст]\n", sizeof(body));
+    if (Admin_HasPermission(playerid, ADMIN_PERM_SERVER_SAVE)) strcat(body, "/asave - аварійне збереження бази даних\n", sizeof(body));
+    if (Admin_HasPermission(playerid, ADMIN_PERM_VIEW_AUDIT)) strcat(body, "/alog - журнал аудиту\n", sizeof(body));
+    if (Admin_HasPermission(playerid, ADMIN_PERM_MANAGE_ADMINS)) strcat(body, "/arole [account_id] [role_id] (0 = зняти роль)\n", sizeof(body));
+    strcat(body, "/ahelp - ця довідка\n", sizeof(body));
 
     ShowPlayerDialog(playerid, DIALOG_ADMIN_HELP, DIALOG_STYLE_MSGBOX,
-        "Admin Help", body, "Close", "");
+        "Довідка адміністратора", body, "Закрити", "");
     return 1;
 }
 
@@ -3029,8 +3029,8 @@ static stock AdminPanel_HandlePlayerAction(playerid, E_ADMIN_PLAYER_ACTION:actio
             Utils_SetPlayerPos(playerid, x + 1.0, y + 1.0, z);
             SetCameraBehindPlayer(playerid);
             AC_MarkServerTeleport(playerid, 3000);
-            SendClientMessage(playerid, COLOR_UI_SUCCESS, "You are teleported to the player.");
-            AdminPanel_SendAudit(playerid, target, "ADMIN_GOTO", 0, 0, "Teleport administrator to player");
+            SendClientMessage(playerid, COLOR_UI_SUCCESS, "Ви телепортувалися до гравця.");
+            AdminPanel_SendAudit(playerid, target, "ADMIN_GOTO", 0, 0, "Телепорт адміністратора до гравця");
         }
         case AP_GET_HERE:
         {
@@ -3041,9 +3041,9 @@ static stock AdminPanel_HandlePlayerAction(playerid, E_ADMIN_PLAYER_ACTION:actio
             SetPlayerVirtualWorld(target, GetPlayerVirtualWorld(playerid));
             Utils_SetPlayerPos(target, x + 1.0, y + 1.0, z);
             AC_MarkServerTeleport(target, 3000);
-            SendClientMessage(target, COLOR_UI_INFO, "The administrator teleported you to his place.");
-            SendClientMessage(playerid, COLOR_UI_SUCCESS, "The player is teleported to you.");
-            AdminPanel_SendAudit(playerid, target, "ADMIN_GETHERE", 0, 0, "Teleport player to administrator");
+            SendClientMessage(target, COLOR_UI_INFO, "Адміністратор телепортував вас до себе.");
+            SendClientMessage(playerid, COLOR_UI_SUCCESS, "Гравця телепортовано до вас.");
+            AdminPanel_SendAudit(playerid, target, "ADMIN_GETHERE", 0, 0, "Телепорт гравця до адміністратора");
         }
         case AP_SPECTATE:
         {
@@ -3054,10 +3054,10 @@ static stock AdminPanel_HandlePlayerAction(playerid, E_ADMIN_PLAYER_ACTION:actio
             if (!AdminPanel_Require(playerid, ADMIN_PERM_PLAYER_FREEZE, "ADMIN_FREEZE")) return 0;
             sAdminFrozen[target] = !sAdminFrozen[target];
             TogglePlayerControllable(target, !sAdminFrozen[target]);
-            format(msg, sizeof(msg), "Player %s.", sAdminFrozen[target] ? ("frozen") : ("defrosted"));
+            format(msg, sizeof(msg), "Гравця %s.", sAdminFrozen[target] ? ("заморожено") : ("розморожено"));
             SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
-            SendClientMessage(target, COLOR_UI_WARNING, sAdminFrozen[target] ? "The administrator has frozen you." : "The administrator has unfrozen you.");
-            AdminPanel_SendAudit(playerid, target, "ADMIN_FREEZE", 0, sAdminFrozen[target] ? 1 : 0, "Changing player freeze");
+            SendClientMessage(target, COLOR_UI_WARNING, sAdminFrozen[target] ? "Адміністратор заморозив вас." : "Адміністратор розморозив вас.");
+            AdminPanel_SendAudit(playerid, target, "ADMIN_FREEZE", 0, sAdminFrozen[target] ? 1 : 0, "Зміна заморожування гравця");
         }
         case AP_SLAP:
         {
@@ -3066,40 +3066,40 @@ static stock AdminPanel_HandlePlayerAction(playerid, E_ADMIN_PLAYER_ACTION:actio
             GetPlayerHealth(target, hp);
             SetPlayerHealth(target, (hp > 5.0) ? (hp - 5.0) : 1.0);
             SetPlayerVelocity(target, 0.0, 0.0, 6.0);
-            SendClientMessage(target, COLOR_UI_WARNING, "The administrator slapped you.");
-            SendClientMessage(playerid, COLOR_UI_SUCCESS, "The slap is completed.");
-            AdminPanel_SendAudit(playerid, target, "ADMIN_SLAP", 0, 5, "Player slap");
+            SendClientMessage(target, COLOR_UI_WARNING, "Адміністратор дав вам ляпаса.");
+            SendClientMessage(playerid, COLOR_UI_SUCCESS, "Ляпас виконано.");
+            AdminPanel_SendAudit(playerid, target, "ADMIN_SLAP", 0, 5, "Ляпас гравцю");
         }
-        case AP_SET_HP: return AdminPanel_ShowInput(playerid, AI_INPUT_HP, "Player HP", "Enter a new HP value (0-100):");
-        case AP_SET_ARMOUR: return AdminPanel_ShowInput(playerid, AI_INPUT_ARMOUR, "Player armor", "Enter a new armor value (0-100):");
-        case AP_SET_HUNGER: return AdminPanel_ShowInput(playerid, AI_INPUT_HUNGER, "Player hunger", "Enter hunger value (0-100):");
-        case AP_SET_THIRST: return AdminPanel_ShowInput(playerid, AI_INPUT_THIRST, "Player's Thirst", "Enter thirst value (0-100):");
-        case AP_SET_STAMINA: return AdminPanel_ShowInput(playerid, AI_INPUT_STAMINA, "Player Stamina", "Enter stamina value (0-100):");
-        case AP_SET_STRESS: return AdminPanel_ShowInput(playerid, AI_INPUT_STRESS, "Player stress", "Enter stress value (0-100):");
-        case AP_SET_SKIN: return AdminPanel_ShowInput(playerid, AI_INPUT_SKIN, "Player skin", "Enter skin ID (1-311, except 74):");
+        case AP_SET_HP: return AdminPanel_ShowInput(playerid, AI_INPUT_HP, "HP гравця", "Введіть нове значення HP (0-100):");
+        case AP_SET_ARMOUR: return AdminPanel_ShowInput(playerid, AI_INPUT_ARMOUR, "Броня гравця", "Введіть нове значення броні (0-100):");
+        case AP_SET_HUNGER: return AdminPanel_ShowInput(playerid, AI_INPUT_HUNGER, "Голод гравця", "Введіть значення голоду (0-100):");
+        case AP_SET_THIRST: return AdminPanel_ShowInput(playerid, AI_INPUT_THIRST, "Спрага гравця", "Введіть значення спраги (0-100):");
+        case AP_SET_STAMINA: return AdminPanel_ShowInput(playerid, AI_INPUT_STAMINA, "Витривалість гравця", "Введіть значення витривалості (0-100):");
+        case AP_SET_STRESS: return AdminPanel_ShowInput(playerid, AI_INPUT_STRESS, "Стрес гравця", "Введіть значення стресу (0-100):");
+        case AP_SET_SKIN: return AdminPanel_ShowInput(playerid, AI_INPUT_SKIN, "Скін гравця", "Введіть ID скіна (1-311, крім 74):");
         case AP_KICK:
         {
             if (!AdminPanel_Require(playerid, ADMIN_PERM_PLAYER_KICK, "ADMIN_KICK")) return 0;
-            AdminPanel_SendAudit(playerid, target, "ADMIN_KICK", 0, 0, "Player kick");
-            SendClientMessage(target, COLOR_UI_ERROR, "You have been kicked by an administrator.");
+            AdminPanel_SendAudit(playerid, target, "ADMIN_KICK", 0, 0, "Кік гравця");
+            SendClientMessage(target, COLOR_UI_ERROR, "Вас кікнув адміністратор.");
             defer Admin_DelayedKick(target, Config_GetPlayerSessionToken(target));
-            SendClientMessage(playerid, COLOR_UI_SUCCESS, "The player has been kicked.");
+            SendClientMessage(playerid, COLOR_UI_SUCCESS, "Гравця кікнуто.");
         }
         case AP_QUIET_KICK:
         {
             if (!AdminPanel_Require(playerid, ADMIN_PERM_PLAYER_KICK, "ADMIN_QUIETKICK")) return 0;
-            AdminPanel_SendAudit(playerid, target, "ADMIN_QUIETKICK", 0, 0, "Quiet player kick");
+            AdminPanel_SendAudit(playerid, target, "ADMIN_QUIETKICK", 0, 0, "Тихий кік гравця");
             defer Admin_DelayedKick(target, Config_GetPlayerSessionToken(target));
-            SendClientMessage(playerid, COLOR_UI_SUCCESS, "The player has been kicked without public notice.");
+            SendClientMessage(playerid, COLOR_UI_SUCCESS, "Гравця кікнуто без публічного сповіщення.");
         }
-        case AP_BAN_TEMP: return AdminPanel_ShowInput(playerid, AI_INPUT_BAN_TEMP, "Temporary ban", "Enter: minutes reason\nExample: 60 Insult to the administration");
-        case AP_BAN_PERM: return AdminPanel_ShowInput(playerid, AI_INPUT_BAN_PERM, "Permanent ban", "Enter the reason for the permanent ban:");
-        case AP_MUTE: return AdminPanel_ShowInput(playerid, AI_INPUT_MUTE, "Mute player", "Enter mute minutes and reason:\nExample: 30 Flood in general chat");
-        case AP_WARN: return AdminPanel_ShowInput(playerid, AI_INPUT_WARN, "Warning", "Enter the reason for the warning:");
-        case AP_JAIL: return AdminPanel_ShowInput(playerid, AI_INPUT_JAIL, "Admin prison", "Enter jail duration in minutes and the reason:\nExample: 15 Inappropriate behavior");
-        case AP_SET_WANTED: return AdminPanel_ShowInput(playerid, AI_INPUT_WANTED, "Wanted level", "Enter your wanted level (0-100):");
-        case AP_SET_LEVEL: return AdminPanel_ShowInput(playerid, AI_INPUT_LEVEL, "Character level", "Enter new level (1-1000):");
-        case AP_SET_EXP: return AdminPanel_ShowInput(playerid, AI_INPUT_EXP, "Character Experience", "Enter the number of seconds of experience:");
+        case AP_BAN_TEMP: return AdminPanel_ShowInput(playerid, AI_INPUT_BAN_TEMP, "Тимчасовий бан", "Введіть: хвилини причина\nПриклад: 60 Образа адміністрації");
+        case AP_BAN_PERM: return AdminPanel_ShowInput(playerid, AI_INPUT_BAN_PERM, "Перманентний бан", "Введіть причину перманентного бану:");
+        case AP_MUTE: return AdminPanel_ShowInput(playerid, AI_INPUT_MUTE, "Мут гравця", "Введіть тривалість муту в хвилинах і причину:\nПриклад: 30 Флуд у загальному чаті");
+        case AP_WARN: return AdminPanel_ShowInput(playerid, AI_INPUT_WARN, "Попередження", "Введіть причину попередження:");
+        case AP_JAIL: return AdminPanel_ShowInput(playerid, AI_INPUT_JAIL, "Адмін-в'язниця", "Введіть термін у хвилинах і причину:\nПриклад: 15 Порушення правил");
+        case AP_SET_WANTED: return AdminPanel_ShowInput(playerid, AI_INPUT_WANTED, "Рівень розшуку", "Введіть рівень розшуку (0-100):");
+        case AP_SET_LEVEL: return AdminPanel_ShowInput(playerid, AI_INPUT_LEVEL, "Рівень персонажа", "Введіть новий рівень (1-1000):");
+        case AP_SET_EXP: return AdminPanel_ShowInput(playerid, AI_INPUT_EXP, "Досвід персонажа", "Введіть кількість секунд досвіду:");
         case AP_SKILLS:
         {
             if (!AdminPanel_Require(playerid, ADMIN_PERM_CHAR_SET_SKILLS, "ADMIN_SKILLS")) return 0;
@@ -3110,25 +3110,25 @@ static stock AdminPanel_HandlePlayerAction(playerid, E_ADMIN_PLAYER_ACTION:actio
             if (!AdminPanel_Require(playerid, ADMIN_PERM_CHAR_SET_LICENSES, "ADMIN_LICENSES")) return 0;
             new const bool:banned = Character_IsWeaponLicenseBanned(target);
             Character_SetWeaponLicenseBanned(target, !banned);
-            format(msg, sizeof(msg), "Weapons license %s.", banned ? ("restored") : ("seized"));
+            format(msg, sizeof(msg), "Ліцензію на зброю %s.", banned ? ("поновлено") : ("вилучено"));
             SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
-            SendClientMessage(target, COLOR_UI_WARNING, banned ? "Your gun license has been reinstated." : "Your gun license has been seized by the administrator.");
+            SendClientMessage(target, COLOR_UI_WARNING, banned ? "Вашу ліцензію на зброю поновлено." : "Адміністратор вилучив вашу ліцензію на зброю.");
             AdminPanel_SendAudit(playerid, target, "ADMIN_LICENSE", 0, banned ? 1 : 0, msg);
         }
-        case AP_CASH: return AdminPanel_ShowInput(playerid, AI_INPUT_CASH, "Cash", "Enter the amount: positive number - issue, negative number - withdraw:");
-        case AP_BANK: return AdminPanel_ShowInput(playerid, AI_INPUT_BANK, "Bank balance", "Enter new bank balance USD:");
-        case AP_DEBT: return AdminPanel_ShowInput(playerid, AI_INPUT_DEBT, "Bank debt", "Enter new bank debt USD:");
+        case AP_CASH: return AdminPanel_ShowInput(playerid, AI_INPUT_CASH, "Готівка", "Введіть суму: додатне число - видати, від'ємне - вилучити:");
+        case AP_BANK: return AdminPanel_ShowInput(playerid, AI_INPUT_BANK, "Банківський баланс", "Введіть новий банківський баланс (USD):");
+        case AP_DEBT: return AdminPanel_ShowInput(playerid, AI_INPUT_DEBT, "Банківський борг", "Введіть новий банківський борг (USD):");
         case AP_INVENTORY:
         {
             if (!AdminPanel_Require(playerid, ADMIN_PERM_INV_VIEW, "ADMIN_INV_VIEW")) return 0;
             Dialogs_OpenSearchTarget(playerid, target, true, true);
-            AdminPanel_SendAudit(playerid, target, "ADMIN_INV_VIEW", 0, 0, "Opening a player's inventory");
+            AdminPanel_SendAudit(playerid, target, "ADMIN_INV_VIEW", 0, 0, "Відкриття інвентарю гравця");
         }
         case AP_CLEAR_INV:
         {
             if (!AdminPanel_Require(playerid, ADMIN_PERM_INV_CLEAR, "ADMIN_INV_CLEAR")) return 0;
             sAdminPendingTarget[playerid] = target;
-            AdminPanel_ShowConfirm(playerid, AC_CLEAR_INVENTORY, "Clearing Inventory", "Remove all items from both layers of a player's inventory?");
+            AdminPanel_ShowConfirm(playerid, AC_CLEAR_INVENTORY, "Очищення інвентарю", "Видалити всі предмети з обох шарів інвентарю гравця?");
         }
         case AP_GIVE_ITEM:
         {
@@ -3146,17 +3146,17 @@ static stock AdminPanel_HandlePlayerAction(playerid, E_ADMIN_PLAYER_ACTION:actio
             new slot = Vehicle_AdminGetNearestSlot(target, 12.0);
             if (slot < 0)
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "There is no vehicle near the player.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "Поруч із гравцем немає транспорту.");
                 return 0;
             }
             if (!Vehicle_AdminIssueKey(target, slot))
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "Failed to issue keys: the player's inventory is full.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "Не вдалося видати ключі: інвентар гравця переповнений.");
                 return 0;
             }
-            SendClientMessage(playerid, COLOR_UI_SUCCESS, "The keys to the vehicle are given to the player.");
-            SendClientMessage(target, COLOR_UI_INFO, "The administrator gave you the keys to the vehicle.");
-            AdminPanel_SendAudit(playerid, target, "ADMIN_VEH_KEYS", 0, Vehicle_GetDbId(slot), "Give vehicle keys");
+            SendClientMessage(playerid, COLOR_UI_SUCCESS, "Ключі від транспорту видано гравцю.");
+            SendClientMessage(target, COLOR_UI_INFO, "Адміністратор видав вам ключі від транспорту.");
+            AdminPanel_SendAudit(playerid, target, "ADMIN_VEH_KEYS", 0, Vehicle_GetDbId(slot), "Видача ключів від транспорту");
         }
         case AP_ORG:
         {
@@ -3197,8 +3197,8 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             switch (E_ADMIN_MAIN_ACTION:sAdminMenuAction[playerid][listitem])
             {
                 case AM_MAIN_NONE: {}
-                case AM_MAIN_PLAYERS: AdminPanel_ShowTargets(playerid, ATM_PLAYER_ACTIONS, "Select a player");
-                case AM_MAIN_ORGS: AdminPanel_ShowTargets(playerid, ATM_ORG_TARGET, "Select a player to assign");
+                case AM_MAIN_PLAYERS: AdminPanel_ShowTargets(playerid, ATM_PLAYER_ACTIONS, "Оберіть гравця");
+                case AM_MAIN_ORGS: AdminPanel_ShowTargets(playerid, ATM_ORG_TARGET, "Оберіть гравця для призначення");
                 case AM_MAIN_ECONOMY:
                 {
                     sAdminTarget[playerid] = playerid;
@@ -3214,7 +3214,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 case AM_MAIN_ROLES: AdminPanel_ShowRoles(playerid);
                 case AM_MAIN_AUDIT: AdminPanel_ShowAudit(playerid);
                 case AM_MAIN_ANTICHEAT: AdminPanel_ShowAnticheat(playerid);
-                case AM_MAIN_SPECTATE: AdminPanel_ShowTargets(playerid, ATM_SPECTATE, "Spectate: Select Player");
+                case AM_MAIN_SPECTATE: AdminPanel_ShowTargets(playerid, ATM_SPECTATE, "Стеження: оберіть гравця");
                 case AM_MAIN_REPORTS: AdminReports_OpenQueueDialog(playerid);
             }
             return Y_HOOKS_BREAK_RETURN_1;
@@ -3285,12 +3285,12 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     new slot = Vehicle_AdminGetNearestSlot(target, 12.0);
                     if (slot < 0)
                     {
-                        SendClientMessage(playerid, COLOR_UI_ERROR, "There is no vehicle near the player.");
+                        SendClientMessage(playerid, COLOR_UI_ERROR, "Поруч із гравцем немає транспорту.");
                         return Y_HOOKS_BREAK_RETURN_1;
                     }
                     Vehicle_AdminIssueKey(target, slot);
-                    SendClientMessage(playerid, COLOR_UI_SUCCESS, "The keys are given to the player.");
-                    AdminPanel_SendAudit(playerid, target, "ADMIN_VEH_KEYS", 0, Vehicle_GetDbId(slot), "Give vehicle keys");
+                    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Ключі видано гравцю.");
+                    AdminPanel_SendAudit(playerid, target, "ADMIN_VEH_KEYS", 0, Vehicle_GetDbId(slot), "Видача ключів від транспорту");
                 }
                 case ATM_SPECTATE: AdminPanel_StartSpectate(playerid, target);
                 case ATM_ROLE_ASSIGN:
@@ -3298,18 +3298,18 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     new const roleDb = sAdminPendingRole[playerid];
                     if (Admin_AssignRole(playerid, Account_GetId(target), roleDb))
                     {
-                        SendClientMessage(playerid, COLOR_UI_SUCCESS, "The admin role is assigned to the player.");
+                        SendClientMessage(playerid, COLOR_UI_SUCCESS, "Адмін-роль призначено гравцю.");
                     }
                     else
                     {
-                        SendClientMessage(playerid, COLOR_UI_ERROR, "Failed to assign role.");
+                        SendClientMessage(playerid, COLOR_UI_ERROR, "Не вдалося призначити роль.");
                     }
                 }
                 case ATM_ROLE_REMOVE:
                 {
                     if (Admin_RemoveRole(playerid, Account_GetId(target)))
                     {
-                        SendClientMessage(playerid, COLOR_UI_SUCCESS, "The admin role has been removed from the player.");
+                        SendClientMessage(playerid, COLOR_UI_SUCCESS, "Адмін-роль знято з гравця.");
                     }
                 }
                 case ATM_PROPERTY:
@@ -3323,7 +3323,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         {
             if (!response)
             {
-                AdminPanel_ShowTargets(playerid, ATM_PLAYER_ACTIONS, "Select a player");
+                AdminPanel_ShowTargets(playerid, ATM_PLAYER_ACTIONS, "Оберіть гравця");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
             if (listitem < 0 || listitem >= sAdminMenuCount[playerid]) return Y_HOOKS_BREAK_RETURN_1;
@@ -3351,19 +3351,19 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 }
                 case AE_SELECT_TARGET:
                 {
-                    AdminPanel_ShowTargets(playerid, ATM_ECONOMY, "Economy: Select Target Player");
+                    AdminPanel_ShowTargets(playerid, ATM_ECONOMY, "Економіка: оберіть цільового гравця");
                 }
-                case AE_CASH: AdminPanel_ShowInput(playerid, AI_INPUT_CASH, "Cash", "Enter the amount: positive number - issue, negative number - withdraw:");
-                case AE_BANK: AdminPanel_ShowInput(playerid, AI_INPUT_BANK, "Bank balance", "Enter new bank balance USD:");
-                case AE_DEBT: AdminPanel_ShowInput(playerid, AI_INPUT_DEBT, "Bank debt", "Enter new bank debt USD:");
+                case AE_CASH: AdminPanel_ShowInput(playerid, AI_INPUT_CASH, "Готівка", "Введіть суму: додатне число - видати, від'ємне - вилучити:");
+                case AE_BANK: AdminPanel_ShowInput(playerid, AI_INPUT_BANK, "Банківський баланс", "Введіть новий банківський баланс (USD):");
+                case AE_DEBT: AdminPanel_ShowInput(playerid, AI_INPUT_DEBT, "Банківський борг", "Введіть новий банківський борг (USD):");
                 case AE_CLEAR_DEBT:
                 {
                     if (!AdminPanel_Require(playerid, ADMIN_PERM_ECON_CLEAR_DEBT, "ADMIN_ECON_CLEAR_DEBT")) return Y_HOOKS_BREAK_RETURN_1;
                     new const target = sAdminTarget[playerid];
                     if (!AdminPanel_ValidTarget(playerid, target)) return Y_HOOKS_BREAK_RETURN_1;
                     Character_SetBankDebtUsd(target, 0);
-                    SendClientMessage(playerid, COLOR_UI_SUCCESS, "The bank debt has been repaid.");
-                    AdminPanel_SendAudit(playerid, target, "ADMIN_ECON_CLEAR_DEBT", 0, 0, "Repay bank debt");
+                    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Банківський борг погашено.");
+                    AdminPanel_SendAudit(playerid, target, "ADMIN_ECON_CLEAR_DEBT", 0, 0, "Погашення банківського боргу");
                 }
             }
             return Y_HOOKS_BREAK_RETURN_1;
@@ -3380,13 +3380,13 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             {
                 case AI_ACTION_NONE:
                 {
-                    AdminPanel_ShowTargets(playerid, ATM_INVENTORY, "Inventory: Select Target Player");
+                    AdminPanel_ShowTargets(playerid, ATM_INVENTORY, "Інвентар: оберіть цільового гравця");
                 }
                 case AI_VIEW:
                 {
                     if (!AdminPanel_Require(playerid, ADMIN_PERM_INV_VIEW, "ADMIN_INV_VIEW")) return Y_HOOKS_BREAK_RETURN_1;
                     Dialogs_OpenSearchTarget(playerid, sAdminTarget[playerid], true, true);
-                    AdminPanel_SendAudit(playerid, sAdminTarget[playerid], "ADMIN_INV_VIEW", 0, 0, "Opening a player's inventory");
+                    AdminPanel_SendAudit(playerid, sAdminTarget[playerid], "ADMIN_INV_VIEW", 0, 0, "Відкриття інвентарю гравця");
                 }
                 case AI_GIVE:
                 {
@@ -3397,7 +3397,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 {
                     if (!AdminPanel_Require(playerid, ADMIN_PERM_INV_CLEAR, "ADMIN_INV_CLEAR")) return Y_HOOKS_BREAK_RETURN_1;
                     sAdminPendingTarget[playerid] = sAdminTarget[playerid];
-                    AdminPanel_ShowConfirm(playerid, AC_CLEAR_INVENTORY, "Clearing Inventory", "Remove all items from both layers of a player's inventory?");
+                    AdminPanel_ShowConfirm(playerid, AC_CLEAR_INVENTORY, "Очищення інвентарю", "Видалити всі предмети з обох шарів інвентарю гравця?");
                 }
             }
             return Y_HOOKS_BREAK_RETURN_1;
@@ -3414,8 +3414,8 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     sAdminTarget[playerid] = playerid;
                     AdminPanel_ShowSpawnCategories(playerid, ADMIN_SPAWN_KIND_VEHICLE, playerid);
                 }
-                case AV_SPAWN_TARGET: AdminPanel_ShowTargets(playerid, ATM_VEH_SPAWN, "Who should spawn the vehicle?");
-                case AV_KEYS_TARGET: AdminPanel_ShowTargets(playerid, ATM_VEH_KEYS, "Who should I give the keys to?");
+                case AV_SPAWN_TARGET: AdminPanel_ShowTargets(playerid, ATM_VEH_SPAWN, "Для кого заспавнити транспорт?");
+                case AV_KEYS_TARGET: AdminPanel_ShowTargets(playerid, ATM_VEH_KEYS, "Кому видати ключі?");
                 case AV_REPAIR, AV_REFUEL, AV_FLIP, AV_DESPAWN, AV_RESPAWN, AV_TELEPORT:
                     AdminPanel_ApplyVehicleNearest(playerid, E_ADMIN_VEH_ACTION:sAdminMenuAction[playerid][listitem]);
             }
@@ -3428,31 +3428,31 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             switch (E_ADMIN_WORLD_ACTION:sAdminMenuAction[playerid][listitem])
             {
                 case AW_ACTION_NONE: {}
-                case AW_TELEPORT: AdminPanel_ShowInput(playerid, AI_INPUT_TP, "Teleport by coordinates", "Enter coordinates: X Y Z\nExample: 1481.0 -1771.0 18.8");
-                case AW_WEATHER: AdminPanel_ShowInput(playerid, AI_INPUT_WEATHER, "weather", "Enter weather ID (0-20):");
-                case AW_TIME: AdminPanel_ShowInput(playerid, AI_INPUT_TIME, "Time of day", "Enter hour (0-23):");
-                case AW_ANNOUNCE: AdminPanel_ShowInput(playerid, AI_INPUT_ANNOUNCE, "Global announcement", "Enter ad text:");
+                case AW_TELEPORT: AdminPanel_ShowInput(playerid, AI_INPUT_TP, "Телепорт за координатами", "Введіть координати: X Y Z\nПриклад: 1481.0 -1771.0 18.8");
+                case AW_WEATHER: AdminPanel_ShowInput(playerid, AI_INPUT_WEATHER, "Погода", "Введіть ID погоди (0-20):");
+                case AW_TIME: AdminPanel_ShowInput(playerid, AI_INPUT_TIME, "Час доби", "Введіть годину (0-23):");
+                case AW_ANNOUNCE: AdminPanel_ShowInput(playerid, AI_INPUT_ANNOUNCE, "Глобальне оголошення", "Введіть текст оголошення:");
                 case AW_SAVE:
                 {
                     if (!AdminPanel_Require(playerid, ADMIN_PERM_SERVER_SAVE, "ADMIN_SERVER_SAVE")) return Y_HOOKS_BREAK_RETURN_1;
                     DB_FlushAllDirtySync();
                     Audit_FlushBufferSync();
-                    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Emergency database saving completed.");
-                    AdminPanel_SendAudit(playerid, playerid, "ADMIN_SERVER_SAVE", 0, 0, "Emergency database saving");
+                    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Аварійне збереження бази даних виконано.");
+                    AdminPanel_SendAudit(playerid, playerid, "ADMIN_SERVER_SAVE", 0, 0, "Аварійне збереження бази даних");
                 }
                 case AW_AUDIT: AdminPanel_ShowAudit(playerid);
                 case AW_ANTICHEAT: AdminPanel_ShowAnticheat(playerid);
                 case AW_RESTART:
                 {
                     if (!AdminPanel_Require(playerid, ADMIN_PERM_SERVER_RESTART, "ADMIN_SERVER_RESTART")) return Y_HOOKS_BREAK_RETURN_1;
-                    AdminPanel_ShowConfirm(playerid, AC_RESTART_SERVER, "Restarting the server", "Are you sure you want to restart the server? All players will be disconnected.");
+                    AdminPanel_ShowConfirm(playerid, AC_RESTART_SERVER, "Перезапуск сервера", "Ви впевнені, що хочете перезапустити сервер? Усіх гравців буде відключено.");
                 }
             }
             return Y_HOOKS_BREAK_RETURN_1;
         }
         case DIALOG_ADMIN_ORGS:
         {
-            if (!response) { AdminPanel_ShowTargets(playerid, ATM_ORG_TARGET, "Select a player to assign"); return Y_HOOKS_BREAK_RETURN_1; }
+            if (!response) { AdminPanel_ShowTargets(playerid, ATM_ORG_TARGET, "Оберіть гравця для призначення"); return Y_HOOKS_BREAK_RETURN_1; }
             if (listitem < 0 || listitem >= 32) return Y_HOOKS_BREAK_RETURN_1;
             new const orgId = sAdminOrgList[playerid][listitem];
             if (orgId <= 0) return Y_HOOKS_BREAK_RETURN_1;
@@ -3486,15 +3486,15 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             }
             if (rankDb <= 0 || !Organizations_GrantMembership(target, orgId, rankDb))
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "Failed to assign player to organization.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "Не вдалося призначити гравця в організацію.");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
             new orgName[ORG_NAME_LEN], rankTitle[ORG_RANK_TITLE_LEN], msg[256];
             Organizations_GetName(orgId, orgName, sizeof(orgName));
             Organizations_GetRankTitle(orgId, rankIndex, rankTitle, sizeof(rankTitle));
-            format(msg, sizeof(msg), "Player assigned: %s - %s.", orgName, rankTitle);
+            format(msg, sizeof(msg), "Гравця призначено: %s - %s.", orgName, rankTitle);
             SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
-            SendClientMessage(target, COLOR_UI_INFO, "The administrator has assigned you to a position in the organization.");
+            SendClientMessage(target, COLOR_UI_INFO, "Адміністратор призначив вас на посаду в організації.");
             AdminPanel_SendAudit(playerid, target, "ADMIN_ORG_SET", 0, orgId, msg);
             return Y_HOOKS_BREAK_RETURN_1;
         }
@@ -3508,13 +3508,13 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             if (!AdminPanel_Require(playerid, ADMIN_PERM_PROP_GIVE, "ADMIN_PROP_GIVE")) return Y_HOOKS_BREAK_RETURN_1;
             if (Properties_AdminAssign(dbId, Character_GetId(target)))
             {
-                SendClientMessage(playerid, COLOR_UI_SUCCESS, "The property has been issued to the player.");
-                SendClientMessage(target, COLOR_UI_INFO, "The administrator has given you the property.");
-                AdminPanel_SendAudit(playerid, target, "ADMIN_PROP_GIVE", 0, dbId, "Give property");
+                SendClientMessage(playerid, COLOR_UI_SUCCESS, "Нерухомість видано гравцю.");
+                SendClientMessage(target, COLOR_UI_INFO, "Адміністратор видав вам нерухомість.");
+                AdminPanel_SendAudit(playerid, target, "ADMIN_PROP_GIVE", 0, dbId, "Видача нерухомості");
             }
             else
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "Failed to release property.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "Не вдалося видати нерухомість.");
             }
             return Y_HOOKS_BREAK_RETURN_1;
         }
@@ -3529,9 +3529,9 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             new skillName[SKILL_DISPLAY_NAME_LEN];
             Skills_GetNameRu(E_SKILL_TYPE:listitem, skillName, sizeof(skillName));
             new title[128];
-            format(title, sizeof(title), "Skill: %s", skillName);
+            format(title, sizeof(title), "Навичка: %s", skillName);
             ShowPlayerDialog(playerid, DIALOG_ADMIN_INPUT, DIALOG_STYLE_INPUT, title,
-                "Enter a new skill value (0-1000):", "Apply", "Cancel");
+                "Введіть нове значення навички (0-1000):", "Застосувати", "Скасувати");
             return Y_HOOKS_BREAK_RETURN_1;
         }
         case DIALOG_ADMIN_ROLES:
@@ -3543,8 +3543,8 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             {
                 if (!AdminPanel_Require(playerid, ADMIN_PERM_MANAGE_ROLES, "ADMIN_ROLE_CREATE")) return Y_HOOKS_BREAK_RETURN_1;
                 ShowPlayerDialog(playerid, DIALOG_ADMIN_ROLE_INPUT, DIALOG_STYLE_INPUT,
-                    "Creating an admin role", "Enter the role name and level separated by a vertical bar:\nExample: Moderator|10",
-                    "Create", "Cancel");
+                    "Створення адмін-ролі", "Введіть назву ролі та рівень через вертикальну риску:\nПриклад: Модератор|10",
+                    "Створити", "Скасувати");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
             sAdminPendingRole[playerid] = roleDb;
@@ -3562,23 +3562,23 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 case AR_DELETE:
                 {
                     if (!AdminPanel_Require(playerid, ADMIN_PERM_MANAGE_ROLES, "ADMIN_ROLE_DELETE")) return Y_HOOKS_BREAK_RETURN_1;
-                    AdminPanel_ShowConfirm(playerid, AC_DELETE_ROLE, "Delete a role", "Delete the selected custom role? All its administrators will lose their rights.");
+                    AdminPanel_ShowConfirm(playerid, AC_DELETE_ROLE, "Видалення ролі", "Видалити обрану користувацьку роль? Усі її адміністратори втратять права.");
                 }
                 case AR_ASSIGN_ONLINE:
                 {
                     if (!AdminPanel_Require(playerid, ADMIN_PERM_MANAGE_ADMINS, "ADMIN_ROLE_ASSIGN")) return Y_HOOKS_BREAK_RETURN_1;
-                    AdminPanel_ShowTargets(playerid, ATM_ROLE_ASSIGN, "Who should I assign the role to?");
+                    AdminPanel_ShowTargets(playerid, ATM_ROLE_ASSIGN, "Кому призначити роль?");
                 }
                 case AR_ASSIGN_OFFLINE:
                 {
                     if (!AdminPanel_Require(playerid, ADMIN_PERM_MANAGE_ADMINS, "ADMIN_ROLE_ASSIGN")) return Y_HOOKS_BREAK_RETURN_1;
                     ShowPlayerDialog(playerid, DIALOG_ADMIN_ROLE_OFFLINE, DIALOG_STYLE_INPUT,
-                        "Assigning a role to an offline account", "Enter your account_id:", "Assign", "Cancel");
+                        "Призначення ролі офлайн-акаунту", "Введіть account_id:", "Призначити", "Скасувати");
                 }
                 case AR_REMOVE:
                 {
                     if (!AdminPanel_Require(playerid, ADMIN_PERM_MANAGE_ADMINS, "ADMIN_ROLE_REMOVE")) return Y_HOOKS_BREAK_RETURN_1;
-                    AdminPanel_ShowTargets(playerid, ATM_ROLE_REMOVE, "Who should I remove the admin role from?");
+                    AdminPanel_ShowTargets(playerid, ATM_ROLE_REMOVE, "З кого зняти адмін-роль?");
                 }
             }
             return Y_HOOKS_BREAK_RETURN_1;
@@ -3604,7 +3604,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             new const sep = strfind(inputtext, "|", true);
             if (sep <= 0)
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "Format: Title|Level. Example: Moderator|10");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "Формат: Назва|Рівень. Приклад: Модератор|10");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
             strmid(name, inputtext, 0, sep, sizeof(name));
@@ -3612,12 +3612,12 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             new const level = strval(levelStr);
             if (Admin_CreateRole(playerid, name, level) > 0)
             {
-                SendClientMessage(playerid, COLOR_UI_SUCCESS, "The admin role has been created.");
+                SendClientMessage(playerid, COLOR_UI_SUCCESS, "Адмін-роль створено.");
                 AdminPanel_ShowRoles(playerid);
             }
             else
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "Failed to create role: check name, level (1-99) and uniqueness.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "Не вдалося створити роль: перевірте назву, рівень (1-99) та унікальність.");
             }
             return Y_HOOKS_BREAK_RETURN_1;
         }
@@ -3627,16 +3627,16 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             new accountId = 0;
             if (!Internal_ParseAccountId(inputtext, accountId))
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "Invalid account_id.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "Некоректний account_id.");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
             if (Admin_AssignRole(playerid, accountId, sAdminPendingRole[playerid]))
             {
-                SendClientMessage(playerid, COLOR_UI_SUCCESS, "The role is assigned to the offline account.");
+                SendClientMessage(playerid, COLOR_UI_SUCCESS, "Роль призначено офлайн-акаунту.");
             }
             else
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "Failed to assign role.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "Не вдалося призначити роль.");
             }
             return Y_HOOKS_BREAK_RETURN_1;
         }
@@ -3655,19 +3655,19 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     new const target = sAdminPendingTarget[playerid];
                     if (!AdminPanel_ValidTarget(playerid, target)) return Y_HOOKS_BREAK_RETURN_1;
                     Internal_ClearInventory(target);
-                    SendClientMessage(playerid, COLOR_UI_SUCCESS, "The player's inventory has been cleared.");
-                    AdminPanel_SendAudit(playerid, target, "ADMIN_INV_CLEAR", 0, 0, "Complete inventory clearing");
+                    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Інвентар гравця очищено.");
+                    AdminPanel_SendAudit(playerid, target, "ADMIN_INV_CLEAR", 0, 0, "Повне очищення інвентарю");
                 }
                 case AC_DELETE_ROLE:
                 {
                     if (!AdminPanel_Require(playerid, ADMIN_PERM_MANAGE_ROLES, "ADMIN_ROLE_DELETE")) return Y_HOOKS_BREAK_RETURN_1;
                     if (Admin_DeleteRole(playerid, sAdminPendingRole[playerid]))
                     {
-                        SendClientMessage(playerid, COLOR_UI_SUCCESS, "The admin role has been removed.");
+                        SendClientMessage(playerid, COLOR_UI_SUCCESS, "Адмін-роль видалено.");
                     }
                     else
                     {
-                        SendClientMessage(playerid, COLOR_UI_ERROR, "This role cannot be deleted.");
+                        SendClientMessage(playerid, COLOR_UI_ERROR, "Цю роль не можна видалити.");
                     }
                     AdminPanel_ShowRoles(playerid);
                 }
@@ -3676,15 +3676,15 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     if (!AdminPanel_Require(playerid, ADMIN_PERM_PROP_REMOVE, "ADMIN_PROP_REMOVE")) return Y_HOOKS_BREAK_RETURN_1;
                     if (Properties_AdminClear(sAdminPendingProperty[playerid]))
                     {
-                        SendClientMessage(playerid, COLOR_UI_SUCCESS, "The property has been confiscated into state ownership.");
-                        AdminPanel_SendAudit(playerid, playerid, "ADMIN_PROP_REMOVE", 0, sAdminPendingProperty[playerid], "Confiscate property");
+                        SendClientMessage(playerid, COLOR_UI_SUCCESS, "Нерухомість конфісковано у державну власність.");
+                        AdminPanel_SendAudit(playerid, playerid, "ADMIN_PROP_REMOVE", 0, sAdminPendingProperty[playerid], "Вилучення нерухомості");
                     }
                 }
                 case AC_RESTART_SERVER:
                 {
                     if (!AdminPanel_Require(playerid, ADMIN_PERM_SERVER_RESTART, "ADMIN_SERVER_RESTART")) return Y_HOOKS_BREAK_RETURN_1;
-                    AdminPanel_SendAudit(playerid, playerid, "ADMIN_SERVER_RESTART", 0, 0, "Restarting the server by the administrator");
-                    SendClientMessageToAll(COLOR_UI_WARNING, "The server is restarted by command from the administration.");
+                    AdminPanel_SendAudit(playerid, playerid, "ADMIN_SERVER_RESTART", 0, 0, "Перезапуск сервера адміністратором");
+                    SendClientMessageToAll(COLOR_UI_WARNING, "Сервер перезапускається за командою адміністрації.");
                     defer Admin_DelayedRestart();
                 }
             }
@@ -3705,48 +3705,48 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     if (!AdminPanel_Require(playerid, ADMIN_PERM_PLAYER_SET_STATS, "ADMIN_SET_STATS")) return Y_HOOKS_BREAK_RETURN_1;
                     if (!AdminPanel_ValidTarget(playerid, target)) return Y_HOOKS_BREAK_RETURN_1;
                     Character_SetHP(target, floatstr(inputtext));
-                    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Player HP has been updated.");
-                    AdminPanel_SendAudit(playerid, target, "ADMIN_SET_HP", 0, floatround(floatstr(inputtext)), "Change HP");
+                    SendClientMessage(playerid, COLOR_UI_SUCCESS, "HP гравця оновлено.");
+                    AdminPanel_SendAudit(playerid, target, "ADMIN_SET_HP", 0, floatround(floatstr(inputtext)), "Зміна HP");
                 }
                 case AI_INPUT_ARMOUR:
                 {
                     if (!AdminPanel_Require(playerid, ADMIN_PERM_PLAYER_SET_STATS, "ADMIN_SET_STATS")) return Y_HOOKS_BREAK_RETURN_1;
                     if (!AdminPanel_ValidTarget(playerid, target)) return Y_HOOKS_BREAK_RETURN_1;
                     Character_SetArmour(target, floatstr(inputtext));
-                    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Player armor has been updated.");
-                    AdminPanel_SendAudit(playerid, target, "ADMIN_SET_ARMOUR", 0, floatround(floatstr(inputtext)), "Changing armor");
+                    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Броню гравця оновлено.");
+                    AdminPanel_SendAudit(playerid, target, "ADMIN_SET_ARMOUR", 0, floatround(floatstr(inputtext)), "Зміна броні");
                 }
                 case AI_INPUT_HUNGER:
                 {
                     if (!AdminPanel_Require(playerid, ADMIN_PERM_PLAYER_SET_STATS, "ADMIN_SET_STATS")) return Y_HOOKS_BREAK_RETURN_1;
                     if (!AdminPanel_ValidTarget(playerid, target)) return Y_HOOKS_BREAK_RETURN_1;
                     Character_SetHunger(target, floatstr(inputtext));
-                    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Player hunger has been updated.");
-                    AdminPanel_SendAudit(playerid, target, "ADMIN_SET_HUNGER", 0, floatround(floatstr(inputtext)), "Change in hunger");
+                    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Голод гравця оновлено.");
+                    AdminPanel_SendAudit(playerid, target, "ADMIN_SET_HUNGER", 0, floatround(floatstr(inputtext)), "Зміна голоду");
                 }
                 case AI_INPUT_THIRST:
                 {
                     if (!AdminPanel_Require(playerid, ADMIN_PERM_PLAYER_SET_STATS, "ADMIN_SET_STATS")) return Y_HOOKS_BREAK_RETURN_1;
                     if (!AdminPanel_ValidTarget(playerid, target)) return Y_HOOKS_BREAK_RETURN_1;
                     Character_SetThirst(target, floatstr(inputtext));
-                    SendClientMessage(playerid, COLOR_UI_SUCCESS, "The player's thirst has been updated.");
-                    AdminPanel_SendAudit(playerid, target, "ADMIN_SET_THIRST", 0, floatround(floatstr(inputtext)), "Change in thirst");
+                    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Спрагу гравця оновлено.");
+                    AdminPanel_SendAudit(playerid, target, "ADMIN_SET_THIRST", 0, floatround(floatstr(inputtext)), "Зміна спраги");
                 }
                 case AI_INPUT_STAMINA:
                 {
                     if (!AdminPanel_Require(playerid, ADMIN_PERM_PLAYER_SET_STATS, "ADMIN_SET_STATS")) return Y_HOOKS_BREAK_RETURN_1;
                     if (!AdminPanel_ValidTarget(playerid, target)) return Y_HOOKS_BREAK_RETURN_1;
                     Character_SetStamina(target, floatstr(inputtext));
-                    SendClientMessage(playerid, COLOR_UI_SUCCESS, "The player's stamina has been updated.");
-                    AdminPanel_SendAudit(playerid, target, "ADMIN_SET_STAMINA", 0, floatround(floatstr(inputtext)), "Changing Stamina");
+                    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Витривалість гравця оновлено.");
+                    AdminPanel_SendAudit(playerid, target, "ADMIN_SET_STAMINA", 0, floatround(floatstr(inputtext)), "Зміна витривалості");
                 }
                 case AI_INPUT_STRESS:
                 {
                     if (!AdminPanel_Require(playerid, ADMIN_PERM_PLAYER_SET_STATS, "ADMIN_SET_STATS")) return Y_HOOKS_BREAK_RETURN_1;
                     if (!AdminPanel_ValidTarget(playerid, target)) return Y_HOOKS_BREAK_RETURN_1;
                     Character_SetStress(target, floatstr(inputtext));
-                    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Player stress has been updated.");
-                    AdminPanel_SendAudit(playerid, target, "ADMIN_SET_STRESS", 0, floatround(floatstr(inputtext)), "Change in stress");
+                    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Стрес гравця оновлено.");
+                    AdminPanel_SendAudit(playerid, target, "ADMIN_SET_STRESS", 0, floatround(floatstr(inputtext)), "Зміна стресу");
                 }
                 case AI_INPUT_SKIN:
                 {
@@ -3755,12 +3755,12 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     new const skin = strval(inputtext);
                     if (skin < 1 || skin > 311 || skin == 74)
                     {
-                        SendClientMessage(playerid, COLOR_UI_ERROR, "Invalid skin ID.");
+                        SendClientMessage(playerid, COLOR_UI_ERROR, "Некоректний ID скіна.");
                         return Y_HOOKS_BREAK_RETURN_1;
                     }
                     Character_AdminSetSkin(target, skin);
-                    SendClientMessage(playerid, COLOR_UI_SUCCESS, "The player's skin has been changed.");
-                    AdminPanel_SendAudit(playerid, target, "ADMIN_SET_SKIN", 0, skin, "Change skin");
+                    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Скін гравця змінено.");
+                    AdminPanel_SendAudit(playerid, target, "ADMIN_SET_SKIN", 0, skin, "Змінити скін");
                 }
                 case AI_INPUT_BAN_TEMP:
                 {
@@ -3771,14 +3771,14 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     new const minutes = strval(tok);
                     Internal_GetRest(inputtext, pos, reason, sizeof(reason));
                     Admin_BanAccount(playerid, Account_GetId(target), minutes, reason);
-                    SendClientMessage(playerid, COLOR_UI_SUCCESS, "A temporary ban has been issued.");
+                    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Тимчасовий бан видано.");
                 }
                 case AI_INPUT_BAN_PERM:
                 {
                     if (!AdminPanel_Require(playerid, ADMIN_PERM_PLAYER_BAN, "ADMIN_BAN")) return Y_HOOKS_BREAK_RETURN_1;
                     if (!AdminPanel_ValidTarget(playerid, target)) return Y_HOOKS_BREAK_RETURN_1;
                     Admin_BanAccount(playerid, Account_GetId(target), 0, inputtext);
-                    SendClientMessage(playerid, COLOR_UI_SUCCESS, "A permanent ban has been issued.");
+                    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Перманентний бан видано.");
                 }
                 case AI_INPUT_MUTE:
                 {
@@ -3789,14 +3789,14 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     new const minutes = strval(tok);
                     Internal_GetRest(inputtext, pos, reason, sizeof(reason));
                     Admin_Punish(playerid, target, PUNISHMENT_MUTE, reason, minutes * 60);
-                    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Mute issued.");
+                    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Мут видано.");
                 }
                 case AI_INPUT_WARN:
                 {
                     if (!AdminPanel_Require(playerid, ADMIN_PERM_PLAYER_WARN, "ADMIN_WARN")) return Y_HOOKS_BREAK_RETURN_1;
                     if (!AdminPanel_ValidTarget(playerid, target)) return Y_HOOKS_BREAK_RETURN_1;
                     Admin_Punish(playerid, target, PUNISHMENT_WARN, inputtext, 0);
-                    SendClientMessage(playerid, COLOR_UI_SUCCESS, "A warning has been issued.");
+                    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Попередження видано.");
                 }
                 case AI_INPUT_JAIL:
                 {
@@ -3807,16 +3807,16 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     new const minutes = strval(tok);
                     Internal_GetRest(inputtext, pos, reason, sizeof(reason));
                     Admin_Punish(playerid, target, PUNISHMENT_DEMORGAN, reason, minutes * 60);
-                    SendClientMessage(playerid, COLOR_UI_SUCCESS, "The player was sent to the holding cell.");
+                    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Гравця відправлено до адмін-в'язниці.");
                 }
                 case AI_INPUT_WANTED:
                 {
                     if (!AdminPanel_Require(playerid, ADMIN_PERM_PLAYER_SET_WANTED, "ADMIN_WANTED")) return Y_HOOKS_BREAK_RETURN_1;
                     if (!AdminPanel_ValidTarget(playerid, target)) return Y_HOOKS_BREAK_RETURN_1;
                     new const level = strval(inputtext);
-                    if (level < 0 || level > 100) { SendClientMessage(playerid, COLOR_UI_ERROR, "Range: 0-100."); return Y_HOOKS_BREAK_RETURN_1; }
-                    Justice_SetWantedLevel(target, level, "Administrative change in search", Character_GetId(playerid));
-                    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Wanted level updated.");
+                    if (level < 0 || level > 100) { SendClientMessage(playerid, COLOR_UI_ERROR, "Діапазон: 0-100."); return Y_HOOKS_BREAK_RETURN_1; }
+                    Justice_SetWantedLevel(target, level, "Адміністративна зміна рівня розшуку", Character_GetId(playerid));
+                    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Рівень розшуку оновлено.");
                 }
                 case AI_INPUT_LEVEL:
                 {
@@ -3824,8 +3824,8 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     if (!AdminPanel_ValidTarget(playerid, target)) return Y_HOOKS_BREAK_RETURN_1;
                     new const level = strval(inputtext);
                     Character_SetLevel(target, level);
-                    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Character level has been updated.");
-                    AdminPanel_SendAudit(playerid, target, "ADMIN_SET_LEVEL", 0, level, "Level change");
+                    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Рівень персонажа оновлено.");
+                    AdminPanel_SendAudit(playerid, target, "ADMIN_SET_LEVEL", 0, level, "Зміна рівня");
                 }
                 case AI_INPUT_EXP:
                 {
@@ -3833,8 +3833,8 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     if (!AdminPanel_ValidTarget(playerid, target)) return Y_HOOKS_BREAK_RETURN_1;
                     new const exp = strval(inputtext);
                     Character_SetExpSeconds(target, exp);
-                    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Character experience has been updated.");
-                    AdminPanel_SendAudit(playerid, target, "ADMIN_SET_EXP", 0, exp, "Changing Experience");
+                    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Досвід персонажа оновлено.");
+                    AdminPanel_SendAudit(playerid, target, "ADMIN_SET_EXP", 0, exp, "Зміна досвіду");
                 }
                 case AI_INPUT_CASH:
                 {
@@ -3846,19 +3846,19 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     else ok = Character_RemovePhysicalCashUsd(target, -amount);
                     if (ok)
                     {
-                        format(msg, sizeof(msg), "Cash %s: %d USD.", (amount >= 0) ? ("issued") : ("confiscated"), (amount >= 0) ? amount : -amount);
+                        format(msg, sizeof(msg), "Готівку %s: %d USD.", (amount >= 0) ? ("видано") : ("вилучено"), (amount >= 0) ? amount : -amount);
                         SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
                         AdminPanel_SendAudit(playerid, target, "ADMIN_CASH", 0, amount, msg);
                     }
-                    else SendClientMessage(playerid, COLOR_UI_ERROR, "Operation failed: check inventory space or amount.");
+                    else SendClientMessage(playerid, COLOR_UI_ERROR, "Операція не вдалася: перевірте місце в інвентарі або суму.");
                 }
                 case AI_INPUT_BANK:
                 {
                     if (!AdminPanel_Require(playerid, ADMIN_PERM_ECON_SET_BANK, "ADMIN_BANK")) return Y_HOOKS_BREAK_RETURN_1;
                     if (!AdminPanel_ValidTarget(playerid, target)) return Y_HOOKS_BREAK_RETURN_1;
-                    if (!Character_HasBankAccount(target)) { SendClientMessage(playerid, COLOR_UI_ERROR, "The player does not have a bank account."); return Y_HOOKS_BREAK_RETURN_1; }
+                    if (!Character_HasBankAccount(target)) { SendClientMessage(playerid, COLOR_UI_ERROR, "У гравця немає банківського рахунку."); return Y_HOOKS_BREAK_RETURN_1; }
                     new const amount = strval(inputtext);
-                    if (amount < 0) { SendClientMessage(playerid, COLOR_UI_ERROR, "The amount cannot be negative."); return Y_HOOKS_BREAK_RETURN_1; }
+                    if (amount < 0) { SendClientMessage(playerid, COLOR_UI_ERROR, "Сума не може бути від'ємною."); return Y_HOOKS_BREAK_RETURN_1; }
                     Character_SetBankBalanceUsd(target, amount);
                     if (DB_IsConnected())
                     {
@@ -3869,18 +3869,18 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                             amount);
                         Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/banking/accounts/save", payload);
                     }
-                    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Bank balance updated.");
-                    AdminPanel_SendAudit(playerid, target, "ADMIN_BANK", 0, amount, "Setting up a bank balance");
+                    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Банківський баланс оновлено.");
+                    AdminPanel_SendAudit(playerid, target, "ADMIN_BANK", 0, amount, "Зміна банківського балансу");
                 }
                 case AI_INPUT_DEBT:
                 {
                     if (!AdminPanel_Require(playerid, ADMIN_PERM_ECON_ISSUE_DEBT, "ADMIN_DEBT")) return Y_HOOKS_BREAK_RETURN_1;
                     if (!AdminPanel_ValidTarget(playerid, target)) return Y_HOOKS_BREAK_RETURN_1;
                     new const amount = strval(inputtext);
-                    if (amount < 0) { SendClientMessage(playerid, COLOR_UI_ERROR, "The amount cannot be negative."); return Y_HOOKS_BREAK_RETURN_1; }
+                    if (amount < 0) { SendClientMessage(playerid, COLOR_UI_ERROR, "Сума не може бути від'ємною."); return Y_HOOKS_BREAK_RETURN_1; }
                     Character_SetBankDebtUsd(target, amount);
-                    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Bank debt updated.");
-                    AdminPanel_SendAudit(playerid, target, "ADMIN_DEBT", 0, amount, "Setting up bank debt");
+                    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Банківський борг оновлено.");
+                    AdminPanel_SendAudit(playerid, target, "ADMIN_DEBT", 0, amount, "Зміна банківського боргу");
                 }
                 case AI_INPUT_VEH_MODEL:
                 {
@@ -3888,19 +3888,19 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     new const target2 = (sAdminPendingTarget[playerid] > 0) ? sAdminPendingTarget[playerid] : playerid;
                     if (!AdminPanel_ValidTarget(playerid, target2)) return Y_HOOKS_BREAK_RETURN_1;
                     new const model = strval(inputtext);
-                    if (model < 400 || model > 611) { SendClientMessage(playerid, COLOR_UI_ERROR, "The model should be in the range 400-611."); return Y_HOOKS_BREAK_RETURN_1; }
+                    if (model < 400 || model > 611) { SendClientMessage(playerid, COLOR_UI_ERROR, "ID моделі має бути в діапазоні 400-611."); return Y_HOOKS_BREAK_RETURN_1; }
                     new slot = Vehicle_CreateForPlayer(target2, model, 0, false);
-                    if (slot < 0) { SendClientMessage(playerid, COLOR_UI_ERROR, "Failed to spawn the vehicle."); return Y_HOOKS_BREAK_RETURN_1; }
-                    SendClientMessage(playerid, COLOR_UI_SUCCESS, "The vehicle has been spawned, the keys have been given to the player.");
-                    AdminPanel_SendAudit(playerid, target2, "ADMIN_VEH_SPAWN", 0, model, "Vehicle spawn");
+                    if (slot < 0) { SendClientMessage(playerid, COLOR_UI_ERROR, "Не вдалося заспавнити транспорт."); return Y_HOOKS_BREAK_RETURN_1; }
+                    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Транспорт заспавнено, ключі видано гравцю.");
+                    AdminPanel_SendAudit(playerid, target2, "ADMIN_VEH_SPAWN", 0, model, "Спавн транспорту");
                 }
                 case AI_INPUT_WEATHER:
                 {
                     if (!AdminPanel_Require(playerid, ADMIN_PERM_WORLD_WEATHER, "ADMIN_WEATHER")) return Y_HOOKS_BREAK_RETURN_1;
                     new const weather = strval(inputtext);
-                    if (weather < 0 || weather > 20) { SendClientMessage(playerid, COLOR_UI_ERROR, "Weather ID: 0-20."); return Y_HOOKS_BREAK_RETURN_1; }
+                    if (weather < 0 || weather > 20) { SendClientMessage(playerid, COLOR_UI_ERROR, "ID погоди: 0-20."); return Y_HOOKS_BREAK_RETURN_1; }
                     SetWeather(weather);
-                    format(msg, sizeof(msg), "Weather changed: %d.", weather);
+                    format(msg, sizeof(msg), "Погоду змінено: %d.", weather);
                     SendClientMessageToAll(COLOR_UI_INFO, msg);
                     AdminPanel_SendAudit(playerid, playerid, "ADMIN_WEATHER", 0, weather, msg);
                 }
@@ -3908,16 +3908,16 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 {
                     if (!AdminPanel_Require(playerid, ADMIN_PERM_WORLD_TIME, "ADMIN_TIME")) return Y_HOOKS_BREAK_RETURN_1;
                     new const hour = strval(inputtext);
-                    if (hour < 0 || hour > 23) { SendClientMessage(playerid, COLOR_UI_ERROR, "Hour: 0-23."); return Y_HOOKS_BREAK_RETURN_1; }
+                    if (hour < 0 || hour > 23) { SendClientMessage(playerid, COLOR_UI_ERROR, "Година: 0-23."); return Y_HOOKS_BREAK_RETURN_1; }
                     SetWorldTime(hour);
-                    format(msg, sizeof(msg), "Time of day changed: %02d:00.", hour);
+                    format(msg, sizeof(msg), "Час доби змінено: %02d:00.", hour);
                     SendClientMessageToAll(COLOR_UI_INFO, msg);
                     AdminPanel_SendAudit(playerid, playerid, "ADMIN_TIME", 0, hour, msg);
                 }
                 case AI_INPUT_ANNOUNCE:
                 {
                     if (!AdminPanel_Require(playerid, ADMIN_PERM_WORLD_ANNOUNCE, "ADMIN_ANNOUNCE")) return Y_HOOKS_BREAK_RETURN_1;
-                    format(msg, sizeof(msg), "[Staff announcement] %s", inputtext);
+                    format(msg, sizeof(msg), "[Оголошення адміністрації] %s", inputtext);
                     SendClientMessageToAll(COLOR_SERVER_GOLD, msg);
                     AdminPanel_SendAudit(playerid, playerid, "ADMIN_ANNOUNCE", 0, 0, inputtext);
                 }
@@ -3925,30 +3925,30 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 {
                     if (!AdminPanel_Require(playerid, ADMIN_PERM_WORLD_TELEPORT, "ADMIN_WORLD_TP")) return Y_HOOKS_BREAK_RETURN_1;
                     new Float:x, Float:y, Float:z;
-                    if (!Utils_ParseCoords(inputtext, x, y, z)) { SendClientMessage(playerid, COLOR_UI_ERROR, "Format: X Y Z. Example: 1481.0 -1771.0 18.8"); return Y_HOOKS_BREAK_RETURN_1; }
+                    if (!Utils_ParseCoords(inputtext, x, y, z)) { SendClientMessage(playerid, COLOR_UI_ERROR, "Формат: X Y Z. Приклад: 1481.0 -1771.0 18.8"); return Y_HOOKS_BREAK_RETURN_1; }
                     Utils_SetPlayerPos(playerid, x, y, z);
                     AC_MarkServerTeleport(playerid, 3000);
-                    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Teleport completed.");
+                    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Телепорт виконано.");
                     AdminPanel_SendAudit(playerid, playerid, "ADMIN_WORLD_TP", 0, 0, inputtext);
                 }
                 case AI_INPUT_ROLE_OFFLINE:
                 {
                     if (!AdminPanel_Require(playerid, ADMIN_PERM_MANAGE_ADMINS, "ADMIN_ROLE_ASSIGN")) return Y_HOOKS_BREAK_RETURN_1;
                     new accountId = 0;
-                    if (!Internal_ParseAccountId(inputtext, accountId)) { SendClientMessage(playerid, COLOR_UI_ERROR, "Invalid account_id."); return Y_HOOKS_BREAK_RETURN_1; }
-                    if (Admin_AssignRole(playerid, accountId, sAdminPendingRole[playerid])) SendClientMessage(playerid, COLOR_UI_SUCCESS, "The role has been assigned.");
-                    else SendClientMessage(playerid, COLOR_UI_ERROR, "Failed to assign role.");
+                    if (!Internal_ParseAccountId(inputtext, accountId)) { SendClientMessage(playerid, COLOR_UI_ERROR, "Некоректний account_id."); return Y_HOOKS_BREAK_RETURN_1; }
+                    if (Admin_AssignRole(playerid, accountId, sAdminPendingRole[playerid])) SendClientMessage(playerid, COLOR_UI_SUCCESS, "Роль призначено.");
+                    else SendClientMessage(playerid, COLOR_UI_ERROR, "Не вдалося призначити роль.");
                 }
                 case AI_INPUT_SKILL_VALUE:
                 {
                     if (!AdminPanel_Require(playerid, ADMIN_PERM_CHAR_SET_SKILLS, "ADMIN_SKILLS")) return Y_HOOKS_BREAK_RETURN_1;
                     if (!AdminPanel_ValidTarget(playerid, target)) return Y_HOOKS_BREAK_RETURN_1;
                     new const value = strval(inputtext);
-                    if (value < 0 || value > 1000) { SendClientMessage(playerid, COLOR_UI_ERROR, "Skill: 0-1000."); return Y_HOOKS_BREAK_RETURN_1; }
+                    if (value < 0 || value > 1000) { SendClientMessage(playerid, COLOR_UI_ERROR, "Навичка: 0-1000."); return Y_HOOKS_BREAK_RETURN_1; }
                     new const skill = sAdminPendingSkill[playerid];
                     Skills_Set(target, E_SKILL_TYPE:skill, value, true);
-                    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Skill updated.");
-                    AdminPanel_SendAudit(playerid, target, "ADMIN_SKILLS", 0, value, "Change skill");
+                    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Навичку оновлено.");
+                    AdminPanel_SendAudit(playerid, target, "ADMIN_SKILLS", 0, value, "Зміна навички");
                     AdminPanel_ShowSkills(playerid);
                 }
             }
@@ -3976,7 +3976,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 
             if (!Item_IsValid(itemId) || amount <= 0)
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "Invalid item_def_id or quantity.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "Некоректний item_def_id або кількість.");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
             if (durability <= 0.0 || durability > 100.0) durability = 100.0;
@@ -3986,13 +3986,13 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 Character_GetLayer1Slot(target), itemId, amount, ammo, durability, meta1, meta2, metaStr, outSlot, playerid);
             if (result != STORAGE_RES_OK)
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "Failed to issue item: inventory is full or limits have been exceeded.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "Не вдалося видати предмет: інвентар повний або перевищено ліміти.");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
             new itemName[64];
             Item_GetName(itemId, itemName, sizeof(itemName));
             new details[192];
-            format(details, sizeof(details), "Issue of item %s x%d", itemName, amount);
+            format(details, sizeof(details), "Видача предмета %s x%d", itemName, amount);
             SendClientMessage(playerid, COLOR_UI_SUCCESS, details);
             AdminPanel_SendAudit(playerid, target, "ADMIN_GIVE_ITEM", itemId, amount, details);
             return Y_HOOKS_BREAK_RETURN_1;
@@ -4029,7 +4029,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             if (mapped == ADMIN_MAP_CHANGE_TARGET)
             {
                 sAdminSpawnDraft[playerid][E_ASD_EDIT_FIELD] = AIF_NONE;
-                AdminPanel_ShowTargets(playerid, ATM_SPAWN_DRAFT_TARGET, "Select Target Player");
+                AdminPanel_ShowTargets(playerid, ATM_SPAWN_DRAFT_TARGET, "Оберіть цільового гравця");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
 
@@ -4191,7 +4191,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     new const qty = strval(inputtext);
                     if (qty <= 0 || qty > maxStack)
                     {
-                        SendClientMessage(playerid, COLOR_UI_ERROR, "Invalid quantity: check item stack bounds.");
+                        SendClientMessage(playerid, COLOR_UI_ERROR, "Некоректна кількість: перевірте межі стеку предмета.");
                     }
                     else
                     {
@@ -4203,7 +4203,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     new const Float:dura = floatstr(inputtext);
                     if (dura < 1.0 || dura > 100.0)
                     {
-                        SendClientMessage(playerid, COLOR_UI_ERROR, "Durability must be between 1.0 and 100.0.");
+                        SendClientMessage(playerid, COLOR_UI_ERROR, "Міцність має бути від 1.0 до 100.0.");
                     }
                     else
                     {
@@ -4215,7 +4215,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     new const ammo = strval(inputtext);
                     if (ammo < 0 || ammo > 2000)
                     {
-                        SendClientMessage(playerid, COLOR_UI_ERROR, "Loaded ammo / charges must be between 0 and 2000.");
+                        SendClientMessage(playerid, COLOR_UI_ERROR, "Кількість набоїв / зарядів має бути від 0 до 2000.");
                     }
                     else
                     {
@@ -4230,7 +4230,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     {
                         if (val < 1 || val > 311 || val == 74)
                         {
-                            SendClientMessage(playerid, COLOR_UI_ERROR, "Invalid GTA SA skin ID (valid: 1..311, except 74).");
+                            SendClientMessage(playerid, COLOR_UI_ERROR, "Некоректний ID скіна GTA SA (допустимо: 1..311, крім 74).");
                         }
                         else
                         {
@@ -4241,7 +4241,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     {
                         if (val < 0 || val > 63)
                         {
-                            SendClientMessage(playerid, COLOR_UI_ERROR, "Attachment bitmask must be between 0 and 63.");
+                            SendClientMessage(playerid, COLOR_UI_ERROR, "Бітова маска модулів має бути від 0 до 63.");
                         }
                         else
                         {
@@ -4276,7 +4276,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                         }
                         if (c1 < 0 || c1 > 255 || c2 < 0 || c2 > 255)
                         {
-                            SendClientMessage(playerid, COLOR_UI_ERROR, "Vehicle color IDs must be between 0 and 255.");
+                            SendClientMessage(playerid, COLOR_UI_ERROR, "ID кольорів транспорту мають бути від 0 до 255.");
                         }
                         else
                         {
@@ -4290,7 +4290,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     new const pct = strval(inputtext);
                     if (pct < 0 || pct > 100)
                     {
-                        SendClientMessage(playerid, COLOR_UI_ERROR, "Fuel level must be between 0 and 100%.");
+                        SendClientMessage(playerid, COLOR_UI_ERROR, "Рівень пального має бути від 0 до 100%.");
                     }
                     else
                     {
@@ -4310,7 +4310,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                         }
                         if (ehp < 250.0 || ehp > 1000.0 || bhp < 250.0 || bhp > 1000.0)
                         {
-                            SendClientMessage(playerid, COLOR_UI_ERROR, "Engine and Body HP must be between 250.0 and 1000.0.");
+                            SendClientMessage(playerid, COLOR_UI_ERROR, "HP двигуна та кузова мають бути від 250.0 до 1000.0.");
                         }
                         else
                         {
@@ -4381,7 +4381,7 @@ hook OnPlayerClickPlayerTextDraw(playerid, PlayerText:playertextid)
         if (!AdminPanel_Require(playerid, ADMIN_PERM_PLAYER_FREEZE, "ADMIN_FREEZE")) return 1;
         sAdminFrozen[target] = !sAdminFrozen[target];
         TogglePlayerControllable(target, !sAdminFrozen[target]);
-        AdminPanel_SendAudit(playerid, target, "ADMIN_FREEZE", 0, sAdminFrozen[target] ? 1 : 0, "Freeze HUD button");
+        AdminPanel_SendAudit(playerid, target, "ADMIN_FREEZE", 0, sAdminFrozen[target] ? 1 : 0, "Кнопка HUD: Заморозити");
         return 1;
     }
     if (playertextid == sAdminHudSlap[playerid])
@@ -4391,16 +4391,16 @@ hook OnPlayerClickPlayerTextDraw(playerid, PlayerText:playertextid)
         GetPlayerHealth(target, hp);
         SetPlayerHealth(target, (hp > 5.0) ? (hp - 5.0) : 1.0);
         SetPlayerVelocity(target, 0.0, 0.0, 6.0);
-        AdminPanel_SendAudit(playerid, target, "ADMIN_SLAP", 0, 5, "Slap HUD button");
+        AdminPanel_SendAudit(playerid, target, "ADMIN_SLAP", 0, 5, "Кнопка HUD: Ляпас");
         return 1;
     }
     if (playertextid == sAdminHudKick[playerid])
     {
         if (!AdminPanel_Require(playerid, ADMIN_PERM_PLAYER_KICK, "ADMIN_KICK")) return 1;
-        AdminPanel_SendAudit(playerid, target, "ADMIN_KICK", 0, 0, "HUD kick button");
+        AdminPanel_SendAudit(playerid, target, "ADMIN_KICK", 0, 0, "Кнопка HUD: Кік");
         AdminPanel_StopSpectate(playerid, false);
         defer Admin_DelayedKick(target, Config_GetPlayerSessionToken(target));
-        SendClientMessage(playerid, COLOR_UI_SUCCESS, "The player has been kicked.");
+        SendClientMessage(playerid, COLOR_UI_SUCCESS, "Гравця кікнуто.");
         return 1;
     }
     if (playertextid == sAdminHudClose[playerid])
@@ -4512,7 +4512,7 @@ CMD:goto(playerid, params[])
     if (!AdminPanel_Require(playerid, ADMIN_PERM_PLAYER_TELEPORT, "ADMIN_GOTO")) return 1;
     if (!Internal_CommandCooldown(playerid)) return 1;
     new pos = 0, tok[24];
-    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Usage: /goto [id]"); return 1; }
+    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Використання: /goto [id]"); return 1; }
     new const target = strval(tok);
     if (!AdminPanel_ValidTarget(playerid, target)) return 1;
 
@@ -4523,8 +4523,8 @@ CMD:goto(playerid, params[])
     Utils_SetPlayerPos(playerid, x + 1.0, y + 1.0, z);
     SetCameraBehindPlayer(playerid);
     AC_MarkServerTeleport(playerid, 3000);
-    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Teleport to the player is completed.");
-    AdminPanel_SendAudit(playerid, target, "ADMIN_GOTO", 0, 0, "Teleport to player");
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Телепорт до гравця виконано.");
+    AdminPanel_SendAudit(playerid, target, "ADMIN_GOTO", 0, 0, "Телепорт до гравця");
     return 1;
 }
 
@@ -4535,7 +4535,7 @@ CMD:gethere(playerid, params[])
     if (!AdminPanel_Require(playerid, ADMIN_PERM_PLAYER_GET_HERE, "ADMIN_GETHERE")) return 1;
     if (!Internal_CommandCooldown(playerid)) return 1;
     new pos = 0, tok[24];
-    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Usage: /gethere [id]"); return 1; }
+    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Використання: /gethere [id]"); return 1; }
     new const target = strval(tok);
     if (!AdminPanel_ValidTarget(playerid, target)) return 1;
 
@@ -4545,9 +4545,9 @@ CMD:gethere(playerid, params[])
     SetPlayerVirtualWorld(target, GetPlayerVirtualWorld(playerid));
     Utils_SetPlayerPos(target, x + 1.0, y + 1.0, z);
     AC_MarkServerTeleport(target, 3000);
-    SendClientMessage(target, COLOR_UI_INFO, "The administrator teleported you to his place.");
-    SendClientMessage(playerid, COLOR_UI_SUCCESS, "The player is teleported to you.");
-    AdminPanel_SendAudit(playerid, target, "ADMIN_GETHERE", 0, 0, "Teleport player to administrator");
+    SendClientMessage(target, COLOR_UI_INFO, "Адміністратор телепортував вас до себе.");
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Гравця телепортовано до вас.");
+    AdminPanel_SendAudit(playerid, target, "ADMIN_GETHERE", 0, 0, "Телепорт гравця до адміністратора");
     return 1;
 }
 
@@ -4556,7 +4556,7 @@ CMD:sp(playerid, params[])
     if (!AdminPanel_Require(playerid, ADMIN_PERM_PLAYER_SPECTATE, "ADMIN_SPECTATE")) return 1;
     if (!Internal_CommandCooldown(playerid)) return 1;
     new pos = 0, tok[24];
-    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Usage: /sp [id]"); return 1; }
+    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Використання: /sp [id]"); return 1; }
     AdminPanel_StartSpectate(playerid, strval(tok));
     return 1;
 }
@@ -4568,14 +4568,14 @@ CMD:freeze(playerid, params[])
     if (!AdminPanel_Require(playerid, ADMIN_PERM_PLAYER_FREEZE, "ADMIN_FREEZE")) return 1;
     if (!Internal_CommandCooldown(playerid)) return 1;
     new pos = 0, tok[24];
-    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Usage: /freeze [id]"); return 1; }
+    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Використання: /freeze [id]"); return 1; }
     new const target = strval(tok);
     if (!AdminPanel_ValidTarget(playerid, target)) return 1;
     sAdminFrozen[target] = true;
     TogglePlayerControllable(target, false);
-    SendClientMessage(playerid, COLOR_UI_SUCCESS, "The player is frozen.");
-    SendClientMessage(target, COLOR_UI_WARNING, "The administrator has frozen you.");
-    AdminPanel_SendAudit(playerid, target, "ADMIN_FREEZE", 0, 1, "Freezing a player");
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Гравця заморожено.");
+    SendClientMessage(target, COLOR_UI_WARNING, "Адміністратор заморозив вас.");
+    AdminPanel_SendAudit(playerid, target, "ADMIN_FREEZE", 0, 1, "Заморожування гравця");
     return 1;
 }
 
@@ -4584,14 +4584,14 @@ CMD:unfreeze(playerid, params[])
     if (!AdminPanel_Require(playerid, ADMIN_PERM_PLAYER_FREEZE, "ADMIN_FREEZE")) return 1;
     if (!Internal_CommandCooldown(playerid)) return 1;
     new pos = 0, tok[24];
-    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Usage: /unfreeze [id]"); return 1; }
+    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Використання: /unfreeze [id]"); return 1; }
     new const target = strval(tok);
     if (!AdminPanel_ValidTarget(playerid, target)) return 1;
     sAdminFrozen[target] = false;
     TogglePlayerControllable(target, true);
-    SendClientMessage(playerid, COLOR_UI_SUCCESS, "The player is unfrozen.");
-    SendClientMessage(target, COLOR_UI_INFO, "The administrator has unfrozen you.");
-    AdminPanel_SendAudit(playerid, target, "ADMIN_UNFREEZE", 0, 0, "Unfreezing a player");
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Гравця розморожено.");
+    SendClientMessage(target, COLOR_UI_INFO, "Адміністратор розморозив вас.");
+    AdminPanel_SendAudit(playerid, target, "ADMIN_UNFREEZE", 0, 0, "Розморожування гравця");
     return 1;
 }
 
@@ -4600,16 +4600,16 @@ CMD:slap(playerid, params[])
     if (!AdminPanel_Require(playerid, ADMIN_PERM_PLAYER_SLAP, "ADMIN_SLAP")) return 1;
     if (!Internal_CommandCooldown(playerid)) return 1;
     new pos = 0, tok[24];
-    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Usage: /slap [id]"); return 1; }
+    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Використання: /slap [id]"); return 1; }
     new const target = strval(tok);
     if (!AdminPanel_ValidTarget(playerid, target)) return 1;
     new Float:hp;
     GetPlayerHealth(target, hp);
     SetPlayerHealth(target, (hp > 5.0) ? (hp - 5.0) : 1.0);
     SetPlayerVelocity(target, 0.0, 0.0, 6.0);
-    SendClientMessage(target, COLOR_UI_WARNING, "The administrator slapped you.");
-    SendClientMessage(playerid, COLOR_UI_SUCCESS, "The slap is completed.");
-    AdminPanel_SendAudit(playerid, target, "ADMIN_SLAP", 0, 5, "Player slap");
+    SendClientMessage(target, COLOR_UI_WARNING, "Адміністратор дав вам ляпаса.");
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Ляпас виконано.");
+    AdminPanel_SendAudit(playerid, target, "ADMIN_SLAP", 0, 5, "Ляпас гравцю");
     return 1;
 }
 
@@ -4619,7 +4619,7 @@ CMD:setstat(playerid, params[])
     if (!Internal_CommandCooldown(playerid)) return 1;
     new pos = 0, tok[32];
     new target, Float:value;
-    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Usage: /setstat [id] [hp|armour|hunger|thirst|stamina|stress] [value]"); return 1; }
+    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Використання: /setstat [id] [hp|armour|hunger|thirst|stamina|stress] [значення]"); return 1; }
     target = strval(tok);
     if (!AdminPanel_ValidTarget(playerid, target)) return 1;
     new stat[24];
@@ -4633,9 +4633,9 @@ CMD:setstat(playerid, params[])
     else if (!strcmp(stat, "thirst", true)) Character_SetThirst(target, value);
     else if (!strcmp(stat, "stamina", true)) Character_SetStamina(target, value);
     else if (!strcmp(stat, "stress", true)) Character_SetStress(target, value);
-    else { SendClientMessage(playerid, COLOR_UI_ERROR, "Unknown parameter. Available: hp, armor, hunger, thirst, stamina, stress."); return 1; }
+    else { SendClientMessage(playerid, COLOR_UI_ERROR, "Невідомий параметр. Доступні: hp, armour, hunger, thirst, stamina, stress."); return 1; }
 
-    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Player stat has been updated.");
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Показник гравця оновлено.");
     AdminPanel_SendAudit(playerid, target, "ADMIN_SET_STATS", 0, floatround(value), stat);
     return 1;
 }
@@ -4645,15 +4645,15 @@ CMD:setskin(playerid, params[])
     if (!AdminPanel_Require(playerid, ADMIN_PERM_PLAYER_SET_SKIN, "ADMIN_SET_SKIN")) return 1;
     if (!Internal_CommandCooldown(playerid)) return 1;
     new pos = 0, tok[24];
-    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Usage: /setskin [id] [skin]"); return 1; }
+    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Використання: /setskin [id] [скін]"); return 1; }
     new const target = strval(tok);
     if (!AdminPanel_ValidTarget(playerid, target)) return 1;
     if (!Internal_NextToken(params, pos, tok, sizeof(tok))) return 1;
     new const skin = strval(tok);
-    if (skin < 1 || skin > 311 || skin == 74) { SendClientMessage(playerid, COLOR_UI_ERROR, "Invalid skin ID."); return 1; }
+    if (skin < 1 || skin > 311 || skin == 74) { SendClientMessage(playerid, COLOR_UI_ERROR, "Некоректний ID скіна."); return 1; }
     Character_AdminSetSkin(target, skin);
-    SendClientMessage(playerid, COLOR_UI_SUCCESS, "The player's skin has been changed.");
-    AdminPanel_SendAudit(playerid, target, "ADMIN_SET_SKIN", 0, skin, "Change skin");
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Скін гравця змінено.");
+    AdminPanel_SendAudit(playerid, target, "ADMIN_SET_SKIN", 0, skin, "Змінити скін");
     return 1;
 }
 
@@ -4662,17 +4662,17 @@ CMD:kick(playerid, params[])
     if (!AdminPanel_Require(playerid, ADMIN_PERM_PLAYER_KICK, "ADMIN_KICK")) return 1;
     if (!Internal_CommandCooldown(playerid)) return 1;
     new pos = 0, tok[24], reason[128];
-    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Usage: /kick [id] [reason]"); return 1; }
+    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Використання: /kick [id] [причина]"); return 1; }
     new const target = strval(tok);
     if (!AdminPanel_ValidTarget(playerid, target)) return 1;
     Internal_GetRest(params, pos, reason, sizeof(reason));
-    if (reason[0] == EOS) format(reason, sizeof(reason), "Violation of server rules");
+    if (reason[0] == EOS) format(reason, sizeof(reason), "Порушення правил сервера");
     new msg[192];
-    format(msg, sizeof(msg), "You have been kicked by an administrator. Reason: %s", reason);
+    format(msg, sizeof(msg), "Вас кікнув адміністратор. Причина: %s", reason);
     SendClientMessage(target, COLOR_UI_ERROR, msg);
     AdminPanel_SendAudit(playerid, target, "ADMIN_KICK", 0, 0, reason);
     defer Admin_DelayedKick(target, Config_GetPlayerSessionToken(target));
-    SendClientMessage(playerid, COLOR_UI_SUCCESS, "The player has been kicked.");
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Гравця кікнуто.");
     return 1;
 }
 
@@ -4681,12 +4681,12 @@ CMD:quietkick(playerid, params[])
     if (!AdminPanel_Require(playerid, ADMIN_PERM_PLAYER_KICK, "ADMIN_QUIETKICK")) return 1;
     if (!Internal_CommandCooldown(playerid)) return 1;
     new pos = 0, tok[24];
-    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Usage: /quietkick [id]"); return 1; }
+    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Використання: /quietkick [id]"); return 1; }
     new const target = strval(tok);
     if (!AdminPanel_ValidTarget(playerid, target)) return 1;
-    AdminPanel_SendAudit(playerid, target, "ADMIN_QUIETKICK", 0, 0, "Quiet kick");
+    AdminPanel_SendAudit(playerid, target, "ADMIN_QUIETKICK", 0, 0, "Тихий кік");
     defer Admin_DelayedKick(target, Config_GetPlayerSessionToken(target));
-    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Player kicked without notice.");
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Гравця кікнуто без сповіщення.");
     return 1;
 }
 
@@ -4695,15 +4695,15 @@ CMD:ban(playerid, params[])
     if (!AdminPanel_Require(playerid, ADMIN_PERM_PLAYER_BAN, "ADMIN_BAN")) return 1;
     if (!Internal_CommandCooldown(playerid)) return 1;
     new pos = 0, tok[32], reason[128];
-    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Usage: /ban [id] [minutes] [reason] (0 = forever)"); return 1; }
+    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Використання: /ban [id] [хв] [причина] (0 = назавжди)"); return 1; }
     new const target = strval(tok);
     if (!AdminPanel_ValidTarget(playerid, target)) return 1;
     if (!Internal_NextToken(params, pos, tok, sizeof(tok))) return 1;
     new const minutes = strval(tok);
     Internal_GetRest(params, pos, reason, sizeof(reason));
-    if (reason[0] == EOS) format(reason, sizeof(reason), "Violation of server rules");
+    if (reason[0] == EOS) format(reason, sizeof(reason), "Порушення правил сервера");
     Admin_BanAccount(playerid, Account_GetId(target), minutes, reason);
-    SendClientMessage(playerid, COLOR_UI_SUCCESS, (minutes > 0) ? "A temporary ban has been issued." : "A permanent ban has been issued.");
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, (minutes > 0) ? "Тимчасовий бан видано." : "Перманентний бан видано.");
     return 1;
 }
 
@@ -4712,14 +4712,14 @@ CMD:banoff(playerid, params[])
     if (!AdminPanel_Require(playerid, ADMIN_PERM_PLAYER_BAN, "ADMIN_BAN_OFFLINE")) return 1;
     if (!Internal_CommandCooldown(playerid)) return 1;
     new pos = 0, field[16], value[64], tok[32], reason[128];
-    if (!Internal_NextToken(params, pos, field, sizeof(field))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Usage: /banoff nick|ip|hwid [value] [minutes] [reason]"); return 1; }
+    if (!Internal_NextToken(params, pos, field, sizeof(field))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Використання: /banoff nick|ip|hwid [значення] [хв] [причина]"); return 1; }
     if (!Internal_NextToken(params, pos, value, sizeof(value))) return 1;
     if (!Internal_NextToken(params, pos, tok, sizeof(tok))) return 1;
     new const minutes = strval(tok);
     Internal_GetRest(params, pos, reason, sizeof(reason));
-    if (reason[0] == EOS) format(reason, sizeof(reason), "Violation of server rules");
-    if (!Admin_BanOffline(playerid, field, value, minutes, reason)) { SendClientMessage(playerid, COLOR_UI_ERROR, "Invalid field. Available: nick, ip, hwid."); return 1; }
-    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Offline ban applied.");
+    if (reason[0] == EOS) format(reason, sizeof(reason), "Порушення правил сервера");
+    if (!Admin_BanOffline(playerid, field, value, minutes, reason)) { SendClientMessage(playerid, COLOR_UI_ERROR, "Некоректне поле. Доступні: nick, ip, hwid."); return 1; }
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Офлайн-бан застосовано.");
     return 1;
 }
 
@@ -4728,11 +4728,11 @@ CMD:unban(playerid, params[])
     if (!AdminPanel_Require(playerid, ADMIN_PERM_PLAYER_UNBAN, "ADMIN_UNBAN")) return 1;
     if (!Internal_CommandCooldown(playerid)) return 1;
     new pos = 0, tok[64];
-    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Usage: /unban [account_id|nickname]"); return 1; }
+    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Використання: /unban [account_id|нік]"); return 1; }
     new const accountId = strval(tok);
     if (accountId > 0) Admin_UnbanAccount(playerid, accountId);
-    else if (!Admin_UnbanByUsername(playerid, tok)) { SendClientMessage(playerid, COLOR_UI_ERROR, "Failed to unban account."); return 1; }
-    SendClientMessage(playerid, COLOR_UI_SUCCESS, "The account is unbanned.");
+    else if (!Admin_UnbanByUsername(playerid, tok)) { SendClientMessage(playerid, COLOR_UI_ERROR, "Не вдалося розбанити акаунт."); return 1; }
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Акаунт розбанено.");
     return 1;
 }
 
@@ -4741,15 +4741,15 @@ CMD:mute(playerid, params[])
     if (!AdminPanel_Require(playerid, ADMIN_PERM_PLAYER_MUTE, "ADMIN_MUTE")) return 1;
     if (!Internal_CommandCooldown(playerid)) return 1;
     new pos = 0, tok[32], reason[128];
-    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Usage: /mute [id] [minutes] [reason]"); return 1; }
+    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Використання: /mute [id] [хв] [причина]"); return 1; }
     new const target = strval(tok);
     if (!AdminPanel_ValidTarget(playerid, target)) return 1;
     if (!Internal_NextToken(params, pos, tok, sizeof(tok))) return 1;
     new const minutes = strval(tok);
     Internal_GetRest(params, pos, reason, sizeof(reason));
-    if (reason[0] == EOS) format(reason, sizeof(reason), "Violation of chat rules");
+    if (reason[0] == EOS) format(reason, sizeof(reason), "Порушення правил чату");
     Admin_Punish(playerid, target, PUNISHMENT_MUTE, reason, minutes * 60);
-    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Mute issued.");
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Мут видано.");
     return 1;
 }
 
@@ -4758,13 +4758,13 @@ CMD:warn(playerid, params[])
     if (!AdminPanel_Require(playerid, ADMIN_PERM_PLAYER_WARN, "ADMIN_WARN")) return 1;
     if (!Internal_CommandCooldown(playerid)) return 1;
     new pos = 0, tok[24], reason[128];
-    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Usage: /warn [id] [reason]"); return 1; }
+    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Використання: /warn [id] [причина]"); return 1; }
     new const target = strval(tok);
     if (!AdminPanel_ValidTarget(playerid, target)) return 1;
     Internal_GetRest(params, pos, reason, sizeof(reason));
-    if (reason[0] == EOS) format(reason, sizeof(reason), "Violation of server rules");
+    if (reason[0] == EOS) format(reason, sizeof(reason), "Порушення правил сервера");
     Admin_Punish(playerid, target, PUNISHMENT_WARN, reason, 0);
-    SendClientMessage(playerid, COLOR_UI_SUCCESS, "A warning has been issued.");
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Попередження видано.");
     return 1;
 }
 
@@ -4773,15 +4773,15 @@ CMD:jail(playerid, params[])
     if (!AdminPanel_Require(playerid, ADMIN_PERM_PLAYER_JAIL, "ADMIN_JAIL")) return 1;
     if (!Internal_CommandCooldown(playerid)) return 1;
     new pos = 0, tok[32], reason[128];
-    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Usage: /jail [id] [minutes] [reason]"); return 1; }
+    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Використання: /jail [id] [хв] [причина]"); return 1; }
     new const target = strval(tok);
     if (!AdminPanel_ValidTarget(playerid, target)) return 1;
     if (!Internal_NextToken(params, pos, tok, sizeof(tok))) return 1;
     new const minutes = strval(tok);
     Internal_GetRest(params, pos, reason, sizeof(reason));
-    if (reason[0] == EOS) format(reason, sizeof(reason), "Violation of server rules");
+    if (reason[0] == EOS) format(reason, sizeof(reason), "Порушення правил сервера");
     Admin_Punish(playerid, target, PUNISHMENT_DEMORGAN, reason, minutes * 60);
-    SendClientMessage(playerid, COLOR_UI_SUCCESS, "The player was sent to the holding cell.");
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Гравця відправлено до адмін-в'язниці.");
     return 1;
 }
 
@@ -4790,14 +4790,14 @@ CMD:setwanted(playerid, params[])
     if (!AdminPanel_Require(playerid, ADMIN_PERM_PLAYER_SET_WANTED, "ADMIN_WANTED")) return 1;
     if (!Internal_CommandCooldown(playerid)) return 1;
     new pos = 0, tok[24];
-    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Usage: /setwanted [id] [0-100]"); return 1; }
+    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Використання: /setwanted [id] [0-100]"); return 1; }
     new const target = strval(tok);
     if (!AdminPanel_ValidTarget(playerid, target)) return 1;
     if (!Internal_NextToken(params, pos, tok, sizeof(tok))) return 1;
     new const level = strval(tok);
-    if (level < 0 || level > 100) { SendClientMessage(playerid, COLOR_UI_ERROR, "Range: 0-100."); return 1; }
-    Justice_SetWantedLevel(target, level, "Administrative change in search", Character_GetId(playerid));
-    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Wanted level updated.");
+    if (level < 0 || level > 100) { SendClientMessage(playerid, COLOR_UI_ERROR, "Діапазон: 0-100."); return 1; }
+    Justice_SetWantedLevel(target, level, "Адміністративна зміна рівня розшуку", Character_GetId(playerid));
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Рівень розшуку оновлено.");
     return 1;
 }
 
@@ -4806,14 +4806,14 @@ CMD:setlevel(playerid, params[])
     if (!AdminPanel_Require(playerid, ADMIN_PERM_CHAR_SET_LEVEL, "ADMIN_LEVEL")) return 1;
     if (!Internal_CommandCooldown(playerid)) return 1;
     new pos = 0, tok[24];
-    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Usage: /setlevel [id] [level]"); return 1; }
+    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Використання: /setlevel [id] [рівень]"); return 1; }
     new const target = strval(tok);
     if (!AdminPanel_ValidTarget(playerid, target)) return 1;
     if (!Internal_NextToken(params, pos, tok, sizeof(tok))) return 1;
     new const level = strval(tok);
     Character_SetLevel(target, level);
-    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Character level has been updated.");
-    AdminPanel_SendAudit(playerid, target, "ADMIN_SET_LEVEL", 0, level, "Level change");
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Рівень персонажа оновлено.");
+    AdminPanel_SendAudit(playerid, target, "ADMIN_SET_LEVEL", 0, level, "Зміна рівня");
     return 1;
 }
 
@@ -4822,14 +4822,14 @@ CMD:setexp(playerid, params[])
     if (!AdminPanel_Require(playerid, ADMIN_PERM_CHAR_SET_EXP, "ADMIN_EXP")) return 1;
     if (!Internal_CommandCooldown(playerid)) return 1;
     new pos = 0, tok[24];
-    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Usage: /setexp [id] [seconds]"); return 1; }
+    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Використання: /setexp [id] [секунди]"); return 1; }
     new const target = strval(tok);
     if (!AdminPanel_ValidTarget(playerid, target)) return 1;
     if (!Internal_NextToken(params, pos, tok, sizeof(tok))) return 1;
     new const exp = strval(tok);
     Character_SetExpSeconds(target, exp);
-    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Character experience has been updated.");
-    AdminPanel_SendAudit(playerid, target, "ADMIN_SET_EXP", 0, exp, "Changing Experience");
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Досвід персонажа оновлено.");
+    AdminPanel_SendAudit(playerid, target, "ADMIN_SET_EXP", 0, exp, "Зміна досвіду");
     return 1;
 }
 
@@ -4838,14 +4838,14 @@ CMD:setlicenses(playerid, params[])
     if (!AdminPanel_Require(playerid, ADMIN_PERM_CHAR_SET_LICENSES, "ADMIN_LICENSES")) return 1;
     if (!Internal_CommandCooldown(playerid)) return 1;
     new pos = 0, tok[24];
-    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Usage: /setlicenses [id]"); return 1; }
+    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Використання: /setlicenses [id]"); return 1; }
     new const target = strval(tok);
     if (!AdminPanel_ValidTarget(playerid, target)) return 1;
     new const bool:banned = Character_IsWeaponLicenseBanned(target);
     Character_SetWeaponLicenseBanned(target, !banned);
-    SendClientMessage(playerid, COLOR_UI_SUCCESS, banned ? "The license has been restored." : "The license has been revoked.");
-    SendClientMessage(target, COLOR_UI_INFO, banned ? "Your gun license has been reinstated." : "Your gun license has been seized by the administrator.");
-    AdminPanel_SendAudit(playerid, target, "ADMIN_LICENSE", 0, banned ? 1 : 0, "Change of weapon license");
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, banned ? "Ліцензію поновлено." : "Ліцензію вилучено.");
+    SendClientMessage(target, COLOR_UI_INFO, banned ? "Вашу ліцензію на зброю поновлено." : "Адміністратор вилучив вашу ліцензію на зброю.");
+    AdminPanel_SendAudit(playerid, target, "ADMIN_LICENSE", 0, banned ? 1 : 0, "Зміна ліцензії на зброю");
     return 1;
 }
 
@@ -4854,7 +4854,7 @@ CMD:setcash(playerid, params[])
     if (!AdminPanel_Require(playerid, ADMIN_PERM_ECON_GIVE_CASH, "ADMIN_CASH")) return 1;
     if (!Internal_CommandCooldown(playerid)) return 1;
     new pos = 0, tok[24];
-    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Usage: /setcash [id] [amount]"); return 1; }
+    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Використання: /setcash [id] [сума]"); return 1; }
     new const target = strval(tok);
     if (!AdminPanel_ValidTarget(playerid, target)) return 1;
     if (!Internal_NextToken(params, pos, tok, sizeof(tok))) return 1;
@@ -4862,9 +4862,9 @@ CMD:setcash(playerid, params[])
     new bool:ok;
     if (amount >= 0) ok = Character_AddPhysicalCashUsd(target, amount);
     else ok = Character_RemovePhysicalCashUsd(target, -amount);
-    if (!ok) { SendClientMessage(playerid, COLOR_UI_ERROR, "The operation was not completed."); return 1; }
-    SendClientMessage(playerid, COLOR_UI_SUCCESS, (amount >= 0) ? "Cash has been issued." : "Cash was seized.");
-    AdminPanel_SendAudit(playerid, target, "ADMIN_CASH", 0, amount, "Cash change");
+    if (!ok) { SendClientMessage(playerid, COLOR_UI_ERROR, "Операцію не виконано."); return 1; }
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, (amount >= 0) ? "Готівку видано." : "Готівку вилучено.");
+    AdminPanel_SendAudit(playerid, target, "ADMIN_CASH", 0, amount, "Зміна готівки");
     return 1;
 }
 
@@ -4873,13 +4873,13 @@ CMD:setbank(playerid, params[])
     if (!AdminPanel_Require(playerid, ADMIN_PERM_ECON_SET_BANK, "ADMIN_BANK")) return 1;
     if (!Internal_CommandCooldown(playerid)) return 1;
     new pos = 0, tok[24];
-    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Usage: /setbank [id] [amount]"); return 1; }
+    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Використання: /setbank [id] [сума]"); return 1; }
     new const target = strval(tok);
     if (!AdminPanel_ValidTarget(playerid, target)) return 1;
-    if (!Character_HasBankAccount(target)) { SendClientMessage(playerid, COLOR_UI_ERROR, "The player does not have a bank account."); return 1; }
+    if (!Character_HasBankAccount(target)) { SendClientMessage(playerid, COLOR_UI_ERROR, "У гравця немає банківського рахунку."); return 1; }
     if (!Internal_NextToken(params, pos, tok, sizeof(tok))) return 1;
     new const amount = strval(tok);
-    if (amount < 0) { SendClientMessage(playerid, COLOR_UI_ERROR, "The amount cannot be negative."); return 1; }
+    if (amount < 0) { SendClientMessage(playerid, COLOR_UI_ERROR, "Сума не може бути від'ємною."); return 1; }
     Character_SetBankBalanceUsd(target, amount);
     if (DB_IsConnected())
     {
@@ -4890,8 +4890,8 @@ CMD:setbank(playerid, params[])
             amount);
         Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/banking/accounts/save", payload);
     }
-    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Bank balance updated.");
-    AdminPanel_SendAudit(playerid, target, "ADMIN_BANK", 0, amount, "Setting up a bank balance");
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Банківський баланс оновлено.");
+    AdminPanel_SendAudit(playerid, target, "ADMIN_BANK", 0, amount, "Зміна банківського балансу");
     return 1;
 }
 
@@ -4900,15 +4900,15 @@ CMD:setdebt(playerid, params[])
     if (!AdminPanel_Require(playerid, ADMIN_PERM_ECON_ISSUE_DEBT, "ADMIN_DEBT")) return 1;
     if (!Internal_CommandCooldown(playerid)) return 1;
     new pos = 0, tok[24];
-    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Usage: /setdebt [id] [amount]"); return 1; }
+    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Використання: /setdebt [id] [сума]"); return 1; }
     new const target = strval(tok);
     if (!AdminPanel_ValidTarget(playerid, target)) return 1;
     if (!Internal_NextToken(params, pos, tok, sizeof(tok))) return 1;
     new const amount = strval(tok);
-    if (amount < 0) { SendClientMessage(playerid, COLOR_UI_ERROR, "The amount cannot be negative."); return 1; }
+    if (amount < 0) { SendClientMessage(playerid, COLOR_UI_ERROR, "Сума не може бути від'ємною."); return 1; }
     Character_SetBankDebtUsd(target, amount);
-    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Bank debt updated.");
-    AdminPanel_SendAudit(playerid, target, "ADMIN_DEBT", 0, amount, "Setting up bank debt");
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Банківський борг оновлено.");
+    AdminPanel_SendAudit(playerid, target, "ADMIN_DEBT", 0, amount, "Зміна банківського боргу");
     return 1;
 }
 
@@ -4917,12 +4917,12 @@ CMD:setleader(playerid, params[])
     if (!AdminPanel_Require(playerid, ADMIN_PERM_ORG_SET_LEADER, "ADMIN_ORG_LEADER")) return 1;
     if (!Internal_CommandCooldown(playerid)) return 1;
     new pos = 0, tok[24];
-    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Usage: /setleader [id] [org_id]"); return 1; }
+    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Використання: /setleader [id] [org_id]"); return 1; }
     new const target = strval(tok);
     if (!AdminPanel_ValidTarget(playerid, target)) return 1;
     if (!Internal_NextToken(params, pos, tok, sizeof(tok))) return 1;
     new const orgId = strval(tok);
-    if (!Organizations_IsValid(orgId)) { SendClientMessage(playerid, COLOR_UI_ERROR, "Organization not found."); return 1; }
+    if (!Organizations_IsValid(orgId)) { SendClientMessage(playerid, COLOR_UI_ERROR, "Організацію не знайдено."); return 1; }
 
     new bestRank = 0, bestOrder = -1;
     for (new r = 0; r < Organizations_GetRankCount(orgId); r++)
@@ -4934,13 +4934,13 @@ CMD:setleader(playerid, params[])
         }
     }
     new const rankDb = Organizations_GetRankDbId(orgId, bestRank);
-    if (!Organizations_GrantMembership(target, orgId, rankDb)) { SendClientMessage(playerid, COLOR_UI_ERROR, "Failed to assign leader."); return 1; }
+    if (!Organizations_GrantMembership(target, orgId, rankDb)) { SendClientMessage(playerid, COLOR_UI_ERROR, "Не вдалося призначити лідера."); return 1; }
     new orgName[ORG_NAME_LEN], rankTitle[ORG_RANK_TITLE_LEN], msg[256];
     Organizations_GetName(orgId, orgName, sizeof(orgName));
     Organizations_GetRankTitle(orgId, bestRank, rankTitle, sizeof(rankTitle));
-    format(msg, sizeof(msg), "The player is designated as the leader: %s (%s).", orgName, rankTitle);
+    format(msg, sizeof(msg), "Гравця призначено лідером: %s (%s).", orgName, rankTitle);
     SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
-    SendClientMessage(target, COLOR_UI_INFO, "The administrator has appointed you as the leader of the organization.");
+    SendClientMessage(target, COLOR_UI_INFO, "Адміністратор призначив вас лідером організації.");
     AdminPanel_SendAudit(playerid, target, "ADMIN_ORG_LEADER", 0, orgId, msg);
     return 1;
 }
@@ -4950,23 +4950,23 @@ CMD:setfrac(playerid, params[])
     if (!AdminPanel_Require(playerid, ADMIN_PERM_ORG_SET_MEMBER, "ADMIN_ORG_MEMBER")) return 1;
     if (!Internal_CommandCooldown(playerid)) return 1;
     new pos = 0, tok[24];
-    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Usage: /setfrac [id] [org_id] [rank]"); return 1; }
+    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Використання: /setfrac [id] [org_id] [ранг]"); return 1; }
     new const target = strval(tok);
     if (!AdminPanel_ValidTarget(playerid, target)) return 1;
     if (!Internal_NextToken(params, pos, tok, sizeof(tok))) return 1;
     new const orgId = strval(tok);
-    if (!Organizations_IsValid(orgId)) { SendClientMessage(playerid, COLOR_UI_ERROR, "Organization not found."); return 1; }
+    if (!Organizations_IsValid(orgId)) { SendClientMessage(playerid, COLOR_UI_ERROR, "Організацію не знайдено."); return 1; }
     new rankIndex = 0;
     if (Internal_NextToken(params, pos, tok, sizeof(tok))) rankIndex = strval(tok);
-    if (rankIndex < 0 || rankIndex >= Organizations_GetRankCount(orgId)) { SendClientMessage(playerid, COLOR_UI_ERROR, "Invalid rank index."); return 1; }
+    if (rankIndex < 0 || rankIndex >= Organizations_GetRankCount(orgId)) { SendClientMessage(playerid, COLOR_UI_ERROR, "Некоректний індекс рангу."); return 1; }
     new const rankDb = Organizations_GetRankDbId(orgId, rankIndex);
-    if (!Organizations_GrantMembership(target, orgId, rankDb)) { SendClientMessage(playerid, COLOR_UI_ERROR, "Failed to assign player."); return 1; }
+    if (!Organizations_GrantMembership(target, orgId, rankDb)) { SendClientMessage(playerid, COLOR_UI_ERROR, "Не вдалося призначити гравця."); return 1; }
     new orgName[ORG_NAME_LEN], rankTitle[ORG_RANK_TITLE_LEN], msg[256];
     Organizations_GetName(orgId, orgName, sizeof(orgName));
     Organizations_GetRankTitle(orgId, rankIndex, rankTitle, sizeof(rankTitle));
-    format(msg, sizeof(msg), "Player assigned: %s - %s.", orgName, rankTitle);
+    format(msg, sizeof(msg), "Гравця призначено: %s - %s.", orgName, rankTitle);
     SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
-    SendClientMessage(target, COLOR_UI_INFO, "The administrator has assigned you to a position in the organization.");
+    SendClientMessage(target, COLOR_UI_INFO, "Адміністратор призначив вас на посаду в організації.");
     AdminPanel_SendAudit(playerid, target, "ADMIN_ORG_SET", 0, orgId, msg);
     return 1;
 }
@@ -4976,11 +4976,11 @@ CMD:setinv(playerid, params[])
     if (!AdminPanel_Require(playerid, ADMIN_PERM_INV_VIEW, "ADMIN_INV_VIEW")) return 1;
     if (!Internal_CommandCooldown(playerid)) return 1;
     new pos = 0, tok[24];
-    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Usage: /setinv [id]"); return 1; }
+    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Використання: /setinv [id]"); return 1; }
     new const target = strval(tok);
     if (!AdminPanel_ValidTarget(playerid, target)) return 1;
     Dialogs_OpenSearchTarget(playerid, target, true, true);
-    AdminPanel_SendAudit(playerid, target, "ADMIN_INV_VIEW", 0, 0, "Opening a player's inventory");
+    AdminPanel_SendAudit(playerid, target, "ADMIN_INV_VIEW", 0, 0, "Відкриття інвентарю гравця");
     return 1;
 }
 
@@ -5015,18 +5015,18 @@ CMD:giveitem(playerid, params[])
     if (Internal_NextToken(params, pos, tok, sizeof(tok))) meta1 = strval(tok);
     if (Internal_NextToken(params, pos, tok, sizeof(tok))) meta2 = strval(tok);
 
-    if (!Item_IsValid(itemId) || amount <= 0) { SendClientMessage(playerid, COLOR_UI_ERROR, "Invalid item_def_id or quantity."); return 1; }
+    if (!Item_IsValid(itemId) || amount <= 0) { SendClientMessage(playerid, COLOR_UI_ERROR, "Некоректний item_def_id або кількість."); return 1; }
     if (durability <= 0.0 || durability > 100.0) durability = 100.0;
 
     new outSlot = INVALID_STORAGE_ITEM_SLOT;
     new const E_STORAGE_RESULT:result = Storage_GiveItem(
         Character_GetLayer1Slot(target), itemId, amount, ammo, durability, meta1, meta2, "", outSlot, playerid);
-    if (result != STORAGE_RES_OK) { SendClientMessage(playerid, COLOR_UI_ERROR, "Failed to issue item."); return 1; }
+    if (result != STORAGE_RES_OK) { SendClientMessage(playerid, COLOR_UI_ERROR, "Не вдалося видати предмет."); return 1; }
 
     Character_SyncLayer1Weapons(target);
     new itemName[64], details[192];
     Item_GetName(itemId, itemName, sizeof(itemName));
-    format(details, sizeof(details), "Issued item %s (ID %d) x%d", itemName, itemId, amount);
+    format(details, sizeof(details), "Видано предмет %s (ID %d) x%d", itemName, itemId, amount);
     SendClientMessage(playerid, COLOR_UI_SUCCESS, details);
     AdminPanel_SendAudit(playerid, target, "ADMIN_GIVE_ITEM", itemId, amount, details);
     return 1;
@@ -5037,12 +5037,12 @@ CMD:clearinv(playerid, params[])
     if (!AdminPanel_Require(playerid, ADMIN_PERM_INV_CLEAR, "ADMIN_INV_CLEAR")) return 1;
     if (!Internal_CommandCooldown(playerid)) return 1;
     new pos = 0, tok[24];
-    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Usage: /clearinv [id]"); return 1; }
+    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Використання: /clearinv [id]"); return 1; }
     new const target = strval(tok);
     if (!AdminPanel_ValidTarget(playerid, target)) return 1;
     Internal_ClearInventory(target);
-    SendClientMessage(playerid, COLOR_UI_SUCCESS, "The player's inventory has been cleared.");
-    AdminPanel_SendAudit(playerid, target, "ADMIN_INV_CLEAR", 0, 0, "Complete inventory clearing");
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Інвентар гравця очищено.");
+    AdminPanel_SendAudit(playerid, target, "ADMIN_INV_CLEAR", 0, 0, "Повне очищення інвентарю");
     return 1;
 }
 
@@ -5057,7 +5057,7 @@ CMD:veh(playerid, params[])
         return 1;
     }
     new const model = strval(tok);
-    if (model < 400 || model > 611) { SendClientMessage(playerid, COLOR_UI_ERROR, "The model should be in the range 400-611."); return 1; }
+    if (model < 400 || model > 611) { SendClientMessage(playerid, COLOR_UI_ERROR, "ID моделі має бути в діапазоні 400-611."); return 1; }
     new target = playerid;
     if (Internal_NextToken(params, pos, tok, sizeof(tok)))
     {
@@ -5065,9 +5065,9 @@ CMD:veh(playerid, params[])
         if (!AdminPanel_ValidTarget(playerid, target)) return 1;
     }
     new slot = Vehicle_CreateForPlayer(target, model, 0, false);
-    if (slot < 0) { SendClientMessage(playerid, COLOR_UI_ERROR, "Failed to spawn the vehicle."); return 1; }
-    SendClientMessage(playerid, COLOR_UI_SUCCESS, "The vehicle has been spawned, the keys have been issued.");
-    AdminPanel_SendAudit(playerid, target, "ADMIN_VEH_SPAWN", 0, model, "Vehicle spawn");
+    if (slot < 0) { SendClientMessage(playerid, COLOR_UI_ERROR, "Не вдалося заспавнити транспорт."); return 1; }
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Транспорт заспавнено, ключі видано.");
+    AdminPanel_SendAudit(playerid, target, "ADMIN_VEH_SPAWN", 0, model, "Спавн транспорту");
     return 1;
 }
 
@@ -5083,10 +5083,10 @@ CMD:vehkeys(playerid, params[])
         if (!AdminPanel_ValidTarget(playerid, target)) return 1;
     }
     new slot = Vehicle_AdminGetNearestSlot(target, 12.0);
-    if (slot < 0) { SendClientMessage(playerid, COLOR_UI_ERROR, "There is no vehicle near the player."); return 1; }
-    if (!Vehicle_AdminIssueKey(target, slot)) { SendClientMessage(playerid, COLOR_UI_ERROR, "The player's inventory is full."); return 1; }
-    SendClientMessage(playerid, COLOR_UI_SUCCESS, "The keys to the vehicle have been issued.");
-    AdminPanel_SendAudit(playerid, target, "ADMIN_VEH_KEYS", 0, Vehicle_GetDbId(slot), "Issuing keys");
+    if (slot < 0) { SendClientMessage(playerid, COLOR_UI_ERROR, "Поруч із гравцем немає транспорту."); return 1; }
+    if (!Vehicle_AdminIssueKey(target, slot)) { SendClientMessage(playerid, COLOR_UI_ERROR, "Інвентар гравця переповнений."); return 1; }
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Ключі від транспорту видано.");
+    AdminPanel_SendAudit(playerid, target, "ADMIN_VEH_KEYS", 0, Vehicle_GetDbId(slot), "Видача ключів");
     return 1;
 }
 
@@ -5134,10 +5134,10 @@ CMD:vehrespawn(playerid, params[])
         if (dbId > 0) slot = Vehicle_FindSlotByDbId(dbId);
     }
     if (slot < 0) slot = Vehicle_AdminGetNearestSlot(playerid, 12.0);
-    if (slot < 0) { SendClientMessage(playerid, COLOR_UI_ERROR, "Vehicle not found. Specify /vehrespawn [db_id]."); return 1; }
+    if (slot < 0) { SendClientMessage(playerid, COLOR_UI_ERROR, "Транспорт не знайдено. Вкажіть /vehrespawn [db_id]."); return 1; }
     Vehicle_AdminRespawn(slot);
-    SendClientMessage(playerid, COLOR_UI_SUCCESS, "The vehicle has been returned to the spawn point.");
-    AdminPanel_SendAudit(playerid, playerid, "ADMIN_VEH_RESPAWN", 0, Vehicle_GetDbId(slot), "Vehicle respawn");
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Транспорт повернуто на точку спавну.");
+    AdminPanel_SendAudit(playerid, playerid, "ADMIN_VEH_RESPAWN", 0, Vehicle_GetDbId(slot), "Респавн транспорту");
     return 1;
 }
 
@@ -5154,12 +5154,12 @@ CMD:weather(playerid, params[])
     if (!AdminPanel_Require(playerid, ADMIN_PERM_WORLD_WEATHER, "ADMIN_WEATHER")) return 1;
     if (!Internal_CommandCooldown(playerid)) return 1;
     new pos = 0, tok[16];
-    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Usage: /weather [0-20]"); return 1; }
+    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Використання: /weather [0-20]"); return 1; }
     new const weather = strval(tok);
-    if (weather < 0 || weather > 20) { SendClientMessage(playerid, COLOR_UI_ERROR, "Weather ID: 0-20."); return 1; }
+    if (weather < 0 || weather > 20) { SendClientMessage(playerid, COLOR_UI_ERROR, "ID погоди: 0-20."); return 1; }
     SetWeather(weather);
     new msg[128];
-    format(msg, sizeof(msg), "The weather was changed by the administrator: %d.", weather);
+    format(msg, sizeof(msg), "Адміністратор змінив погоду: %d.", weather);
     SendClientMessageToAll(COLOR_UI_INFO, msg);
     AdminPanel_SendAudit(playerid, playerid, "ADMIN_WEATHER", 0, weather, msg);
     return 1;
@@ -5170,12 +5170,12 @@ CMD:time(playerid, params[])
     if (!AdminPanel_Require(playerid, ADMIN_PERM_WORLD_TIME, "ADMIN_TIME")) return 1;
     if (!Internal_CommandCooldown(playerid)) return 1;
     new pos = 0, tok[16];
-    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Usage: /time [0-23]"); return 1; }
+    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Використання: /time [0-23]"); return 1; }
     new const hour = strval(tok);
-    if (hour < 0 || hour > 23) { SendClientMessage(playerid, COLOR_UI_ERROR, "Hour: 0-23."); return 1; }
+    if (hour < 0 || hour > 23) { SendClientMessage(playerid, COLOR_UI_ERROR, "Година: 0-23."); return 1; }
     SetWorldTime(hour);
     new msg[128];
-    format(msg, sizeof(msg), "The time of day was changed by the administrator: %02d:00.", hour);
+    format(msg, sizeof(msg), "Адміністратор змінив час доби: %02d:00.", hour);
     SendClientMessageToAll(COLOR_UI_INFO, msg);
     AdminPanel_SendAudit(playerid, playerid, "ADMIN_TIME", 0, hour, msg);
     return 1;
@@ -5185,9 +5185,9 @@ CMD:ao(playerid, params[])
 {
     if (!AdminPanel_Require(playerid, ADMIN_PERM_WORLD_ANNOUNCE, "ADMIN_ANNOUNCE")) return 1;
     if (!Internal_CommandCooldown(playerid)) return 1;
-    if (params[0] == EOS) { SendClientMessage(playerid, COLOR_UI_ERROR, "Usage: /ao [text]"); return 1; }
+    if (params[0] == EOS) { SendClientMessage(playerid, COLOR_UI_ERROR, "Використання: /ao [текст]"); return 1; }
     new msg[256];
-    format(msg, sizeof(msg), "[Staff announcement] %s", params);
+    format(msg, sizeof(msg), "[Оголошення адміністрації] %s", params);
     SendClientMessageToAll(COLOR_SERVER_GOLD, msg);
     AdminPanel_SendAudit(playerid, playerid, "ADMIN_ANNOUNCE", 0, 0, params);
     return 1;
@@ -5198,10 +5198,10 @@ CMD:atp(playerid, params[])
     if (!AdminPanel_Require(playerid, ADMIN_PERM_WORLD_TELEPORT, "ADMIN_WORLD_TP")) return 1;
     if (!Internal_CommandCooldown(playerid)) return 1;
     new Float:x, Float:y, Float:z;
-    if (!Utils_ParseCoords(params, x, y, z)) { SendClientMessage(playerid, COLOR_UI_ERROR, "Usage: /atp [x] [y] [z]"); return 1; }
+    if (!Utils_ParseCoords(params, x, y, z)) { SendClientMessage(playerid, COLOR_UI_ERROR, "Використання: /atp [x] [y] [z]"); return 1; }
     Utils_SetPlayerPos(playerid, x, y, z);
     AC_MarkServerTeleport(playerid, 3000);
-    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Teleport to coordinates completed.");
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Телепорт за координатами виконано.");
     AdminPanel_SendAudit(playerid, playerid, "ADMIN_WORLD_TP", 0, 0, params);
     return 1;
 }
@@ -5221,8 +5221,8 @@ CMD:asave(playerid, params[])
     if (!Internal_CommandCooldown(playerid)) return 1;
     DB_FlushAllDirtySync();
     Audit_FlushBufferSync();
-    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Emergency database saving completed.");
-    AdminPanel_SendAudit(playerid, playerid, "ADMIN_SERVER_SAVE", 0, 0, "Emergency database saving");
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Аварійне збереження бази даних виконано.");
+    AdminPanel_SendAudit(playerid, playerid, "ADMIN_SERVER_SAVE", 0, 0, "Аварійне збереження бази даних");
     return 1;
 }
 
@@ -5231,16 +5231,16 @@ CMD:propgive(playerid, params[])
     if (!AdminPanel_Require(playerid, ADMIN_PERM_PROP_GIVE, "ADMIN_PROP_GIVE")) return 1;
     if (!Internal_CommandCooldown(playerid)) return 1;
     new pos = 0, tok[24];
-    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Usage: /propgive [id] [property_id]"); return 1; }
+    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Використання: /propgive [id] [property_id]"); return 1; }
     new const target = strval(tok);
     if (!AdminPanel_ValidTarget(playerid, target)) return 1;
     if (!Internal_NextToken(params, pos, tok, sizeof(tok))) return 1;
     new const propertyDbId = strval(tok);
-    if (!Properties_IsValid(propertyDbId)) { SendClientMessage(playerid, COLOR_UI_ERROR, "The property was not found."); return 1; }
-    if (!Properties_AdminAssign(propertyDbId, Character_GetId(target))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Failed to release property."); return 1; }
-    SendClientMessage(playerid, COLOR_UI_SUCCESS, "The property has been issued to the player.");
-    SendClientMessage(target, COLOR_UI_INFO, "The administrator has given you the property.");
-    AdminPanel_SendAudit(playerid, target, "ADMIN_PROP_GIVE", 0, propertyDbId, "Give property");
+    if (!Properties_IsValid(propertyDbId)) { SendClientMessage(playerid, COLOR_UI_ERROR, "Нерухомість не знайдено."); return 1; }
+    if (!Properties_AdminAssign(propertyDbId, Character_GetId(target))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Не вдалося видати нерухомість."); return 1; }
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Нерухомість видано гравцю.");
+    SendClientMessage(target, COLOR_UI_INFO, "Адміністратор видав вам нерухомість.");
+    AdminPanel_SendAudit(playerid, target, "ADMIN_PROP_GIVE", 0, propertyDbId, "Видача нерухомості");
     return 1;
 }
 
@@ -5249,12 +5249,12 @@ CMD:propclear(playerid, params[])
     if (!AdminPanel_Require(playerid, ADMIN_PERM_PROP_REMOVE, "ADMIN_PROP_REMOVE")) return 1;
     if (!Internal_CommandCooldown(playerid)) return 1;
     new pos = 0, tok[24];
-    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Usage: /propclear [property_id]"); return 1; }
+    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Використання: /propclear [property_id]"); return 1; }
     new const propertyDbId = strval(tok);
-    if (!Properties_IsValid(propertyDbId)) { SendClientMessage(playerid, COLOR_UI_ERROR, "The property was not found."); return 1; }
-    if (!Properties_AdminClear(propertyDbId)) { SendClientMessage(playerid, COLOR_UI_ERROR, "Failed to seize the property."); return 1; }
-    SendClientMessage(playerid, COLOR_UI_SUCCESS, "The property has been confiscated into state ownership.");
-    AdminPanel_SendAudit(playerid, playerid, "ADMIN_PROP_REMOVE", 0, propertyDbId, "Confiscate property");
+    if (!Properties_IsValid(propertyDbId)) { SendClientMessage(playerid, COLOR_UI_ERROR, "Нерухомість не знайдено."); return 1; }
+    if (!Properties_AdminClear(propertyDbId)) { SendClientMessage(playerid, COLOR_UI_ERROR, "Не вдалося вилучити нерухомість."); return 1; }
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Нерухомість конфісковано у державну власність.");
+    AdminPanel_SendAudit(playerid, playerid, "ADMIN_PROP_REMOVE", 0, propertyDbId, "Вилучення нерухомості");
     return 1;
 }
 
@@ -5263,17 +5263,17 @@ CMD:bizgive(playerid, params[])
     if (!AdminPanel_Require(playerid, ADMIN_PERM_PROP_GIVE, "ADMIN_BIZ_GIVE")) return 1;
     if (!Internal_CommandCooldown(playerid)) return 1;
     new pos = 0, tok[24];
-    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Usage: /bizgive [id] [enterprise_id]"); return 1; }
+    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Використання: /bizgive [id] [enterprise_id]"); return 1; }
     new const target = strval(tok);
     if (!AdminPanel_ValidTarget(playerid, target)) return 1;
     if (!Internal_NextToken(params, pos, tok, sizeof(tok))) return 1;
     new const enterpriseDbId = strval(tok);
-    if (!Enterprise_AdminAssignByDbId(enterpriseDbId, Character_GetId(target))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Business not found."); return 1; }
+    if (!Enterprise_AdminAssignByDbId(enterpriseDbId, Character_GetId(target))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Підприємство не знайдено."); return 1; }
     new bizName[64], details[160];
     Enterprise_GetNameByDbId(enterpriseDbId, bizName, sizeof(bizName));
-    format(details, sizeof(details), "Give the enterprise \"%s\" (id %d)", bizName, enterpriseDbId);
-    SendClientMessage(playerid, COLOR_UI_SUCCESS, "The enterprise is given to the player.");
-    SendClientMessage(target, COLOR_UI_INFO, "The administrator gave you the enterprise.");
+    format(details, sizeof(details), "Видача підприємства \"%s\" (id %d)", bizName, enterpriseDbId);
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Підприємство видано гравцю.");
+    SendClientMessage(target, COLOR_UI_INFO, "Адміністратор видав вам підприємство.");
     AdminPanel_SendAudit(playerid, target, "ADMIN_BIZ_GIVE", 0, enterpriseDbId, details);
     return 1;
 }
@@ -5283,11 +5283,11 @@ CMD:bizclear(playerid, params[])
     if (!AdminPanel_Require(playerid, ADMIN_PERM_PROP_REMOVE, "ADMIN_BIZ_CLEAR")) return 1;
     if (!Internal_CommandCooldown(playerid)) return 1;
     new pos = 0, tok[24];
-    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Usage: /bizclear [enterprise_id]"); return 1; }
+    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Використання: /bizclear [enterprise_id]"); return 1; }
     new const enterpriseDbId = strval(tok);
-    if (!Enterprise_AdminClearByDbId(enterpriseDbId)) { SendClientMessage(playerid, COLOR_UI_ERROR, "Business not found."); return 1; }
-    SendClientMessage(playerid, COLOR_UI_SUCCESS, "The enterprise was returned to the ownerless fund.");
-    AdminPanel_SendAudit(playerid, playerid, "ADMIN_BIZ_CLEAR", 0, enterpriseDbId, "Confiscate an enterprise");
+    if (!Enterprise_AdminClearByDbId(enterpriseDbId)) { SendClientMessage(playerid, COLOR_UI_ERROR, "Підприємство не знайдено."); return 1; }
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Підприємство повернуто до безхазяйного фонду.");
+    AdminPanel_SendAudit(playerid, playerid, "ADMIN_BIZ_CLEAR", 0, enterpriseDbId, "Вилучення підприємства");
     return 1;
 }
 
@@ -5297,7 +5297,7 @@ CMD:bizlist(playerid, params[])
     if (!AdminPanel_Require(playerid, ADMIN_PERM_PROP_GIVE, "ADMIN_BIZ_LIST")) return 1;
     new count = Enterprise_GetCount();
     new msg[144];
-    format(msg, sizeof(msg), "Enterprises (total %d):", count);
+    format(msg, sizeof(msg), "Підприємства (всього %d):", count);
     SendClientMessage(playerid, COLOR_UI_INFO, msg);
     for (new i = 0; i < count && i < 20; i++)
     {
@@ -5316,15 +5316,15 @@ CMD:setcitizen(playerid, params[])
     if (!AdminPanel_Require(playerid, ADMIN_PERM_CHAR_SET_STATUS, "ADMIN_SET_CITIZEN")) return 1;
     if (!Internal_CommandCooldown(playerid)) return 1;
     new pos = 0, tok[24];
-    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Usage: /setcitizen [id] [0=immigrant|1=citizen]"); return 1; }
+    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Використання: /setcitizen [id] [0=іммігрант|1=громадянин]"); return 1; }
     new const target = strval(tok);
     if (!AdminPanel_ValidTarget(playerid, target)) return 1;
     if (!Internal_NextToken(params, pos, tok, sizeof(tok))) return 1;
     new const value = strval(tok);
-    if (value != 0 && value != 1) { SendClientMessage(playerid, COLOR_UI_ERROR, "Value: 0 or 1."); return 1; }
+    if (value != 0 && value != 1) { SendClientMessage(playerid, COLOR_UI_ERROR, "Значення: 0 або 1."); return 1; }
     Character_SetCitizenship(target, (value == 1) ? CITIZENSHIP_CITIZEN : CITIZENSHIP_IMMIGRANT);
-    SendClientMessage(playerid, COLOR_UI_SUCCESS, value ? "The character received US citizenship." : "The character has been transferred to immigrant status.");
-    AdminPanel_SendAudit(playerid, target, "ADMIN_SET_CITIZEN", 0, value, "Change of citizenship");
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, value ? "Персонаж отримав громадянство США." : "Персонажа переведено у статус іммігранта.");
+    AdminPanel_SendAudit(playerid, target, "ADMIN_SET_CITIZEN", 0, value, "Зміна громадянства");
     return 1;
 }
 
@@ -5333,14 +5333,14 @@ CMD:setssn(playerid, params[])
     if (!AdminPanel_Require(playerid, ADMIN_PERM_CHAR_SET_STATUS, "ADMIN_SET_SSN")) return 1;
     if (!Internal_CommandCooldown(playerid)) return 1;
     new pos = 0, tok[24], ssn[16];
-    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Usage: /setssn [id] [XXX-XX-XXXX]"); return 1; }
+    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Використання: /setssn [id] [XXX-XX-XXXX]"); return 1; }
     new const target = strval(tok);
     if (!AdminPanel_ValidTarget(playerid, target)) return 1;
     if (!Internal_NextToken(params, pos, ssn, sizeof(ssn))) return 1;
-    if (strlen(ssn) != 11) { SendClientMessage(playerid, COLOR_UI_ERROR, "The SSN must be in the format XXX-XX-XXXX."); return 1; }
+    if (strlen(ssn) != 11) { SendClientMessage(playerid, COLOR_UI_ERROR, "SSN має бути у форматі XXX-XX-XXXX."); return 1; }
     Character_SetSSN(target, ssn);
-    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Character SSN has been updated.");
-    AdminPanel_SendAudit(playerid, target, "ADMIN_SET_SSN", 0, 0, "Change SSN");
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, "SSN персонажа оновлено.");
+    AdminPanel_SendAudit(playerid, target, "ADMIN_SET_SSN", 0, 0, "Зміна SSN");
     return 1;
 }
 
@@ -5349,11 +5349,11 @@ CMD:unmute(playerid, params[])
     if (!AdminPanel_Require(playerid, ADMIN_PERM_PLAYER_MUTE, "ADMIN_UNMUTE")) return 1;
     if (!Internal_CommandCooldown(playerid)) return 1;
     new pos = 0, tok[24];
-    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Usage: /unmute [id]"); return 1; }
+    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Використання: /unmute [id]"); return 1; }
     new const target = strval(tok);
     if (!AdminPanel_ValidTarget(playerid, target)) return 1;
     Admin_Unmute(playerid, target);
-    SendClientMessage(playerid, COLOR_UI_SUCCESS, "The mute has been removed.");
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Мут знято.");
     return 1;
 }
 
@@ -5362,15 +5362,15 @@ CMD:setaddiction(playerid, params[])
     if (!AdminPanel_Require(playerid, ADMIN_PERM_PLAYER_SET_STATS, "ADMIN_SET_ADDICTION")) return 1;
     if (!Internal_CommandCooldown(playerid)) return 1;
     new pos = 0, tok[24];
-    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Usage: /setaddiction [id] [0-100]"); return 1; }
+    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Використання: /setaddiction [id] [0-100]"); return 1; }
     new const target = strval(tok);
     if (!AdminPanel_ValidTarget(playerid, target)) return 1;
     if (!Internal_NextToken(params, pos, tok, sizeof(tok))) return 1;
     new const value = strval(tok);
-    if (value < 0 || value > 100) { SendClientMessage(playerid, COLOR_UI_ERROR, "Range: 0-100."); return 1; }
+    if (value < 0 || value > 100) { SendClientMessage(playerid, COLOR_UI_ERROR, "Діапазон: 0-100."); return 1; }
     Character_SetAddiction(target, float(value));
-    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Dependency level updated.");
-    AdminPanel_SendAudit(playerid, target, "ADMIN_SET_ADDICTION", 0, value, "Change dependency");
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Рівень залежності оновлено.");
+    AdminPanel_SendAudit(playerid, target, "ADMIN_SET_ADDICTION", 0, value, "Зміна рівня залежності");
     return 1;
 }
 
@@ -5379,12 +5379,12 @@ CMD:release(playerid, params[])
     if (!AdminPanel_Require(playerid, ADMIN_PERM_PLAYER_JAIL, "ADMIN_RELEASE")) return 1;
     if (!Internal_CommandCooldown(playerid)) return 1;
     new pos = 0, tok[24];
-    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Usage: /release [id]"); return 1; }
+    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Використання: /release [id]"); return 1; }
     new const target = strval(tok);
     if (!AdminPanel_ValidTarget(playerid, target)) return 1;
-    if (!Justice_ReleasePlayer(target)) { SendClientMessage(playerid, COLOR_UI_ERROR, "The player is not imprisoned."); return 1; }
-    SendClientMessage(playerid, COLOR_UI_SUCCESS, "The player has been released from custody.");
-    AdminPanel_SendAudit(playerid, target, "ADMIN_RELEASE", 0, 0, "Early release");
+    if (!Justice_ReleasePlayer(target)) { SendClientMessage(playerid, COLOR_UI_ERROR, "Гравець не перебуває під вартою."); return 1; }
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Гравця звільнено з-під варти.");
+    AdminPanel_SendAudit(playerid, target, "ADMIN_RELEASE", 0, 0, "Дострокове звільнення");
     return 1;
 }
 
@@ -5393,15 +5393,15 @@ CMD:setck(playerid, params[])
     if (!AdminPanel_Require(playerid, ADMIN_PERM_CHAR_SET_STATUS, "ADMIN_SET_CK")) return 1;
     if (!Internal_CommandCooldown(playerid)) return 1;
     new pos = 0, tok[24];
-    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Usage: /setck [id] [0|1]"); return 1; }
+    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Використання: /setck [id] [0|1]"); return 1; }
     new const target = strval(tok);
     if (!AdminPanel_ValidTarget(playerid, target)) return 1;
     if (!Internal_NextToken(params, pos, tok, sizeof(tok))) return 1;
     new const value = strval(tok);
-    if (value != 0 && value != 1) { SendClientMessage(playerid, COLOR_UI_ERROR, "CK value: 0 or 1."); return 1; }
+    if (value != 0 && value != 1) { SendClientMessage(playerid, COLOR_UI_ERROR, "Значення CK: 0 або 1."); return 1; }
     Character_SetCkDead(target, value == 1);
-    SendClientMessage(playerid, COLOR_UI_SUCCESS, value ? "Permanent Death (CK) applied." : "CK removed.");
-    AdminPanel_SendAudit(playerid, target, "ADMIN_SET_CK", 0, value, "Changing the CK flag");
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, value ? "Перманентну смерть (CK) застосовано." : "CK знято.");
+    AdminPanel_SendAudit(playerid, target, "ADMIN_SET_CK", 0, value, "Зміна прапорця CK");
     return 1;
 }
 
@@ -5410,13 +5410,13 @@ CMD:arole(playerid, params[])
     if (!AdminPanel_Require(playerid, ADMIN_PERM_MANAGE_ADMINS, "ADMIN_ROLE_ASSIGN")) return 1;
     if (!Internal_CommandCooldown(playerid)) return 1;
     new pos = 0, tok[32];
-    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Usage: /arole [account_id] [role_id] (0 = remove role)"); return 1; }
+    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "Використання: /arole [account_id] [role_id] (0 = зняти роль)"); return 1; }
     new const accountId = strval(tok);
     if (!Internal_NextToken(params, pos, tok, sizeof(tok))) return 1;
     new const roleDb = strval(tok);
-    if (accountId <= 0) { SendClientMessage(playerid, COLOR_UI_ERROR, "Invalid account_id."); return 1; }
-    if (Admin_AssignRole(playerid, accountId, roleDb)) SendClientMessage(playerid, COLOR_UI_SUCCESS, "The admin role has been updated.");
-    else SendClientMessage(playerid, COLOR_UI_ERROR, "Failed to change role: check permissions and role level.");
+    if (accountId <= 0) { SendClientMessage(playerid, COLOR_UI_ERROR, "Некоректний account_id."); return 1; }
+    if (Admin_AssignRole(playerid, accountId, roleDb)) SendClientMessage(playerid, COLOR_UI_SUCCESS, "Адмін-роль оновлено.");
+    else SendClientMessage(playerid, COLOR_UI_ERROR, "Не вдалося змінити роль: перевірте права та рівень ролі.");
     return 1;
 }
 

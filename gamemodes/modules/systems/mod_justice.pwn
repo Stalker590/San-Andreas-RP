@@ -76,10 +76,10 @@ static stock Internal_GetJailTitleRu(E_JAIL_TYPE:jail_type, output[], len = size
 {
     switch (jail_type)
     {
-        case JAIL_TYPE_KPZ:              format(output, len, "Police station holding cell");
-        case JAIL_TYPE_STATE_PRISON:     format(output, len, "State prison");
-        case JAIL_TYPE_FEDERAL_SUPERMAX: format(output, len, "Maximum Security Federal Prison");
-        default:                         format(output, len, "Correctional Facility");
+        case JAIL_TYPE_KPZ:              format(output, len, "Ізолятор тимчасового тримання");
+        case JAIL_TYPE_STATE_PRISON:     format(output, len, "В'язниця штату");
+        case JAIL_TYPE_FEDERAL_SUPERMAX: format(output, len, "Федеральна в'язниця суворого режиму");
+        default:                         format(output, len, "Виправна установа");
     }
     return 1;
 }
@@ -88,18 +88,18 @@ static stock Internal_FormatSentence(seconds, output[], len = sizeof(output))
 {
     if (seconds <= 0)
     {
-        format(output, len, "0 hours");
+        format(output, len, "0 год.");
         return 1;
     }
     new const hours = (seconds + 3599) / 3600;
     new const minutes = (seconds % 3600) / 60;
     if (minutes > 0)
     {
-        format(output, len, "%d h. %d min.", hours, minutes);
+        format(output, len, "%d год. %d хв.", hours, minutes);
     }
     else
     {
-        format(output, len, "%d h.", hours);
+        format(output, len, "%d год.", hours);
     }
     return 1;
 }
@@ -187,7 +187,7 @@ static stock Internal_ParseWarrantParams(const params[], &targetid, &levels, rea
     }
     else
     {
-        format(reason, reasonLen, "Law enforcement officer's decision");
+        format(reason, reasonLen, "Рішення співробітника правоохоронних органів");
     }
     return 1;
 }
@@ -298,14 +298,14 @@ stock Justice_AddWantedLevel(playerid, delta, const reason[], actor_char_id = 0)
     if (newLevel > current)
     {
         format(msg, sizeof(msg),
-            "Wanted level increased: %d / 100. Reason: %s",
+            "Рівень розшуку підвищено: %d / 100. Причина: %s",
             newLevel, reason);
         SendClientMessage(playerid, COLOR_UI_WARNING, msg);
     }
     else
     {
         format(msg, sizeof(msg),
-            "Wanted level reduced: %d / 100. Reason: %s",
+            "Рівень розшуку знижено: %d / 100. Причина: %s",
             newLevel, reason);
         SendClientMessage(playerid, COLOR_UI_INFO, msg);
     }
@@ -359,7 +359,7 @@ stock Justice_ReleasePlayer(playerid)
     SetCameraBehindPlayer(playerid);
 
     SendClientMessage(playerid, COLOR_UI_SUCCESS,
-        "The term of imprisonment has expired. You are freed and can return to normal life.");
+        "Термін ув'язнення сплив. Ви на волі й можете повернутися до звичайного життя.");
     Audit_Log(Character_GetId(playerid), "JAIL_RELEASE", "JUSTICE", "CHARACTER", 0, 0,
         "Release after serving time");
     return 1;
@@ -379,7 +379,7 @@ stock Justice_AdminJail(playerid, seconds, const reason[])
 
     new msg[192];
     format(msg, sizeof(msg),
-        "The administrator sent you to the holding cell for %d minutes. Reason: %s", (seconds / 60) + 1, reason);
+        "Адміністратор відправив вас до ізолятора на %d хв. Причина: %s", (seconds / 60) + 1, reason);
     SendClientMessage(playerid, COLOR_UI_ERROR, msg);
     Audit_Log(Character_GetId(playerid), "ADMIN_JAIL", "JUSTICE", "CHARACTER", 0, seconds, reason);
     return 1;
@@ -402,17 +402,17 @@ stock bool:Justice_ArrestPlayer(actorid, targetid)
     if (!Internal_IsLawEnforcementActor(actorid))
     {
         SendClientMessage(actorid, COLOR_UI_ERROR,
-            "An arrest can only be made by a law enforcement officer with the authority to issue warrants.");
+            "Арешт може проводити лише співробітник правоохоронних органів із правом видачі ордерів.");
         return false;
     }
     if (Character_GetJailSecondsLeft(actorid) > 0)
     {
-        SendClientMessage(actorid, COLOR_UI_ERROR, "The prisoner cannot make arrests.");
+        SendClientMessage(actorid, COLOR_UI_ERROR, "Ув'язнений не може проводити арешти.");
         return false;
     }
     if (Utils_GetDistanceBetweenPlayers(actorid, targetid) > JUSTICE_ARREST_DISTANCE)
     {
-        SendClientMessage(actorid, COLOR_UI_ERROR, "The detainee is too far away.");
+        SendClientMessage(actorid, COLOR_UI_ERROR, "Затриманий занадто далеко.");
         return false;
     }
 
@@ -421,12 +421,12 @@ stock bool:Justice_ArrestPlayer(actorid, targetid)
     if (!isRestrained)
     {
         SendClientMessage(actorid, COLOR_UI_ERROR,
-            "To be arrested, the detainee must be handcuffed (/cuff) or with their hands raised.");
+            "Для арешту затриманий має бути в кайданках (/cuff) або з піднятими руками.");
         return false;
     }
     if (Character_GetJailSecondsLeft(targetid) > 0)
     {
-        SendClientMessage(actorid, COLOR_UI_ERROR, "The detainee is already serving his sentence.");
+        SendClientMessage(actorid, COLOR_UI_ERROR, "Затриманий уже відбуває покарання.");
         return false;
     }
 
@@ -434,7 +434,7 @@ stock bool:Justice_ArrestPlayer(actorid, targetid)
     if (wantedLevel <= 0)
     {
         SendClientMessage(actorid, COLOR_UI_ERROR,
-            "The detainee is not actively wanted: there are insufficient grounds for arrest.");
+            "Затриманий не перебуває в активному розшуку: недостатньо підстав для арешту.");
         return false;
     }
 
@@ -453,14 +453,14 @@ stock bool:Justice_ArrestPlayer(actorid, targetid)
 
     new msg[288];
     format(msg, sizeof(msg),
-        "You are under arrest. Wanted level: %d. Punishment assigned: %s in the institution \"%s\".",
+        "Вас заарештовано. Рівень розшуку: %d. Призначено покарання: %s в установі \"%s\".",
         wantedLevel, sentenceText, jailName);
     SendClientMessage(targetid, COLOR_UI_ERROR, msg);
     SendClientMessage(targetid, COLOR_UI_INFO,
-        "The period is reduced only by active play. Hard labor: /labor (no more than once per minute).");
+        "Термін зменшується лише під час активної гри. Виправні роботи: /labor (не частіше разу на хвилину).");
 
     format(msg, sizeof(msg),
-        "The arrest has been made. The detainee was sent to \"%s\" for a period of %s.",
+        "Арешт проведено. Затриманого доправлено до \"%s\" на термін %s.",
         jailName, sentenceText);
     SendClientMessage(actorid, COLOR_UI_SUCCESS, msg);
 
@@ -525,7 +525,7 @@ hook OnPlayerSpawn(playerid)
         Internal_TeleportToJail(playerid);
         Survival_SetCuffed(playerid, true);
         SendClientMessage(playerid, COLOR_UI_WARNING,
-            "You are in custody. The term is served only by active play, hard labor: /labor.");
+            "Ви під вартою. Термін зменшується лише під час активної гри, виправні роботи: /labor.");
     }
     return 1;
 }
@@ -576,7 +576,7 @@ task Tick_JusticeSecond[1000]()
                     Internal_FormatSentence(newSeconds, sentenceText, sizeof(sentenceText));
                     new msg[192];
                     format(msg, sizeof(msg),
-                        "Remaining until release: %s. Hard labor: /labor.",
+                        "До звільнення залишилося: %s. Виправні роботи: /labor.",
                         sentenceText);
                     SendClientMessage(playerid, COLOR_UI_INFO, msg);
                 }
@@ -600,7 +600,7 @@ task Tick_JusticeSecond[1000]()
 
                 new msg[192];
                 format(msg, sizeof(msg),
-                    "The recency of the crime has reduced the wanted level to %d / 100.",
+                    "Через давність злочину рівень розшуку знижено до %d / 100.",
                     Character_GetWantedLevel(playerid));
                 SendClientMessage(playerid, COLOR_UI_INFO, msg);
                 Audit_Log(Character_GetId(playerid), "WARRANT_DECAY", "JUSTICE", "CHARACTER",
@@ -624,7 +624,7 @@ CMD:arrest(playerid, params[])
     if ((nowTick - sJusticeLastCommandTick[playerid]) < JUSTICE_COMMAND_COOLDOWN_MS ||
         (nowTick - sJusticeLastArrestTick[playerid]) < JUSTICE_COMMAND_COOLDOWN_MS)
     {
-        SendClientMessage(playerid, COLOR_UI_WARNING, "Not so fast: Wait for the previous operation to complete.");
+        SendClientMessage(playerid, COLOR_UI_WARNING, "Не так швидко: дочекайтеся завершення попередньої операції.");
         return 1;
     }
 
@@ -634,20 +634,20 @@ CMD:arrest(playerid, params[])
         new parsed = 0;
         if (!Internal_ParseNonNegativeInt(params, parsed))
         {
-            SendClientMessage(playerid, COLOR_UI_INFO, "Usage: /arrest [player id]");
+            SendClientMessage(playerid, COLOR_UI_INFO, "Використання: /arrest [ID гравця]");
             return 1;
         }
         targetid = parsed;
     }
     else
     {
-        SendClientMessage(playerid, COLOR_UI_INFO, "Usage: /arrest [player id]");
+        SendClientMessage(playerid, COLOR_UI_INFO, "Використання: /arrest [ID гравця]");
         return 1;
     }
 
     if (targetid < 0 || targetid >= MAX_PLAYERS || !Character_IsLoaded(targetid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "The player was not found online.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Гравця не знайдено в мережі.");
         return 1;
     }
 
@@ -666,19 +666,19 @@ CMD:warrant(playerid, params[])
     if (!Internal_IsLawEnforcementActor(playerid))
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "Only law enforcement officers can issue warrants and increase the wanted list.");
+            "Лише співробітники правоохоронних органів можуть видавати ордери та підвищувати розшук.");
         return 1;
     }
     if (Character_GetJailSecondsLeft(playerid) > 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "A prisoner cannot issue warrants.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Ув'язнений не може видавати ордери.");
         return 1;
     }
 
     new const nowTick = GetTickCount();
     if ((nowTick - sJusticeLastCommandTick[playerid]) < JUSTICE_COMMAND_COOLDOWN_MS)
     {
-        SendClientMessage(playerid, COLOR_UI_WARNING, "Not so fast: Wait for the previous operation to complete.");
+        SendClientMessage(playerid, COLOR_UI_WARNING, "Не так швидко: дочекайтеся завершення попередньої операції.");
         return 1;
     }
     sJusticeLastCommandTick[playerid] = nowTick;
@@ -688,22 +688,22 @@ CMD:warrant(playerid, params[])
     if (!Internal_ParseWarrantParams(params, targetid, levels, reason, sizeof(reason)))
     {
         SendClientMessage(playerid, COLOR_UI_INFO,
-            "Usage: /warrant [player id] [levels 1..100] [reason]");
+            "Використання: /warrant [ID гравця] [рівень 1..100] [причина]");
         return 1;
     }
     if (targetid < 0 || targetid >= MAX_PLAYERS || !Character_IsLoaded(targetid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "The player was not found online.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Гравця не знайдено в мережі.");
         return 1;
     }
     if (targetid == playerid)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "You can't issue a warrant against yourself.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Ви не можете видати ордер на самого себе.");
         return 1;
     }
     if (levels <= 0 || levels > JUSTICE_MAX_WANTED_LEVEL)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "The wanted level must be from 1 to 100.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Рівень розшуку має бути від 1 до 100.");
         return 1;
     }
 
@@ -715,11 +715,11 @@ CMD:warrant(playerid, params[])
 
     new msg[288];
     format(msg, sizeof(msg),
-        "Officer %s issued a warrant for %s. Wanted level: %d / 100. Reason: %s",
+        "Офіцер %s видав ордер на %s. Рівень розшуку: %d / 100. Причина: %s",
         actorName, targetName, Character_GetWantedLevel(targetid), reason);
     SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
     SendClientMessage(targetid, COLOR_UI_WARNING,
-        "Law enforcement authorities have issued a warrant for your detention.");
+        "Правоохоронні органи видали ордер на ваше затримання.");
     return 1;
 }
 
@@ -732,7 +732,7 @@ CMD:clearwanted(playerid, params[])
     if (!Internal_IsLawEnforcementActor(playerid))
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "Only law enforcement officers can cancel a search.");
+            "Лише співробітники правоохоронних органів можуть знімати розшук.");
         return 1;
     }
 
@@ -744,24 +744,24 @@ CMD:clearwanted(playerid, params[])
     }
     else
     {
-        SendClientMessage(playerid, COLOR_UI_INFO, "Usage: /clearwanted [player id]");
+        SendClientMessage(playerid, COLOR_UI_INFO, "Використання: /clearwanted [ID гравця]");
         return 1;
     }
     if (targetid < 0 || targetid >= MAX_PLAYERS || !Character_IsLoaded(targetid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "The player was not found online.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Гравця не знайдено в мережі.");
         return 1;
     }
     if (targetid == playerid)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "You cannot remove the search from yourself in this way.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Ви не можете зняти розшук із самого себе таким чином.");
         return 1;
     }
 
-    Justice_SetWantedLevel(targetid, 0, "The search was canceled by a law enforcement officer",
+    Justice_SetWantedLevel(targetid, 0, "Розшук скасовано співробітником правоохоронних органів",
         Character_GetId(playerid));
-    SendClientMessage(playerid, COLOR_UI_SUCCESS, "The player's search has been lifted.");
-    SendClientMessage(targetid, COLOR_UI_SUCCESS, "The search for you has been lifted.");
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Розшук із гравця знято.");
+    SendClientMessage(targetid, COLOR_UI_SUCCESS, "Розшук із вас знято.");
     return 1;
 }
 
@@ -776,7 +776,7 @@ CMD:sentence(playerid, params[])
     new const jailSeconds = Character_GetJailSecondsLeft(playerid);
     if (jailSeconds <= 0)
     {
-        SendClientMessage(playerid, COLOR_UI_INFO, "You are not in prison.");
+        SendClientMessage(playerid, COLOR_UI_INFO, "Ви не перебуваєте у в'язниці.");
         return 1;
     }
 
@@ -786,11 +786,11 @@ CMD:sentence(playerid, params[])
     Internal_FormatSentence(jailSeconds, sentenceText, sizeof(sentenceText));
 
     format(body, sizeof(body),
-        "{FFC800}Institution:{FFFFFF} %s\n" \
-        "{FFC800}Remaining term:{FFFFFF} %s\n" \
-        "{FFC800}Active time until release:{FFFFFF} only with active play without inactivity\n" \
-        "{FFC800}Hard labor:{FFFFFF} /labor reduces the term by %d minutes\n\n" \
-        "The term is served only by active play. Time in inactivity mode is not counted.",
+        "{FFC800}Установа:{FFFFFF} %s\n" \
+        "{FFC800}Залишок терміну:{FFFFFF} %s\n" \
+        "{FFC800}Активний час до звільнення:{FFFFFF} лише за активної гри без простою\n" \
+        "{FFC800}Виправні роботи:{FFFFFF} /labor зменшує термін на %d хв.\n\n" \
+        "Термін відбувається лише під час активної гри. Час у режимі простою не зараховується.",
         jailName,
         sentenceText,
         JUSTICE_LABOR_REDUCTION_SECONDS / 60);
@@ -799,10 +799,10 @@ CMD:sentence(playerid, params[])
         playerid,
         DIALOG_JUSTICE_INFO,
         DIALOG_STYLE_MSGBOX,
-        "{FFC800}Your term of imprisonment",
+        "{FFC800}Ваш термін ув'язнення",
         body,
-        "Understood",
-        "Close");
+        "Зрозуміло",
+        "Закрити");
     return 1;
 }
 alias:sentence("jail");
@@ -818,7 +818,7 @@ CMD:labor(playerid, params[])
     new const jailSeconds = Character_GetJailSecondsLeft(playerid);
     if (jailSeconds <= 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "Hard labor is only available to prisoners.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Виправні роботи доступні лише ув'язненим.");
         return 1;
     }
 
@@ -828,7 +828,7 @@ CMD:labor(playerid, params[])
         new const remaining = (JUSTICE_LABOR_COOLDOWN_MS - (nowTick - sJusticeLastLaborTick[playerid])) / 1000;
         new msg[160];
         format(msg, sizeof(msg),
-            "Are you tired. The next exit to hard labor is possible in %d seconds.", remaining);
+            "Ви втомилися. Наступний вихід на виправні роботи можливий через %d сек.", remaining);
         SendClientMessage(playerid, COLOR_UI_WARNING, msg);
         return 1;
     }
@@ -839,7 +839,7 @@ CMD:labor(playerid, params[])
     {
         Justice_ReleasePlayer(playerid);
         SendClientMessage(playerid, COLOR_UI_SUCCESS,
-            "Hard labor has been completed and the term has been fully repaid.");
+            "Виправні роботи завершено, термін покарання повністю відбуто.");
     }
     else
     {
@@ -849,7 +849,7 @@ CMD:labor(playerid, params[])
         new sentenceText[48], msg[224];
         Internal_FormatSentence(newSeconds, sentenceText, sizeof(sentenceText));
         format(msg, sizeof(msg),
-            "You worked your shift at hard labor. The period has been reduced by %d minutes. Remaining: %s.",
+            "Ви відпрацювали зміну на виправних роботах. Термін скорочено на %d хв. Залишилося: %s.",
             JUSTICE_LABOR_REDUCTION_SECONDS / 60, sentenceText);
         SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
     }

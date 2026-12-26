@@ -266,7 +266,7 @@ stock Dialogs_OpenInventory(playerid, E_INV_VIEW_MODE:viewMode = INV_VIEW_LAYER_
 {
     if (!Character_IsLoaded(playerid))
     {
-        SendClientMessage(playerid, COLOR_ERROR, "[Inventory]: Your character has not yet been loaded.");
+        SendClientMessage(playerid, COLOR_ERROR, "[Інвентар]: Ваш персонаж ще не завантажений.");
         return 0;
     }
 
@@ -290,14 +290,14 @@ stock Dialogs_OpenInventory(playerid, E_INV_VIEW_MODE:viewMode = INV_VIEW_LAYER_
 
     if (!Storage_IsValidSlot(targetStorage))
     {
-        SendClientMessage(playerid, COLOR_ERROR, "[Inventory]: Error accessing inventory container.");
+        SendClientMessage(playerid, COLOR_ERROR, "[Інвентар]: Помилка доступу до контейнера інвентарю.");
         return 0;
     }
 
     if (!Storage_AreItemsReady(targetStorage))
     {
         SendClientMessage(playerid, COLOR_UI_WARNING,
-            "[Inventory]: Inventory is still loading. Repeat the command after a moment.");
+            "[Інвентар]: Інвентар ще завантажується. Повторіть команду за мить.");
         return 0;
     }
 
@@ -319,7 +319,7 @@ stock Dialogs_OpenInventory(playerid, E_INV_VIEW_MODE:viewMode = INV_VIEW_LAYER_
         format(
             titleBuf,
             sizeof(titleBuf),
-            "Inventory: Layer 1 (External) | Weight: %d.%02d/%d.%02d kg | Volume: %d.%02d/%d.%02d l",
+            "Інвентар: Шар 1 (Зовнішній) | Вага: %d.%02d/%d.%02d кг | Об'єм: %d.%02d/%d.%02d л",
             curWeightG / 1000, (curWeightG % 1000) / 10,
             maxWeightG / 1000, (maxWeightG % 1000) / 10,
             curVolumeMl / 1000, (curVolumeMl % 1000) / 10,
@@ -331,7 +331,7 @@ stock Dialogs_OpenInventory(playerid, E_INV_VIEW_MODE:viewMode = INV_VIEW_LAYER_
         format(
             titleBuf,
             sizeof(titleBuf),
-            "Inventory: Layer 2 (Secret) | Weight: %d.%02d/%d.%02d kg | Volume: %d.%02d/%d.%02d l",
+            "Інвентар: Шар 2 (Таємний) | Вага: %d.%02d/%d.%02d кг | Об'єм: %d.%02d/%d.%02d л",
             curWeightG / 1000, (curWeightG % 1000) / 10,
             maxWeightG / 1000, (maxWeightG % 1000) / 10,
             curVolumeMl / 1000, (curVolumeMl % 1000) / 10,
@@ -343,7 +343,7 @@ stock Dialogs_OpenInventory(playerid, E_INV_VIEW_MODE:viewMode = INV_VIEW_LAYER_
         format(
             titleBuf,
             sizeof(titleBuf),
-            "Backpack/Bag (Nested) | Weight: %d.%02d/%d.%02d kg | Volume: %d.%02d/%d.%02d l",
+            "Рюкзак/Сумка (Вкладений) | Вага: %d.%02d/%d.%02d кг | Об'єм: %d.%02d/%d.%02d л",
             curWeightG / 1000, (curWeightG % 1000) / 10,
             maxWeightG / 1000, (maxWeightG % 1000) / 10,
             curVolumeMl / 1000, (curVolumeMl % 1000) / 10,
@@ -353,7 +353,7 @@ stock Dialogs_OpenInventory(playerid, E_INV_VIEW_MODE:viewMode = INV_VIEW_LAYER_
 
     static dialogBody[3584];
     dialogBody[0] = '\0';
-    strcat(dialogBody, "Item / Action\tQty / Pat.\tCondition\tWeight (kg)\tVolume (l)\n", sizeof(dialogBody));
+    strcat(dialogBody, "Предмет / Дія\tК-сть / Наб.\tСтан\tВага (кг)\tОб'єм (л)\n", sizeof(dialogBody));
 
     // Первая строка: быстрое переключение между Слоем 1 и Слоем 2
     if (viewMode == INV_VIEW_LAYER_1)
@@ -364,7 +364,7 @@ stock Dialogs_OpenInventory(playerid, E_INV_VIEW_MODE:viewMode = INV_VIEW_LAYER_
         format(
             switchRow,
             sizeof(switchRow),
-            "{FFD54F}>> Switch: Layer 2 (Secret Pocket)\t-\t-\t%d.%02d/%d.%02d\t-\n",
+            "{FFD54F}>> Перейти: Шар 2 (Таємна кишеня)\t-\t-\t%d.%02d/%d.%02d\t-\n",
             l2W / 1000, (l2W % 1000) / 10,
             l2MaxW / 1000, (l2MaxW % 1000) / 10
         );
@@ -379,7 +379,7 @@ stock Dialogs_OpenInventory(playerid, E_INV_VIEW_MODE:viewMode = INV_VIEW_LAYER_
         format(
             switchRow,
             sizeof(switchRow),
-            "{FFD54F}<< Return: Layer 1 (External Inventory)\t-\t-\t%d.%02d/%d.%02d\t-\n",
+            "{FFD54F}<< Повернутися: Шар 1 (Зовнішній)\t-\t-\t%d.%02d/%d.%02d\t-\n",
             l1W / 1000, (l1W % 1000) / 10,
             l1MaxW / 1000, (l1MaxW % 1000) / 10
         );
@@ -397,7 +397,7 @@ stock Dialogs_OpenInventory(playerid, E_INV_VIEW_MODE:viewMode = INV_VIEW_LAYER_
         format(
             extRow,
             sizeof(extRow),
-            "{81D4FA}[Open nearest storage / package nearby]\t-\t-\t%d.%02d kg\t-\n",
+            "{81D4FA}[Відкрити найближче сховище / пакунок поруч]\t-\t-\t%d.%02d кг\t-\n",
             extW / 1000, (extW % 1000) / 10
         );
         strcat(dialogBody, extRow, sizeof(dialogBody));
@@ -421,14 +421,14 @@ stock Dialogs_OpenInventory(playerid, E_INV_VIEW_MODE:viewMode = INV_VIEW_LAYER_
         if (defId == ITEM_ID_CLOTHING_OUTFIT)
         {
             new const outfitSkin = Storage_GetItemMetaInt1(itemSlot);
-            format(itemName, sizeof(itemName), "Clothes set (skin %d)", outfitSkin);
+            format(itemName, sizeof(itemName), "Комплект одягу (скін %d)", outfitSkin);
             if (Character_IsOutfitItemEquipped(playerid, itemSlot))
             {
-                format(statusStr, sizeof(statusStr), "{66CC66}Equipped{FFFFFF}");
+                format(statusStr, sizeof(statusStr), "{66CC66}Одягнено{FFFFFF}");
             }
             else
             {
-                format(statusStr, sizeof(statusStr), "{AFAFAF}In bag{FFFFFF}");
+                format(statusStr, sizeof(statusStr), "{AFAFAF}У сумці{FFFFFF}");
             }
         }
         else
@@ -453,11 +453,11 @@ stock Dialogs_OpenInventory(playerid, E_INV_VIEW_MODE:viewMode = INV_VIEW_LAYER_
             {
                 new modTag[32];
                 Weapons_FormatModFlagsShort(meta1, modTag, sizeof(modTag));
-                format(qtyStr, sizeof(qtyStr), "%d rds [%s]", calRds, modTag);
+                format(qtyStr, sizeof(qtyStr), "%d наб. [%s]", calRds, modTag);
             }
             else
             {
-                format(qtyStr, sizeof(qtyStr), "%d rds (Caliber)", calRds);
+                format(qtyStr, sizeof(qtyStr), "%d наб. (Калібр)", calRds);
             }
         }
         else if (defId == ITEM_ID_CASH_BUNDLE)
@@ -466,7 +466,7 @@ stock Dialogs_OpenInventory(playerid, E_INV_VIEW_MODE:viewMode = INV_VIEW_LAYER_
         }
         else
         {
-            format(qtyStr, sizeof(qtyStr), "%d pcs.", amount);
+            format(qtyStr, sizeof(qtyStr), "%d шт.", amount);
         }
 
         new rowLine[192];
@@ -492,8 +492,8 @@ stock Dialogs_OpenInventory(playerid, E_INV_VIEW_MODE:viewMode = INV_VIEW_LAYER_
         DIALOG_STYLE_TABLIST_HEADERS,
         titleBuf,
         dialogBody,
-        "Action",
-        "Close"
+        "Дія",
+        "Закрити"
     );
     return 1;
 }
@@ -510,7 +510,7 @@ stock Dialogs_OpenExternalContainer(playerid, ext_storage_slot)
 
     if (!Storage_OpenForPlayer(playerid, ext_storage_slot))
     {
-        SendClientMessage(playerid, COLOR_WARNING, "[Storage]: This container is currently occupied by another player. Wait a second.");
+        SendClientMessage(playerid, COLOR_WARNING, "[Сховище]: Цей контейнер зараз зайнятий іншим гравцем. Зачекайте секунду.");
         return 0;
     }
 
@@ -521,10 +521,10 @@ stock Dialogs_OpenExternalContainer(playerid, ext_storage_slot)
     new typeTitle[48];
     switch (stType)
     {
-        case STORAGE_WORLD_DROP:  format(typeTitle, sizeof(typeTitle), "Bundle on the ground");
-        case STORAGE_CORPSE_LOOT: format(typeTitle, sizeof(typeTitle), "Belongings of the deceased (Corpse)");
-        case STORAGE_NESTED_BAG:  format(typeTitle, sizeof(typeTitle), "Inserted bag/backpack");
-        default:                  format(typeTitle, sizeof(typeTitle), "External storage");
+        case STORAGE_WORLD_DROP:  format(typeTitle, sizeof(typeTitle), "Пакунок на землі");
+        case STORAGE_CORPSE_LOOT: format(typeTitle, sizeof(typeTitle), "Речі загиблого (Тіло)");
+        case STORAGE_NESTED_BAG:  format(typeTitle, sizeof(typeTitle), "Вкладена сумка / рюкзак");
+        default:                  format(typeTitle, sizeof(typeTitle), "Зовнішнє сховище");
     }
 
     new curW = Storage_GetCurrentWeight(ext_storage_slot);
@@ -536,7 +536,7 @@ stock Dialogs_OpenExternalContainer(playerid, ext_storage_slot)
     format(
         header,
         sizeof(header),
-        "%s | Weight: %d.%02d/%d.%02d kg | Volume: %d.%02d/%d.%02d l",
+        "%s | Вага: %d.%02d/%d.%02d кг | Об'єм: %d.%02d/%d.%02d л",
         typeTitle,
         curW / 1000, (curW % 1000) / 10,
         maxW / 1000, (maxW % 1000) / 10,
@@ -546,10 +546,10 @@ stock Dialogs_OpenExternalContainer(playerid, ext_storage_slot)
 
     static body[3584];
     body[0] = '\0';
-    strcat(body, "Item in container\tQty/Pat.\tCondition\tWeight (kg)\tVolume (l)\n", sizeof(body));
+    strcat(body, "Предмет у контейнері\tК-сть/Наб.\tСтан\tВага (кг)\tОб'єм (л)\n", sizeof(body));
 
     // Первая строка — вернуться в собственный инвентарь, чтобы положить предмет сюда
-    strcat(body, "{FFD54F}<< Open your inventory (Place item)\t-\t-\t-\t-\n", sizeof(body));
+    strcat(body, "{FFD54F}<< Відкрити свій інвентар (Покласти річ)\t-\t-\t-\t-\n", sizeof(body));
     sPlayerDialogRowMap[playerid][sPlayerDialogRowCount[playerid]++] = INV_ROW_SWITCH_LAYER_1;
 
     new itemSlot = Storage_GetFirstItemSlot(ext_storage_slot);
@@ -567,8 +567,8 @@ stock Dialogs_OpenExternalContainer(playerid, ext_storage_slot)
         if (defId == ITEM_ID_CLOTHING_OUTFIT)
         {
             new const outfitSkin = Storage_GetItemMetaInt1(itemSlot);
-            format(itemName, sizeof(itemName), "Clothes set (skin %d)", outfitSkin);
-            format(statusStr, sizeof(statusStr), "{AFAFAF}In bag{FFFFFF}");
+            format(itemName, sizeof(itemName), "Комплект одягу (скін %d)", outfitSkin);
+            format(statusStr, sizeof(statusStr), "{AFAFAF}У сумці{FFFFFF}");
         }
         else
         {
@@ -581,7 +581,7 @@ stock Dialogs_OpenExternalContainer(playerid, ext_storage_slot)
         new qtyStr[32];
         if (Item_GetGtaWeaponId(defId) >= 22)
         {
-            format(qtyStr, sizeof(qtyStr), "%d pcs. (%d rds.)", amount, ammo);
+            format(qtyStr, sizeof(qtyStr), "%d шт. (%d наб.)", amount, ammo);
         }
         else if (defId == ITEM_ID_CASH_BUNDLE)
         {
@@ -589,7 +589,7 @@ stock Dialogs_OpenExternalContainer(playerid, ext_storage_slot)
         }
         else
         {
-            format(qtyStr, sizeof(qtyStr), "%d pcs.", amount);
+            format(qtyStr, sizeof(qtyStr), "%d шт.", amount);
         }
 
         new line[192];
@@ -615,8 +615,8 @@ stock Dialogs_OpenExternalContainer(playerid, ext_storage_slot)
         DIALOG_STYLE_TABLIST_HEADERS,
         header,
         body,
-        "Pick up",
-        "Close"
+        "Забрати",
+        "Закрити"
     );
     return 1;
 }
@@ -638,7 +638,7 @@ stock Dialogs_OpenSearchTarget(actorid, targetid, bool:includeLayer2, bool:allow
 
     static body[3584];
     body[0] = '\0';
-    strcat(body, "Layer\tItem\tQty/Pat.\tSerial No./Info\tWeight (kg)\n", sizeof(body));
+    strcat(body, "Шар\tПредмет\tК-сть/Наб.\tСерійний №/Інфо\tВага (кг)\n", sizeof(body));
 
     new storages[2];
     storages[0] = Character_GetLayer1Slot(targetid);
@@ -655,11 +655,11 @@ stock Dialogs_OpenSearchTarget(actorid, targetid, bool:includeLayer2, bool:allow
         new layerLabel[20];
         if (sIdx == 0)
         {
-            format(layerLabel, sizeof(layerLabel), "Layer 1 (External)");
+            format(layerLabel, sizeof(layerLabel), "Шар 1 (Зовнішній)");
         }
         else
         {
-            format(layerLabel, sizeof(layerLabel), "Layer 2 (Cache)");
+            format(layerLabel, sizeof(layerLabel), "Шар 2 (Схованка)");
         }
 
         new itemSlot = Storage_GetFirstItemSlot(stSlot);
@@ -675,7 +675,7 @@ stock Dialogs_OpenSearchTarget(actorid, targetid, bool:includeLayer2, bool:allow
             if (defId == ITEM_ID_CLOTHING_OUTFIT)
             {
                 new const outfitSkin = Storage_GetItemMetaInt1(itemSlot);
-                format(itemName, sizeof(itemName), "Clothes set (skin %d)", outfitSkin);
+                format(itemName, sizeof(itemName), "Комплект одягу (скін %d)", outfitSkin);
             }
 
             new metaStr[ITEM_META_STR_LEN];
@@ -684,11 +684,11 @@ stock Dialogs_OpenSearchTarget(actorid, targetid, bool:includeLayer2, bool:allow
             {
                 if (Character_IsOutfitItemEquipped(targetid, itemSlot))
                 {
-                    format(metaStr, sizeof(metaStr), "{66CC66}Equipped{FFFFFF}");
+                    format(metaStr, sizeof(metaStr), "{66CC66}Одягнено{FFFFFF}");
                 }
                 else
                 {
-                    format(metaStr, sizeof(metaStr), "{AFAFAF}In bag{FFFFFF}");
+                    format(metaStr, sizeof(metaStr), "{AFAFAF}У сумці{FFFFFF}");
                 }
             }
             else if (metaStr[0] == '\0')
@@ -703,11 +703,11 @@ stock Dialogs_OpenSearchTarget(actorid, targetid, bool:includeLayer2, bool:allow
             }
             else if (Item_GetGtaWeaponId(defId) >= 22)
             {
-                format(qtyBuf, sizeof(qtyBuf), "%d pcs. (%d p.)", amount, ammo);
+                format(qtyBuf, sizeof(qtyBuf), "%d шт. (%d наб.)", amount, ammo);
             }
             else
             {
-                format(qtyBuf, sizeof(qtyBuf), "%d pcs.", amount);
+                format(qtyBuf, sizeof(qtyBuf), "%d шт.", amount);
             }
 
             new rowLine[192];
@@ -733,7 +733,7 @@ stock Dialogs_OpenSearchTarget(actorid, targetid, bool:includeLayer2, bool:allow
 
     if (sPlayerDialogRowCount[actorid] == 0)
     {
-        strcat(body, "-\tNothing was found during inspection\t-\t-\t0.00\n", sizeof(body));
+        strcat(body, "-\tПід час огляду нічого не знайдено\t-\t-\t0.00\n", sizeof(body));
     }
 
     new targetName[MAX_PLAYER_NAME + 1];
@@ -742,21 +742,21 @@ stock Dialogs_OpenSearchTarget(actorid, targetid, bool:includeLayer2, bool:allow
     new title[128];
     if (allowConfiscate)
     {
-        format(title, sizeof(title), "Full search: %s [%d] (Confiscation available)", targetName, targetid);
+        format(title, sizeof(title), "Повний обшук: %s [%d] (Доступне вилучення)", targetName, targetid);
     }
     else
     {
-        format(title, sizeof(title), "Surface inspection (Layer 1): %s [%d]", targetName, targetid);
+        format(title, sizeof(title), "Поверхневий огляд (Шар 1): %s [%d]", targetName, targetid);
     }
 
     new actionBtn[24];
     if (allowConfiscate)
     {
-        format(actionBtn, sizeof(actionBtn), "Seize");
+        format(actionBtn, sizeof(actionBtn), "Вилучити");
     }
     else
     {
-        format(actionBtn, sizeof(actionBtn), "Ok");
+        format(actionBtn, sizeof(actionBtn), "Гаразд");
     }
 
     ShowPlayerDialog(
@@ -766,7 +766,7 @@ stock Dialogs_OpenSearchTarget(actorid, targetid, bool:includeLayer2, bool:allow
         title,
         body,
         actionBtn,
-        "Close"
+        "Закрити"
     );
     return 1;
 }
@@ -824,8 +824,7 @@ static stock Internal_AddActRow(
     sPlayerActRowCount[playerid]++;
 
     new line[192];
-    format(line, sizeof(line), "%s	%s	%s
-", category, objectLabel, actionLabel);
+    format(line, sizeof(line), "%s\t%s\t%s\n", category, objectLabel, actionLabel);
     strcat(body, line, bodySize);
     return 1;
 }
@@ -834,12 +833,12 @@ static stock Internal_ShowActPlayerCard(playerid, targetid)
 {
     if (targetid == INVALID_PLAYER_ID || !IsPlayerConnected(targetid) || !Character_IsLoaded(targetid))
     {
-        SendClientMessage(playerid, COLOR_ERROR, "[Interaction]: The selected player is no longer available.");
+        SendClientMessage(playerid, COLOR_ERROR, "[Взаємодія]: Обраний гравець більше недоступний.");
         return 0;
     }
     if (Utils_GetDistanceBetweenPlayers(playerid, targetid) > CONTEXT_INTERACT_RADIUS_M + 0.5)
     {
-        SendClientMessage(playerid, COLOR_ERROR, "[Interaction]: The player moved too far away (maximum 3.0 m).");
+        SendClientMessage(playerid, COLOR_ERROR, "[Взаємодія]: Гравець відійшов занадто далеко (максимум 3.0 м).");
         return 0;
     }
 
@@ -848,67 +847,54 @@ static stock Internal_ShowActPlayerCard(playerid, targetid)
 
     static body[1024];
     body[0] = '\0';
-    strcat(body, "Action	Command Shortcut
-", sizeof(body));
+    strcat(body, "Дія\tКоманда\n", sizeof(body));
 
     sPlayerActPlayerOpMap[playerid][sPlayerActPlayerOpCount[playerid]++] = ACT_PL_GIVE_ITEM;
-    strcat(body, "1. Hand over an item from inventory	/inv -> Pass nearby
-", sizeof(body));
+    strcat(body, "1. Передати предмет з інвентарю\t/inv -> Передати поруч\n", sizeof(body));
 
     sPlayerActPlayerOpMap[playerid][sPlayerActPlayerOpCount[playerid]++] = ACT_PL_PAY_CASH;
-    strcat(body, "2. Hand over physical cash (USD)	/pay [id] [amount]
-", sizeof(body));
+    strcat(body, "2. Передати готівку (USD)\t/pay [id] [сума]\n", sizeof(body));
 
     sPlayerActPlayerOpMap[playerid][sPlayerActPlayerOpCount[playerid]++] = ACT_PL_SHOW_PASS;
-    strcat(body, "3. Show Passport / State ID	/showpass [id]
-", sizeof(body));
+    strcat(body, "3. Показати паспорт / ID\t/showpass [id]\n", sizeof(body));
 
     sPlayerActPlayerOpMap[playerid][sPlayerActPlayerOpCount[playerid]++] = ACT_PL_SHOW_LIC;
-    strcat(body, "4. Show Licenses & Certificates	/showlic [id]
-", sizeof(body));
+    strcat(body, "4. Показати ліцензії та дозволи\t/showlic [id]\n", sizeof(body));
 
     sPlayerActPlayerOpMap[playerid][sPlayerActPlayerOpCount[playerid]++] = ACT_PL_TRIAGE;
-    strcat(body, "5. Medical Triage (Inspect injuries)	/triage [id]
-", sizeof(body));
+    strcat(body, "5. Медичний огляд (Перевірити травми)\t/triage [id]\n", sizeof(body));
 
     sPlayerActPlayerOpMap[playerid][sPlayerActPlayerOpCount[playerid]++] = ACT_PL_TREAT;
-    strcat(body, "6. Provide First Aid / Surgery	/treat [id]
-", sizeof(body));
+    strcat(body, "6. Надати першу допомогу / операцію\t/treat [id]\n", sizeof(body));
 
     sPlayerActPlayerOpMap[playerid][sPlayerActPlayerOpCount[playerid]++] = ACT_PL_FRISK;
-    strcat(body, "7. Pat down outer gear (Layer 1)	/frisk [id]
-", sizeof(body));
+    strcat(body, "7. Поверхневий огляд (Шар 1)\t/frisk [id]\n", sizeof(body));
 
     sPlayerActPlayerOpMap[playerid][sPlayerActPlayerOpCount[playerid]++] = ACT_PL_SEARCH;
-    strcat(body, "8. Full Search & Seizure (Layer 1 + Layer 2)	/search [id]
-", sizeof(body));
+    strcat(body, "8. Повний обшук та вилучення (Шар 1 + 2)\t/search [id]\n", sizeof(body));
 
     sPlayerActPlayerOpMap[playerid][sPlayerActPlayerOpCount[playerid]++] = ACT_PL_PICKPOCKET;
-    strcat(body, "9. Attempt stealth pickpocket	/pickpocket [id]
-", sizeof(body));
+    strcat(body, "9. Спроба кишенькової крадіжки\t/pickpocket [id]\n", sizeof(body));
 
     if (!Survival_IsCuffed(targetid))
     {
         sPlayerActPlayerOpMap[playerid][sPlayerActPlayerOpCount[playerid]++] = ACT_PL_CUFF;
-        strcat(body, "10. Put on Steel Handcuffs	/cuff [id]
-", sizeof(body));
+        strcat(body, "10. Одягнути сталеві кайданки\t/cuff [id]\n", sizeof(body));
     }
     else
     {
         sPlayerActPlayerOpMap[playerid][sPlayerActPlayerOpCount[playerid]++] = ACT_PL_UNCUFF;
-        strcat(body, "10. Remove Steel Handcuffs	/uncuff [id]
-", sizeof(body));
+        strcat(body, "10. Зняти сталеві кайданки\t/uncuff [id]\n", sizeof(body));
     }
 
     sPlayerActPlayerOpMap[playerid][sPlayerActPlayerOpCount[playerid]++] = ACT_PL_ARREST;
-    strcat(body, "11. Law Enforcement Arrest	/arrest [id]
-", sizeof(body));
+    strcat(body, "11. Заарештувати підозрюваного\t/arrest [id]\n", sizeof(body));
 
     new targetName[MAX_PLAYER_NAME + 1];
     Character_GetRpName(targetid, targetName, sizeof(targetName));
 
     new title[128];
-    format(title, sizeof(title), "Player Interaction: %s [ID %d]", targetName, targetid);
+    format(title, sizeof(title), "Взаємодія з гравцем: %s [ID %d]", targetName, targetid);
 
     ShowPlayerDialog(
         playerid,
@@ -916,8 +902,8 @@ static stock Internal_ShowActPlayerCard(playerid, targetid)
         DIALOG_STYLE_TABLIST_HEADERS,
         title,
         body,
-        "Execute",
-        "Back"
+        "Виконати",
+        "Назад"
     );
     return 1;
 }
@@ -932,7 +918,7 @@ stock Dialogs_OpenActMenu(playerid)
 {
     if (!Character_IsLoaded(playerid))
     {
-        SendClientMessage(playerid, COLOR_ERROR, "[Interaction]: Your character has not yet been loaded.");
+        SendClientMessage(playerid, COLOR_ERROR, "[Взаємодія]: Ваш персонаж ще не завантажений.");
         return 0;
     }
     if (Economy_IsAdminPlacingWorkNodes(playerid))
@@ -942,20 +928,19 @@ stock Dialogs_OpenActMenu(playerid)
     }
     if (Survival_IsCuffed(playerid))
     {
-        SendClientMessage(playerid, COLOR_ERROR, "[Interaction]: Your hands are handcuffed!");
+        SendClientMessage(playerid, COLOR_ERROR, "[Взаємодія]: Ваші руки в кайданках!");
         return 0;
     }
     if (Character_GetJailSecondsLeft(playerid) > 0)
     {
-        SendClientMessage(playerid, COLOR_WARNING, "[Interaction]: Most context actions are restricted while serving a prison sentence (/labor is available).");
+        SendClientMessage(playerid, COLOR_WARNING, "[Взаємодія]: Більшість дій обмежено під час відбування строку у в'язниці (доступна команда /labor).");
     }
 
     sPlayerActRowCount[playerid] = 0;
 
     static body[3584];
     body[0] = '\0';
-    strcat(body, "Category	Target / Object	Available Action (Command)
-", sizeof(body));
+    strcat(body, "Категорія\tОб'єкт / Ціль\tДоступна дія (Команда)\n", sizeof(body));
 
     // 1. Ближайшие игроки в радиусе 3.0 м
     foreach (new targetid : Player)
@@ -969,13 +954,13 @@ stock Dialogs_OpenActMenu(playerid)
         {
             new rpName[MAX_PLAYER_NAME + 1], targetLabel[64];
             Character_GetRpName(targetid, rpName, sizeof(rpName));
-            format(targetLabel, sizeof(targetLabel), "%s [ID %d] (%.1fm)", rpName, targetid, dist);
+            format(targetLabel, sizeof(targetLabel), "%s [ID %d] (%.1f м)", rpName, targetid, dist);
             Internal_AddActRow(
                 playerid, body, sizeof(body),
                 ACT_ENTRY_PLAYER, targetid,
-                "{81D4FA}[Player]",
+                "{81D4FA}[Гравець]",
                 targetLabel,
-                "Open Player Interaction Menu >>"
+                "Відкрити меню взаємодії з гравцем >>"
             );
         }
     }
@@ -998,18 +983,18 @@ stock Dialogs_OpenActMenu(playerid)
             Internal_AddActRow(
                 playerid, body, sizeof(body),
                 ACT_ENTRY_VEH_ENGINE, vehSlot,
-                "{FFD54F}[Vehicle]",
+                "{FFD54F}[Транспорт]",
                 vehLabel,
-                isEngineOn ? ("Stop Engine (/engine)") : ("Start Engine (/engine)")
+                isEngineOn ? ("Заглушити двигун (/engine)") : ("Завести двигун (/engine)")
             );
             if (!isEngineOn)
             {
                 Internal_AddActRow(
                     playerid, body, sizeof(body),
                     ACT_ENTRY_VEH_HOTWIRE, vehSlot,
-                    "{FFD54F}[Vehicle]",
+                    "{FFD54F}[Транспорт]",
                     vehLabel,
-                    "Hotwire Ignition Wires (/hotwire)"
+                    "Замкнути дроти запалювання (/hotwire)"
                 );
             }
         }
@@ -1017,30 +1002,30 @@ stock Dialogs_OpenActMenu(playerid)
         Internal_AddActRow(
             playerid, body, sizeof(body),
             ACT_ENTRY_VEH_LOCK, vehSlot,
-            "{FFD54F}[Vehicle]",
+            "{FFD54F}[Транспорт]",
             vehLabel,
-            isLocked ? ("Unlock Doors (/lock)") : ("Lock Doors (/lock)")
+            isLocked ? ("Відімкнути двері (/lock)") : ("Замкнути двері (/lock)")
         );
         Internal_AddActRow(
             playerid, body, sizeof(body),
             ACT_ENTRY_VEH_TRUNK, vehSlot,
-            "{FFD54F}[Vehicle]",
+            "{FFD54F}[Транспорт]",
             vehLabel,
-            "Open Vehicle Trunk (/trunk)"
+            "Відкрити багажник (/trunk)"
         );
         Internal_AddActRow(
             playerid, body, sizeof(body),
             ACT_ENTRY_VEH_GLOVEBOX, vehSlot,
-            "{FFD54F}[Vehicle]",
+            "{FFD54F}[Транспорт]",
             vehLabel,
-            "Open Glove Compartment (/glovebox)"
+            "Відкрити бардачок (/glovebox)"
         );
         Internal_AddActRow(
             playerid, body, sizeof(body),
             ACT_ENTRY_VEH_REFUEL, vehSlot,
-            "{FFD54F}[Vehicle]",
+            "{FFD54F}[Транспорт]",
             vehLabel,
-            "Refuel Tank (/refuel)"
+            "Заправити бак (/refuel)"
         );
 
         if (!inVeh)
@@ -1048,25 +1033,25 @@ stock Dialogs_OpenActMenu(playerid)
             Internal_AddActRow(
                 playerid, body, sizeof(body),
                 ACT_ENTRY_VEH_REPAIR, vehSlot,
-                "{FFD54F}[Vehicle]",
+                "{FFD54F}[Транспорт]",
                 vehLabel,
-                "Field Repair with Wrench Kit (/repair)"
+                "Польовий ремонт набором механіка (/repair)"
             );
             if (isLocked)
             {
                 Internal_AddActRow(
                     playerid, body, sizeof(body),
                     ACT_ENTRY_VEH_LOCKPICK, vehSlot,
-                    "{FFAB91}[Vehicle Crime]",
+                    "{FFAB91}[Викрадення]",
                     vehLabel,
-                    "Pick Door Lock (/lockpick)"
+                    "Зламати замок дверей (/lockpick)"
                 );
                 Internal_AddActRow(
                     playerid, body, sizeof(body),
                     ACT_ENTRY_VEH_BREAKWINDOW, vehSlot,
-                    "{FFAB91}[Vehicle Crime]",
+                    "{FFAB91}[Викрадення]",
                     vehLabel,
-                    "Smash Window (/breakwindow)"
+                    "Розбити скло (/breakwindow)"
                 );
             }
             if (Vehicle_IsNearChopShop(playerid, 14.0))
@@ -1074,9 +1059,9 @@ stock Dialogs_OpenActMenu(playerid)
                 Internal_AddActRow(
                     playerid, body, sizeof(body),
                     ACT_ENTRY_VEH_CHOP, vehSlot,
-                    "{FFAB91}[Chop Shop]",
+                    "{FFAB91}[Розбірка]",
                     vehLabel,
-                    "Dismantle Vehicle for Parts (/chopshop)"
+                    "Розібрати авто на запчастини (/chopshop)"
                 );
             }
         }
@@ -1087,9 +1072,9 @@ stock Dialogs_OpenActMenu(playerid)
         Internal_AddActRow(
             playerid, body, sizeof(body),
             ACT_ENTRY_VEH_BUY, 0,
-            "{66CC66}[Dealership]",
-            "Auto Dealership Showroom",
-            "Browse & Purchase Vehicles (/vbuy)"
+            "{66CC66}[Автосалон]",
+            "Виставковий зал автосалону",
+            "Огляд та купівля транспорту (/vbuy)"
         );
     }
 
@@ -1104,9 +1089,9 @@ stock Dialogs_OpenActMenu(playerid)
             Internal_AddActRow(
                 playerid, body, sizeof(body),
                 ACT_ENTRY_WORLD_CONTAINER, nearContainer,
-                "{FF8A65}[Corpse Loot]",
-                "Deceased Person's Belongings",
-                "Search & Loot Corpse Container"
+                "{FF8A65}[Тіло]",
+                "Речі загиблого",
+                "Оглянути та обшукати контейнер тіла"
             );
         }
         else
@@ -1114,9 +1099,9 @@ stock Dialogs_OpenActMenu(playerid)
             Internal_AddActRow(
                 playerid, body, sizeof(body),
                 ACT_ENTRY_WORLD_CONTAINER, nearContainer,
-                "{81D4FA}[World Drop]",
-                "Dropped Package / Stash",
-                "Inspect & Pick Up Items"
+                "{81D4FA}[Пакунок]",
+                "Кинутий пакунок / схованка",
+                "Оглянути та підібрати предмети"
             );
         }
     }
@@ -1136,56 +1121,56 @@ stock Dialogs_OpenActMenu(playerid)
         Internal_AddActRow(
             playerid, body, sizeof(body),
             ACT_ENTRY_PROPERTY_MENU, propDbId,
-            "{AED581}[Real Estate]",
+            "{AED581}[Нерухомість]",
             propLabel,
-            "Open Property Menu (/house)"
+            "Відкрити меню нерухомості (/house)"
         );
         Internal_AddActRow(
             playerid, body, sizeof(body),
             ACT_ENTRY_PROPERTY_LOCK, propDbId,
-            "{AED581}[Real Estate]",
+            "{AED581}[Нерухомість]",
             propLabel,
-            "Toggle Property Door Lock (/plock)"
+            "Замкнути / відімкнути двері (/plock)"
         );
         Internal_AddActRow(
             playerid, body, sizeof(body),
             ACT_ENTRY_PROPERTY_PAYBILLS, propDbId,
-            "{AED581}[Real Estate]",
+            "{AED581}[Нерухомість]",
             propLabel,
-            "Pay Utility Bills (/paybills)"
+            "Сплатити комунальні рахунки (/paybills)"
         );
         if (!Properties_IsPlayerInside(playerid))
         {
             Internal_AddActRow(
                 playerid, body, sizeof(body),
                 ACT_ENTRY_PROPERTY_LOCKPICK, propDbId,
-                "{FFAB91}[Burglary]",
+                "{FFAB91}[Злам]",
                 propLabel,
-                "Pick Property Door Lock (/lockpick)"
+                "Зламати дверний замок (/lockpick)"
             );
             if (Character_GetRoleId(playerid) == 24)
             {
                 Internal_AddActRow(
                     playerid, body, sizeof(body),
                     ACT_ENTRY_PROPERTY_KICKDOOR, propDbId,
-                    "{FFAB91}[SWAT Breach]",
+                    "{FFAB91}[Штурм SWAT]",
                     propLabel,
-                    "Breach Door with One Kick (/kickdoor)"
+                    "Вибити двері одним ударом (/kickdoor)"
                 );
             }
             Internal_AddActRow(
                 playerid, body, sizeof(body),
                 ACT_ENTRY_VEH_PARK, propDbId,
-                "{AED581}[Garage]",
+                "{AED581}[Гараж]",
                 propLabel,
-                "Park Vehicle in Garage (/vpark)"
+                "Припаркувати авто в гаражі (/vpark)"
             );
             Internal_AddActRow(
                 playerid, body, sizeof(body),
                 ACT_ENTRY_VEH_UNPARK, propDbId,
-                "{AED581}[Garage]",
+                "{AED581}[Гараж]",
                 propLabel,
-                "Retrieve Vehicle from Garage (/garage)"
+                "Забрати авто з гаража (/garage)"
             );
         }
     }
@@ -1198,20 +1183,20 @@ stock Dialogs_OpenActMenu(playerid)
         WorkPoint_GetInfo(nearWp, wpDbId, wpEntDbId, wpNodeIdx, wpCd);
         new wpEntName[64], wpLabel[96];
         Enterprise_GetNameByDbId(wpEntDbId, wpEntName, sizeof(wpEntName));
-        format(wpLabel, sizeof(wpLabel), "%s (Node #%d)", wpEntName, wpNodeIdx);
+        format(wpLabel, sizeof(wpLabel), "%s (Точка #%d)", wpEntName, wpNodeIdx);
         Internal_AddActRow(
             playerid, body, sizeof(body),
             ACT_ENTRY_ENT_MINE, nearWp,
-            "{66CC66}[Work Node]",
+            "{66CC66}[Робоча точка]",
             wpLabel,
-            "Harvest / Extract Resource (/mine)"
+            "Видобути / зібрати ресурс (/mine)"
         );
         Internal_AddActRow(
             playerid, body, sizeof(body),
             ACT_ENTRY_ENT_WORKTOOL, nearWp,
-            "{66CC66}[Work Node]",
+            "{66CC66}[Робоча точка]",
             wpLabel,
-            "Obtain Work Tool (1st Free, then $50) (/worktool)"
+            "Взяти робочий інструмент (1-й безкошт., далі $50) (/worktool)"
         );
     }
 
@@ -1223,9 +1208,9 @@ stock Dialogs_OpenActMenu(playerid)
         Internal_AddActRow(
             playerid, body, sizeof(body),
             ACT_ENTRY_ENT_DELIVER, nearEnt,
-            "{66CC66}[Carry Drop-Off]",
+            "{66CC66}[Здача вантажу]",
             carryEntName,
-            "Deliver Carried Cargo to Warehouse (/deliver)"
+            "Здати принесений вантаж на склад (/deliver)"
         );
     }
     if (nearEnt != INVALID_ENTERPRISE_ID)
@@ -1241,23 +1226,23 @@ stock Dialogs_OpenActMenu(playerid)
             Internal_AddActRow(
                 playerid, body, sizeof(body),
                 ACT_ENTRY_ENT_MINE, nearEnt,
-                "{FFB74D}[Extraction]",
+                "{FFB74D}[Видобуток]",
                 entName,
-                "Extract Raw Resources (/mine)"
+                "Видобувати сировину (/mine)"
             );
             Internal_AddActRow(
                 playerid, body, sizeof(body),
                 ACT_ENTRY_ENT_WORKTOOL, nearEnt,
-                "{FFB74D}[Extraction]",
+                "{FFB74D}[Видобуток]",
                 entName,
-                "Obtain Work Tool (1st Free, then $50) (/worktool)"
+                "Взяти робочий інструмент (1-й безкошт., далі $50) (/worktool)"
             );
             Internal_AddActRow(
                 playerid, body, sizeof(body),
                 ACT_ENTRY_ENT_DELIVER, nearEnt,
-                "{FFB74D}[Extraction]",
+                "{FFB74D}[Видобуток]",
                 entName,
-                "Deliver Raw Material to Warehouse (/deliver)"
+                "Здати сировину на склад (/deliver)"
             );
         }
         else if (entType == ENTERPRISE_REFINERY || entType == ENTERPRISE_METALLURGY ||
@@ -1266,27 +1251,27 @@ stock Dialogs_OpenActMenu(playerid)
             Internal_AddActRow(
                 playerid, body, sizeof(body),
                 ACT_ENTRY_ENT_CRAFT, nearEnt,
-                "{FFB74D}[Production]",
+                "{FFB74D}[Виробництво]",
                 entName,
-                "Open Crafting & Processing Bench (/craft)"
+                "Відкрити верстак крафту й переробки (/craft)"
             );
         }
 
         Internal_AddActRow(
             playerid, body, sizeof(body),
             ACT_ENTRY_ENT_BIZ, nearEnt,
-            "{FFB74D}[Enterprise]",
+            "{FFB74D}[Підприємство]",
             entName,
-            "Enterprise Desk & Shop (/biz)"
+            "Стійка підприємства та магазин (/biz)"
         );
         if (Enterprise_IsOwnedByPlayer(playerid, nearEnt))
         {
             Internal_AddActRow(
                 playerid, body, sizeof(body),
                 ACT_ENTRY_ENT_EDITBIZ, nearEnt,
-                "{81D4FA}[Configurator]",
+                "{81D4FA}[Конфігуратор]",
                 entName,
-                "Configure Layout & Work Nodes (/editbiz)"
+                "Налаштувати планування і точки (/editbiz)"
             );
         }
         new const actorOrgId = Character_GetOrgId(playerid);
@@ -1298,24 +1283,24 @@ stock Dialogs_OpenActMenu(playerid)
             Internal_AddActRow(
                 playerid, body, sizeof(body),
                 ACT_ENTRY_ENT_RAIDBIZ, nearEnt,
-                "{FF6666}[Law Raid]",
+                "{FF6666}[Рейд]",
                 entName,
-                "Raid & Dismantle Illegal Operation (/raidbiz)"
+                "Провести рейд і ліквідувати об'єкт (/raidbiz)"
             );
         }
         Internal_AddActRow(
             playerid, body, sizeof(body),
             ACT_ENTRY_ENT_MARKET, nearEnt,
-            "{FFB74D}[Enterprise]",
+            "{FFB74D}[Підприємство]",
             entName,
-            "Supply & Buy/Sell Orders (/market)"
+            "Постачання та B2B-замовлення (/market)"
         );
         Internal_AddActRow(
             playerid, body, sizeof(body),
             ACT_ENTRY_LAUNDER_MENU, nearEnt,
-            "{CE93D8}[Cash Register]",
+            "{CE93D8}[Каса]",
             entName,
-            "Money Laundering Desk (/launder)"
+            "Каса відмивання коштів (/launder)"
         );
     }
 
@@ -1328,16 +1313,16 @@ stock Dialogs_OpenActMenu(playerid)
         Internal_AddActRow(
             playerid, body, sizeof(body),
             ACT_ENTRY_PORT_MENU, nearPort,
-            "{4FC3F7}[Port Hub]",
+            "{4FC3F7}[Порт]",
             portName,
-            "Import/Export Terminal (/port)"
+            "Термінал імпорту/експорту (/port)"
         );
         Internal_AddActRow(
             playerid, body, sizeof(body),
             ACT_ENTRY_CONTRACTS, nearPort,
-            "{4FC3F7}[Logistics]",
+            "{4FC3F7}[Логістика]",
             portName,
-            "Freight Contracts Exchange (/contracts)"
+            "Біржа вантажних контрактів (/contracts)"
         );
     }
 
@@ -1347,9 +1332,9 @@ stock Dialogs_OpenActMenu(playerid)
         Internal_AddActRow(
             playerid, body, sizeof(body),
             ACT_ENTRY_BANK_MENU, 0,
-            "{66BB6A}[Banking]",
-            "Bank Branch / ATM Terminal",
-            "Open Banking Operations (/bank)"
+            "{66BB6A}[Банк]",
+            "Відділення банку / Банкомат",
+            "Відкрити банківські операції (/bank)"
         );
     }
 
@@ -1362,16 +1347,16 @@ stock Dialogs_OpenActMenu(playerid)
         Internal_AddActRow(
             playerid, body, sizeof(body),
             ACT_ENTRY_ORG_VAULT, vaultOrgId,
-            "{BA68C8}[Faction Vault]",
+            "{BA68C8}[Сейф фракції]",
             orgName,
-            "Access Organization Vault (/orgvault)"
+            "Доступ до сейфу організації (/orgvault)"
         );
         Internal_AddActRow(
             playerid, body, sizeof(body),
             ACT_ENTRY_VAULT_BREACH, vaultOrgId,
-            "{EF5350}[Vault Heist]",
+            "{EF5350}[Злам сейфу]",
             orgName,
-            "Breach Vault Safe (/vaultbreak)"
+            "Зламати сейф організації (/vaultbreak)"
         );
     }
 
@@ -1383,9 +1368,9 @@ stock Dialogs_OpenActMenu(playerid)
         Internal_AddActRow(
             playerid, body, sizeof(body),
             ACT_ENTRY_ORG_ARMORY, armoryOrgId,
-            "{BA68C8}[Faction Armory]",
+            "{BA68C8}[Зброярня]",
             orgName,
-            "Requisition Equipment from Armory (/armory)"
+            "Отримати спорядження зі зброярні (/armory)"
         );
     }
 
@@ -1394,13 +1379,13 @@ stock Dialogs_OpenActMenu(playerid)
     if (nearEvidenceCount > 0)
     {
         new evLabel[48];
-        format(evLabel, sizeof(evLabel), "Crime Scene (%d trace(s) within 12m)", nearEvidenceCount);
+        format(evLabel, sizeof(evLabel), "Місце злочину (слідів у радіусі 12 м: %d)", nearEvidenceCount);
         Internal_AddActRow(
             playerid, body, sizeof(body),
             ACT_ENTRY_FORENSICS, nearEvidenceCount,
-            "{FFF176}[Forensics]",
+            "{FFF176}[Криміналістика]",
             evLabel,
-            "Inspect & Collect Evidence (/evidence)"
+            "Оглянути та зібрати докази (/evidence)"
         );
     }
 
@@ -1408,33 +1393,33 @@ stock Dialogs_OpenActMenu(playerid)
     Internal_AddActRow(
         playerid, body, sizeof(body),
         ACT_ENTRY_ENT_FOUNDBIZ, 0,
-        "{AED581}[Entrepreneur]",
-        "Found Enterprise / Clandestine Lab",
-        "Open Enterprise Constructor (/foundbiz)"
+        "{AED581}[Підприємець]",
+        "Заснувати підприємство / лабораторію",
+        "Конструктор підприємств (/foundbiz)"
     );
     Internal_AddActRow(
         playerid, body, sizeof(body),
         ACT_ENTRY_SELF_INV, 0,
-        "{ECEFF1}[Self]",
-        "Dual-Layer Inventory (Key N)",
-        "Open Personal Inventory (/inv)"
+        "{ECEFF1}[Персонаж]",
+        "Двошаровий інвентар (Клавіша N)",
+        "Відкрити особистий інвентар (/inv)"
     );
     Internal_AddActRow(
         playerid, body, sizeof(body),
         ACT_ENTRY_SELF_MM, 0,
-        "{ECEFF1}[Self]",
-        "Main Menu & Codex (Key H / LALT)",
-        "Open Character Menu & Help (/mm)"
+        "{ECEFF1}[Персонаж]",
+        "Головне меню та довідка (H / LALT)",
+        "Відкрити меню персонажа (/mm)"
     );
 
     ShowPlayerDialog(
         playerid,
         DIALOG_INV_CONTEXT_MENU_Y,
         DIALOG_STYLE_TABLIST_HEADERS,
-        "{FFC800}SAN ANDREAS RP {FFFFFF}| Context Interaction Scanner (/act | Key Y)",
+        "{FFC800}SAN ANDREAS RP {FFFFFF}| Контекстний сканер взаємодії (/act | Клавіша Y)",
         body,
-        "Select",
-        "Close"
+        "Обрати",
+        "Закрити"
     );
     return 1;
 }
@@ -1527,7 +1512,7 @@ static stock Internal_ShowFirearmSubMenu(playerid, item_slot)
     }
     else
     {
-        format(calName, sizeof(calName), "Standard");
+        format(calName, sizeof(calName), "Стандарт");
     }
 
     new modsSummary[48];
@@ -1536,7 +1521,7 @@ static stock Internal_ShowFirearmSubMenu(playerid, item_slot)
     new serialSummary[48];
     if (Weapons_IsSerialFiledOff(item_slot))
     {
-        format(serialSummary, sizeof(serialSummary), "{FF4444}FILED OFF (Contraband){FFFFFF}");
+        format(serialSummary, sizeof(serialSummary), "{FF4444}СПИЛЯНО (Контрабанда){FFFFFF}");
     }
     else
     {
@@ -1544,23 +1529,23 @@ static stock Internal_ShowFirearmSubMenu(playerid, item_slot)
     }
 
     new title[144];
-    format(title, sizeof(title), "Firearm Sub-Menu: %s | %s (%d rds) | %.0f%%",
+    format(title, sizeof(title), "Меню зброї: %s | %s (%d наб.) | %.0f%%",
         itemName, calName, calRounds, dura);
 
     new const bool:isEquipped = (Weapons_GetEquippedFirearmSlot(playerid) == item_slot);
     new body[640];
     format(body, sizeof(body),
         "1. %s\n" \
-        "2. Attach Modification (Installed: %s)\n" \
-        "3. Detach Modification\n" \
-        "4. Clean & Oil Weapon (Condition: %.0f%%)\n" \
-        "5. Clear Jam (%s)\n" \
-        "6. File Off Serial Number (%s)\n" \
-        "7. Disassemble for Parts (Requires Gunsmithing 500+)",
-        isEquipped ? ("{FFC800}Holster Firearm{FFFFFF}") : ("{66CC66}Equip Firearm{FFFFFF}"),
+        "2. Встановити модифікацію (Встановлено: %s)\n" \
+        "3. Зняти модифікацію\n" \
+        "4. Почистити та змастити зброю (Стан: %.0f%%)\n" \
+        "5. Усунути заклинювання (%s)\n" \
+        "6. Спиляти серійний номер (%s)\n" \
+        "7. Розібрати на запчастини (Потрібен Зброяр 500+)",
+        isEquipped ? ("{FFC800}Прибрати зброю{FFFFFF}") : ("{66CC66}Взяти зброю в руки{FFFFFF}"),
         modsSummary,
         dura,
-        Weapons_IsJammed(playerid) ? ("{FF4444}BOLT JAMMED{FFFFFF}") : ("Bolt Clear"),
+        Weapons_IsJammed(playerid) ? ("{FF4444}ЗАТВОР ЗАКЛИНИЛО{FFFFFF}") : ("Затвор справний"),
         serialSummary);
 
     ShowPlayerDialog(
@@ -1569,8 +1554,8 @@ static stock Internal_ShowFirearmSubMenu(playerid, item_slot)
         DIALOG_STYLE_LIST,
         title,
         body,
-        "Execute",
-        "Back"
+        "Виконати",
+        "Назад"
     );
     return 1;
 }
@@ -1594,7 +1579,7 @@ static stock Internal_ShowFirearmAttachList(playerid, weapon_item_slot)
 
     static body[1024];
     body[0] = EOS;
-    strcat(body, "Modification in Layer 1\tCompatibility / Slot Status\tWeight\n", sizeof(body));
+    strcat(body, "Модифікація у Шарі 1\tСумісність / Стан слоту\tВага\n", sizeof(body));
 
     new iter = Storage_GetFirstItemSlot(layer1Slot);
     while (iter != INVALID_STORAGE_ITEM_SLOT && sPlayerFirearmModRowCount[playerid] < 16)
@@ -1611,9 +1596,9 @@ static stock Internal_ShowFirearmAttachList(playerid, weapon_item_slot)
                 new const wG = Item_GetBaseWeight(dId);
 
                 new row[160];
-                format(row, sizeof(row), "%s\t%s\t%d g\n",
+                format(row, sizeof(row), "%s\t%s\t%d г\n",
                     modName,
-                    alreadyInstalled ? ("{FFAA00}Already Installed{FFFFFF}") : ("{66CC66}Compatible (Ready){FFFFFF}"),
+                    alreadyInstalled ? ("{FFAA00}Вже встановлено{FFFFFF}") : ("{66CC66}Сумісно (Готово){FFFFFF}"),
                     wG);
                 strcat(body, row, sizeof(body));
                 sPlayerFirearmModSlotMap[playerid][sPlayerFirearmModRowCount[playerid]++] = iter;
@@ -1625,7 +1610,7 @@ static stock Internal_ShowFirearmAttachList(playerid, weapon_item_slot)
     if (sPlayerFirearmModRowCount[playerid] == 0)
     {
         SendClientMessage(playerid, COLOR_WARNING,
-            "[Weapon]: No compatible weapon modifications were found in your Layer 1 inventory.");
+            "[Зброя]: У вашому Шарі 1 не знайдено сумісних модифікацій зброї.");
         Internal_ShowFirearmSubMenu(playerid, weapon_item_slot);
         return 0;
     }
@@ -1634,10 +1619,10 @@ static stock Internal_ShowFirearmAttachList(playerid, weapon_item_slot)
         playerid,
         DIALOG_INV_FIREARM_ATTACH_LIST,
         DIALOG_STYLE_TABLIST_HEADERS,
-        "Attach Tactical Modification",
+        "Встановити тактичну модифікацію",
         body,
-        "Attach",
-        "Back"
+        "Встановити",
+        "Назад"
     );
     return 1;
 }
@@ -1653,7 +1638,7 @@ static stock Internal_ShowFirearmDetachList(playerid, weapon_item_slot)
     if (currentMeta1 == 0)
     {
         SendClientMessage(playerid, COLOR_INFO,
-            "[Weapon]: This firearm has no installed modifications to detach.");
+            "[Зброя]: На цій зброї немає встановлених модифікацій для зняття.");
         Internal_ShowFirearmSubMenu(playerid, weapon_item_slot);
         return 0;
     }
@@ -1661,7 +1646,7 @@ static stock Internal_ShowFirearmDetachList(playerid, weapon_item_slot)
     sPlayerFirearmModRowCount[playerid] = 0;
     static body[1024];
     body[0] = EOS;
-    strcat(body, "Installed Modification\tMechanical Effect\tWeight\n", sizeof(body));
+    strcat(body, "Встановлена модифікація\tЕфект\tВага\n", sizeof(body));
 
     new const E_WEAPON_MOD_FLAGS:allFlags[6] =
     {
@@ -1685,17 +1670,17 @@ static stock Internal_ShowFirearmDetachList(playerid, weapon_item_slot)
             new effectDesc[48];
             switch (flag)
             {
-                case WEAPON_MOD_SUPPRESSOR:     format(effectDesc, sizeof(effectDesc), "Blocks shell casings & muzzles report");
-                case WEAPON_MOD_OPTICAL_SCOPE:  format(effectDesc, sizeof(effectDesc), "4x Zoom (/scope) & +35%% range");
-                case WEAPON_MOD_TACTICAL_STOCK: format(effectDesc, sizeof(effectDesc), "-30%% recoil & -25%% arm drop chance");
-                case WEAPON_MOD_FOREGRIP:       format(effectDesc, sizeof(effectDesc), "-35%% recoil & -30%% arm drop chance");
-                case WEAPON_MOD_EXTENDED_MAG:   format(effectDesc, sizeof(effectDesc), "45-rnd feed & -15%% jam chance");
-                case WEAPON_MOD_TACTICAL_SLING: format(effectDesc, sizeof(effectDesc), "-25%% carried firearm weight");
-                default:                        format(effectDesc, sizeof(effectDesc), "Tactical attachment");
+                case WEAPON_MOD_SUPPRESSOR:     format(effectDesc, sizeof(effectDesc), "Блокує гільзи та глушить постріл");
+                case WEAPON_MOD_OPTICAL_SCOPE:  format(effectDesc, sizeof(effectDesc), "4x приціл (/scope) та +35%% дальність");
+                case WEAPON_MOD_TACTICAL_STOCK: format(effectDesc, sizeof(effectDesc), "-30%% віддача та -25%% шанс вибити з рук");
+                case WEAPON_MOD_FOREGRIP:       format(effectDesc, sizeof(effectDesc), "-35%% віддача та -30%% шанс вибити з рук");
+                case WEAPON_MOD_EXTENDED_MAG:   format(effectDesc, sizeof(effectDesc), "Магазин на 45 наб. та -15%% шанс клину");
+                case WEAPON_MOD_TACTICAL_SLING: format(effectDesc, sizeof(effectDesc), "-25%% ваги зброї при носінні");
+                default:                        format(effectDesc, sizeof(effectDesc), "Тактичний модуль");
             }
 
             new row[160];
-            format(row, sizeof(row), "%s\t%s\t%d g\n",
+            format(row, sizeof(row), "%s\t%s\t%d г\n",
                 modName, effectDesc, Item_GetBaseWeight(modDefId));
             strcat(body, row, sizeof(body));
             sPlayerFirearmDetachFlagMap[playerid][sPlayerFirearmModRowCount[playerid]++] = flag;
@@ -1706,10 +1691,10 @@ static stock Internal_ShowFirearmDetachList(playerid, weapon_item_slot)
         playerid,
         DIALOG_INV_FIREARM_DETACH_LIST,
         DIALOG_STYLE_TABLIST_HEADERS,
-        "Detach Tactical Modification",
+        "Зняти тактичну модифікацію",
         body,
-        "Detach",
-        "Back"
+        "Зняти",
+        "Назад"
     );
     return 1;
 }
@@ -1729,7 +1714,7 @@ static stock Internal_ShowItemActionMenu(playerid, item_slot)
     Item_GetName(defId, itemName, sizeof(itemName));
 
     new title[128];
-    format(title, sizeof(title), "Item: %s (%d pcs.)", itemName, amount);
+    format(title, sizeof(title), "Предмет: %s (%d шт.)", itemName, amount);
 
     new actions[512];
     actions[0] = '\0';
@@ -1737,27 +1722,27 @@ static stock Internal_ShowItemActionMenu(playerid, item_slot)
     {
         if (Storage_GetItemMetaInt2(item_slot) == CLOTHING_STATE_EQUIPPED)
         {
-            strcat(actions, "1. {FFC800}Remove and put in bag{FFFFFF}\n", sizeof(actions));
+            strcat(actions, "1. {FFC800}Зняти та покласти в сумку{FFFFFF}\n", sizeof(actions));
         }
         else
         {
-            strcat(actions, "1. {66CC66}Put on {FFFFFF}\n", sizeof(actions));
+            strcat(actions, "1. {66CC66}Одягнути{FFFFFF}\n", sizeof(actions));
         }
     }
     else if (Item_GetCategory(defId) == ITEM_CAT_FIREARM)
     {
-        strcat(actions, "1. {FFC800}Firearm Sub-Menu (Equip / Mods / Clean / Serial){FFFFFF}\n", sizeof(actions));
+        strcat(actions, "1. {FFC800}Меню зброї (Взяти / Моди / Чистка / Номер){FFFFFF}\n", sizeof(actions));
     }
     else
     {
-        strcat(actions, "1. Use/Equip\n", sizeof(actions));
+        strcat(actions, "1. Використати / Взяти\n", sizeof(actions));
     }
-    strcat(actions, "2. Open (for enclosed backpack/bag)\n", sizeof(actions));
-    strcat(actions, "3. Split / Combine pack\n", sizeof(actions));
-    strcat(actions, "4. Transfer to another layer (Layer 1 <-> Layer 2)\n", sizeof(actions));
-    strcat(actions, "5. Transfer to external storage\n", sizeof(actions));
-    strcat(actions, "6. Drop onto the ground\n", sizeof(actions));
-    strcat(actions, "7. Pass it to the person nearby", sizeof(actions));
+    strcat(actions, "2. Відкрити (для вкладеного рюкзака/сумки)\n", sizeof(actions));
+    strcat(actions, "3. Розділити / Об'єднати стопку\n", sizeof(actions));
+    strcat(actions, "4. Перекласти в інший шар (Шар 1 <-> Шар 2)\n", sizeof(actions));
+    strcat(actions, "5. Перекласти у зовнішнє сховище\n", sizeof(actions));
+    strcat(actions, "6. Викинути на землю\n", sizeof(actions));
+    strcat(actions, "7. Передати гравцю поруч", sizeof(actions));
 
     ShowPlayerDialog(
         playerid,
@@ -1765,8 +1750,8 @@ static stock Internal_ShowItemActionMenu(playerid, item_slot)
         DIALOG_STYLE_LIST,
         title,
         actions,
-        "Select",
-        "Back"
+        "Обрати",
+        "Назад"
     );
     return 1;
 }
@@ -1797,19 +1782,19 @@ static stock Internal_ExecutePendingItemOp(playerid, amount)
             Character_SyncLayer1Weapons(playerid);
             Character_SyncInventorySkin(playerid);
             Survival_RecalculateEncumbrance(playerid);
-            SendClientMessage(playerid, COLOR_SUCCESS, "[Inventory]: The item has been moved to your external inventory (Layer 1).");
+            SendClientMessage(playerid, COLOR_SUCCESS, "[Інвентар]: Предмет переміщено до вашого зовнішнього інвентарю (Шар 1).");
         }
         else if (res == STORAGE_RES_WEIGHT_EXCEEDED)
         {
-            SendClientMessage(playerid, COLOR_ERROR, "[Inventory]: Insufficient carrying capacity! Layer 1 weight limit exceeded.");
+            SendClientMessage(playerid, COLOR_ERROR, "[Інвентар]: Недостатньо вантажопідйомності! Перевищено ліміт ваги Шару 1.");
         }
         else if (res == STORAGE_RES_VOLUME_EXCEEDED)
         {
-            SendClientMessage(playerid, COLOR_ERROR, "[Inventory]: There is not enough free capacity (liters) in inventory.");
+            SendClientMessage(playerid, COLOR_ERROR, "[Інвентар]: У інвентарі недостатньо вільного об'єму (літрів).");
         }
         else
         {
-            SendClientMessage(playerid, COLOR_ERROR, "[Inventory]: Failed to move item (container restriction code).");
+            SendClientMessage(playerid, COLOR_ERROR, "[Інвентар]: Не вдалося перемістити предмет (обмеження контейнера).");
         }
 
         if (Storage_IsValidSlot(extSlot))
@@ -1842,7 +1827,7 @@ static stock Internal_ExecutePendingItemOp(playerid, amount)
             new defId = Storage_GetItemDefId(itemSlot);
             if (!Item_IsStackable(defId) || avail <= 1 || amount >= avail)
             {
-                SendClientMessage(playerid, COLOR_ERROR, "[Inventory]: Specify a quantity less than the current pack size to split.");
+                SendClientMessage(playerid, COLOR_ERROR, "[Інвентар]: Вкажіть кількість, меншу за поточний розмір стопки, щоб розділити.");
                 Dialogs_OpenInventory(playerid, sPlayerInvViewMode[playerid]);
                 return 1;
             }
@@ -1855,7 +1840,7 @@ static stock Internal_ExecutePendingItemOp(playerid, amount)
             if (Storage_RemoveItem(srcSlot, itemSlot, amount))
             {
                 Storage_AddItem(srcSlot, defId, amount, 0, dura, meta1, meta2, metaStr);
-                SendClientMessage(playerid, COLOR_SUCCESS, "[Inventory]: The pack has been successfully divided into two parts.");
+                SendClientMessage(playerid, COLOR_SUCCESS, "[Інвентар]: Стопку успішно розділено на дві частини.");
             }
             Dialogs_OpenInventory(playerid, sPlayerInvViewMode[playerid]);
         }
@@ -1871,23 +1856,23 @@ static stock Internal_ExecutePendingItemOp(playerid, amount)
                 Character_SyncLayer1Weapons(playerid);
                 Character_SyncInventorySkin(playerid);
                 Survival_RecalculateEncumbrance(playerid);
-                SendClientMessage(playerid, COLOR_SUCCESS, "[Inventory]: The item has been successfully moved to another inventory layer.");
+                SendClientMessage(playerid, COLOR_SUCCESS, "[Інвентар]: Предмет успішно переміщено в інший шар інвентарю.");
             }
             else if (res == STORAGE_RES_LAYER2_FORBIDDEN)
             {
-                SendClientMessage(playerid, COLOR_ERROR, "[Inventory]: This item is too large for a secret pocket (Layer 2)!");
+                SendClientMessage(playerid, COLOR_ERROR, "[Інвентар]: Цей предмет занадто великий для таємної кишені (Шар 2)!");
             }
             else if (res == STORAGE_RES_WEIGHT_EXCEEDED)
             {
-                SendClientMessage(playerid, COLOR_ERROR, "[Inventory]: Target layer weight limit exceeded!");
+                SendClientMessage(playerid, COLOR_ERROR, "[Інвентар]: Перевищено ліміт ваги цільового шару!");
             }
             else if (res == STORAGE_RES_VOLUME_EXCEEDED)
             {
-                SendClientMessage(playerid, COLOR_ERROR, "[Inventory]: Target layer volume limit exceeded!");
+                SendClientMessage(playerid, COLOR_ERROR, "[Інвентар]: Перевищено ліміт об'єму цільового шару!");
             }
             else
             {
-                SendClientMessage(playerid, COLOR_ERROR, "[Inventory]: Move rejected by inventory system.");
+                SendClientMessage(playerid, COLOR_ERROR, "[Інвентар]: Переміщення відхилено системою інвентарю.");
             }
             Dialogs_OpenInventory(playerid, sPlayerInvViewMode[playerid]);
         }
@@ -1900,7 +1885,7 @@ static stock Internal_ExecutePendingItemOp(playerid, amount)
             }
             if (!Storage_IsValidSlot(extSlot))
             {
-                SendClientMessage(playerid, COLOR_ERROR, "[Inventory]: There is no open external storage nearby (2.5m radius).");
+                SendClientMessage(playerid, COLOR_ERROR, "[Інвентар]: Поруч немає відкритого зовнішнього сховища (радіус 2.5 м).");
                 Dialogs_OpenInventory(playerid, sPlayerInvViewMode[playerid]);
                 return 1;
             }
@@ -1911,15 +1896,15 @@ static stock Internal_ExecutePendingItemOp(playerid, amount)
                 Character_SyncLayer1Weapons(playerid);
                 Character_SyncInventorySkin(playerid);
                 Survival_RecalculateEncumbrance(playerid);
-                SendClientMessage(playerid, COLOR_SUCCESS, "[Inventory]: The item has been moved to external storage.");
+                SendClientMessage(playerid, COLOR_SUCCESS, "[Інвентар]: Предмет переміщено у зовнішнє сховище.");
             }
             else if (res == STORAGE_RES_NESTING_LIMIT)
             {
-                SendClientMessage(playerid, COLOR_ERROR, "[Inventory]: It is prohibited to place a bag/container inside another bag!");
+                SendClientMessage(playerid, COLOR_ERROR, "[Інвентар]: Заборонено класти сумку/контейнер всередину іншої сумки!");
             }
             else
             {
-                SendClientMessage(playerid, COLOR_ERROR, "[Inventory]: Storage space is insufficient by weight or volume.");
+                SendClientMessage(playerid, COLOR_ERROR, "[Інвентар]: У сховищі недостатньо місця за вагою або об'ємом.");
             }
             Dialogs_OpenInventory(playerid, sPlayerInvViewMode[playerid]);
         }
@@ -1938,7 +1923,7 @@ static stock Internal_ExecutePendingItemOp(playerid, amount)
 
             if (!Storage_IsValidSlot(dropSlot))
             {
-                SendClientMessage(playerid, COLOR_ERROR, "[Inventory]: The limit of world containers on earth has been reached.");
+                SendClientMessage(playerid, COLOR_ERROR, "[Інвентар]: Досягнуто ліміту наземних контейнерів у світі.");
                 Dialogs_OpenInventory(playerid, sPlayerInvViewMode[playerid]);
                 return 1;
             }
@@ -1950,12 +1935,12 @@ static stock Internal_ExecutePendingItemOp(playerid, amount)
                 Character_SyncLayer1Weapons(playerid);
                 Character_SyncInventorySkin(playerid);
                 Survival_RecalculateEncumbrance(playerid);
-                SendClientMessage(playerid, COLOR_INFO, "[Inventory]: You placed an item on the ground.");
+                SendClientMessage(playerid, COLOR_INFO, "[Інвентар]: Ви поклали предмет на землю.");
             }
             else
             {
                 Storage_DestroyExpiredOrEmpty(dropSlot);
-                SendClientMessage(playerid, COLOR_ERROR, "[Inventory]: Failed to throw item on the ground.");
+                SendClientMessage(playerid, COLOR_ERROR, "[Інвентар]: Не вдалося викинути предмет на землю.");
             }
             Dialogs_OpenInventory(playerid, sPlayerInvViewMode[playerid]);
         }
@@ -1979,7 +1964,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             }
             if (Survival_IsCuffed(playerid))
             {
-                SendClientMessage(playerid, COLOR_ERROR, "[Interaction]: Your hands are handcuffed!");
+                SendClientMessage(playerid, COLOR_ERROR, "[Взаємодія]: Ваші руки в кайданках!");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
 
@@ -2014,7 +1999,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     }
                     else
                     {
-                        SendClientMessage(playerid, COLOR_WARNING, "[Interaction]: The container nearby is no longer available.");
+                        SendClientMessage(playerid, COLOR_WARNING, "[Взаємодія]: Контейнер поруч більше недоступний.");
                     }
                 }
                 case ACT_ENTRY_PROPERTY_MENU:     pc_cmd_property(playerid, sDialogEmptyCmdParams);
@@ -2060,12 +2045,12 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             new const targetid = sPlayerActSelectedPlayer[playerid];
             if (targetid == INVALID_PLAYER_ID || !IsPlayerConnected(targetid) || !Character_IsLoaded(targetid))
             {
-                SendClientMessage(playerid, COLOR_ERROR, "[Interaction]: The target player has disconnected.");
+                SendClientMessage(playerid, COLOR_ERROR, "[Взаємодія]: Цільовий гравець відключився від сервера.");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
             if (Utils_GetDistanceBetweenPlayers(playerid, targetid) > CONTEXT_INTERACT_RADIUS_M + 0.5)
             {
-                SendClientMessage(playerid, COLOR_ERROR, "[Interaction]: The target player is too far away (maximum 3.0 m).");
+                SendClientMessage(playerid, COLOR_ERROR, "[Взаємодія]: Цільовий гравець занадто далеко (максимум 3.0 м).");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
 
@@ -2077,24 +2062,23 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 case ACT_PL_GIVE_ITEM:
                 {
                     Dialogs_OpenInventory(playerid, INV_VIEW_LAYER_1);
-                    SendClientMessage(playerid, COLOR_INFO, "[Tip]: Click on any item in your inventory and select '7. Pass it to the person nearby'.");
+                    SendClientMessage(playerid, COLOR_INFO, "[Підказка]: Натисніть на будь-який предмет в інвентарі та оберіть '7. Передати гравцю поруч'.");
                 }
                 case ACT_PL_PAY_CASH:
                 {
                     new targetName[MAX_PLAYER_NAME + 1], prompt[256];
                     Character_GetRpName(targetid, targetName, sizeof(targetName));
                     format(prompt, sizeof(prompt),
-                        "Enter the amount of physical cash (USD) to hand over to %s [ID %d]:
-(Your current pocket cash: $%d)",
+                        "Введіть суму готівки (USD), яку бажаєте передати %s [ID %d]:\n(Ваша поточна готівка: $%d)",
                         targetName, targetid, Character_GetPhysicalCashUsd(playerid));
                     ShowPlayerDialog(
                         playerid,
                         DIALOG_ACT_PAY_INPUT,
                         DIALOG_STYLE_INPUT,
-                        "Hand Over Cash (/pay)",
+                        "Передати готівку (/pay)",
                         prompt,
-                        "Pay",
-                        "Back"
+                        "Передати",
+                        "Назад"
                     );
                 }
                 case ACT_PL_SHOW_PASS:  pc_cmd_showpass(playerid, argBuf);
@@ -2125,7 +2109,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             new const amount = strval(inputtext);
             if (amount <= 0)
             {
-                SendClientMessage(playerid, COLOR_ERROR, "[Cash]: Please enter a positive USD amount.");
+                SendClientMessage(playerid, COLOR_ERROR, "[Готівка]: Введіть додатну суму в USD.");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
             new payParams[32];
@@ -2170,7 +2154,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 }
                 else
                 {
-                    SendClientMessage(playerid, COLOR_WARNING, "[Inventory]: The container nearby is no longer available.");
+                    SendClientMessage(playerid, COLOR_WARNING, "[Інвентар]: Контейнер поруч більше недоступний.");
                     Dialogs_OpenInventory(playerid, sPlayerInvViewMode[playerid]);
                 }
                 return Y_HOOKS_BREAK_RETURN_1;
@@ -2219,14 +2203,14 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 {
                     if (!Item_IsContainer(defId))
                     {
-                        SendClientMessage(playerid, COLOR_ERROR, "[Inventory]: This item is not a bag, backpack or container.");
+                        SendClientMessage(playerid, COLOR_ERROR, "[Інвентар]: Цей предмет не є сумкою, рюкзаком або контейнером.");
                         Dialogs_OpenInventory(playerid, sPlayerInvViewMode[playerid]);
                         return Y_HOOKS_BREAK_RETURN_1;
                     }
                     new nestedSlot = Storage_GetItemNestedSlot(itemSlot);
                     if (!Storage_IsValidSlot(nestedSlot))
                     {
-                        SendClientMessage(playerid, COLOR_WARNING, "[Inventory]: The interior of this bag is empty or has not yet been initialized.");
+                        SendClientMessage(playerid, COLOR_WARNING, "[Інвентар]: Внутрішній простір цієї сумки порожній або ще не ініціалізований.");
                         Dialogs_OpenInventory(playerid, sPlayerInvViewMode[playerid]);
                         return Y_HOOKS_BREAK_RETURN_1;
                     }
@@ -2238,20 +2222,20 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 {
                     if (!Item_IsStackable(defId))
                     {
-                        SendClientMessage(playerid, COLOR_ERROR, "[Inventory]: This item cannot be stacked.");
+                        SendClientMessage(playerid, COLOR_ERROR, "[Інвентар]: Цей предмет не можна складати в стопки.");
                         Dialogs_OpenInventory(playerid, sPlayerInvViewMode[playerid]);
                         return Y_HOOKS_BREAK_RETURN_1;
                     }
                     new merged = Internal_MergeSimilarStacks(srcSlot, itemSlot);
                     if (merged > 0)
                     {
-                        SendClientMessage(playerid, COLOR_SUCCESS, "[Inventory]: Similar item packs are combined.");
+                        SendClientMessage(playerid, COLOR_SUCCESS, "[Інвентар]: Однакові стопки предметів об'єднано.");
                         Dialogs_OpenInventory(playerid, sPlayerInvViewMode[playerid]);
                         return Y_HOOKS_BREAK_RETURN_1;
                     }
                     if (amount <= 1)
                     {
-                        SendClientMessage(playerid, COLOR_GRAY, "[Inventory]: There is only 1 piece in a pack, division is not possible.");
+                        SendClientMessage(playerid, COLOR_GRAY, "[Інвентар]: У стопці лише 1 шт., розділення неможливе.");
                         Dialogs_OpenInventory(playerid, sPlayerInvViewMode[playerid]);
                         return Y_HOOKS_BREAK_RETURN_1;
                     }
@@ -2260,10 +2244,10 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                         playerid,
                         DIALOG_INV_INPUT_AMOUNT,
                         DIALOG_STYLE_INPUT,
-                        "Separating a stack of items",
-                        "Enter the number of units to be separated into a new pack:",
-                        "Separate",
-                        "Cancel"
+                        "Розділення стопки предметів",
+                        "Введіть кількість одиниць для відокремлення в нову стопку:",
+                        "Розділити",
+                        "Скасувати"
                     );
                 }
                 case 3: // 4. Переложить в другой слой (Слой 1 <-> Слой 2)
@@ -2275,10 +2259,10 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                             playerid,
                             DIALOG_INV_INPUT_AMOUNT,
                             DIALOG_STYLE_INPUT,
-                            "Moving between inventory layers",
-                            "Enter the number of units to move to another layer:",
-                            "Rearrange",
-                            "Cancel"
+                            "Переміщення між шарами інвентарю",
+                            "Введіть кількість одиниць для переміщення в інший шар:",
+                            "Перекласти",
+                            "Скасувати"
                         );
                     }
                     else
@@ -2296,10 +2280,10 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                             playerid,
                             DIALOG_INV_INPUT_AMOUNT,
                             DIALOG_STYLE_INPUT,
-                            "Moving to external storage",
-                            "Enter the number of units to move into the nearby container:",
-                            "Rearrange",
-                            "Cancel"
+                            "Переміщення у зовнішнє сховище",
+                            "Введіть кількість одиниць для переміщення у контейнер поруч:",
+                            "Перекласти",
+                            "Скасувати"
                         );
                     }
                     else
@@ -2317,10 +2301,10 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                             playerid,
                             DIALOG_INV_INPUT_AMOUNT,
                             DIALOG_STYLE_INPUT,
-                            "Throw an item on the ground",
-                            "Enter the number of units you want to drop on the ground:",
-                            "Throw away",
-                            "Cancel"
+                            "Викинути предмет на землю",
+                            "Введіть кількість одиниць, яку бажаєте викинути на землю:",
+                            "Викинути",
+                            "Скасувати"
                         );
                     }
                     else
@@ -2346,7 +2330,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 
                     if (nearestId == INVALID_PLAYER_ID)
                     {
-                        SendClientMessage(playerid, COLOR_ERROR, "[Inventory]: There are no players nearby to transfer the item (up to 3.0 m).");
+                        SendClientMessage(playerid, COLOR_ERROR, "[Інвентар]: Поруч немає гравців для передачі предмета (до 3.0 м).");
                         Dialogs_OpenInventory(playerid, sPlayerInvViewMode[playerid]);
                         return Y_HOOKS_BREAK_RETURN_1;
                     }
@@ -2354,7 +2338,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     new targetLayer1 = Character_GetLayer1Slot(nearestId);
                     if (!Storage_IsValidSlot(targetLayer1))
                     {
-                        SendClientMessage(playerid, COLOR_ERROR, "[Inventory]: Error accessing recipient's inventory.");
+                        SendClientMessage(playerid, COLOR_ERROR, "[Інвентар]: Помилка доступу до інвентарю отримувача.");
                         Dialogs_OpenInventory(playerid, sPlayerInvViewMode[playerid]);
                         return Y_HOOKS_BREAK_RETURN_1;
                     }
@@ -2377,23 +2361,23 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                         GetPlayerName(nearestId, targetName, sizeof(targetName));
 
                         new alertMsg[128];
-                        format(alertMsg, sizeof(alertMsg), "[Transfer]: You passed \"%s\" to player %s.", itemNameBuf, targetName);
+                        format(alertMsg, sizeof(alertMsg), "[Передача]: Ви передали \"%s\" гравцю %s.", itemNameBuf, targetName);
                         SendClientMessage(playerid, COLOR_SUCCESS, alertMsg);
 
-                        format(alertMsg, sizeof(alertMsg), "[Transmission]: You received \"%s\" from %s.", itemNameBuf, actorName);
+                        format(alertMsg, sizeof(alertMsg), "[Передача]: Ви отримали \"%s\" від %s.", itemNameBuf, actorName);
                         SendClientMessage(nearestId, COLOR_SUCCESS, alertMsg);
                     }
                     else if (res == STORAGE_RES_WEIGHT_EXCEEDED)
                     {
-                        SendClientMessage(playerid, COLOR_ERROR, "[Inventory]: The recipient's inventory is full by weight.");
+                        SendClientMessage(playerid, COLOR_ERROR, "[Інвентар]: Інвентар отримувача переповнений за вагою.");
                     }
                     else if (res == STORAGE_RES_VOLUME_EXCEEDED)
                     {
-                        SendClientMessage(playerid, COLOR_ERROR, "[Inventory]: The recipient does not have enough space in terms of volume (liters).");
+                        SendClientMessage(playerid, COLOR_ERROR, "[Інвентар]: В отримувача недостатньо місця за об'ємом (літри).");
                     }
                     else
                     {
-                        SendClientMessage(playerid, COLOR_ERROR, "[Inventory]: Failed to transfer item.");
+                        SendClientMessage(playerid, COLOR_ERROR, "[Інвентар]: Не вдалося передати предмет.");
                     }
                     Dialogs_OpenInventory(playerid, sPlayerInvViewMode[playerid]);
                 }
@@ -2529,7 +2513,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             new qty = strval(inputtext);
             if (qty <= 0)
             {
-                SendClientMessage(playerid, COLOR_ERROR, "[Inventory]: Please enter a valid positive number.");
+                SendClientMessage(playerid, COLOR_ERROR, "[Інвентар]: Введіть коректне додатне число.");
                 Dialogs_OpenInventory(playerid, sPlayerInvViewMode[playerid]);
                 return Y_HOOKS_BREAK_RETURN_1;
             }
@@ -2572,10 +2556,10 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                         playerid,
                         DIALOG_INV_INPUT_AMOUNT,
                         DIALOG_STYLE_INPUT,
-                        "Pick up an item from storage",
-                        "Enter the number of units you want to take into Layer 1:",
-                        "Pick up",
-                        "Cancel"
+                        "Забрати предмет зі сховища",
+                        "Введіть кількість одиниць, яку бажаєте взяти у Шар 1:",
+                        "Забрати",
+                        "Скасувати"
                     );
                 }
                 else
@@ -2596,12 +2580,12 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             new targetid = sPlayerSearchTarget[playerid];
             if (targetid == INVALID_PLAYER_ID || !Character_IsLoaded(targetid))
             {
-                SendClientMessage(playerid, COLOR_ERROR, "[Search]: The player being searched has left the server.");
+                SendClientMessage(playerid, COLOR_ERROR, "[Обшук]: Гравець, якого обшукували, покинув сервер.");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
             if (Utils_GetDistanceBetweenPlayers(playerid, targetid) > 3.5)
             {
-                SendClientMessage(playerid, COLOR_ERROR, "[Search]: The player is too far from you.");
+                SendClientMessage(playerid, COLOR_ERROR, "[Обшук]: Гравець занадто далеко від вас.");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
             if (listitem < 0 || listitem >= sPlayerDialogRowCount[playerid])
@@ -2634,17 +2618,17 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 Survival_RecalculateEncumbrance(playerid);
 
                 new msg[160];
-                format(msg, sizeof(msg), "[Search]: You seized \"%s\" (%d pcs.) from the detainee.", itemName, amount);
+                format(msg, sizeof(msg), "[Обшук]: Ви вилучили \"%s\" (%d шт.) у затриманого.", itemName, amount);
                 SendClientMessage(playerid, COLOR_SUCCESS, msg);
 
-                format(msg, sizeof(msg), "[Search]: During the search, \"%s\" (%d pcs.) was confiscated from you.", itemName, amount);
+                format(msg, sizeof(msg), "[Обшук]: Під час обшуку у вас вилучено \"%s\" (%d шт.).", itemName, amount);
                 SendClientMessage(targetid, COLOR_WARNING, msg);
 
                 Dialogs_OpenSearchTarget(playerid, targetid, sPlayerSearchIncludeLayer2[playerid], true);
             }
             else
             {
-                SendClientMessage(playerid, COLOR_ERROR, "[Search]: There is not enough space in your inventory (Layer 1) to retrieve the item.");
+                SendClientMessage(playerid, COLOR_ERROR, "[Обшук]: У вашому інвентарі (Шар 1) недостатньо місця для вилучення предмета.");
             }
             return Y_HOOKS_BREAK_RETURN_1;
         }

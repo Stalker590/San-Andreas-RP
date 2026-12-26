@@ -139,7 +139,7 @@ static stock Internal_GetRoleplayName(playerid, output[], len = sizeof(output))
 {
     if (Survival_IsMasked(playerid))
     {
-        format(output, len, "Unknown in mask #%d", 100 + playerid);
+        format(output, len, "Невідомий у масці #%d", 100 + playerid);
         return 1;
     }
 
@@ -259,7 +259,7 @@ CMD:inv(playerid, params[])
     #pragma unused params
     if (!Character_IsLoaded(playerid))
     {
-        SendClientMessage(playerid, COLOR_ERROR, "[Error]: Your character has not yet been loaded.");
+        SendClientMessage(playerid, COLOR_ERROR, "[Помилка]: Ваш персонаж ще не завантажений.");
         return 1;
     }
     Dialogs_OpenInventory(playerid, INV_VIEW_LAYER_1);
@@ -278,11 +278,11 @@ CMD:hud(playerid, params[])
     HUD_SetVisible(playerid, nextState);
     if (nextState)
     {
-        SendClientMessage(playerid, COLOR_SUCCESS, "[UI]: Text survival HUD enabled.");
+        SendClientMessage(playerid, COLOR_SUCCESS, "[Інтерфейс]: Текстовий HUD виживання увімкнено.");
     }
     else
     {
-        SendClientMessage(playerid, COLOR_INFO, "[UI]: Survival text HUD is hidden.");
+        SendClientMessage(playerid, COLOR_INFO, "[Інтерфейс]: Текстовий HUD виживання приховано.");
     }
     return 1;
 }
@@ -295,26 +295,26 @@ CMD:radio(playerid, params[])
     }
     if (!Internal_HasItemInLayer1(playerid, ITEM_ID_WALKIE_TALKIE))
     {
-        SendClientMessage(playerid, COLOR_ERROR, "[Communication]: There is no walkie-talkie in your external inventory (Layer 1)!");
+        SendClientMessage(playerid, COLOR_ERROR, "[Зв'язок]: У вашому зовнішньому інвентарі (Шар 1) немає рації!");
         return 1;
     }
 
     new freqKhz = 0;
     if (!Internal_ParseSingleInt(params, freqKhz) || freqKhz < 0 || freqKhz > 999999)
     {
-        SendClientMessage(playerid, COLOR_INFO, "Usage: /radio [frequency in kHz, for example 104500, or 0 to turn off]");
+        SendClientMessage(playerid, COLOR_INFO, "Використання: /radio [частота в кГц, наприклад 104500, або 0 для вимкнення]");
         return 1;
     }
 
     Survival_SetRadioFreqKhz(playerid, freqKhz);
     if (freqKhz == 0)
     {
-        SendClientMessage(playerid, COLOR_INFO, "[Communication]: The walkie-talkie is turned off.");
+        SendClientMessage(playerid, COLOR_INFO, "[Зв'язок]: Рацію вимкнено.");
     }
     else
     {
         new msg[128];
-        format(msg, sizeof(msg), "[Communication]: You have tuned the radio to the frequency %d.%03d MHz (%d kHz).", freqKhz / 1000, freqKhz % 1000, freqKhz);
+        format(msg, sizeof(msg), "[Зв'язок]: Ви налаштували рацію на частоту %d.%03d МГц (%d кГц).", freqKhz / 1000, freqKhz % 1000, freqKhz);
         SendClientMessage(playerid, COLOR_SUCCESS, msg);
     }
     return 1;
@@ -331,7 +331,7 @@ CMD:me(playerid, params[])
     new actionText[128];
     if (!Internal_ParseTrimmedText(params, actionText, sizeof(actionText)) || strlen(actionText) < 2)
     {
-        SendClientMessage(playerid, COLOR_INFO, "Usage: /me [first person action]");
+        SendClientMessage(playerid, COLOR_INFO, "Використання: /me [дія від першої особи]");
         return 1;
     }
 
@@ -352,7 +352,7 @@ CMD:do(playerid, params[])
     new descText[128];
     if (!Internal_ParseTrimmedText(params, descText, sizeof(descText)) || strlen(descText) < 2)
     {
-        SendClientMessage(playerid, COLOR_INFO, "Usage: /do [describing the environment or effect from a third person]");
+        SendClientMessage(playerid, COLOR_INFO, "Використання: /do [опис оточення або стану від третьої особи]");
         return 1;
     }
 
@@ -373,7 +373,7 @@ CMD:try(playerid, params[])
     new attemptText[112];
     if (!Internal_ParseTrimmedText(params, attemptText, sizeof(attemptText)) || strlen(attemptText) < 2)
     {
-        SendClientMessage(playerid, COLOR_INFO, "Usage: /try [attempt to perform an action with a probabilistic outcome]");
+        SendClientMessage(playerid, COLOR_INFO, "Використання: /try [спроба виконати дію з випадковим результатом]");
         return 1;
     }
 
@@ -384,11 +384,11 @@ CMD:try(playerid, params[])
     new resultTag[32];
     if (isSuccess)
     {
-        format(resultTag, sizeof(resultTag), "{66BB6A}[Successful]");
+        format(resultTag, sizeof(resultTag), "{66BB6A}[Вдало]");
     }
     else
     {
-        format(resultTag, sizeof(resultTag), "{EF5350}[Failed]");
+        format(resultTag, sizeof(resultTag), "{EF5350}[Невдало]");
     }
 
     new outMsg[192];
@@ -404,14 +404,14 @@ CMD:todo(playerid, params[])
     new fullText[144];
     if (!Internal_ParseTrimmedText(params, fullText, sizeof(fullText)) || strlen(fullText) < 3)
     {
-        SendClientMessage(playerid, COLOR_INFO, "Usage: /todo [phrase]*[action]");
+        SendClientMessage(playerid, COLOR_INFO, "Використання: /todo [фраза]*[дія]");
         return 1;
     }
 
     new starPos = strfind(fullText, "*", true);
     if (starPos <= 0 || fullText[starPos + 1] == '\0')
     {
-        SendClientMessage(playerid, COLOR_INFO, "Usage: /todo [phrase]*[action] (separate the phrase and action with an asterisk *)");
+        SendClientMessage(playerid, COLOR_INFO, "Використання: /todo [фраза]*[дія] (розділіть фразу та дію зірочкою *)");
         return 1;
     }
 
@@ -424,7 +424,7 @@ CMD:todo(playerid, params[])
     Internal_GetRoleplayName(playerid, rpName, sizeof(rpName));
 
     new outMsg[220];
-    format(outMsg, sizeof(outMsg), "- \"%s,\" said %s, {C2A2DA}%s", speechPart, rpName, actionPart);
+    format(outMsg, sizeof(outMsg), "- \"%s,\" - сказав(ла) %s, {C2A2DA}%s", speechPart, rpName, actionPart);
     Commands_SendProximityMessage(playerid, RP_RADIUS_NORMAL, COLOR_RP_TALK, outMsg);
     SetPlayerChatBubble(playerid, speechPart, COLOR_RP_TALK, RP_RADIUS_NORMAL, 6000);
     return 1;
@@ -437,7 +437,7 @@ CMD:b(playerid, params[])
     new oocText[128];
     if (!Internal_ParseTrimmedText(params, oocText, sizeof(oocText)))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Usage: /b [out-of-game OOC message]");
+        SendClientMessage(playerid, COLOR_INFO, "Використання: /b [позаігрове OOC повідомлення]");
         return 1;
     }
 
@@ -457,7 +457,7 @@ CMD:shout(playerid, params[])
     new shoutText[128];
     if (!Internal_ParseTrimmedText(params, shoutText, sizeof(shoutText)))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Usage: /s [scream text]");
+        SendClientMessage(playerid, COLOR_INFO, "Використання: /s [текст крику]");
         return 1;
     }
 
@@ -465,7 +465,7 @@ CMD:shout(playerid, params[])
     Internal_GetRoleplayName(playerid, rpName, sizeof(rpName));
 
     new outMsg[192];
-    format(outMsg, sizeof(outMsg), "%s [%d] shouts: %s!", rpName, playerid, shoutText);
+    format(outMsg, sizeof(outMsg), "%s [%d] кричить: %s!", rpName, playerid, shoutText);
     Commands_SendProximityMessage(playerid, RP_RADIUS_SHOUT, COLOR_RP_SHOUT, outMsg);
     SetPlayerChatBubble(playerid, shoutText, COLOR_RP_SHOUT, RP_RADIUS_SHOUT, 7000);
     ApplyAnimation(playerid, "ON_LOOKERS", "shout_01", 4.1, false, false, false, false, 0, SYNC_ALL);
@@ -480,7 +480,7 @@ CMD:whisper(playerid, params[])
     new whisperText[128];
     if (!Internal_ParseTrimmedText(params, whisperText, sizeof(whisperText)))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Usage: /w [whisper text]");
+        SendClientMessage(playerid, COLOR_INFO, "Використання: /w [текст шепоту]");
         return 1;
     }
 
@@ -488,7 +488,7 @@ CMD:whisper(playerid, params[])
     Internal_GetRoleplayName(playerid, rpName, sizeof(rpName));
 
     new outMsg[192];
-    format(outMsg, sizeof(outMsg), "%s [%d] whispers: %s", rpName, playerid, whisperText);
+    format(outMsg, sizeof(outMsg), "%s [%d] шепоче: %s", rpName, playerid, whisperText);
     Commands_SendProximityMessage(playerid, RP_RADIUS_WHISPER, COLOR_RP_WHISPER, outMsg);
     return 1;
 }
@@ -505,17 +505,17 @@ CMD:cuff(playerid, params[])
     new targetid = INVALID_PLAYER_ID;
     if (!Internal_ParseSingleInt(params, targetid) || targetid < 0 || targetid >= MAX_PLAYERS || !Character_IsLoaded(targetid))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Usage: /cuff [player id]");
+        SendClientMessage(playerid, COLOR_INFO, "Використання: /cuff [ID гравця]");
         return 1;
     }
     if (targetid == playerid)
     {
-        SendClientMessage(playerid, COLOR_ERROR, "[Bug]: You cannot handcuff yourself.");
+        SendClientMessage(playerid, COLOR_ERROR, "[Помилка]: Не можна одягнути кайданки на самого себе.");
         return 1;
     }
     if (Utils_GetDistanceBetweenPlayers(playerid, targetid) > RP_INTERACT_DISTANCE)
     {
-        SendClientMessage(playerid, COLOR_ERROR, "[Error]: The player is too far away from you.");
+        SendClientMessage(playerid, COLOR_ERROR, "[Помилка]: Гравець занадто далеко від вас.");
         return 1;
     }
 
@@ -523,7 +523,7 @@ CMD:cuff(playerid, params[])
     {
         if (!Internal_HasItemInLayer1(playerid, ITEM_ID_HANDCUFFS))
         {
-            SendClientMessage(playerid, COLOR_ERROR, "[Error]: You don't have steel handcuffs in Layer 1!");
+            SendClientMessage(playerid, COLOR_ERROR, "[Помилка]: У вас немає сталевих кайданків у Шарі 1!");
             return 1;
         }
         Survival_SetCuffed(targetid, true);
@@ -534,7 +534,7 @@ CMD:cuff(playerid, params[])
         Internal_GetRoleplayName(targetid, targetName, sizeof(targetName));
 
         new rpMsg[160];
-        format(rpMsg, sizeof(rpMsg), "* %s put %s's hands behind his back and snapped the steel handcuffs.", actorName, targetName);
+        format(rpMsg, sizeof(rpMsg), "* %s завів(ла) руки %s за спину та застібнув(ла) сталеві кайданки.", actorName, targetName);
         Commands_SendProximityMessage(playerid, RP_RADIUS_ACTION, COLOR_RP_ME, rpMsg);
     }
     else
@@ -547,7 +547,7 @@ CMD:cuff(playerid, params[])
         Internal_GetRoleplayName(targetid, targetName, sizeof(targetName));
 
         new rpMsg[160];
-        format(rpMsg, sizeof(rpMsg), "* %s removed the steel handcuffs from %s's wrists.", actorName, targetName);
+        format(rpMsg, sizeof(rpMsg), "* %s зняв(ла) сталеві кайданки із зап'ясть %s.", actorName, targetName);
         Commands_SendProximityMessage(playerid, RP_RADIUS_ACTION, COLOR_RP_ME, rpMsg);
     }
     return 1;
@@ -562,24 +562,24 @@ CMD:frisk(playerid, params[])
     if (!Character_IsLoaded(playerid)) return 1;
     if (Survival_IsCuffed(playerid))
     {
-        SendClientMessage(playerid, COLOR_ERROR, "[Error]: You are handcuffed and cannot conduct a search.");
+        SendClientMessage(playerid, COLOR_ERROR, "[Помилка]: Ви в кайданках і не можете проводити обшук.");
         return 1;
     }
 
     new targetid = INVALID_PLAYER_ID;
     if (!Internal_ParseSingleInt(params, targetid) || targetid < 0 || targetid >= MAX_PLAYERS || !Character_IsLoaded(targetid))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Usage: /frisk [player id]");
+        SendClientMessage(playerid, COLOR_INFO, "Використання: /frisk [ID гравця]");
         return 1;
     }
     if (targetid == playerid)
     {
-        SendClientMessage(playerid, COLOR_ERROR, "[Bug]: Use /inv to view your inventory.");
+        SendClientMessage(playerid, COLOR_ERROR, "[Помилка]: Використовуйте /inv для перегляду власного інвентарю.");
         return 1;
     }
     if (Utils_GetDistanceBetweenPlayers(playerid, targetid) > RP_INTERACT_DISTANCE)
     {
-        SendClientMessage(playerid, COLOR_ERROR, "[Error]: The player is too far from you (maximum 3.0 m).");
+        SendClientMessage(playerid, COLOR_ERROR, "[Помилка]: Гравець занадто далеко від вас (максимум 3.0 м).");
         return 1;
     }
 
@@ -589,7 +589,7 @@ CMD:frisk(playerid, params[])
     Internal_GetRoleplayName(targetid, targetName, sizeof(targetName));
 
     new rpMsg[160];
-    format(rpMsg, sizeof(rpMsg), "* %s patted outer clothing and external pockets %s.", actorName, targetName);
+    format(rpMsg, sizeof(rpMsg), "* %s обмацав(ла) верхній одяг та зовнішні кишені %s.", actorName, targetName);
     Commands_SendProximityMessage(playerid, RP_RADIUS_ACTION, COLOR_RP_ME, rpMsg);
 
     Dialogs_OpenSearchTarget(playerid, targetid, false, false);
@@ -606,31 +606,31 @@ CMD:search(playerid, params[])
     if (!Character_IsLoaded(playerid)) return 1;
     if (Survival_IsCuffed(playerid))
     {
-        SendClientMessage(playerid, COLOR_ERROR, "[Error]: You are handcuffed.");
+        SendClientMessage(playerid, COLOR_ERROR, "[Помилка]: Ви в кайданках.");
         return 1;
     }
 
     new targetid = INVALID_PLAYER_ID;
     if (!Internal_ParseSingleInt(params, targetid) || targetid < 0 || targetid >= MAX_PLAYERS || !Character_IsLoaded(targetid))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Usage: /search [player id]");
+        SendClientMessage(playerid, COLOR_INFO, "Використання: /search [ID гравця]");
         return 1;
     }
     if (targetid == playerid)
     {
-        SendClientMessage(playerid, COLOR_ERROR, "[Error]: You cannot search yourself.");
+        SendClientMessage(playerid, COLOR_ERROR, "[Помилка]: Не можна обшукувати самого себе.");
         return 1;
     }
     if (Utils_GetDistanceBetweenPlayers(playerid, targetid) > RP_INTERACT_DISTANCE)
     {
-        SendClientMessage(playerid, COLOR_ERROR, "[Error]: The player is too far from you (maximum 3.0 m).");
+        SendClientMessage(playerid, COLOR_ERROR, "[Помилка]: Гравець занадто далеко від вас (максимум 3.0 м).");
         return 1;
     }
 
     new bool:isTargetRestrained = Survival_IsCuffed(targetid) || (GetPlayerSpecialAction(targetid) == SPECIAL_ACTION_HANDSUP);
     if (!isTargetRestrained)
     {
-        SendClientMessage(playerid, COLOR_ERROR, "[Search]: For a full search (/search), the target must be handcuffed (/cuff) or with their hands up!");
+        SendClientMessage(playerid, COLOR_ERROR, "[Обшук]: Для повного обшуку (/search) ціль має бути в кайданках (/cuff) або з піднятими руками!");
         return 1;
     }
 
@@ -641,7 +641,7 @@ CMD:search(playerid, params[])
     if (Roles_HasPerk(targetRole, PERK_DOUBLE_LAYER2) && !Roles_HasPerk(actorRole, PERK_COP_SENSE))
     {
         includeLayer2 = false;
-        SendClientMessage(playerid, COLOR_WARNING, "[Search]: The character skillfully hid the secret pocket (Layer 2) from unprofessional search.");
+        SendClientMessage(playerid, COLOR_WARNING, "[Обшук]: Персонаж майстерно приховав таємну кишеню (Шар 2) від непрофесійного обшуку.");
     }
 
     new actorName[MAX_PLAYER_NAME + 8];
@@ -650,7 +650,7 @@ CMD:search(playerid, params[])
     Internal_GetRoleplayName(targetid, targetName, sizeof(targetName));
 
     new rpMsg[160];
-    format(rpMsg, sizeof(rpMsg), "* %s conducts a thorough search of all %s's pockets and belongings.", actorName, targetName);
+    format(rpMsg, sizeof(rpMsg), "* %s проводить ретельний обшук усіх кишень та речей %s.", actorName, targetName);
     Commands_SendProximityMessage(playerid, RP_RADIUS_ACTION, COLOR_RP_ME, rpMsg);
 
     Dialogs_OpenSearchTarget(playerid, targetid, includeLayer2, true);
@@ -666,31 +666,31 @@ CMD:pickpocket(playerid, params[])
     if (!Character_IsLoaded(playerid)) return 1;
     if (Survival_IsCuffed(playerid))
     {
-        SendClientMessage(playerid, COLOR_ERROR, "[Error]: Your hands are handcuffed.");
+        SendClientMessage(playerid, COLOR_ERROR, "[Помилка]: Ваші руки в кайданках.");
         return 1;
     }
 
     new targetid = INVALID_PLAYER_ID;
     if (!Internal_ParseSingleInt(params, targetid) || targetid < 0 || targetid >= MAX_PLAYERS || !Character_IsLoaded(targetid))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Usage: /pickpocket [player id]");
+        SendClientMessage(playerid, COLOR_INFO, "Використання: /pickpocket [ID гравця]");
         return 1;
     }
     if (targetid == playerid)
     {
-        SendClientMessage(playerid, COLOR_ERROR, "[Error]: You can't rob yourself.");
+        SendClientMessage(playerid, COLOR_ERROR, "[Помилка]: Не можна обікрасти самого себе.");
         return 1;
     }
     if (Utils_GetDistanceBetweenPlayers(playerid, targetid) > 2.2)
     {
-        SendClientMessage(playerid, COLOR_ERROR, "[Pickpocket]: Get close to the victim (no further than 2.2 m).");
+        SendClientMessage(playerid, COLOR_ERROR, "[Кишенькова крадіжка]: Підійдіть ближче до цілі (не далі ніж 2.2 м).");
         return 1;
     }
 
     new roleId = Character_GetRoleId(playerid);
     if (Roles_IsValidId(roleId) && gRoleConfigs[roleId - 1][E_ROLE_ZERO_CRIMINAL_SKILLS])
     {
-        SendClientMessage(playerid, COLOR_ERROR, "[Role]: Your starting role rules prohibit pickpocketing.");
+        SendClientMessage(playerid, COLOR_ERROR, "[Роль]: Правила вашої стартової ролі забороняють кишенькові крадіжки.");
         return 1;
     }
 
@@ -699,7 +699,7 @@ CMD:pickpocket(playerid, params[])
     {
         new waitSec = PICKPOCKET_COOLDOWN_SEC - (nowTs - sLastPickpocketTime[playerid]);
         new cdMsg[128];
-        format(cdMsg, sizeof(cdMsg), "[Pickpocket]: You recently attempted theft. Wait another %d seconds.", waitSec);
+        format(cdMsg, sizeof(cdMsg), "[Кишенькова крадіжка]: Ви нещодавно намагалися обікрасти когось. Зачекайте ще %d сек.", waitSec);
         SendClientMessage(playerid, COLOR_WARNING, cdMsg);
         return 1;
     }
@@ -731,7 +731,7 @@ CMD:pickpocket(playerid, params[])
 
     if (stealItemSlot == INVALID_ITEM_SLOT)
     {
-        SendClientMessage(playerid, COLOR_GRAY, "[Pickpocket]: There are no small valuables or cash in this victim's outer pockets (Layer 1).");
+        SendClientMessage(playerid, COLOR_GRAY, "[Кишенькова крадіжка]: У зовнішніх кишенях (Шар 1) цієї цілі немає дрібних цінностей або готівки.");
         return 1;
     }
 
@@ -764,11 +764,11 @@ CMD:pickpocket(playerid, params[])
             new msg[160];
             if (defId == ITEM_ID_CASH_BUNDLE)
             {
-                format(msg, sizeof(msg), "[Pickpocket]: You quietly took $%d cash from the victim's outside pocket!", stealAmt);
+                format(msg, sizeof(msg), "[Кишенькова крадіжка]: Ви непомітно витягли $%d готівкою із зовнішньої кишені цілі!", stealAmt);
             }
             else
             {
-                format(msg, sizeof(msg), "[Pickpocket]: You quietly took \"%s\" (%d pcs.) from the victim's pocket!", itemName, stealAmt);
+                format(msg, sizeof(msg), "[Кишенькова крадіжка]: Ви непомітно витягли \"%s\" (%d шт.) із кишені цілі!", itemName, stealAmt);
             }
             SendClientMessage(playerid, COLOR_SUCCESS, msg);
 
@@ -788,12 +788,12 @@ CMD:pickpocket(playerid, params[])
             // Если нет перка уличного карманника, есть малый шанс, что жертва заметит пропажу позже
             if (!hasPerk && random(100) < 35)
             {
-                SendClientMessage(targetid, COLOR_WARNING, "[Intuition]: It seemed to you that someone had just touched your pocket.");
+                SendClientMessage(targetid, COLOR_WARNING, "[Інтуїція]: Вам здалося, що хтось щойно торкнувся вашої кишені.");
             }
         }
         else
         {
-            SendClientMessage(playerid, COLOR_ERROR, "[Pickpocket]: There is no free space in your hands to hide your stolen goods.");
+            SendClientMessage(playerid, COLOR_ERROR, "[Кишенькова крадіжка]: У вас немає вільного місця, щоб сховати вкрадене.");
         }
     }
     else
@@ -805,9 +805,9 @@ CMD:pickpocket(playerid, params[])
         Internal_GetRoleplayName(targetid, targetName, sizeof(targetName));
 
         new alertMsg[160];
-        format(alertMsg, sizeof(alertMsg), "* %s noticed %s's hand in his pocket!", targetName, actorName);
+        format(alertMsg, sizeof(alertMsg), "* %s помітив(ла) руку %s у своїй кишені!", targetName, actorName);
         Commands_SendProximityMessage(playerid, RP_RADIUS_NORMAL, COLOR_WARNING, alertMsg);
-        SendClientMessage(playerid, COLOR_ERROR, "[Pickpocket]: Bad luck! The victim felt your hand in his pocket.");
+        SendClientMessage(playerid, COLOR_ERROR, "[Кишенькова крадіжка]: Невдача! Ціль відчула вашу руку у своїй кишені.");
     }
     return 1;
 }
@@ -821,29 +821,29 @@ static stock Internal_TransferHandCash(playerid, targetid, amount_usd)
     if (!Character_IsLoaded(playerid)) return 0;
     if (Survival_IsCuffed(playerid))
     {
-        SendClientMessage(playerid, COLOR_ERROR, "[Error]: Your hands are handcuffed.");
+        SendClientMessage(playerid, COLOR_ERROR, "[Помилка]: Ваші руки в кайданках.");
         return 1;
     }
     if (targetid < 0 || targetid >= MAX_PLAYERS || !Character_IsLoaded(targetid) || targetid == playerid)
     {
-        SendClientMessage(playerid, COLOR_ERROR, "[Error]: Please enter a valid recipient near you.");
+        SendClientMessage(playerid, COLOR_ERROR, "[Помилка]: Вкажіть коректного отримувача поруч із вами.");
         return 1;
     }
     if (amount_usd <= 0 || amount_usd > 1000000)
     {
-        SendClientMessage(playerid, COLOR_ERROR, "[Error]: Transfer amount must be between $1 and $1,000,000.");
+        SendClientMessage(playerid, COLOR_ERROR, "[Помилка]: Сума передачі має бути від $1 до $1,000,000.");
         return 1;
     }
     if (Utils_GetDistanceBetweenPlayers(playerid, targetid) > RP_INTERACT_DISTANCE)
     {
-        SendClientMessage(playerid, COLOR_ERROR, "[Error]: The player is too far from you (maximum 3.0 m).");
+        SendClientMessage(playerid, COLOR_ERROR, "[Помилка]: Гравець занадто далеко від вас (максимум 3.0 м).");
         return 1;
     }
 
     new availCash = Character_GetPhysicalCashUsd(playerid);
     if (availCash < amount_usd)
     {
-        SendClientMessage(playerid, COLOR_ERROR, "[Cash]: You don't have enough physical banknotes in your inventory!");
+        SendClientMessage(playerid, COLOR_ERROR, "[Готівка]: У вашому інвентарі недостатньо фізичних банкнот!");
         return 1;
     }
 
@@ -855,7 +855,7 @@ static stock Internal_TransferHandCash(playerid, targetid, amount_usd)
 
     if (!Internal_RemovePhysicalCash(playerid, amount_usd))
     {
-        SendClientMessage(playerid, COLOR_ERROR, "[Cash]: Error debiting a stack of banknotes from inventory.");
+        SendClientMessage(playerid, COLOR_ERROR, "[Готівка]: Помилка списання пачки банкнот з інвентарю.");
         return 1;
     }
 
@@ -883,7 +883,7 @@ static stock Internal_TransferHandCash(playerid, targetid, amount_usd)
             0,
             "USD_CASH"
         );
-        SendClientMessage(playerid, COLOR_ERROR, "[Cash]: The recipient does not have space in their inventory (Layer 1) for a stack of banknotes.");
+        SendClientMessage(playerid, COLOR_ERROR, "[Готівка]: В отримувача немає місця в інвентарі (Шар 1) для пачки банкнот.");
         return 1;
     }
 
@@ -899,13 +899,13 @@ static stock Internal_TransferHandCash(playerid, targetid, amount_usd)
     Internal_GetRoleplayName(targetid, targetName, sizeof(targetName));
 
     new msg[160];
-    format(msg, sizeof(msg), "[Cash]: You gave %s cash to player %s [%d].", moneyStr, targetName, targetid);
+    format(msg, sizeof(msg), "[Готівка]: Ви передали %s готівкою гравцю %s [%d].", moneyStr, targetName, targetid);
     SendClientMessage(playerid, COLOR_SUCCESS, msg);
 
-    format(msg, sizeof(msg), "[Cash]: Player %s [%d] gave you %s cash.", actorName, playerid, moneyStr);
+    format(msg, sizeof(msg), "[Готівка]: Гравець %s [%d] передав вам %s готівкою.", actorName, playerid, moneyStr);
     SendClientMessage(targetid, COLOR_SUCCESS, msg);
 
-    format(msg, sizeof(msg), "* %s took out a stack of banknotes and handed it to %s.", actorName, targetName);
+    format(msg, sizeof(msg), "* %s дістав(ла) пачку банкнот та передав(ла) її %s.", actorName, targetName);
     Commands_SendProximityMessage(playerid, RP_RADIUS_ACTION, COLOR_RP_ME, msg);
 
     new srcTag[32], dstTag[32];
@@ -929,7 +929,7 @@ CMD:pay(playerid, params[])
     new amount = 0;
     if (!Internal_ParseTwoInts(params, targetid, amount))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Usage: /pay [player id] [cash amount USD]");
+        SendClientMessage(playerid, COLOR_INFO, "Використання: /pay [ID гравця] [сума готівкою USD]");
         return 1;
     }
     return Internal_TransferHandCash(playerid, targetid, amount);
@@ -941,7 +941,7 @@ CMD:give(playerid, params[])
     new amount = 0;
     if (!Internal_ParseTwoInts(params, targetid, amount))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Usage: /give [player id] [USD amount] (to transfer items: /inv -> item -> \"Give to the person nearby\").");
+        SendClientMessage(playerid, COLOR_INFO, "Використання: /give [ID гравця] [сума USD] (для передачі предметів: /inv -> предмет -> \"Передати гравцю поруч\").");
         return 1;
     }
     return Internal_TransferHandCash(playerid, targetid, amount);
@@ -979,29 +979,29 @@ CMD:uncuff(playerid, params[])
     if (!Character_IsLoaded(playerid)) return 1;
     if (Survival_IsCuffed(playerid))
     {
-        SendClientMessage(playerid, COLOR_ERROR, "[Error]: You are handcuffed and cannot remove handcuffs.");
+        SendClientMessage(playerid, COLOR_ERROR, "[Помилка]: Ви в кайданках і не можете знімати кайданки.");
         return 1;
     }
 
     new targetid = INVALID_PLAYER_ID;
     if (!Internal_ParseSingleInt(params, targetid) || targetid < 0 || targetid >= MAX_PLAYERS || !Character_IsLoaded(targetid))
     {
-        SendClientMessage(playerid, COLOR_INFO, "Usage: /uncuff [player id]");
+        SendClientMessage(playerid, COLOR_INFO, "Використання: /uncuff [ID гравця]");
         return 1;
     }
     if (targetid == playerid)
     {
-        SendClientMessage(playerid, COLOR_ERROR, "[Error]: You cannot uncuff yourself.");
+        SendClientMessage(playerid, COLOR_ERROR, "[Помилка]: Не можна зняти кайданки із самого себе.");
         return 1;
     }
     if (Utils_GetDistanceBetweenPlayers(playerid, targetid) > RP_INTERACT_DISTANCE)
     {
-        SendClientMessage(playerid, COLOR_ERROR, "[Error]: The player is too far from you (maximum 3.0 m).");
+        SendClientMessage(playerid, COLOR_ERROR, "[Помилка]: Гравець занадто далеко від вас (максимум 3.0 м).");
         return 1;
     }
     if (!Survival_IsCuffed(targetid))
     {
-        SendClientMessage(playerid, COLOR_WARNING, "[Action]: This player is not handcuffed.");
+        SendClientMessage(playerid, COLOR_WARNING, "[Дія]: Цей гравець не в кайданках.");
         return 1;
     }
 
@@ -1013,7 +1013,7 @@ CMD:uncuff(playerid, params[])
     Internal_GetRoleplayName(targetid, targetName, sizeof(targetName));
 
     new rpMsg[160];
-    format(rpMsg, sizeof(rpMsg), "* %s unlocked and removed the steel handcuffs from %s's wrists.", actorName, targetName);
+    format(rpMsg, sizeof(rpMsg), "* %s відімкнув(ла) та зняв(ла) сталеві кайданки із зап'ясть %s.", actorName, targetName);
     Commands_SendProximityMessage(playerid, RP_RADIUS_ACTION, COLOR_RP_ME, rpMsg);
     return 1;
 }
@@ -1023,7 +1023,7 @@ CMD:showpass(playerid, params[])
     if (!Character_IsLoaded(playerid)) return 1;
     if (Survival_IsCuffed(playerid))
     {
-        SendClientMessage(playerid, COLOR_ERROR, "[Error]: Your hands are handcuffed.");
+        SendClientMessage(playerid, COLOR_ERROR, "[Помилка]: Ваші руки в кайданках.");
         return 1;
     }
 
@@ -1032,14 +1032,14 @@ CMD:showpass(playerid, params[])
     {
         if (!Internal_ParseSingleInt(params, targetid) || targetid < 0 || targetid >= MAX_PLAYERS || !Character_IsLoaded(targetid))
         {
-            SendClientMessage(playerid, COLOR_INFO, "Usage: /showpass [player id]");
+            SendClientMessage(playerid, COLOR_INFO, "Використання: /showpass [ID гравця]");
             return 1;
         }
     }
 
     if (targetid != playerid && Utils_GetDistanceBetweenPlayers(playerid, targetid) > RP_INTERACT_DISTANCE)
     {
-        SendClientMessage(playerid, COLOR_ERROR, "[Error]: The player is too far from you (maximum 3.0 m).");
+        SendClientMessage(playerid, COLOR_ERROR, "[Помилка]: Гравець занадто далеко від вас (максимум 3.0 м).");
         return 1;
     }
 
@@ -1047,7 +1047,7 @@ CMD:showpass(playerid, params[])
     new const E_CITIZENSHIP_TYPE:cit = Character_GetCitizenship(playerid);
     if (!hasPassportItem && cit != CITIZENSHIP_CITIZEN)
     {
-        SendClientMessage(playerid, COLOR_ERROR, "[Documents]: You do not have a US Passport / ID card in your inventory.");
+        SendClientMessage(playerid, COLOR_ERROR, "[Документи]: У вашому інвентарі немає паспорта США / ID-картки.");
         return 1;
     }
 
@@ -1056,7 +1056,7 @@ CMD:showpass(playerid, params[])
     Character_GetSSN(playerid, ssnBuf, sizeof(ssnBuf));
     if (ssnBuf[0] == '\0')
     {
-        format(ssnBuf, sizeof(ssnBuf), "UNREGISTERED");
+        format(ssnBuf, sizeof(ssnBuf), "НЕ ЗАРЕЄСТРОВАНО");
     }
     Roles_GetNameRu(Character_GetRoleId(playerid), roleTitle, sizeof(roleTitle));
 
@@ -1067,7 +1067,7 @@ CMD:showpass(playerid, params[])
     }
     else
     {
-        format(orgTag, sizeof(orgTag), "Civilian");
+        format(orgTag, sizeof(orgTag), "Цивільний");
     }
 
     new actorDisplay[MAX_PLAYER_NAME + 8], targetDisplay[MAX_PLAYER_NAME + 8];
@@ -1075,16 +1075,16 @@ CMD:showpass(playerid, params[])
     Internal_GetRoleplayName(targetid, targetDisplay, sizeof(targetDisplay));
 
     new rpMsg[160];
-    format(rpMsg, sizeof(rpMsg), "* %s took out their passport and showed it to %s.", actorDisplay, targetDisplay);
+    format(rpMsg, sizeof(rpMsg), "* %s дістав(ла) паспорт та показав(ла) його %s.", actorDisplay, targetDisplay);
     Commands_SendProximityMessage(playerid, RP_RADIUS_ACTION, COLOR_RP_ME, rpMsg);
 
     new cardLine[192];
-    SendClientMessage(targetid, COLOR_SERVER_GOLD, "================ [ STATE OF SAN ANDREAS PASSPORT ] ================");
-    format(cardLine, sizeof(cardLine), "Full Name: {FFFFFF}%s {88CCFF}| Age: {FFFFFF}%d yrs (Level %d) {88CCFF}| SSN: {FFFFFF}%s",
+    SendClientMessage(targetid, COLOR_SERVER_GOLD, "================ [ ПАСПОРТ ШТАТУ SAN ANDREAS ] ================");
+    format(cardLine, sizeof(cardLine), "Повне ім'я: {FFFFFF}%s {88CCFF}| Вік: {FFFFFF}%d р. (Рівень %d) {88CCFF}| SSN: {FFFFFF}%s",
         rpName, Character_GetAge(playerid), Character_GetLevel(playerid), ssnBuf);
     SendClientMessage(targetid, COLOR_UI_INFO, cardLine);
-    format(cardLine, sizeof(cardLine), "Citizenship: {FFFFFF}%s {88CCFF}| Affiliation: {FFFFFF}%s {88CCFF}| Background: {FFFFFF}%s",
-        (cit == CITIZENSHIP_CITIZEN) ? ("US Citizen") : ("Foreign National / Immigrant"),
+    format(cardLine, sizeof(cardLine), "Громадянство: {FFFFFF}%s {88CCFF}| Організація: {FFFFFF}%s {88CCFF}| Роль: {FFFFFF}%s",
+        (cit == CITIZENSHIP_CITIZEN) ? ("Громадянин США") : ("Іноземець / Іммігрант"),
         orgTag,
         roleTitle);
     SendClientMessage(targetid, COLOR_UI_INFO, cardLine);
@@ -1098,7 +1098,7 @@ CMD:showlic(playerid, params[])
     if (!Character_IsLoaded(playerid)) return 1;
     if (Survival_IsCuffed(playerid))
     {
-        SendClientMessage(playerid, COLOR_ERROR, "[Error]: Your hands are handcuffed.");
+        SendClientMessage(playerid, COLOR_ERROR, "[Помилка]: Ваші руки в кайданках.");
         return 1;
     }
 
@@ -1107,14 +1107,14 @@ CMD:showlic(playerid, params[])
     {
         if (!Internal_ParseSingleInt(params, targetid) || targetid < 0 || targetid >= MAX_PLAYERS || !Character_IsLoaded(targetid))
         {
-            SendClientMessage(playerid, COLOR_INFO, "Usage: /showlic [player id]");
+            SendClientMessage(playerid, COLOR_INFO, "Використання: /showlic [ID гравця]");
             return 1;
         }
     }
 
     if (targetid != playerid && Utils_GetDistanceBetweenPlayers(playerid, targetid) > RP_INTERACT_DISTANCE)
     {
-        SendClientMessage(playerid, COLOR_ERROR, "[Error]: The player is too far from you (maximum 3.0 m).");
+        SendClientMessage(playerid, COLOR_ERROR, "[Помилка]: Гравець занадто далеко від вас (максимум 3.0 м).");
         return 1;
     }
 
@@ -1131,19 +1131,19 @@ CMD:showlic(playerid, params[])
     Internal_GetRoleplayName(targetid, targetDisplay, sizeof(targetDisplay));
 
     new rpMsg[160];
-    format(rpMsg, sizeof(rpMsg), "* %s presented their folder of state licenses and permits to %s.", actorDisplay, targetDisplay);
+    format(rpMsg, sizeof(rpMsg), "* %s показав(ла) теку з державними ліцензіями та дозволами %s.", actorDisplay, targetDisplay);
     Commands_SendProximityMessage(playerid, RP_RADIUS_ACTION, COLOR_RP_ME, rpMsg);
 
     new line[192];
-    SendClientMessage(targetid, COLOR_SERVER_GOLD, "============== [ SAN ANDREAS LICENSES & CERTIFICATES ] ==============");
-    format(line, sizeof(line), "Holder: {FFFFFF}%s {88CCFF}| Passport / ID: %s {88CCFF}| Firearms License: %s",
+    SendClientMessage(targetid, COLOR_SERVER_GOLD, "============== [ ЛІЦЕНЗІЇ ТА ДОЗВОЛИ SAN ANDREAS ] ==============");
+    format(line, sizeof(line), "Власник: {FFFFFF}%s {88CCFF}| Паспорт / ID: %s {88CCFF}| Ліцензія на зброю: %s",
         rpName,
-        hasPassport ? ("{66CC66}VALID") : ("{FF4444}NONE"),
-        hasWeaponLic ? ("{66CC66}VALID") : ("{FF4444}NONE"));
+        hasPassport ? ("{66CC66}ДІЙСНА") : ("{FF4444}НЕМАЄ"),
+        hasWeaponLic ? ("{66CC66}ДІЙСНА") : ("{FF4444}НЕМАЄ"));
     SendClientMessage(targetid, COLOR_UI_INFO, line);
-    format(line, sizeof(line), "Vehicle Title Deed: %s {88CCFF}| Bank Debit Card: %s {88CCFF}| Driving Skill: {FFFFFF}%d/1000",
-        hasVehTitle ? ("{66CC66}PRESENT") : ("{AFAFAF}NONE"),
-        hasBankCard ? ("{66CC66}ACTIVE") : ("{AFAFAF}NONE"),
+    format(line, sizeof(line), "Техпаспорт авто: %s {88CCFF}| Банк. картка: %s {88CCFF}| Водіння: {FFFFFF}%d/1000",
+        hasVehTitle ? ("{66CC66}Є") : ("{AFAFAF}НЕМАЄ"),
+        hasBankCard ? ("{66CC66}АКТИВНА") : ("{AFAFAF}НЕМАЄ"),
         Skills_Get(playerid, SKILL_DRIVING));
     SendClientMessage(targetid, COLOR_UI_INFO, line);
     SendClientMessage(targetid, COLOR_SERVER_GOLD, "=====================================================================");
@@ -1166,7 +1166,7 @@ hook OnPlayerText(playerid, text[])
 {
     if (!Character_IsLoaded(playerid))
     {
-        SendClientMessage(playerid, COLOR_ERROR, "[Chat]: You will be able to write in the role-playing chat after entering the game world.");
+        SendClientMessage(playerid, COLOR_ERROR, "[Чат]: Ви зможете писати в рольовий чат після входу в ігровий світ.");
         return 0;
     }
 
@@ -1174,7 +1174,7 @@ hook OnPlayerText(playerid, text[])
     Internal_GetRoleplayName(playerid, rpName, sizeof(rpName));
 
     new chatLine[192];
-    format(chatLine, sizeof(chatLine), "- %s [%d] says: %s", rpName, playerid, text);
+    format(chatLine, sizeof(chatLine), "- %s [%d] каже: %s", rpName, playerid, text);
     Commands_SendProximityMessage(playerid, RP_RADIUS_NORMAL, COLOR_RP_TALK, chatLine);
     SetPlayerChatBubble(playerid, text, COLOR_RP_TALK, RP_RADIUS_NORMAL, 5500);
     return 0;

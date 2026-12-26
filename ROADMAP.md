@@ -1,1343 +1,1366 @@
-# SAN ANDREAS RP — Master Engineering Roadmap (`ROADMAP.md`)
+# SAN ANDREAS RP — Головна інженерна дорожня карта (`ROADMAP.md`)
 
-**Plan Version:** 1.2.0
+**Версія плану:** 1.3.0
 
-**Target Platform:** open.mp Server v1.6.7+ (Linux x86/x64 Native Thin Game Server Node for Realm `sa_main`) + Distributed `sarpEngine` Core (`~/IT/Projects/sarpEngine`, C++20 / Drogon / PostgreSQL 16 / Nginx on `sarp_core_net`)
+**Цільова платформа:** open.mp Server v1.6.7+ (Linux x86/x64 Native Thin Game Server Node для Realm `sa_main`) + розподілене ядро `sarpEngine` (`~/IT/Projects/sarpEngine`, C++20 / Drogon / PostgreSQL 16 / Nginx у мережі `sarp_core_net`)
 
-**Implementation Language:** Pawn (`qawno` compiler, flags `-O2 -d1`) + C++20 Bridge Component (`components/sarp_bridge/`) + C++20 Drogon Core (`sarpEngine`)
+**Мова реалізації:** Pawn (компілятор `qawno`, прапорці `-O2 -d1`) + C++20 Bridge-компонент (`components/sarp_bridge/`) + C++20 Drogon Core (`sarpEngine`)
 
-**User Interface Language:** English (`100% English UI`; `.pwn` source files and DB connection encoding — `Windows-1251 / CP1251`)
+**Мова інтерфейсу користувача:** Українська (`100% український UI`; вихідні файли `.pwn` зберігаються у кодуванні `Windows-1251 / CP1251` з автоматичною транскодацією `CP1251 <-> UTF-8` на рівні `sarp_bridge` / БД)
 
-**Language Policy:** The server features a 100% English user interface. Every in-game UI element (dialogs, HUD, system notifications, 3D text labels, item names, role titles, rank titles, faction names, and the `/apanel` and `/ahelp` interfaces) is written strictly in natural, idiomatic RP English. The official working language of state agencies, government, courts, police departments, military branches, media, and legal proceedings is English. At the same time, players are guaranteed full freedom of language in RP communication: IC/OOC chats in any language are permitted without artificial script restrictions. Source `.pwn` files and the MySQL connection use `Windows-1251 (CP1251)` encoding so that both the English UI and Cyrillic characters in player chat messages render properly.
+**Мовна політика:** Мова інтерфейсу сервера та офіційних повідомлень — українська (CP1251 <-> UTF-8); гравцям не заборонено спілкуватися в IC/OOC чатах будь-якою іншою мовою, включно з англійською або російською. Кожен внутрішньоігровий елемент UI (діалоги, HUD, системні сповіщення, 3D-текстові мітки, назви предметів, назви стартових ролей, звання, назви фракцій, інтерфейси `/apanel` та `/ahelp`, а також документація сервера) оформлений природною, ідіоматичною українською мовою. Водночас гравцям гарантовано повну свободу вибору мови в RP-спілкуванні без штучних обмежень у чаті. Вихідні файли `.pwn` використовують кодування `Windows-1251 (CP1251)` з двосторонньою транскодацією `CP1251 <-> UTF-8`, що забезпечує коректне відображення українського UI (включно з `і`, `ї`, `є`, `ґ`) та кириличних/латинських повідомлень гравців у клієнті SA-MP / open.mp.
 
-**Database:** MySQL 8.0+ / MariaDB 10.11+ (`InnoDB`, `utf8mb4_unicode_ci`)
+**База даних:** PostgreSQL 16 (через `sarpEngine`, `UTF-8`) / історична схема MySQL 8.0+ / MariaDB 10.11+ (`InnoDB`, `utf8mb4_unicode_ci`)
 
-**Architectural Pattern:** Modular monolith with an event-driven bus (`y_hooks`), strict state encapsulation (`static stock`), the `Dirty-Flag` persistence pattern, and a **Server-Authoritative** security model.
+**Архітектурний патерн:** Модульний моноліт із подієвою шиною (`y_hooks`), суворою інкапсуляцією стану (`static stock`), патерном відкладеного збереження `Dirty-Flag` та моделлю безпеки **Server-Authoritative**.
 
-## Dependency Architecture Overview and Build Order
+## Огляд архітектури залежностей та порядок збірки
 
-In Pawn, the entire gamemode compiles into a single binary file (`main.amx`). Consequently, development and `#include` ordering must proceed strictly **bottom-up** — from the foundational core and database layer up to domain entities, then gameplay systems, and finally the user interface layer:
+У Pawn весь ігровий режим компілюється в єдиний бінарний файл (`main.amx`). Відповідно, розробка та порядок `#include` мають відбуватися суворо **знизу вгору** — від базового ядра та шару БД до доменних сутностей, далі до ігрових систем і, нарешті, до шару інтерфейсу користувача:
 
 ```text
-[Phase 0: Infrastructure, C++ Plugins, SQL Schema (22 Core Tables), and Seed Data]
+[Фаза 0: Інфраструктура, C++-плагіни, SQL-схема (22 базові таблиці) та початкові дані (Seed Data)]
                                       │
                                       ▼
-[Phase 1: Core Layer (mod_config, mod_utils, mod_database, mod_audit)]
+[Фаза 1: Шар ядра (mod_config, mod_utils, mod_database, mod_audit)]
                                       │
                                       ▼
-[Phase 2: Universal Itemization & Polymorphic Storage (mod_items, mod_storage)]
+[Фаза 2: Універсальна предметизація та поліморфні сховища (mod_items, mod_storage)]
                                       │
                                       ▼
-[Phase 3: Accounts, 25 Starting Roles, Skills & Characters (mod_account, mod_roles, mod_skills, mod_character)]
+[Фаза 3: Акаунти, 25 стартових ролей, навички та персонажі (mod_account, mod_roles, mod_skills, mod_character)]
                                       │
                                       ▼
-[Phase 4: Survival Physiology & Text-First UI (mod_survival, mod_hud, mod_dialogs, mod_commands)]
+[Фаза 4: Фізіологія виживання та Text-First UI (mod_survival, mod_hud, mod_dialogs, mod_commands)]
                                       │
                                       ▼
-[Phase 5: Weapon Physics, PK/CK Trauma Medicine & Forensics (mod_weapons, mod_medical, mod_forensics)]
+[Фаза 5: Фізика зброї, травматологія PK/CK та криміналістика (mod_weapons, mod_medical, mod_forensics)]
                                       │
                                       ▼
-[Phase 6: Zero-Faucet Economy, Crafting, Ports & Logistics (mod_crafting, mod_economy, mod_ports, mod_logistics)]
+[Фаза 6: Економіка Zero-Faucet, крафт, порти та логістика (mod_crafting, mod_economy, mod_ports, mod_logistics)]
                                       │
                                       ▼
-[Phase 7: Banking, Money Laundering, 21+ Organizations & Justice (mod_banking, mod_organizations, mod_justice)]
+[Фаза 7: Банкінг, відмивання коштів, 21+ організація та правосуддя (mod_banking, mod_organizations, mod_justice)]
                                       │
                                       ▼
-[Phase 8: Vehicles, Real Estate & Telecommunications (mod_vehicles, mod_properties, mod_telecom)]
+[Фаза 8: Транспорт, нерухомість та телекомунікації (mod_vehicles, mod_properties, mod_telecom)]
                                       │
                                       ▼
-[Phase 9: Packet Anti-Cheat (Pawn.RakNet), Stress Testing & Linux DevOps]
+[Фаза 9: Пакетний античит (Pawn.RakNet), навантажувальне тестування та Linux DevOps]
                                       │
                                       ▼
-[Phase 10: Dynamic Admin System, RBAC Ranks & Multi-Level Admin Panel (mod_admin, mod_admin_panel)]
+[Фаза 10: Динамічна адмін-система, RBAC-ранги та багаторівнева адмін-панель (mod_admin, mod_admin_panel)]
                                       │
                                       ▼
-[Phase 11: Docker Containerization, Multi-Stage Build, .env Configuration & Docker Compose]
+[Фаза 11: Docker-контейнеризація, Multi-Stage збірка, конфігурація .env та Docker Compose]
                                       │
                                       ▼
-[Phase 12: Unified Interaction System (Command-First UX), Context Menu /act (Y), Inventory /inv (N), Main Menu /mm (H/LALT), Codex /help, GPS & Reports /report]
+[Фаза 12: Єдина система взаємодії (Command-First UX), контекстне меню /act (Y), інвентар /inv (N), головне меню /mm (H/LALT), довідник /help, GPS та репорти /report]
                                       │
                                       ▼
-[Phase 13: Universal Real Estate Constructor, Interior Presets, Green House Pickups & Organization Vault/Armory Points]
+[Фаза 13: Універсальний конструктор нерухомості, пресети інтер'єрів, зелені пікапи будинків та точки сейфу/зброярні організацій]
                                       │
                                       ▼
-[Phase 14: Caliber-Based Ammunition, Tactical Weapon Modifications, Multi-Class Body Armor & Helmets, Caliber Ballistics & Mass-Scaled Explosives]
+[Фаза 14: Каліберні набої, тактичні модифікації зброї, багаторівневі бронежилети та шоломи, каліберна балістика та вибухівка з масштабуванням за масою]
                                       │
                                       ▼
-[Phase 15: Player-Driven Enterprise Constructor (/foundbiz), Non-Admin Work-Node Editor (/editbiz), Clandestine Raid System (/raidbiz) & Dynamic Work-Node Yield Physics]
+[Фаза 15: Гравецький конструктор підприємств (/foundbiz), неадмінський редактор робочих точок (/editbiz), рейди на підпільні об'єкти (/raidbiz) та динамічна фізика видобутку]
                                       │
                                       ▼
-[Phase 16: Distributed Multi-Game Core Extraction (sarpEngine C++20 / Drogon / PostgreSQL 16 / Nginx) & Thin open.mp Bridge Adapter (components/sarp_bridge + mod_bridge)]
+[Фаза 16: Виділення розподіленого мультиигрового ядра (sarpEngine C++20 / Drogon / PostgreSQL 16 / Nginx) та тонкий Bridge-адаптер open.mp (components/sarp_bridge + mod_bridge)]
+                                      │
+                                      ▼
+[Фаза 17: Повна українська локалізація UI та переклад документації сервера (CP1251 <-> UTF-8, вільний вибір мови в IC/OOC чатах)]
 ```
 
-## Phase 0: Infrastructure, Build Environment, SQL Schema, and Seed Data
+## Фаза 0: Інфраструктура, середовище збірки, SQL-схема та початкові дані
 
-**Phase Goal:** Prepare the `open.mp` runtime environment, configure the Pawn compiler, deploy all 22 core relational database tables, and seed the static world reference registries.
+**Мета фази:** Підготувати середовище виконання `open.mp`, налаштувати компілятор Pawn, розгорнути всі 22 базові реляційні таблиці БД та заповнити статичні довідники ігрового світу.
 
-* \[x\] **0.1. `open.mp` Server Setup and `config.json` Configuration**
+* [x] **0.1. Налаштування сервера `open.mp` та конфігурація `config.json`**
 
-  * **Files:** `Server/config.json`, directory tree `Server/gamemodes/modules/{core,entities,systems,ui}/`.
+  * **Файли:** `Server/config.json`, дерево каталогів `Server/gamemodes/modules/{core,entities,systems,ui}/`.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Configure `config.json` for `omp-server` v1.6.7+: define `max_players` limits, network ports, logging parameters, custom model paths (`models/`), and streaming parameters.
+    * Налаштувати `config.json` для `omp-server` v1.6.7+: задати ліміти `max_players`, мережеві порти, параметри логування, шляхи кастомних моделей (`models/`) та параметри стрімінгу.
 
-    * Configure the `qawno` compiler with optimization flags `-O2 -d1`, stack/heap allocation `#pragma dynamic 131072`, and `Windows-1251 (CP1251)` encoding for `.pwn` source files to ensure proper display of the English UI and Cyrillic player chat messages in the client.
+    * Налаштувати компілятор `qawno` із прапорцями оптимізації `-O2 -d1`, виділенням стека/купи `#pragma dynamic 131072` та кодуванням `Windows-1251 (CP1251)` для вихідних файлів `.pwn`, щоб гарантувати коректне відображення інтерфейсу та кириличних повідомлень гравців у клієнті.
 
-  * **Definition of Done (DoD):** `omp-server` starts cleanly on Linux with zero errors in `log.txt`, and a baseline `main.amx` compiles with zero warnings (`0 warnings`).
+  * **Критерій завершення (DoD):** `omp-server` чисто запускається на Linux без жодної помилки у `log.txt`, а базовий `main.amx` компілюється з нулем попереджень (`0 warnings`).
 
-* \[x\] **0.2. Integrating and Verifying C++ Components and YSI Libraries**
+* [x] **0.2. Інтеграція та перевірка C++-компонентів і бібліотек YSI**
 
-  * **Files:** `Server/components/`, `Server/qawno/include/`, `Server/gamemodes/main.pwn`.
+  * **Файли:** `Server/components/`, `Server/qawno/include/`, `Server/gamemodes/main.pwn`.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Load plugins/components: `mysql` (BlueG R41-4+), `streamer` (Incognito v2.9.6+), `Pawn.CMD`, `Pawn.RakNet`, `Pawn.Regex`, `bcrypt`.
+    * Підключити плагіни/компоненти: `mysql` (BlueG R41-4+), `streamer` (Incognito v2.9.6+), `Pawn.CMD`, `Pawn.RakNet`, `Pawn.Regex`, `bcrypt`.
 
-    * Include `YSI-Includes`: `y_hooks`, `y_iterate`, `y_timers`, `y_va`.
+    * Підключити `YSI-Includes`: `y_hooks`, `y_iterate`, `y_timers`, `y_va`.
 
-    * Write an initialization self-check in `OnGameModeInit` verifying all libraries (MySQL version check, `bcrypt` initialization with `cost = 12`).
+    * Написати самоперевірку ініціалізації в `OnGameModeInit` для всіх бібліотек (перевірка версії MySQL, ініціалізація `bcrypt` з `cost = 12`).
 
-  * **Definition of Done (DoD):** Server startup console confirms all 6 components loaded and `YSI` timers are ticking properly.
+  * **Критерій завершення (DoD):** Консоль запуску сервера підтверджує завантаження всіх 6 компонентів та коректну роботу таймерів `YSI`.
 
-* \[x\] **0.3. Deploying the Full MySQL Database Schema (22 Core Tables)**
+* [x] **0.3. Розгортання повної схеми БД MySQL (22 базові таблиці)**
 
-  * **Files:** `sql/001_schema.sql`.
+  * **Файли:** `sql/001_schema.sql`.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Create the database using `utf8mb4_unicode_ci` collation and the `InnoDB` engine.
+    * Створити базу даних із колацією `utf8mb4_unicode_ci` та рушієм `InnoDB`.
 
-    * Implement the DDL script for all 6 table groups defined in Section 2 of `TECH_CONTEXT.MD`:
+    * Реалізувати DDL-скрипт для всіх 6 груп таблиць, визначених у Розділі 2 `TECH_CONTEXT.MD`:
 
-      1. *Security:* `accounts`, `account_sessions`.
+      1. *Безпека:* `accounts`, `account_sessions`.
 
-      2. *Characters:* `characters`, `character_skills` (41 skill columns), `character_injuries`.
+      2. *Персонажі:* `characters`, `character_skills` (41 колонка навичок), `character_injuries`.
 
-      3. *Items & Storages:* `item_definitions`, `storages`, `storage_items`, `craft_recipes`, `craft_recipe_inputs`.
+      3. *Предмети та сховища:* `item_definitions`, `storages`, `storage_items`, `craft_recipes`, `craft_recipe_inputs`.
 
-      4. *Organizations:* `organizations`, `organization_ranks`.
+      4. *Організації:* `organizations`, `organization_ranks`.
 
-      5. *Economy:* `enterprises`, `enterprise_market_orders`, `port_market_quotes`, `logistics_contracts`.
+      5. *Економіка:* `enterprises`, `enterprise_market_orders`, `port_market_quotes`, `logistics_contracts`.
 
-      6. *Assets, Telecom & Forensics:* `vehicles`, `properties`, `bank_accounts`, `telecom_sims`, `forensic_evidence`, `audit_logs`.
+      6. *Активи, телеком і криміналістика:* `vehicles`, `properties`, `bank_accounts`, `telecom_sims`, `forensic_evidence`, `audit_logs`.
 
-    * Verify all `FOREIGN KEY`, `ON DELETE CASCADE` / `SET NULL` constraints, and composite indexes (`idx_storage_owner`, `idx_sitems_storage`, `idx_evidence_expires`).
+    * Перевірити всі обмеження `FOREIGN KEY`, `ON DELETE CASCADE` / `SET NULL` та складені індекси (`idx_storage_owner`, `idx_sitems_storage`, `idx_evidence_expires`).
 
-  * **Definition of Done (DoD):** `001_schema.sql` applies cleanly from scratch on a fresh MariaDB/MySQL instance with zero foreign key errors.
+  * **Критерій завершення (DoD):** `001_schema.sql` чисто застосовується з нуля на свіжому інстансі MariaDB/MySQL без жодних помилок зовнішніх ключів.
 
-* \[x\] **0.4. Seeding World Reference Data (`sql/002_seed_data.sql`)**
+* [x] **0.4. Заповнення довідкових даних світу (`sql/002_seed_data.sql`)**
 
-  * **Files:** `sql/002_seed_data.sql`.
+  * **Файли:** `sql/002_seed_data.sql`.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * **91+ Items (`item_definitions`):** Seed all 91+ item definitions (`item_def_id` `1..91+`) from Section 8 of `CONTEXT_OF_PROJECT.md` with English `display_name` values (12 melee weapons/tools `ID 1..12`, 13 firearms `ID 13..25` with `gta_weapon_id` and cartridge weight `ammo_unit_weight_g`, 14 heavy ordnance/throwables/special items `ID 26..39`, 16 gear/tools/electronics items `ID 40..55` with `inner_max_weight_g` for nested backpacks/bags, 12 medical/food/contraband items `ID 56..67`, 8 documents/currency/industrial commodity items `ID 68..75` with `can_layer2`, 6 primary raw materials `ID 76..81`, 9 factory intermediate components `ID 82..90`, and the physical character clothing outfit item `ID 91`).
+    * **91+ предмет (`item_definitions`):** Заповнити всі 91+ визначень предметів (`item_def_id` `1..91+`) із Розділу 8 `CONTEXT_OF_PROJECT.md` зі значеннями `display_name` (12 одиниць холодної зброї/інструментів `ID 1..12`, 13 одиниць вогнепальної зброї `ID 13..25` із `gta_weapon_id` та масою набою `ammo_unit_weight_g`, 14 одиниць важкого озброєння/метальної зброї/спецпредметів `ID 26..39`, 16 одиниць спорядження/інструментів/електроніки `ID 40..55` із `inner_max_weight_g` для вкладених рюкзаків/сумок, 12 медичних/харчових/контрабандних предметів `ID 56..67`, 8 документів/валюти/промислових товарів `ID 68..75` із `can_layer2`, 6 видів первинної сировини `ID 76..81`, 9 заводських проміжних компонентів `ID 82..90` та фізичний предмет комплекту одягу персонажа `ID 91`).
 
-    * **Recipes (`craft_recipes` + `craft_recipe_inputs`):** Populate all 69 refining and assembly recipes (crude oil $\rightarrow$ refined fuel + synthetic plastic; iron ore $\rightarrow$ steel sheets, springs, bearings, fasteners; weapon, tool, and medical assembly).
+    * **Рецепти (`craft_recipes` + `craft_recipe_inputs`):** Наповнити всі 69 рецептів переробки та складання (сира нафта $\rightarrow$ очищене пальне + синтетичний пластик; залізна руда $\rightarrow$ сталеві листи, пружини, підшипники, кріплення; складання зброї, інструментів та медикаментів).
 
-    * **21 Permanent Factions (`organizations` + `organization_ranks`):** Seed system records with `is_permanent = 1` for all 11 state agencies (Government, LSPD, SFPD, LVPD, SASD, LSa, SFA, LV Army, FBI, CIA, ICE), EMS, 3 corporations/agencies (PMC, Port Authority, SAN News), and 6 crime syndicates (Grove Street Families, Ballas Gang, Los Santos Vagos, Varrios Los Aztecas, San Fierro Triads, Las Venturas Crime Syndicate), binding each to a physical armored treasury storage (`ORG_VAULT`).
+    * **21 постійна фракція (`organizations` + `organization_ranks`):** Додати системні записи з `is_permanent = 1` для всіх 11 державних структур (Government, LSPD, SFPD, LVPD, SASD, LSa, SFA, LV Army, FBI, CIA, ICE), EMS, 3 корпорацій/агентств (PMC, Port Authority, SAN News) та 6 злочинних синдикатів (Grove Street Families, Ballas Gang, Los Santos Vagos, Varrios Los Aztecas, San Fierro Triads, Las Venturas Crime Syndicate), прив'язавши кожну до фізичного броньованого сховища скарбниці (`ORG_VAULT`).
 
-    * **Initial Economy:** Initialize `port_market_quotes` for the Ports of LS, SF, and LV, seed starting `enterprises` and market orders, and deposit initial `Seed Money` into the State Government treasury.
+    * **Початкова економіка:** Ініціалізувати `port_market_quotes` для портів LS, SF та LV, заповнити стартові `enterprises` та ринкові ордери, а також внести початковий капітал `Seed Money` у скарбницю уряду штату.
 
-  * **Definition of Done (DoD):** After executing `002_seed_data.sql`, the database contains all 91+ item definitions, 21 permanent organizations, and starting industrial enterprises.
+  * **Критерій завершення (DoD):** Після виконання `002_seed_data.sql` база даних містить усі 91+ визначень предметів, 21 постійну організацію та стартові промислові підприємства.
 
-* \[x\] **0.5. Designing the Entry Point `gamemodes/main.pwn`**
+* [x] **0.5. Проєктування точки входу `gamemodes/main.pwn`**
 
-  * **Files:** `gamemodes/main.pwn`.
+  * **Файли:** `gamemodes/main.pwn`.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Define the strict module `#include` hierarchy (`core` $\rightarrow$ `entities` $\rightarrow$ `systems` $\rightarrow$ `ui`).
+    * Визначити сувору ієрархію `#include` модулів (`core` $\rightarrow$ `entities` $\rightarrow$ `systems` $\rightarrow$ `ui`).
 
-    * Configure global `OnGameModeInit` and `OnGameModeExit` handlers (guaranteeing a synchronous flush of all `is_dirty` entities to MySQL upon server shutdown).
+    * Налаштувати глобальні обробники `OnGameModeInit` та `OnGameModeExit` (гарантуючи синхронне скидання всіх `is_dirty` сутностей у БД при вимкненні сервера).
 
-  * **Definition of Done (DoD):** The `main.pwn` entry point compiles cleanly and properly handles server initialization and graceful shutdown.
+  * **Критерій завершення (DoD):** Точка входу `main.pwn` чисто компілюється та коректно обробляє ініціалізацію і штатне завершення роботи сервера.
 
-## Phase 1: Server Core, Audit Logging, and Asynchronous DB Layer (`core/`)
+## Фаза 1: Ядро сервера, аудит-логування та асинхронний шар БД (`core/`)
 
-**Phase Goal:** Build the foundational layer for constants, cryptographic/string utilities, asynchronous MySQL persistence, and data-loss prevention.
+**Мета фази:** Побудувати базовий шар констант, криптографічних і рядкових утиліт, асинхронної персистентності БД та захисту від втрати даних.
 
-* \[x\] **1.1. Constants and Configuration Module (`core/mod_config.pwn`)**
+* [x] **1.1. Модуль констант і конфігурації (`core/mod_config.pwn`)**
 
-  * **Dependencies:** Phase 0.
+  * **Залежності:** Фаза 0.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Define pool limit constants: `MAX_ACTIVE_STORAGES = 16384`, `MAX_STORAGE_ITEMS = 131072`, `MAX_ITEM_DEFS = 128`, `MAX_ORGANIZATIONS = 256`, `MAX_ENTERPRISES = 512`, `MAX_VEHICLES_SERVER = 4096`, `MAX_PROPERTIES = 4096`.
+    * Визначити константи лімітів пулів: `MAX_ACTIVE_STORAGES = 16384`, `MAX_STORAGE_ITEMS = 131072`, `MAX_ITEM_DEFS = 128`, `MAX_ORGANIZATIONS = 256`, `MAX_ENTERPRISES = 512`, `MAX_VEHICLES_SERVER = 4096`, `MAX_PROPERTIES = 4096`.
 
-    * Define enumerations (`enum`) for storage types (`E_STORAGE_TYPE`), item categories (`E_ITEM_CATEGORY`), organization legal statuses (`E_ORG_LEGAL_STATUS`), charter bitmasks (`E_CHARTER_FLAGS`), body damage zones, and fuel grades.
+    * Визначити переліки (`enum`) для типів сховищ (`E_STORAGE_TYPE`), категорій предметів (`E_ITEM_CATEGORY`), правових статусів організацій (`E_ORG_LEGAL_STATUS`), бітових масок статуту (`E_CHARTER_FLAGS`), зон ураження тіла та сортів пального.
 
-    * Define unit conversion macros: `KG_TO_GRAMS(%0)`, `GRAMS_TO_KG(%0)`, `LITERS_TO_ML(%0)`, `ML_TO_LITERS(%0)`.
+    * Визначити макроси конвертації одиниць виміру: `KG_TO_GRAMS(%0)`, `GRAMS_TO_KG(%0)`, `LITERS_TO_ML(%0)`, `ML_TO_LITERS(%0)`.
 
-  * **Definition of Done (DoD):** All limits and `enum` definitions are centralized in a single module with zero magic numbers scattered across the codebase.
+  * **Критерій завершення (DoD):** Усі ліміти та визначення `enum` централізовані в одному модулі без «магічних чисел», розкиданих по кодовій базі.
 
-* \[x\] **1.2. Utilities and Identifier Generators Module (`core/mod_utils.pwn`)**
+* [x] **1.2. Модуль утиліт і генераторів ідентифікаторів (`core/mod_utils.pwn`)**
 
-  * **Dependencies:** `1.1`.
+  * **Залежності:** `1.1`.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Implement high-entropy unique identifier generators:
+    * Реалізувати генератори унікальних ідентифікаторів із високою ентропією:
 
-      * `Utils_GenerateSSN(output[], len)` — format `XXX-XX-XXXX`.
+      * `Utils_GenerateSSN(output[], len)` — формат `XXX-XX-XXXX`.
 
-      * `Utils_GenerateVIN(output[], len)` — 17-character unique vehicle identification number.
+      * `Utils_GenerateVIN(output[], len)` — 17-символьний унікальний ідентифікаційний номер транспорту.
 
-      * `Utils_GenerateIBAN(output[], len)` — format `SA00XXXX00000000`.
+      * `Utils_GenerateIBAN(output[], len)` — формат `SA00XXXX00000000`.
 
-      * `Utils_GenerateWeaponSerial()` — unique 64-bit firearm serial number.
+      * `Utils_GenerateWeaponSerial()` — унікальний 64-бітний серійний номер вогнепальної зброї.
 
-    * Implement 3D distance helpers (`Utils_IsPlayerNearPoint`, `Utils_GetDistanceBetweenPlayers`), whole-dollar currency formatting (`$1,250,000`), and coordinate parsers.
+    * Реалізувати 3D-хелпери відстаней (`Utils_IsPlayerNearPoint`, `Utils_GetDistanceBetweenPlayers`), форматування цілих сум валюти (`$1,250,000`) та парсери координат.
 
-  * **Definition of Done (DoD):** Unit tests confirm valid string formatting and collision-free identifier generation.
+  * **Критерій завершення (DoD):** Юніт-тести підтверджують коректне форматування рядків і генерацію ідентифікаторів без колізій.
 
-* \[x\] **1.3. Asynchronous DB Layer and `Dirty-Flag` Pattern (`core/mod_database.pwn`)**
+* [x] **1.3. Асинхронний шар БД та патерн `Dirty-Flag` (`core/mod_database.pwn`)**
 
-  * **Dependencies:** `1.1`, `1.2`.
+  * **Залежності:** `1.1`, `1.2`.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Configure the MySQL connection (`mysql_connect_file` or parsing from a secured config) with auto-reconnect, `mysql_set_charset(gMySQL, "cp1251")`, and `OnQueryError` diagnostics.
+    * Налаштувати з'єднання з MySQL (`mysql_connect_file` або парсинг із захищеного конфіга) з авто-перепідключенням, `mysql_set_charset(gMySQL, "cp1251")` та діагностикою `OnQueryError`.
 
-    * Implement the `Dirty-Flag` deferred persistence subsystem:
+    * Реалізувати підсистему відкладеного збереження `Dirty-Flag`:
 
-      * Queue of modified in-memory entities (`Character`, `Vehicle`, `Enterprise`, `Storage`) flagged with `is_dirty = true`.
+      * Черга змінених у пам'яті сутностей (`Character`, `Vehicle`, `Enterprise`, `Storage`), позначених прапорцем `is_dirty = true`.
 
-      * In the minute timer `Tick_Minute`, dispatch `UPDATE` queries in staggered batches (at most 20 queries per 100 ms) to prevent frame-time spikes.
+      * У хвилинному таймері `Tick_Minute` надсилати запити `UPDATE` розподіленими пакетами (не більше 20 запитів на 100 мс), щоб уникнути стрибків часу кадру.
 
-    * Implement `DB_FlushAllDirtySync()` for emergency synchronous flushing prior to server restart/shutdown.
+    * Реалізувати `DB_FlushAllDirtySync()` для аварійного синхронного скидання перед перезапуском/вимкненням сервера.
 
-  * **Definition of Done (DoD):** Mutating character or vehicle state dispatches asynchronous DB updates without blocking the main thread; Cyrillic and English strings round-trip without corruption; server shutdown flushes all dirty records.
+  * **Критерій завершення (DoD):** Зміна стану персонажа або транспорту ініціює асинхронне оновлення БД без блокування основного потоку; кириличні та латинські рядки проходять цикл збереження/читання без спотворень; вимкнення сервера скидає всі змінені записи.
 
-* \[x\] **1.4. Transaction Audit Logger Module (`core/mod_audit.pwn`)**
+* [x] **1.4. Модуль транзакційного аудит-логування (`core/mod_audit.pwn`)**
 
-  * **Dependencies:** `1.3`.
+  * **Залежності:** `1.3`.
 
-  * **DB Tables:** `audit_logs`.
+  * **Таблиці БД:** `audit_logs`.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Implement the public API `Audit_Log(actor_char_id, const action_type[], const source[], const target[], item_def_id, amount, const details[])`.
+    * Реалізувати публічний API `Audit_Log(actor_char_id, const action_type[], const source[], const target[], item_def_id, amount, const details[])`.
 
-    * Implement a batched insert buffer (`INSERT INTO audit_logs VALUES ...` flushed every 5 seconds or upon reaching 50 entries) to minimize disk I/O overhead.
+    * Реалізувати буфер пакетної вставки (`INSERT INTO audit_logs VALUES ...`, що скидається кожні 5 секунд або при досягненні 50 записів) для мінімізації навантаження на дисковий I/O.
 
-  * **Definition of Done (DoD):** Every audited event is persisted to `audit_logs` with accurate timestamps and actor/target identifiers.
+  * **Критерій завершення (DoD):** Кожна аудійована подія зберігається в `audit_logs` із точними мітками часу та ідентифікаторами актора/цілі.
 
-## Phase 2: Universal Itemization and Polymorphic Storages (`entities/mod_items.pwn` + `mod_storage.pwn`)
+## Фаза 2: Універсальна предметизація та поліморфні сховища (`entities/mod_items.pwn` + `mod_storage.pwn`)
 
-**Phase Goal:** Build the physical core of the game world — a unified item and storage subsystem (pockets, backpacks, trunks, safes, warehouses, corpses) hardened against duplication exploits.
+**Мета фази:** Побудувати фізичне ядро ігрового світу — єдину підсистему предметів і сховищ (кишені, рюкзаки, багажники, сейфи, склади, трупи), захищену від дюпів.
 
-* \[x\] **2.1. Item Definitions Registry (`entities/mod_items.pwn`)**
+* [x] **2.1. Реєстр визначень предметів (`entities/mod_items.pwn`)**
 
-  * **Dependencies:** Phase 1.
+  * **Залежності:** Фаза 1.
 
-  * **DB Tables:** `item_definitions`.
+  * **Таблиці БД:** `item_definitions`.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * On server startup (`OnGameModeInit`), synchronously load the entire `item_definitions` table into the static RAM cache `gItemDefs[MAX_ITEM_DEFS][E_ITEM_DEF]`.
+    * Під час запуску сервера (`OnGameModeInit`) синхронно завантажити всю таблицю `item_definitions` у статичний RAM-кеш `gItemDefs[MAX_ITEM_DEFS][E_ITEM_DEF]`.
 
-    * Implement public getters: `Item_IsValid(def_id)`, `Item_GetName(def_id)`, `Item_GetBaseWeight(def_id)`, `Item_GetBaseVolume(def_id)`, `Item_GetAmmoUnitWeight(def_id)`, `Item_IsContainer(def_id)`, `Item_CanStoreInLayer2(def_id)`, `Item_GetGtaWeaponId(def_id)`.
+    * Реалізувати публічні гетери: `Item_IsValid(def_id)`, `Item_GetName(def_id)`, `Item_GetBaseWeight(def_id)`, `Item_GetBaseVolume(def_id)`, `Item_GetAmmoUnitWeight(def_id)`, `Item_IsContainer(def_id)`, `Item_CanStoreInLayer2(def_id)`, `Item_GetGtaWeaponId(def_id)`.
 
-    * Implement the instance weight calculation function accounting for loaded ammunition:
+    * Реалізувати функцію розрахунку маси екземпляра з урахуванням заряджених набоїв:
       
       $$
       W_{\text{instance}} = N_{\text{amount}} \times W_{\text{base}} + N_{\text{ammo}} \times W_{\text{round}}
       $$
 
-  * **Definition of Done (DoD):** The server loads all 91+ item definitions into RAM in $< 5\text{ ms}$ and accurately computes loaded firearm weights (e.g., `200 M4` = $5800\text{ g}$).
+  * **Критерій завершення (DoD):** Сервер завантажує всі 91+ визначень предметів у RAM за $< 5\text{ мс}$ і точно обчислює масу зарядженої зброї (наприклад, `200 M4` = $5800\text{ г}$).
 
-* \[x\] **2.2. Storage Core, Memory Pools, and Mutexes (`entities/mod_storage.pwn` — Part 1)**
+* [x] **2.2. Ядро сховищ, пули пам'яті та м'ютекси (`entities/mod_storage.pwn` — Частина 1)**
 
-  * **Dependencies:** `2.1`.
+  * **Залежності:** `2.1`.
 
-  * **DB Tables:** `storages`, `storage_items`.
+  * **Таблиці БД:** `storages`, `storage_items`.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Allocate static pools `gStorages[MAX_ACTIVE_STORAGES][E_STORAGE]` and `gStorageItems[MAX_STORAGE_ITEMS][E_STORAGE_ITEM]` managed by `Iter_Init` iterators (`StorageIter`, `StorageItemIter`).
+    * Виділити статичні пули `gStorages[MAX_ACTIVE_STORAGES][E_STORAGE]` та `gStorageItems[MAX_STORAGE_ITEMS][E_STORAGE_ITEM]` під керуванням ітераторів `Iter_Init` (`StorageIter`, `StorageItemIter`).
 
-    * Implement loading storages from MySQL into RAM (`Storage_Load(db_storage_id)`) and unloading inactive storages (`Storage_Unload(slot_id)`).
+    * Реалізувати завантаження сховищ із БД у RAM (`Storage_Load(db_storage_id)`) та вивантаження неактивних сховищ (`Storage_Unload(slot_id)`).
 
-    * Implement transaction mutex locks `bool:gStorageMutex[MAX_ACTIVE_STORAGES]` with an automatic timeout release (protecting against stale locks if a player crashes).
+    * Реалізувати транзакційні м'ютекси `bool:gStorageMutex[MAX_ACTIVE_STORAGES]` з автоматичним зняттям блокування за таймаутом (захист від «завислих» блокувань у разі крашу гравця).
 
-  * **Definition of Done (DoD):** Simultaneous requests by two players to access the same `storage_id` cleanly lock out the second requester until the first transaction completes.
+  * **Критерій завершення (DoD):** Одночасні запити двох гравців до одного й того самого `storage_id` коректно блокують другого запитувача до завершення першої транзакції.
 
-* \[x\] **2.3. Recursive Weight Physics, Nested Containers, and Atomic Transfers (`entities/mod_storage.pwn` — Part 2)**
+* [x] **2.3. Рекурсивна фізика ваги, вкладені контейнери та атомарні переміщення (`entities/mod_storage.pwn` — Частина 2)**
 
-  * **Dependencies:** `2.2`.
+  * **Залежності:** `2.2`.
 
-  * **DB Tables:** `storages`, `storage_items`, `audit_logs`.
+  * **Таблиці БД:** `storages`, `storage_items`, `audit_logs`.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Implement recursive weight and volume calculation `Storage_GetCurrentWeight(slot_id, depth = 0)` and `Storage_GetCurrentVolume(slot_id)` enforcing a strict nesting limit of `MAX_NESTING_DEPTH = 2` (preventing placing a backpack inside a backpack that is already inside another container):
+    * Реалізувати рекурсивний розрахунок ваги й об'єму `Storage_GetCurrentWeight(slot_id, depth = 0)` та `Storage_GetCurrentVolume(slot_id)` із суворим обмеженням глибини вкладеності `MAX_NESTING_DEPTH = 2` (заборона класти рюкзак у рюкзак, який уже лежить в іншому контейнері):
       
       $$
       W_{\text{storage}}(S) = \sum_{i \in S} \left[ N_i \times W_{\text{base}}(i) + N_{\text{ammo}}(i) \times W_{\text{round}}(i) + W_{\text{nested}}(i) \right]
       $$
 
-    * Implement `Storage_Create(type, owner_id, max_weight_g, max_volume_ml, ...)`. When creating a container item (hiking backpack, duffle bag, wrench kit), automatically create its child `NESTED_BAG` storage and link its ID in `nested_storage_id`.
+    * Реалізувати `Storage_Create(type, owner_id, max_weight_g, max_volume_ml, ...)`. При створенні предмета-контейнера (туристичний рюкзак, спортивна сумка, набір ключів) автоматично створювати дочірнє сховище `NESTED_BAG` і записувати його ID у `nested_storage_id`.
 
-    * Implement the atomic transfer method `Storage_TransferItem(playerid, src_slot, item_slot, dst_slot, amount)`:
+    * Реалізувати атомарний метод переміщення `Storage_TransferItem(playerid, src_slot, item_slot, dst_slot, amount)`:
 
-      1. Validate the player's distance to both storages ($\le 3.5\text{ m}$).
+      1. Перевірити дистанцію гравця до обох сховищ ($\le 3.5\text{ м}$).
 
-      2. Acquire `gStorageMutex` locks for both `src` and `dst`.
+      2. Захопити м'ютекси `gStorageMutex` для обох сховищ `src` і `dst`.
 
-      3. Validate `can_layer2` when transferring into `PLAYER_LAYER2`.
+      3. Перевірити `can_layer2` при переміщенні у `PLAYER_LAYER2`.
 
-      4. Verify $W_{\text{max}}$ and $V_{\text{max}}$ capacity limits on the destination storage.
+      4. Перевірити ліміти місткості $W_{\text{max}}$ і $V_{\text{max}}$ цільового сховища.
 
-      5. Merge item stacks (if `is_stackable == 1` and `durability`/`meta` match) or allocate a new item row.
+      5. Об'єднати стаки предметів (якщо `is_stackable == 1` і збігаються `durability`/`meta`) або виділити новий запис предмета.
 
-      6. Execute the atomic SQL transaction and write an `Audit_Log` record.
+      6. Виконати атомарну SQL-транзакцію та записати подію в `Audit_Log`.
 
-      7. Release both mutexes across all return paths.
+      7. Звільнити обидва м'ютекси на всіх шляхах виходу з функції.
 
-  * **Definition of Done (DoD):** A backpack containing items dynamically updates its total weight inside the player's inventory; exceeding a trunk's mass or volume limit is rejected by the server.
+  * **Критерій завершення (DoD):** Рюкзак із предметами динамічно оновлює свою сумарну вагу в інвентарі гравця; перевищення ліміту маси або об'єму багажника відхиляється сервером.
 
-* \[x\] **2.4. Field Storages and World Drop Objects (`WORLD_DROP` and `CORPSE_LOOT`)**
+* [x] **2.4. Польові сховища та світові дроп-об'єкти (`WORLD_DROP` і `CORPSE_LOOT`)**
 
-  * **Dependencies:** `2.3`.
+  * **Залежності:** `2.3`.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Integrate `streamer`: when dropping an item on the ground or burying a stash in the forest, create a `WORLD_DROP` storage at $(X, Y, Z)$, spawn a 3D world object model, and attach a $2.0\text{ m}$ `DynamicArea`.
+    * Інтегрувати `streamer`: при викиданні предмета на землю або закопуванні схованки в лісі створювати сховище `WORLD_DROP` у координатах $(X, Y, Z)$, спавнити 3D-модель об'єкта та прив'язувати `DynamicArea` радіусом $2.0\text{ м}$.
 
-    * Implement a background garbage collector in `Tick_Minute` that purges expired temporary storages (`expires_at < NOW()`) and destroys their streamer objects.
+    * Реалізувати фоновий збирач сміття у `Tick_Minute`, який видаляє прострочені тимчасові сховища (`expires_at < NOW()`) та знищує їхні streamer-об'єкти.
 
-  * **Definition of Done (DoD):** Dropped items appear physically on the ground, can be picked up by other players, and automatically despawn once their TTL expires.
+  * **Критерій завершення (DoD):** Викинуті предмети фізично з'являються на землі, можуть бути підібрані іншими гравцями та автоматично зникають після завершення їхнього TTL.
 
-## Phase 3: Accounts, 25 Starting Roles, Skills, and Characters
+## Фаза 3: Акаунти, 25 стартових ролей, навички та персонажі
 
-**Phase Goal:** Implement the complete authentication lifecycle, selection from 25 unique starting roles with their economic and physical modifiers, and character persistence.
+**Мета фази:** Реалізувати повний цикл автентифікації, вибір із 25 унікальних стартових ролей із їхніми економічними та фізичними модифікаторами, а також збереження стану персонажа.
 
-* \[x\] **3.1. Account and Security Module (`entities/mod_account.pwn`)**
+* [x] **3.1. Модуль акаунтів і безпеки (`entities/mod_account.pwn`)**
 
-  * **Dependencies:** Phase 1.
+  * **Залежності:** Фаза 1.
 
-  * **DB Tables:** `accounts`, `account_sessions`.
+  * **Таблиці БД:** `accounts`, `account_sessions`.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * On `OnPlayerConnect`, check for active IP/HWID bans and dispatch an asynchronous `SELECT` by player username.
+    * У `OnPlayerConnect` перевіряти активні IP/HWID-бани та відправляти асинхронний `SELECT` за нікнеймом гравця.
 
-    * Validate the RP name format (`^[A-Z][a-z]+_[A-Z][a-z]+$`) via `Pawn.Regex`.
+    * Валідувати формат RP-імені (`^[A-Z][a-z]+_[A-Z][a-z]+$`) через `Pawn.Regex`.
 
-    * Implement account registration and login using `bcrypt_hash` / `bcrypt_verify` (`cost = 12`) with 100% English dialogs.
+    * Реалізувати реєстрацію та вхід в акаунт за допомогою `bcrypt_hash` / `bcrypt_verify` (`cost = 12`) з діалогами інтерфейсу.
 
-    * Record session start and disconnect events in `account_sessions` (including disconnect reason code).
+    * Фіксувати старт сесії та вихід із сервера в `account_sessions` (включно з кодом причини відключення).
 
-  * **Definition of Done (DoD):** Players can register, passwords are stored exclusively as 60-character bcrypt hashes, and subsequent logins authenticate properly.
+  * **Критерій завершення (DoD):** Гравці можуть реєструватися, паролі зберігаються виключно у вигляді 60-символьних bcrypt-хешів, а повторні входи коректно проходять автентифікацію.
 
-* \[x\] **3.2. 41-Skill Matrix (`entities/mod_skills.pwn`)**
+* [x] **3.2. Матриця з 41 навички (`entities/mod_skills.pwn`)**
 
-  * **Dependencies:** `3.1`.
+  * **Залежності:** `3.1`.
 
-  * **DB Tables:** `character_skills`.
+  * **Таблиці БД:** `character_skills`.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Define `E_SKILL_TYPE` covering all 41 skills from Section 7 of `CONTEXT_OF_PROJECT.md` (18 weapon skills, 7 physical/vehicle skills, 6 criminal skills, 5 crafting/industrial skills, 5 medical/survival skills).
+    * Визначити `E_SKILL_TYPE` для всіх 41 навички з Розділу 7 `CONTEXT_OF_PROJECT.md` (18 збройових навичок, 7 фізичних/водійських навичок, 6 кримінальних навичок, 5 крафтових/промислових навичок, 5 медичних навичок і виживання).
 
-    * Implement `Skills_SyncNative(playerid)` to synchronize native GTA SA weapon skills (`SetPlayerSkillLevel` for `WEAPONSKILL_PISTOL`, `AK47`, `M4`, `MP5`, `SHOTGUN`, `SAWNOFF`, `SPAS12`, `DESERT_EAGLE`, `SNIPER_RIFLE`, `MICRO_UZI`, etc.) and fighting style (`SetPlayerFightingStyle`).
+    * Реалізувати `Skills_SyncNative(playerid)` для синхронізації нативних збройових навичок GTA SA (`SetPlayerSkillLevel` для `WEAPONSKILL_PISTOL`, `AK47`, `M4`, `MP5`, `SHOTGUN`, `SAWNOFF`, `SPAS12`, `DESERT_EAGLE`, `SNIPER_RIFLE`, `MICRO_UZI` тощо) та стилю бою (`SetPlayerFightingStyle`).
 
-    * Implement `Skills_Get(playerid, E_SKILL_TYPE:skill)` and `Skills_Add(playerid, E_SKILL_TYPE:skill, delta)` clamped to `0..1000` with automatic progression on successful actions (shooting, lockpicking, crafting, medical treatment).
+    * Реалізувати `Skills_Get(playerid, E_SKILL_TYPE:skill)` і `Skills_Add(playerid, E_SKILL_TYPE:skill, delta)` в межах `0..1000` з автоматичною прокачкою при успішних діях (стрільба, злом замків, крафт, медична допомога).
 
-  * **Definition of Done (DoD):** An `AK47 = 950` skill level grants Hitman-level native movement/aiming in the GTA SA client, while server-side skills (such as `LOCKPICKING`) are accurately queried by other modules.
+  * **Критерій завершення (DoD):** Рівень навички `AK47 = 950` надає нативний рух/прицілювання рівня Hitman у клієнті GTA SA, а серверні навички (наприклад, `LOCKPICKING`) точно зчитуються іншими модулями.
 
-* \[x\] **3.3. 25 Starting Roles Configurator (`entities/mod_roles.pwn`)**
+* [x] **3.3. Конфігуратор 25 стартових ролей (`entities/mod_roles.pwn`)**
 
-  * **Dependencies:** `2.3`, `3.2`.
+  * **Залежності:** `2.3`, `3.2`.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Build the constant table `gRoleConfigs[25][E_ROLE_TEMPLATE]` implementing all 25 starting roles from Section 9 of `CONTEXT_OF_PROJECT.md` with English titles and UI descriptions (from Role #1 *The Gutter Rat* to Role #25 *The Spoiled Trust-Fund Kid*):
+    * Створити константну таблицю `gRoleConfigs[25][E_ROLE_TEMPLATE]`, що реалізує всі 25 стартових ролей із Розділу 9 `CONTEXT_OF_PROJECT.md` із назвами та описами в UI (від Ролі #1 *Безхатько / Gutter Rat* до Ролі #25 *Мажор із трастового фонду / Spoiled Trust-Fund Kid*):
 
-      * Citizenship status (`CITIZEN` / `IMMIGRANT`).
+      * Статус громадянства (`CITIZEN` / `IMMIGRANT`).
 
-      * Starting cash in whole USD, bank balance, starting bank debt (e.g., `$10,000` for *The Smuggler Pilot*), and starting wanted level (`Level 5` for *The Desert Radical*).
+      * Стартова готівка у цілих доларах USD, банківський баланс, стартовий банківський борг (наприклад, `\$10,000` для *Пілота-контрабандиста*) та стартовий рівень розшуку (`Level 5` для *Радикала пустелі*).
 
-      * Starting skill values (`character_skills`) and hard skill caps (e.g., `MUSCLE` capped at 300 for *The Streetwalker*, `STAMINA` capped at 400 for *The Grease Monkey*).
+      * Стартові значення навичок (`character_skills`) і жорсткі обмеження (наприклад, `MUSCLE` обмежено 300 для *Вуличної робітниці*, `STAMINA` обмежено 400 для *Автомеханіка*).
 
-      * Starting item loadout (firearms with exact loaded cartridge counts: `200 M4`, `150 AK-47`, `15 Pistol 9mm`, `120 MP5`, licenses, tools, narcotics, clothing outfits).
+      * Стартовий набір предметів (вогнепальна зброя з точною кількістю набоїв: `200 M4`, `150 AK-47`, `15 Pistol 9mm`, `120 MP5`, ліцензії, інструменти, наркотики, комплекти одягу).
 
-      * Unique perk/debuff bitmask (`PERK_NO_POISON`, `PERK_DOUBLE_LAYER2`, `PERK_NO_WEAPON_LIC`, `PERK_SPEED_BONUS_10`, `PERK_NO_BIKE_FALL`, `PERK_COP_SENSE`, `PERK_FAST_REVIVE`, `PERK_HIGH_METABOLISM`, etc.).
+      * Бітова маска унікальних перків/дебафів (`PERK_NO_POISON`, `PERK_DOUBLE_LAYER2`, `PERK_NO_WEAPON_LIC`, `PERK_SPEED_BONUS_10`, `PERK_NO_BIKE_FALL`, `PERK_COP_SENSE`, `PERK_FAST_REVIVE`, `PERK_HIGH_METABOLISM` тощо).
 
-      * Lore spawn coordinates for each role.
+      * Лорні координати спавну для кожної ролі.
 
-  * **Definition of Done (DoD):** All 25 roles are implemented with zero stubs; `Roles_ApplyTemplate(playerid, role_id)` grants the exact asset loadout, skill matrix, and perk bitmask.
+  * **Критерій завершення (DoD):** Усі 25 ролей реалізовані без заглушок; `Roles_ApplyTemplate(playerid, role_id)` видає точний набір активів, матрицю навичок та бітову маску перків.
 
-* \[x\] **3.4. Character Module and Two-Layer Inventory (`entities/mod_character.pwn`)**
+* [x] **3.4. Модуль персонажа та двошаровий інвентар (`entities/mod_character.pwn`)**
 
-  * **Dependencies:** `3.1`, `3.2`, `3.3`.
+  * **Залежності:** `3.1`, `3.2`, `3.3`.
 
-  * **DB Tables:** `characters`, `storages`, `storage_items`, `bank_accounts`.
+  * **Таблиці БД:** `characters`, `storages`, `storage_items`, `bank_accounts`.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Implement the step-by-step character creation wizard in English: gender, race, initial casual skin, and selection of 1 of the 25 starting roles.
+    * Реалізувати покроковий майстер створення персонажа: стать, раса, початковий повсякденний скін та вибір 1 із 25 стартових ролей.
 
-    * Automatically enforce upon creation: `level = 1`, age formula $\text{Age} = 17 + \text{Level}$ ($18\text{ years old}$), SSN generation (if `CITIZEN`), creation of two personal storages (`PLAYER_LAYER1` and `PLAYER_LAYER2` — with doubled capacity for *The Streetwalker*), and bank account creation (if `CITIZEN` and not prohibited as for *The Doomsday Cultist*).
+    * Автоматично застосовувати при створенні: `level = 1`, формулу віку $\text{Age} = 17 + \text{Level}$ ($18\text{ років}$), генерацію SSN (якщо `CITIZEN`), створення двох персональних сховищ (`PLAYER_LAYER1` і `PLAYER_LAYER2` — із подвійною місткістю для *Вуличної робітниці*) та відкриття банківського рахунку (якщо `CITIZEN` і немає ролевої заборони, як у *Сектанта Судного дня*).
 
-    * Implement position/state saving and the level progression timer (10 hours of active online gameplay = `+1 Level` / `+1 year of age`).
+    * Реалізувати збереження позиції/стану та таймер прогресії рівня (10 годин активної гри онлайн = `+1 Level` / `+1 рік віку`).
 
-    * Implement the inventory wardrobe: clothing outfits (`ITEM_ID_CLOTHING_OUTFIT`, `item_def_id = 91`) are physical items with "Equipped" / "In Bag" states; at most one outfit can be equipped at a time, and losing the equipped outfit (via drop, transfer, or search seizure) immediately reverts the character to the base underwear skin (`252` / `140`).
+    * Реалізувати гардероб в інвентарі: комплекти одягу (`ITEM_ID_CLOTHING_OUTFIT`, `item_def_id = 91`) є фізичними предметами зі станами «Одягнено» / «У сумці»; одночасно може бути одягнений максимум один комплект, а втрата одягненого комплекту (викидання, передача чи вилучення при обшуку) миттєво повертає персонажа до базового скіну нижньої білизни (`252` / `140`).
 
-  * **Definition of Done (DoD):** New characters are created inside a single atomic SQL transaction and spawn at their role's lore coordinates with their gear populated in Layer 1 and Layer 2; equipped clothing outfits persist across death and reconnection.
+  * **Критерій завершення (DoD):** Нові персонажі створюються в межах однієї атомарної транзакції й спавняться на лорних координатах своєї ролі зі спорядженням у Layer 1 і Layer 2; одягнений комплект одягу зберігається після смерті та перепідключення.
 
-## Phase 4: Survival Physiology and Text-First UI
+## Фаза 4: Фізіологія виживання та Text-First UI
 
-**Phase Goal:** Implement hunger, thirst, addiction, physical encumbrance, and a minimalist 100% English Text-First user interface.
+**Мета фази:** Реалізувати голод, спрагу, залежність, фізичне перевантаження та мінімалістичний Text-First інтерфейс користувача.
 
-* \[x\] **4.1. Survival Physiology and Encumbrance (`systems/mod_survival.pwn`)**
+* [x] **4.1. Фізіологія виживання та перевантаження (`systems/mod_survival.pwn`)**
 
-  * **Dependencies:** Phase 3.
+  * **Залежності:** Фаза 3.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * In the minute timer `Tick_Minute`, update `hunger`, `thirst`, and `stress` accounting for role modifiers ($-60\%$ drain for *The Gutter Rat*, $\times 1.5$ drain for *The Steroid Gym-Bro*, metropolitan stress accumulation for *The Swamp Redneck*).
+    * У хвилинному таймері `Tick_Minute` оновлювати `hunger`, `thirst` і `stress` з урахуванням ролевих модифікаторів ($-60\%$ витрати для *Безхатька*, $\times 1.5$ витрати для *Стероїдного качка*, накопичення стресу в мегаполісі для *Болотного реднека*).
 
-    * Implement drug addiction and withdrawal ticks (every 40 minutes for addicted characters / high `addiction_level`) with camera shake effects and HP loss.
+    * Реалізувати тіки наркозалежності та ломки (кожні 40 хвилин для залежних персонажів / високого `addiction_level`) з ефектами тряски камери та втратою HP.
 
-    * Implement the maximum carry weight formula:
+    * Реалізувати формулу максимальної переносимої ваги:
       
       $$
       W_{\text{max}} = 25000 + (\text{Skill}_{\text{MUSCLE}} \times 35) + \Delta_{\text{role}}
       $$
 
-    * When $W_{\text{layer1}} > W_{\text{max}}$: block sprinting (`KEY_SPRINT` in `OnPlayerKeyStateChange`), accelerate food/water drain, and increase firearm recoil.
+    * При $W_{\text{layer1}} > W_{\text{max}}$: блокувати спринт (`KEY_SPRINT` в `OnPlayerKeyStateChange`), прискорювати витрату їжі/води та посилювати віддачу зброї.
 
-  * **Definition of Done (DoD):** Overencumbered characters cannot sprint, and their hunger/thirst drain accelerates proportionally to the excess weight.
+  * **Критерій завершення (DoD):** Перевантажені персонажі не можуть бігати спринтом, а їхні голод і спрага зростають пропорційно надлишковій вазі.
 
-* \[x\] **4.2. Text-First Survival HUD (`ui/mod_hud.pwn`)**
+* [x] **4.2. Text-First HUD виживання (`ui/mod_hud.pwn`)**
 
-  * **Dependencies:** `4.1`.
+  * **Залежності:** `4.1`.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Build a clean, unobtrusive English TextDraw HUD in the corner of the screen: current weight/limit (`Weight: 14.2 / 35.0 kg`), hunger/thirst (`%`), active bleeding/overweight alerts, wanted level (`Wanted: 0..100`), and active radio frequency.
+    * Створити чистий, ненав'язливий TextDraw HUD у кутку екрана: поточна вага/ліміт (`Вага: 14.2 / 35.0 кг`), голод/спрага (`%`), активні індикатори кровотечі/перевантаження, рівень розшуку (`Розшук: 0..100`) та активна радіочастота.
 
-  * **Definition of Done (DoD):** The HUD updates reactively on state changes (weight change, damage taken, or once per minute) without flickering or client lag.
+  * **Критерій завершення (DoD):** HUD оновлюється реактивно при зміні стану (зміна ваги, отримання шкоди або раз на хвилину) без мерехтіння та лагів клієнта.
 
-* \[x\] **4.3. Unified Dialog Router and Inventory UI (`ui/mod_dialogs.pwn`)**
+* [x] **4.3. Єдиний маршрутизатор діалогів та UI інвентарю (`ui/mod_dialogs.pwn`)**
 
-  * **Dependencies:** `2.3`, `3.4`, `4.1`.
+  * **Залежності:** `2.3`, `3.4`, `4.1`.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Implement an English `DIALOG_STYLE_TABLIST_HEADERS` dialog for `/inv` (`/i`):
+    * Реалізувати діалог `DIALOG_STYLE_TABLIST_HEADERS` для `/inv` (`/i`):
 
-      * Switching between **Layer 1 (Outer Gear)** and **Layer 2 (Concealed Pocket)**.
+      * Перемикання між **Шар 1 (Зовнішнє спорядження)** та **Шар 2 (Потайна кишеня)**.
 
-      * Displaying each item: Name, Qty / Loaded Ammo, Condition (`%`), Weight (`kg`), Volume (`L`).
+      * Відображення кожного предмета: Назва, Кількість / Заряджені набої, Стан (`%`), Вага (`кг`), Об'єм (`л`).
 
-      * Context actions on click: *Use / Equip*, *Open (for nested backpacks/bags)*, *Unload / Combine Ammo*, *Move to Layer 2 / Layer 1*, *Drop on Ground*.
+      * Контекстні дії по кліку: *Використати / Одягти*, *Відкрити (для вкладених рюкзаків/сумок)*, *Розрядити / Об'єднати набої*, *Перемістити в Шар 2 / Шар 1*, *Викинути на землю*.
 
-    * Implement the contextual interaction key `KEY_YES` (`Y`): scanning the surrounding radius (vehicle trunk, corpse, world drop, workbench, warehouse, property door, hood) and displaying available interactions in English.
+    * Реалізувати клавішу контекстної взаємодії `KEY_YES` (`Y`): сканування найближчого радіуса (багажник транспорту, труп, предмет на землі, верстак, склад, двері нерухомості, капот) і відображення доступних взаємодій.
 
-  * **Definition of Done (DoD):** Players can manage their two-layer inventory, open nested backpacks, transfer items into vehicle trunks, and loot corpses seamlessly via tabular dialogs.
+  * **Критерій завершення (DoD):** Гравці можуть керувати двошаровим інвентарем, відкривати вкладені рюкзаки, перекладати предмети в багажники транспорту та обшукувати трупи через табличні діалоги.
 
-* \[x\] **4.4. Core Console and Roleplay Commands (`ui/mod_commands.pwn`)**
+* [x] **4.4. Базові консольні та рольові команди (`ui/mod_commands.pwn`)**
 
-  * **Dependencies:** `4.3`.
+  * **Залежності:** `4.3`.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Implement via `Pawn.CMD`:
+    * Реалізувати через `Pawn.CMD`:
 
-      * Proximity roleplay chats with auto-formatting: `/me`, `/do`, `/try`, `/todo`, `/b`, `/s` (shout), `/w` (whisper).
+      * Локальні RP-чати з автоформатуванням: `/me`, `/do`, `/try`, `/todo`, `/b`, `/s` (крик), `/w` (шепіт).
 
-      * Frisking, searching, and pickpocketing: `/frisk [id]` (inspects Layer 1 only), `/search [id]` (full confiscation-capable search of Layer 1 + Layer 2 — requires handcuffs or a judicial warrant), `/pickpocket [id]` (governed by the `PICKPOCKETING` skill).
+      * Поверхневий огляд, обшук і кишенькова крадіжка: `/frisk [id]` (перевіряє лише Layer 1), `/search [id]` (повний обшук із можливістю конфіскації Layer 1 + Layer 2 — потребує кайданок або судового ордера), `/pickpocket [id]` (регулюється навичкою `PICKPOCKETING`).
 
-      * Item and cash handover: `/give [id]`, `/pay [id] [amount]`.
+      * Передача предметів і готівки: `/give [id]`, `/pay [id] [amount]`.
 
-  * **Definition of Done (DoD):** `/frisk` and `/search` properly enforce the boundary between Layer 1 and Layer 2 (including *The Streetwalker*'s doubled Layer 2 perk).
+  * **Критерій завершення (DoD):** `/frisk` і `/search` коректно дотримуються межі між Layer 1 і Layer 2 (включно з перком подвійного Layer 2 у *Вуличної робітниці*).
 
-## Phase 5: Weapon Physics, PK/CK Trauma Medicine, and Forensics
+## Фаза 5: Фізика зброї, травматологія PK/CK та криміналістика
 
-**Phase Goal:** Implement hardcore combat physics without separate ammo items, zonal body-part trauma triage, and physical crime-scene evidence.
+**Мета фази:** Реалізувати хардкорну бойову фізику, зональну травматологію частин тіла та фізичні докази на місці злочину.
 
-* \[x\] **5.1. Ammunition-Less Weapon Physics (`systems/mod_weapons.pwn`)**
+* [x] **5.1. Фізика вогнепальної зброї без окремих предметів набоїв (`systems/mod_weapons.pwn`)**
 
-  * **Dependencies:** Phase 2, Phase 3.
+  * **Залежності:** Фаза 2, Фаза 3.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Bind GTA SA weapon slots to firearm item instances in `PLAYER_LAYER1`.
+    * Прив'язати слоти зброї GTA SA до екземплярів вогнепальної зброї у `PLAYER_LAYER1`.
 
-    * On every shot (`OnPlayerWeaponShot`):
+    * При кожному пострілі (`OnPlayerWeaponShot`):
 
-      * Decrement `ammo_count` on the item instance and in the authoritative server buffer.
+      * Зменшувати `ammo_count` в екземплярі предмета та в авторитетному серверному буфері.
 
-      * Recalculate inventory mass (each shot reduces weight by `ammo_unit_weight_g`, e.g., $-12\text{ g}$ for `5.56`).
+      * Перераховувати масу інвентарю (кожен постріл зменшує вагу на `ammo_unit_weight_g`, наприклад, $-12\text{ г}$ для `5.56`).
 
-      * Degrade `durability` scaled by the player's weapon skill and role perks (e.g., $-30\%$ wear for *The Shell-Shocked Veteran*).
+      * Знижувати `durability` залежно від збройової навички гравця та ролевих перків (наприклад, $-30\%$ зносу для *Контуженого ветерана*).
 
-      * When `durability < 30.0`, evaluate weapon jamming probability (freezing firing for 1.5 seconds + automatic English `/me` message indicating a jammed bolt).
+      * При `durability < 30.0` оцінювати ймовірність клину зброї (блокування стрільби на 1.5 секунди + автоматичне `/me`-повідомлення про заклинювання затвора).
 
-    * Implement `/unload` (unload or split ammunition between two identical firearms) and `/combine` (merge ammunition).
+    * Реалізувати `/unload` (розряджання або розподіл набоїв між двома однаковими стволами) та `/combine` (об'єднання набоїв).
 
-  * **Definition of Done (DoD):** Firing all 200 rounds from an M4 physically lightens the character by $2.4\text{ kg}$; upon reaching zero rounds, the weapon remains in the inventory as an empty firearm (`0 M4`).
+  * **Критерій завершення (DoD):** Відстріл усіх 200 набоїв з M4 фізично полегшує персонажа на $2.4\text{ кг}$; при досягненні нуля набоїв зброя залишається в інвентарі як порожня (`0 M4`).
 
-* \[x\] **5.2. Zonal Body-Part Damage and Trauma Medicine (`systems/mod_medical.pwn` — Part 1)**
+* [x] **5.2. Зональне пошкодження частин тіла та травматологія (`systems/mod_medical.pwn` — Частина 1)**
 
-  * **Dependencies:** `3.2`, `4.1`.
+  * **Залежності:** `3.2`, `4.1`.
 
-  * **DB Tables:** `character_injuries`.
+  * **Таблиці БД:** `character_injuries`.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Intercept `OnPlayerTakeDamage` and make all damage calculation 100% server-authoritative:
+    * Перехоплювати `OnPlayerTakeDamage` і зробити весь розрахунок шкоди на 100% сервер-авторитетним:
 
-      * `Head (9)`: $\times 3.5$ damage multiplier (instant lethality without head protection).
+      * `Head (9)`: множник шкоди $\times 3.5$ (миттєва летальність без захисту голови).
 
-      * `Arms (5, 6)`: when arm HP drops $< 30\%$, apply an arm fracture (forcing the equipped weapon to drop into a `WORLD_DROP` container and applying aim shake).
+      * `Arms (5, 6)`: при падінні HP рук $< 30\%$ накладати перелом руки (примусове випадання зброї в контейнер `WORLD_DROP` та тремтіння прицілу).
 
-      * `Legs (7, 8)`: when leg HP drops $< 30\%$, apply a leg fracture (blocking jumping and sprinting and triggering a limping animation).
+      * `Legs (7, 8)`: при падінні HP ніг $< 30\%$ накладати перелом ноги (блокування стрибків і спринту та активація анімації кульгання).
 
-    * Implement bleeding ticks in `Tick_Second`:
+    * Реалізувати тіки кровотечі в `Tick_Second`:
 
-      * *Venous:* $-1\text{ HP}$ every 5 seconds (stopped with a `Sterile Bandage`).
+      * *Венозна:* $-1\text{ HP}$ кожні 5 секунд (зупиняється стерильним бинтом `Sterile Bandage`).
 
-      * *Arterial:* $-3\text{ HP}$ every 2 seconds + a 90-second lethal countdown (requires a `Tourniquet` followed by stabilization with a `Surgical Kit`).
+      * *Артеріальна:* $-3\text{ HP}$ кожні 2 секунди + 90-секундний летальний відлік (потребує джгута `Tourniquet` із подальшою стабілізацією хірургічним набором `Surgical Kit`).
 
-    * Implement pain shock suppression via `Morphine Syringe` and medical commands `/triage [id]` / `/treat [id]` gated by `FIRST_AID` and `SURGERY` skills.
+    * Реалізувати зняття больового шоку за допомогою шприца з морфіном (`Morphine Syringe`) та медичні команди `/triage [id]` / `/treat [id]`, залежні від навичок `FIRST_AID` і `SURGERY`.
 
-  * **Definition of Done (DoD):** A shot to the arm knocks the firearm onto the ground, a shot to the leg causes limping, and untreated arterial bleeding kills the character in 90 seconds.
+  * **Критерій завершення (DoD):** Постріл у руку вибиває зброю на землю, постріл у ногу спричиняє кульгання, а незупинена артеріальна кровотеча вбиває персонажа за 90 секунд.
 
-* \[x\] **5.3. Instant Death (PK) and Permanent Death (CK) (`systems/mod_medical.pwn` — Part 2)**
+* [x] **5.3. Миттєва смерть (PK) та перманентна смерть (CK) (`systems/mod_medical.pwn` — Частина 2)**
 
-  * **Dependencies:** `2.4`, `5.2`.
+  * **Залежності:** `2.4`, `5.2`.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * When `HP <= 0.0`:
+    * Коли `HP <= 0.0`:
 
-      1. Create a `CORPSE_LOOT` storage container at the death coordinates $(X, Y, Z)$ (TTL = 20 minutes) and spawn a corpse actor/object.
+      1. Створити контейнер `CORPSE_LOOT` у координатах смерті $(X, Y, Z)$ (TTL = 20 хвилин) та заспавнити актора/об'єкт трупа.
 
-      2. Transfer 100% of `PLAYER_LAYER1` contents into `CORPSE_LOOT`.
+      2. Перемістити 100% вмісту `PLAYER_LAYER1` у `CORPSE_LOOT`.
 
-      3. Preserve `PLAYER_LAYER2` intact and respawn the player at the hospital with baseline vitals.
+      3. Зберегти `PLAYER_LAYER2` недоторканим і відродити гравця в лікарні з базовими показниками.
 
-    * Implement **Character Kill (CK)**: setting `is_ck_dead = 1`, invalidating bank accounts and licenses, and permanently locking the character on the selection menu (triggered by court sentence, federal FBI/CIA order, or voluntary `/ck`).
+    * Реалізувати **Character Kill (CK)**: встановлення `is_ck_dead = 1`, анулювання банківських рахунків і ліцензій та перманентне блокування персонажа в меню вибору (за вироком суду, федеральним наказом FBI/CIA або добровільним `/ck`).
 
-  * **Definition of Done (DoD):** Upon dying in a shootout, all firearms, cash bundles, and backpacks remain in the corpse container on the ground, while the player's passport, phone, bank card, and equipped outfit in Layer 2 are retained at hospital respawn.
+  * **Критерій завершення (DoD):** Після загибелі в перестрілці вся вогнепальна зброя, пачки готівки та рюкзаки залишаються в контейнері трупа на землі, тоді як паспорт, телефон, банківська картка та одягнений комплект одягу у Layer 2 зберігаються при респавні в лікарні.
 
-* \[x\] **5.4. Crime-Scene Forensics and Physical Evidence (`systems/mod_forensics.pwn`)**
+* [x] **5.4. Криміналістика на місці злочину та фізичні докази (`systems/mod_forensics.pwn`)**
 
-  * **Dependencies:** `5.1`, `5.2`.
+  * **Залежності:** `5.1`, `5.2`.
 
-  * **DB Tables:** `forensic_evidence`.
+  * **Таблиці БД:** `forensic_evidence`.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Automatically spawn forensic evidence records in the database and streamer zones:
+    * Автоматично створювати записи фізичних доказів у БД та streamer-зонах:
 
-      * `BULLET_CASING` — when firing without a suppressor (records `weapon_serial`, TTL = 45 minutes).
+      * `BULLET_CASING` — при стрільбі без глушника (фіксує `weapon_serial`, TTL = 45 хвилин).
 
-      * `BLOOD_DNA` — when bleeding or smashing a window without gloves (records `suspect_char_id`, TTL = 30 minutes).
+      * `BLOOD_DNA` — при кровотечі або розбитті вікна без рукавичок (фіксує `suspect_char_id`, TTL = 30 хвилин).
 
-      * `BROKEN_GLASS` / `LOCKPICK_SCRATCH` — when breaking into vehicles or doors (TTL = 30 minutes).
+      * `BROKEN_GLASS` / `LOCKPICK_SCRATCH` — при зламі транспорту чи дверей (TTL = 30 хвилин).
 
-    * Implement evidence inspection mode when using a `Forensics Kit` or via *The Burned Detective*'s passive perk (`FORENSICS >= 300`): highlighting evidence with English 3D text labels and bagging it for ballistic/DNA comparison.
+    * Реалізувати режим огляду доказів при використанні криміналістичного набору (`Forensics Kit`) або через пасивний перк *Списаного детектива* (`FORENSICS >= 300`): підсвічування доказів 3D-текстовими мітками та пакування їх у зіп-пакети для балістичної/ДНК-експертизи.
 
-  * **Definition of Done (DoD):** A detective using a Forensics Kit recovers spent shell casings at a shootout scene and matches their serial number against a seized firearm.
+  * **Критерій завершення (DoD):** Детектив із криміналістичним набором збирає стріляні гільзи на місці перестрілки та звіряє їхній серійний номер із вилученою зброєю.
 
-## Phase 6: Zero-Faucet Economy, Manufacturing, Ports, and Logistics
+## Фаза 6: Економіка Zero-Faucet, виробництво, порти та логістика
 
-**Phase Goal:** Launch a closed-loop economy where zero resources are conjured out of thin air: from swinging a pickaxe in a quarry to factory assembly lines, freight trucking, and global port exchanges.
+**Мета фази:** Запустити замкнену економіку, в якій жоден ресурс не з'являється з повітря: від удару кайлом у кар'єрі до заводських ліній складання, вантажоперевезень і глобальних портових бірж.
 
-* \[x\] **6.1. Raw Material Extraction and Crafting System (`systems/mod_crafting.pwn`)**
+* [x] **6.1. Видобуток сировини та система крафту (`systems/mod_crafting.pwn`)**
 
-  * **Dependencies:** Phase 2, Phase 3.
+  * **Залежності:** Фаза 2, Фаза 3.
 
-  * **DB Tables:** `enterprises`, `craft_recipes`, `craft_recipe_inputs`.
+  * **Таблиці БД:** `enterprises`, `craft_recipes`, `craft_recipe_inputs`.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Load all `craft_recipes` into RAM on server startup.
+    * Завантажувати всі `craft_recipes` у RAM під час старту сервера.
 
-    * Implement primary extraction at resource enterprises (`MINE_ORE`, `OIL_RIG`, `SAWMILL`, `FARM`):
+    * Реалізувати первинний видобуток на сировинних підприємствах (`MINE_ORE`, `OIL_RIG`, `SAWMILL`, `FARM`):
 
-      * Verify required tools (`Mining Pickaxe`, container, etc.) and the `MINING_LOGGING` skill.
+      * Перевіряти наявність потрібного інструмента (`Mining Pickaxe`, тара тощо) та навички `MINING_LOGGING`.
 
-      * Apply the $+35\%$ extraction yield bonus for *The Coal Miner* role.
+      * Застосовувати бонус $+35\%$ до обсягу видобутку для ролі *Шахтаря*.
 
-      * When a worker delivers extracted raw materials to the enterprise warehouse (`warehouse_storage_id`), pay `weight_kg * wage_per_kg_usd` **strictly out of the enterprise's `reserve_usd`** (if the reserve is empty, the cash payout is blocked).
+      * Коли робітник здає видобуту сировину на склад підприємства (`warehouse_storage_id`), виплачувати `weight_kg * wage_per_kg_usd` **суворо з `reserve_usd` підприємства** (якщо резерв порожній, грошова виплата блокується).
 
-    * Implement refining and crafting at workbenches (`WORKBENCH_WEAPON`, `WORKBENCH_CHEM`) and industrial factories (`FACTORY_REFINERY`, `FACTORY_METALLURGY`, `FACTORY_ASSEMBLY`): consuming input ingredients, running skill-scaled production timers (`GUNSMITHING`, `CHEMISTRY`, `METALLURGY`), and outputting finished goods.
+    * Реалізувати переробку та крафт на верстаках (`WORKBENCH_WEAPON`, `WORKBENCH_CHEM`) і промислових заводах (`FACTORY_REFINERY`, `FACTORY_METALLURGY`, `FACTORY_ASSEMBLY`): споживання вхідних інгредієнтів, запуск таймерів виробництва, масштабованих навичками (`GUNSMITHING`, `CHEMISTRY`, `METALLURGY`), та випуск готової продукції.
 
-  * **Definition of Done (DoD):** The full production chain (Iron Ore $\rightarrow$ Steel Sheet $\rightarrow$ M4 Assault Rifle) operates end-to-end without generating items out of thin air.
+  * **Критерій завершення (DoD):** Повний виробничий ланцюжок (Залізна руда $\rightarrow$ Сталевий лист $\rightarrow$ Штурмова гвинтівка M4) працює наскрізно без генерації предметів із повітря.
 
-* \[x\] **6.2. Enterprise Management, Retail Shops, and Auctions (`systems/mod_economy.pwn`)**
+* [x] **6.2. Керування підприємствами, роздрібна торгівля та аукціони (`systems/mod_economy.pwn`)**
 
-  * **Dependencies:** `6.1`.
+  * **Залежності:** `6.1`.
 
-  * **DB Tables:** `enterprises`, `enterprise_market_orders`.
+  * **Таблиці БД:** `enterprises`, `enterprise_market_orders`.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Implement the enterprise management panel for owners (players or organizations):
+    * Реалізувати панель керування підприємством для власників (гравців або організацій):
 
-      * Posting raw material buy orders (`BUY_RAW`) and finished product sell orders (`SELL_PRODUCT`).
+      * Розміщення ордерів на закупівлю сировини (`BUY_RAW`) та продаж готової продукції (`SELL_PRODUCT`).
 
-      * Depositing/withdrawing working capital (`reserve_usd`) and configuring extraction wages per kilogram.
+      * Поповнення/зняття оборотного капіталу (`reserve_usd`) і налаштування оплати праці за кілограм видобутку.
 
-    * Implement retail shop and gas station logic (`RETAIL_SHOP`, `GAS_STATION`): customers purchase goods directly from the enterprise's `warehouse_storage_id`; if the warehouse runs dry, store shelves are empty.
+    * Реалізувати логіку роздрібних магазинів та АЗС (`RETAIL_SHOP`, `GAS_STATION`): покупці купують товари безпосередньо зі складу `warehouse_storage_id` підприємства; якщо склад порожній, полиці магазину пусті.
 
-    * Implement public auctions for unowned (`UNOWNED`) enterprises.
+    * Реалізувати публічні аукціони для безхазяйних (`UNOWNED`) підприємств.
 
-  * **Definition of Done (DoD):** A factory owner can post a buy order for iron ore, and a miner can deliver ore to the factory warehouse and receive immediate payment from the factory's reserve.
+  * **Критерій завершення (DoD):** Власник заводу може виставити ордер на закупівлю залізної руди, а шахтар — здати руду на склад заводу й миттєво отримати оплату з резерву підприємства.
 
-* \[x\] **6.3. Global Trade Hubs and Ports (`systems/mod_ports.pwn`)**
+* [x] **6.3. Глобальні торгові хаби та порти (`systems/mod_ports.pwn`)**
 
-  * **Dependencies:** `6.2`.
+  * **Залежності:** `6.2`.
 
-  * **DB Tables:** `port_market_quotes`.
+  * **Таблиці БД:** `port_market_quotes`.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Implement trade terminals at the Ports of LS, SF, and LV.
+    * Реалізувати торгові термінали у портах LS, SF та LV.
 
-    * In `Tick_Minute`, recalculate commodity quotes according to the supply-and-demand formula:
+    * У `Tick_Minute` перераховувати товарні котирування за формулою попиту та пропозиції:
       
       $$
       P_{\text{mid}}(i) = P_{\text{ref}}(i) \times \text{clamp}\left(\frac{Q_{\text{target}}(i)}{Q_{\text{curr}}(i) + 1}, \; 0.35, \; 3.00\right)
       $$
 
-      computing the import price $P_{\text{buy}}$ and export price $P_{\text{sell}}$ with a spread of $\delta = 12\%$.
+      обчислюючи ціну імпорту $P_{\text{buy}}$ та ціну експорту $P_{\text{sell}}$ зі спредом $\delta = 12\%$.
 
-    * Implement the automatic `90 / 5 / 5` export revenue split:
+    * Реалізувати автоматичний розподіл експортної виручки `90 / 5 / 5`:
 
-      * $90\%$ — credited to the exporting enterprise's reserve/account.
+      * $90\%$ — зараховується в резерв/на рахунок підприємства-експортера.
 
-      * $5\%$ — paid to the delivering trucker (plus a $+20\%$ bonus for *The Long-Haul Trucker* role).
+      * $5\%$ — виплачується далекобійнику за доставку (плюс бонус $+20\%$ для ролі *Далекобійника*).
 
-      * $5\%$ — state export tariff deposited into the State Government (`Government`) treasury.
+      * $5\%$ — державне експортне мито, що надходить до скарбниці уряду штату (`Government`).
 
-  * **Definition of Done (DoD):** Mass-exporting steel to the Port of LS drives down the LS steel purchase quote, and export proceeds are distributed strictly in the 90% / 5% / 5% ratio.
+  * **Критерій завершення (DoD):** Масовий експорт сталі до порту LS знижує закупівельне котирування сталі в LS, а експортна виручка розподіляється суворо у співвідношенні 90% / 5% / 5%.
 
-* \[x\] **6.4. Freight Logistics and Trucking Exchange (`systems/mod_logistics.pwn`)**
+* [x] **6.4. Вантажна логістика та біржа перевезень (`systems/mod_logistics.pwn`)**
 
-  * **Dependencies:** `6.2`, `6.3`.
+  * **Залежності:** `6.2`, `6.3`.
 
-  * **DB Tables:** `logistics_contracts`.
+  * **Таблиці БД:** `logistics_contracts`.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Implement freight contract generation between extraction sites, factories, and ports.
+    * Реалізувати генерацію вантажних контрактів між місцями видобутку, заводами та портами.
 
-    * Bind cargo loading and unloading directly to the physical mass and volume limits of the truck's cargo bed or tanker (`VEHICLE_TRUNK`).
+    * Прив'язати завантаження й розвантаження товару безпосередньо до фізичних лімітів маси та об'єму кузова або цистерни вантажівки (`VEHICLE_TRUNK`).
 
-    * Implement cargo hijacking (`HIJACKED`): if a freight truck is stolen or breached, criminals can physically unload the cargo from `VEHICLE_TRUNK` and fence it on the black market.
+    * Реалізувати перехоплення вантажу (`HIJACKED`): якщо вантажівку викрадено або зламано, злочинці можуть фізично вивантажити товар із `VEHICLE_TRUNK` і збути його на чорному ринку.
 
-  * **Definition of Done (DoD):** A trucker accepts a contract, loads 10 tons of iron ore into their truck's cargo storage (physically increasing the truck's weight), delivers it to a steel mill, and receives their freight payout.
+  * **Критерій завершення (DoD):** Далекобійник бере контракт, завантажує 10 тонн залізної руди у вантажне сховище своєї фури (фізично збільшуючи масу вантажівки), доставляє вантаж на металургійний завод і отримує оплату за рейс.
 
-## Phase 7: Financial System, Unified Organizations, and Justice
+## Фаза 7: Фінансова система, єдиний рушій організацій та правосуддя
 
-**Phase Goal:** Implement the banking system, dirty-cash laundering, the unified engine for all 21+ factions with physical armored vaults, and the 100-level wanted system.
+**Мета фази:** Реалізувати банківську систему, відмивання брудних коштів, єдиний рушій для всіх 21+ фракцій із фізичними броньованими сейфами та 100-рівневу систему розшуку.
 
-* \[x\] **7.1. Banking, Multi-Currency Cash, and Money Laundering (`systems/mod_banking.pwn`)**
+* [x] **7.1. Банкінг, мультивалютна готівка та відмивання коштів (`systems/mod_banking.pwn`)**
 
-  * **Dependencies:** Phase 2, Phase 6.
+  * **Залежності:** Фаза 2, Фаза 6.
 
-  * **DB Tables:** `bank_accounts`, `audit_logs`.
+  * **Таблиці БД:** `bank_accounts`, `audit_logs`.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Implement whole-USD banking operations: opening an account (requires a valid SSN passport and no role prohibition such as *The Doomsday Cultist*), IBAN wire transfers, and withdrawing/depositing physical cash bundles (`item_def_id = 73`).
+    * Реалізувати банківські операції у цілих доларах USD: відкриття рахунку (потребує дійсного паспорта з SSN та відсутності ролевої заборони, як у *Сектанта Судного дня*), перекази за IBAN і зняття/внесення фізичних пачок готівки (`item_def_id = 73`).
 
-    * Support multi-currency physical cash bundles (`USD`, `EUR`, `CNY`) for barter and black-market trade.
+    * Підтримати мультивалютні фізичні пачки готівки (`USD`, `EUR`, `CNY`) для бартеру та торгівлі на чорному ринку.
 
-    * Implement the **Money Laundering Pipeline**:
+    * Реалізувати **конвеєр відмивання коштів**:
 
-      * Illicit cash carries `meta_int1 = 1 (DIRTY)` and is rejected by standard ATMs.
+      * Нелегальна готівка має мітку `meta_int1 = 1 (DIRTY)` і відхиляється звичайними банкоматами.
 
-      * The owner of a cash-intensive legal enterprise (bar, car wash, gas station, casino) can funnel dirty cash through the enterprise register with a $15\% - 25\%$ tax deduction, converting it into clean non-cash bank balance.
+      * Власник легального готівкового бізнесу (бар, автомийка, АЗС, казино) може провести брудну готівку через касу підприємства зі сплатою податку $15\% - 25\%$, конвертуючи її в чистий безготівковий баланс у банку.
 
-      * If an enterprise's daily laundering turnover exceeds $3\times$ the state average, dispatch an automatic financial anomaly alert to FBI/Treasury analysts.
+      * Якщо добовий оборот відмивання підприємства перевищує середній показник по штату в $3\times$ рази, надсилати автоматичне сповіщення про фінансову аномалію аналітикам FBI / Казначейства.
 
-  * **Definition of Done (DoD):** Dirty cash bundles cannot be deposited at an ATM, but can be laundered through a car wash register with tax withholding and FBI financial audit alerts.
+  * **Критерій завершення (DoD):** Пачки брудної готівки неможливо внести через банкомат, але можна відмити через касу автомийки зі сплатою податку та генерацією фінмоніторинг-сигналу для FBI.
 
-* \[x\] **7.2. Unified Organization Engine and RBAC (`systems/mod_organizations.pwn`)**
+* [x] **7.2. Єдиний рушій організацій та RBAC (`systems/mod_organizations.pwn`)**
 
-  * **Dependencies:** `2.3`, `7.1`.
+  * **Залежності:** `2.3`, `7.1`.
 
-  * **DB Tables:** `organizations`, `organization_ranks`.
+  * **Таблиці БД:** `organizations`, `organization_ranks`.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Load all 21 permanent factions and player-created organizations into RAM.
+    * Завантажити всі 21 постійну фракцію та створені гравцями організації в RAM.
 
-    * Implement in-game registration of new organizations (applying the $-25\%$ registration discount for *The Oligarch Exile*) and creation of internal tactical sub-units (SWAT, DEA).
+    * Реалізувати внутрішньоігрову реєстрацію нових організацій (із застосуванням знижки $-25\%$ для *Олігарха у вигнанні*) та створення внутрішніх тактичних підрозділів (SWAT, DEA).
 
-    * Implement the custom rank builder (`organization_ranks`) with configurable RBAC permission bitmasks (vault access, armory access, fleet access, hiring/firing, radio management, corporate bank account access).
+    * Реалізувати конструктор кастомних рангів (`organization_ranks`) із гнучкими бітовими масками прав RBAC (доступ до сейфу, зброярні, автопарку, найму/звільнення, керування рацією, корпоративного банківського рахунку).
 
-    * Implement physical armored treasury safes (`ORG_VAULT`): breaching a vault with explosives or lockpicks (`SAFE_CRACKING`) allows raiders to physically haul cash bundles and weapons out of a faction's treasury.
+    * Реалізувати фізичні броньовані сейфи скарбниці (`ORG_VAULT`): злом сейфу вибухівкою або відмичками (`SAFE_CRACKING`) дозволяє нападникам фізично виносити пачки готівки й зброю зі скарбниці фракції.
 
-    * Enforce statutory jurisdiction via `legal_status` and `charter_flags` (including **FBI** domestic legal authority vs. **CIA** extralegal operations).
+    * Забезпечити дотримання законодавчої юрисдикції через `legal_status` та `charter_flags` (включно з внутрішніми законними повноваженнями **FBI** проти позаправових операцій **CIA**).
 
-  * **Definition of Done (DoD):** Any organization leader can create a custom rank and grant it vault access, and a rival gang can physically breach and rob a cartel or corporate vault.
+  * **Критерій завершення (DoD):** Будь-який лідер організації може створити кастомний ранг і надати йому доступ до сейфу, а ворожа банда може фізично зламати й пограбувати сейф картелю чи корпорації.
 
-* \[x\] **7.3. 100-Level Wanted System, Prisons, and Warrant Decay (`systems/mod_justice.pwn`)**
+* [x] **7.3. 100-рівнева система розшуку, в'язниці та згасання ордера (`systems/mod_justice.pwn`)**
 
-  * **Dependencies:** `7.2`.
+  * **Залежності:** `7.2`.
 
-  * **DB Tables:** `characters`.
+  * **Таблиці БД:** `characters`.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Implement the `0..100` wanted scale accounting for role modifiers (e.g., 50% reduction up to Level 10 for *The Spoiled Trust-Fund Kid*, double sentence for illegal arms possession for *The Gunrunner*).
+    * Реалізувати шкалу розшуку `0..100` з урахуванням ролевих модифікаторів (наприклад, зниження на 50% до 10-го рівня для *Мажора з трастового фонду*, подвійний строк за нелегальне зберігання зброї для *Торговця зброєю*).
 
-    * Implement arrest processing and penal facility routing: `KPZ` (Levels $1\text{–}5$), `STATE_PRISON` (Levels $6\text{–}25$), `FEDERAL_SUPERMAX` (Levels $26\text{–}100$). Sentence duration = $\text{WantedLevel} \times 3600\text{ sec}$ of active online playtime.
+    * Реалізувати процедуру арешту та розподіл за виправними закладами: `KPZ` (рівні $1\text{–}5$), `STATE_PRISON` (рівні $6\text{–}25$), `FEDERAL_SUPERMAX` (рівні $26\text{–}100$). Тривалість ув'язнення = $\text{WantedLevel} \times 3600\text{ сек}$ активного онлайн-часу.
 
-    * Implement sentence reduction through penal labor (mining ore / cutting timber inside the prison yard).
+    * Реалізувати скорочення строку через виправні роботи (видобуток руди / заготівля деревини у дворі в'язниці).
 
-    * Implement **Warrant Decay** in `Tick_Second`: verify non-AFK activity (`GetTickCount() - gLastPacketTick < 15000`); every $3600\text{ sec}$ of active online play while free automatically reduces `wanted_level` by `1`.
+    * Реалізувати **згасання розшуку (`Warrant Decay`)** у `Tick_Second`: перевіряти не-AFK активність (`GetTickCount() - gLastPacketTick < 15000`); кожні $3600\text{ сек}$ активної гри на волі автоматично зменшують `wanted_level` на `1`.
 
-  * **Definition of Done (DoD):** An active wanted player loses 1 wanted level for every real-time hour of non-AFK gameplay; upon arrest, they are incarcerated for the exact number of hours matching their wanted level.
+  * **Критерій завершення (DoD):** Активний гравець у розшуку втрачає 1 рівень розшуку за кожну реальну годину не-AFK гри; у разі арешту він потрапляє до в'язниці на точну кількість годин, що відповідає рівню розшуку.
 
-## Phase 8: Vehicles, Real Estate, and Telecommunications
+## Фаза 8: Транспорт, нерухомість та телекомунікації
 
-**Phase Goal:** Complete the physical world environment: physical vehicle keys, multi-grade fuel, grand theft auto and chop shops, real estate with utility bills, and wiretappable telecommunications.
+**Мета фази:** Завершити фізичне оточення світу: фізичні ключі від транспорту, різні сорти пального, викрадення авто та підпільні розбірки, нерухомість із комунальними платежами та телекомунікації з можливістю прослуховування.
 
-* \[x\] **8.1. Vehicles, Fuel Grades, and Maintenance (`entities/mod_vehicles.pwn` — Part 1)**
+* [x] **8.1. Транспорт, сорти пального та обслуговування (`entities/mod_vehicles.pwn` — Частина 1)**
 
-  * **Dependencies:** Phase 2, Phase 6.
+  * **Залежності:** Фаза 2, Фаза 6.
 
-  * **DB Tables:** `vehicles`.
+  * **Таблиці БД:** `vehicles`.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Load and spawn vehicles bound to two persistent storages (`VEHICLE_GLOVEBOX` at $5\text{–}10\text{ L}$ and `VEHICLE_TRUNK` scaling from $300\text{ L}$ up to $100+\text{ tons}$ for freight trucks and tankers).
+    * Завантажувати та спавнити транспорт із прив'язкою до двох персистентних сховищ (`VEHICLE_GLOVEBOX` об'ємом $5\text{–}10\text{ л}$ та `VEHICLE_TRUNK` від $300\text{ л}$ до $100+\text{ тонн}$ для фур і бензовозів).
 
-    * Enforce physical key verification (`item_def_id = 72`, `meta_int1 == vehicle_db_id`) for unlocking doors and starting the engine, plus key duplication.
+    * Перевіряти наявність фізичного ключа (`item_def_id = 72`, `meta_int1 == vehicle_db_id`) для відкриття дверей і запуску двигуна, а також реалізувати виготовлення дублікатів ключів.
 
-    * Implement consumption and refueling across 3 fuel grades (`REGULAR`, `DIESEL`, `JET_FUEL`) at gas stations, accounting for *The Long-Haul Trucker*'s $-15\%$ fuel burn bonus and *The Grease Monkey*'s $+10\text{ km/h}$ top speed bonus.
+    * Реалізувати витрату та заправку 3 сортів пального (`REGULAR`, `DIESEL`, `JET_FUEL`) на АЗС з урахуванням бонусу $-15\%$ витрати пального для *Далекобійника* та $+10\text{ км/год}$ до максимальної швидкості для *Автомеханіка*.
 
-    * Implement engine/body wear and field repairs using a `Mechanic's Wrench Kit`.
+    * Реалізувати знос двигуна/кузова та польовий ремонт за допомогою набору ключів механіка (`Mechanic's Wrench Kit`).
 
-  * **Definition of Done (DoD):** A vehicle engine cannot be started without its matching physical key in inventory; pumping `REGULAR` gasoline into a `DIESEL` truck stalls and damages the engine.
+  * **Критерій завершення (DoD):** Двигун авто неможливо завести без відповідного фізичного ключа в інвентарі; заливка бензину `REGULAR` у дизельну вантажівку `DIESEL` глушить і пошкоджує двигун.
 
-* \[x\] **8.2. Vehicle Theft and Underground Chop Shops (`entities/mod_vehicles.pwn` — Part 2)**
+* [x] **8.2. Викрадення транспорту та підпільні розбірки (`entities/mod_vehicles.pwn` — Частина 2)**
 
-  * **Dependencies:** `5.4`, `8.1`.
+  * **Залежності:** `5.4`, `8.1`.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Implement `/lockpick` (picking vehicle door locks checked against `LOCKPICKING` and role perks) and `/breakwindow` (smashing a window and spawning `BROKEN_GLASS` and `BLOOD_DNA` forensic evidence).
+    * Реалізувати `/lockpick` (злом замків дверей авто з перевіркою навички `LOCKPICKING` та ролевих перків) і `/breakwindow` (розбиття скла зі створенням доказів `BROKEN_GLASS` і `BLOOD_DNA`).
 
-    * Implement ignition hotwiring `/hotwire` (interactive text-dialog procedure governed by the `HOTWIRING` skill).
+    * Реалізувати замикання дротів запалювання `/hotwire` (інтерактивна процедура у текстовому діалозі, керована навичкою `HOTWIRING`).
 
-    * Implement underground chop shops (`CHOP_SHOP`): dismantling stolen vehicles into steel sheets, springs, and bearings deposited into the chop shop warehouse.
+    * Реалізувати підпільні авторозбірки (`CHOP_SHOP`): розбирання викраденого транспорту на сталеві листи, пружини й підшипники з відвантаженням на склад розбірки.
 
-  * **Definition of Done (DoD):** A player without keys can smash a vehicle window, hotwire the ignition, drive the stolen car to a chop shop, and strip it down into industrial parts.
+  * **Критерій завершення (DoD):** Гравець без ключів може розбити скло авто, завести його замиканням дротів, пригнати на розбірку та розібрати на промислові деталі.
 
-* \[x\] **8.3. Real Estate, Locks, and Municipal Utilities (`entities/mod_properties.pwn`)**
+* [x] **8.3. Нерухомість, замки та комунальні послуги (`entities/mod_properties.pwn`)**
 
-  * **Dependencies:** Phase 2, `7.1`.
+  * **Залежності:** Фаза 2, `7.1`.
 
-  * **DB Tables:** `properties`.
+  * **Таблиці БД:** `properties`.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Implement purchasing and renting residential and commercial properties (`TRAILER`, `APARTMENT`, `HOUSE`, `MANSION`, `COMMERCIAL`, `WAREHOUSE`, `GARAGE`).
+    * Реалізувати купівлю та оренду житлової й комерційної нерухомості (`TRAILER`, `APARTMENT`, `HOUSE`, `MANSION`, `COMMERCIAL`, `WAREHOUSE`, `GARAGE`).
 
-    * Bind stationary storages (`PROPERTY_STASH`), door lockpicking (`/lockpick`), and single-kick door breaching (`/kickdoor`) for *The Ex-SWAT Breacher* role.
+    * Прив'язати стаціонарні сховища (`PROPERTY_STASH`), злом дверних замків (`/lockpick`) та вибивання дверей з одного удару (`/kickdoor`) для ролі *Колишнього штурмовика SWAT*.
 
-    * Implement daily electricity and water utility billing, utility shutoff upon delinquency, and state foreclosure after prolonged non-payment.
+    * Реалізувати щоденне нарахування рахунків за електроенергію та воду, відключення комунікацій при заборгованості та державну конфіскацію при тривалій несплаті.
 
-    * Implement vehicle garages for secure off-street parking.
+    * Реалізувати гаражі для безпечного паркування транспорту.
 
-  * **Definition of Done (DoD):** Failing to pay utility bills cuts off power in the house, and exceeding the debt threshold forecloses the property back to the state.
+  * **Критерій завершення (DoD):** Несплата комунальних рахунків відключає електрику в будинку, а перевищення порогу боргу повертає нерухомість державі.
 
-* \[x\] **8.4. Telephony, Burner Phones, and Radio Interception (`systems/mod_telecom.pwn`)**
+* [x] **8.4. Телефонія, одноразові телефони та радіоперехоплення (`systems/mod_telecom.pwn`)**
 
-  * **Dependencies:** `7.2`.
+  * **Залежності:** `7.2`.
 
-  * **DB Tables:** `telecom_sims`.
+  * **Таблиці БД:** `telecom_sims`.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Implement mobile phone operation requiring an inserted SIM card (`meta_str` = phone number).
+    * Реалізувати роботу мобільного телефону за умови вставленої SIM-картки (`meta_str` = номер телефону).
 
-    * Differentiate standard SIM cards (linked to the buyer's `SSN` at purchase) from anonymous `Burner Phones` (`registered_ssn = NULL`, disposable after a call).
+    * Розмежувати звичайні SIM-картки (прив'язані до `SSN` покупця під час купівлі) та анонімні одноразові телефони `Burner Phones` (`registered_ssn = NULL`, одноразові після дзвінка).
 
-    * Implement portable transceivers (`Walkie-Talkie`) with tunable frequencies (`100.0 - 999.9 MHz`).
+    * Реалізувати портативні рації (`Walkie-Talkie`) із налаштуванням частот (`100.0 - 999.9 MHz`).
 
-    * Implement wiretapping and radio interception for **FBI** and **CIA** agents (`FLAG_WIRETAP`): placing a target number under warrant wiretap and scanning active radio frequencies.
+    * Реалізувати прослуховування та радіоперехоплення для агентів **FBI** і **CIA** (`FLAG_WIRETAP`): постановку цільового номера на прослуховування за ордером та сканування активних радіочастот.
 
-  * **Definition of Done (DoD):** Calls and SMS sent from a registered SIM card reveal the owner's SSN on FBI billing records, whereas a Burner Phone remains completely anonymous.
+  * **Критерій завершення (DoD):** Дзвінки та SMS із зареєстрованої SIM-картки розкривають SSN власника у білінгу FBI, тоді як Burner Phone залишається повністю анонімним.
 
-## Phase 9: Packet Anti-Cheat, Load Testing, and Linux DevOps
+## Фаза 9: Пакетний античит, навантажувальне тестування та Linux DevOps
 
-**Phase Goal:** Secure the server at the `Pawn.RakNet` network packet layer, validate closed-loop economic invariants under load, and prepare production Linux deployment infrastructure.
+**Мета фази:** Захистити сервер на рівні мережевих пакетів `Pawn.RakNet`, перевірити інваріанти замкненої економіки під навантаженням та підготувати продакшн-інфраструктуру Linux.
 
-* \[x\] **9.1. Network Packet Anti-Cheat via `Pawn.RakNet` (`core/mod_anticheat.pwn`)**
+* [x] **9.1. Мережевий пакетний античит через `Pawn.RakNet` (`core/mod_anticheat.pwn`)**
 
-  * **Dependencies:** All preceding phases.
+  * **Залежності:** Усі попередні фази.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Intercept incoming synchronization packets (`OnPlayerUpdate`, `IPacket:207` OnFoot, `IPacket:200` InCar, `IPacket:203` Aim):
+    * Перехоплювати вхідні пакети синхронізації (`OnPlayerUpdate`, `IPacket:207` OnFoot, `IPacket:200` InCar, `IPacket:203` Aim):
 
-      * **Anti-Weapon / Anti-Ammo Hack:** Immediate block/kick/ban upon detecting a client weapon or ammo count that does not match `gPlayerEquippedWeapon` and `ammo_count` in Layer 1.
+      * **Anti-Weapon / Anti-Ammo Hack:** Миттєве блокування/кік/бан при виявленні на клієнті зброї або кількості набоїв, що не збігається з `gPlayerEquippedWeapon` та `ammo_count` у Layer 1.
 
-      * **Anti-Teleport / AirBreak / SpeedHack:** Validate velocity vectors and coordinate deltas over $250\text{ ms}$ ticks accounting for vehicle model limits and server-authorized teleports.
+      * **Anti-Teleport / AirBreak / SpeedHack:** Перевірка векторів швидкості та дельт координат за тіки по $250\text{ мс}$ з урахуванням лімітів моделей авто та санкціонованих сервером телепортів.
 
-      * **Anti-GodMode / NOP Damage:** Enforce server-authoritative HP and Armour synchronization.
+      * **Anti-GodMode / NOP Damage:** Примусова сервер-авторитетна синхронізація HP та Armour.
 
-      * **Anti-Packet Flood:** Rate-limit `OnDialogResponse` and command execution packets.
+      * **Anti-Packet Flood:** Обмеження частоти пакетів `OnDialogResponse` та виконання команд.
 
-  * **Definition of Done (DoD):** Any attempt to spawn a weapon via cheat tools or teleport across the map is intercepted and blocked within $< 250\text{ ms}$ and logged to `audit_logs`.
+  * **Критерій завершення (DoD):** Будь-яка спроба заспавнити зброю читами або телепортуватися по карті перехоплюється та блокується за $< 250\text{ мс}$ із записом у `audit_logs`.
 
-* \[x\] **9.2. Integration and Economic Balance Testing**
+* [x] **9.2. Інтеграційне тестування та перевірка економічного балансу**
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Execute automated and manual test suites across all 25 starting roles (verifying starting capital, carry weight limits, perks, and drawbacks).
+    * Виконати автоматизовані та ручні тести для всіх 25 стартових ролей (перевірка стартового капіталу, лімітів переносимої ваги, перків і недоліків).
 
-    * Verify closed-loop Zero-Faucet economy conservation (balancing raw extraction wages, crafting consumption, and port export payouts).
+    * Перевірити збереження замкненої економіки Zero-Faucet (баланс між зарплатами видобутку, витратами крафту та експортними виплатами в портах).
 
-    * Run concurrency stress tests with 20+ players simultaneously accessing the same storage/corpse/trunk (verifying `gStorageMutex` locking).
+    * Провести стрес-тести конкурентного доступу за участі 20+ гравців, що одночасно звертаються до одного сховища/трупа/багажника (перевірка блокувань `gStorageMutex`).
 
-  * **Definition of Done (DoD):** Zero memory leaks, zero item duplication under concurrent stress testing, and a stable server tickrate.
+  * **Критерій завершення (DoD):** Нуль витоків пам'яті, нуль дюпів предметів під конкурентним стрес-тестом і стабільний тікрейт сервера.
 
-* \[x\] **9.3. Production Linux Environment Setup (DevOps)**
+* [x] **9.3. Налаштування продакшн-середовища Linux (DevOps)**
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Configure the `systemd` unit `omp-server.service` with automatic crash recovery and raised file descriptor limits (`ulimit -n 65535`).
+    * Налаштувати `systemd`-юніт `omp-server.service` з автоматичним відновленням після збоїв та збільшеним лімітом файлових дескрипторів (`ulimit -n 65535`).
 
-    * Configure a `cron` job for automated database backups every 6 hours (`mysqldump --single-transaction --quick | gzip`) with a 14-day rolling retention policy.
+    * Налаштувати завдання `cron` для автоматичного резервного копіювання БД кожні 6 годин (`mysqldump --single-transaction --quick | gzip`) із 14-денною ротацією зберігання.
 
-    * Configure log rotation for `log.txt` and `audit_logs`.
+    * Налаштувати ротацію логів для `log.txt` та `audit_logs`.
 
-  * **Definition of Done (DoD):** The server runs as a managed Linux system service with automated periodic database backups.
+  * **Критерій завершення (DoD):** Сервер працює як керований системний сервіс Linux з автоматичним періодичним резервним копіюванням бази даних.
 
-## Phase 10: Dynamic Admin System, RBAC Ranks, and Multi-Level Admin Panel
+## Фаза 10: Динамічна адмін-система, RBAC-ранги та багаторівнева адмін-панель
 
-**Phase Goal:** Replace the legacy numeric `admin_level` with a dynamic MySQL-backed RBAC system, seed a single system Root role with unrestricted authority, and implement a comprehensive 100% English admin panel (`/apanel` / `/ahelp`) for managing players, organizations, economy, inventories, vehicles, and world state — with mandatory auditing of every action.
+**Мета фази:** Замінити застарілий числовий `admin_level` на динамічну RBAC-систему у БД, створити єдину системну роль Root із необмеженими правами та реалізувати повнофункціональну адмін-панель (`/apanel` / `/ahelp`) для керування гравцями, організаціями, економікою, інвентарями, транспортом і світом — з обов'язковим аудитом кожної дії.
 
-**Phase Dependencies:** Phase 1 (`mod_audit`, `mod_database`, `mod_config`), Phase 2 (`mod_storage`, `mod_items`), Phase 3 (`mod_account`, `mod_character`, `mod_roles`, `mod_skills`), Phase 7 (`mod_organizations`, `mod_banking`), Phase 8 (`mod_vehicles`, `mod_properties`), Phase 9 (`mod_anticheat`), `0.3` (DB schema).
+**Залежності фази:** Фаза 1 (`mod_audit`, `mod_database`, `mod_config`), Фаза 2 (`mod_storage`, `mod_items`), Фаза 3 (`mod_account`, `mod_character`, `mod_roles`, `mod_skills`), Фаза 7 (`mod_organizations`, `mod_banking`), Фаза 8 (`mod_vehicles`, `mod_properties`), Фаза 9 (`mod_anticheat`), `0.3` (схема БД).
 
-* \[x\] **10.1. Database Schema, RBAC Core, and System Root Role (`sql/003_admin_rbac.sql`, `systems/mod_admin.pwn`)**
+* [x] **10.1. Схема БД, ядро RBAC та системна роль Root (`sql/003_admin_rbac.sql`, `systems/mod_admin.pwn`)**
 
-  * **Dependencies:** `0.3`, `1.2`, `1.4`, Phase 3.
+  * **Залежності:** `0.3`, `1.2`, `1.4`, Фаза 3.
 
-  * **Files:** `sql/003_admin_rbac.sql`, `systems/mod_admin.pwn`.
+  * **Файли:** `sql/003_admin_rbac.sql`, `systems/mod_admin.pwn`.
 
-  * **DB Tables:** `admin_roles`, `admin_role_permissions`, `admin_punishments`, `accounts.admin_role_id`, extended `audit_logs` (`admin_account_id`, `target_account_id`, `target_char_id`).
+  * **Таблиці БД:** `admin_roles`, `admin_role_permissions`, `admin_punishments`, `accounts.admin_role_id`, розширена `audit_logs` (`admin_account_id`, `target_account_id`, `target_char_id`).
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Implement the administrative DDL from Section 2.7 of `TECH_CONTEXT.MD`: `admin_roles` (`name`, `level`, `is_root`, `is_system`, `permissions_mask`, `chat_color_hex`), `admin_role_permissions` (string `permission_key` + `is_allowed`), and `admin_punishments` (mute, warn, demorgan / admin jail, temporary/permanent ban).
+    * Реалізувати адміністративний DDL із Розділу 2.7 `TECH_CONTEXT.MD`: `admin_roles` (`name`, `level`, `is_root`, `is_system`, `permissions_mask`, `chat_color_hex`), `admin_role_permissions` (рядковий `permission_key` + `is_allowed`) та `admin_punishments` (мут, варн, деморган / адмін-в'язниця, тимчасовий/перманентний бан).
 
-    * In `sql/003_admin_rbac.sql`, seed **exactly one** system role — `Root Administrator` (`level = 100`, `is_root = 1`, `is_system = 1`, full permission bitmask). Prohibit creating additional Root roles at both the API and DB validation layers.
+    * У `sql/003_admin_rbac.sql` створити **рівно одну** системну роль — `Root Administrator` (`level = 100`, `is_root = 1`, `is_system = 1`, повна бітова маска прав). Заборонити створення додаткових Root-ролей як на рівні API, так і на рівні валідації БД.
 
-    * Implement in `systems/mod_admin.pwn` the RAM pools `sAdminRoles[MAX_ADMIN_ROLES]` and `sAdminRolePerms[MAX_ADMIN_ROLES][MAX_ADMIN_PERMISSIONS]`, per-player role caches, and the `E_ADMIN_PERM` enumeration covering all permission categories.
+    * Реалізувати у `systems/mod_admin.pwn` RAM-пули `sAdminRoles[MAX_ADMIN_ROLES]` та `sAdminRolePerms[MAX_ADMIN_ROLES][MAX_ADMIN_PERMISSIONS]`, кеш ролей гравців і перелік `E_ADMIN_PERM`, що охоплює всі категорії прав.
 
-    * Implement the public API: `Admin_LoadRoles`, `Admin_IsRoot`, `Admin_HasPermission`, `Admin_GetRoleName`, `Admin_GetRoleLevel`, `Admin_AssignRole`, `Admin_RemoveRole`, `Admin_CreateRole`, `Admin_DeleteRole`, `Admin_SetRolePermission`, `Admin_Punish`, `Admin_Audit`.
+    * Реалізувати публічний API: `Admin_LoadRoles`, `Admin_IsRoot`, `Admin_HasPermission`, `Admin_GetRoleName`, `Admin_GetRoleLevel`, `Admin_AssignRole`, `Admin_RemoveRole`, `Admin_CreateRole`, `Admin_DeleteRole`, `Admin_SetRolePermission`, `Admin_Punish`, `Admin_Audit`.
 
-    * Ban `admin_level >= X` checks in business logic; keep `accounts.admin_level` strictly as a legacy column with zero impact on authorization. The only RBAC bypass is `is_root = 1` inside `Admin_HasPermission`.
+    * Заборонити перевірки `admin_level >= X` у бізнес-логіці; залишити `accounts.admin_level` суворо як legacy-колонку без впливу на авторизацію. Єдиний обхід RBAC — `is_root = 1` усередині `Admin_HasPermission`.
 
-    * Load roles via blocking `mysql_query` exclusively in `OnGameModeInit`; execute all staff and permission mutations asynchronously via `mysql_tquery` with `gPlayerSessionToken` validation and target re-verification.
+    * Завантажувати ролі синхронно лише в `OnGameModeInit`; виконувати всі мутації персоналу й прав асинхронно з валідацією `gPlayerSessionToken` та повторною перевіркою цілі.
 
-  * **Definition of Done (DoD):** A clean database contains only the `Root Administrator` role; an account with `is_root = 1` passes every permission check while an account without a role is denied; creating a custom role, granting it a single permission, and assigning it to an offline account persists in MySQL across server restarts.
+  * **Критерій завершення (DoD):** Чиста БД містить лише роль `Root Administrator`; акаунт із `is_root = 1` проходить кожну перевірку прав, тоді як акаунту без ролі доступ заборонено; створення кастомної ролі, надання їй одного права та призначення офлайн-акаунту зберігається у БД після перезапуску сервера.
 
-* \[x\] **10.2. Multi-Level Dialog / TUI-Style Admin Panel `/apanel` (`ui/mod_admin_panel.pwn`)**
+* [x] **10.2. Багаторівнева діалогова / TUI-адмін-панель `/apanel` (`ui/mod_admin_panel.pwn`)**
 
-  * **Dependencies:** `10.1`, Phase 4 (`mod_dialogs`, `mod_commands`).
+  * **Залежності:** `10.1`, Фаза 4 (`mod_dialogs`, `mod_commands`).
 
-  * **DB Tables:** `admin_roles`, `admin_role_permissions`, `admin_punishments`, `audit_logs`.
+  * **Таблиці БД:** `admin_roles`, `admin_role_permissions`, `admin_punishments`, `audit_logs`.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Implement `/apanel` (main dashboard) and `/ahelp` (command and permission reference for the caller's current role) via `Pawn.CMD`; all titles, menu items, buttons, and notifications must be strictly in idiomatic English encoded in `Windows-1251`.
+    * Реалізувати `/apanel` (головна панель) та `/ahelp` (довідник команд і прав для поточної ролі адміністратора) через `Pawn.CMD`; усі заголовки, пункти меню, кнопки та сповіщення мають бути оформлені грамотною мовою в кодуванні `Windows-1251`.
 
-    * Build multi-level navigation: Main Menu $\rightarrow$ Categories (*Players*, *Organizations & Statuses*, *Economy*, *Inventory & Assets*, *Vehicles*, *World & Server*, *Roles & Staff*, *Audit & Anti-Cheat*) $\rightarrow$ Target Lists $\rightarrow$ Action Card $\rightarrow$ Confirmation. Store a server-side mapping `sPlayerAdminDialogMap[playerid][listitem]` for every page, never trusting raw client `listitem` indices.
+    * Побудувати багаторівневу навігацію: Головне меню $\rightarrow$ Категорії (*Гравці*, *Організації та статуси*, *Економіка*, *Інвентар та активи*, *Транспорт*, *Світ і сервер*, *Ролі та персонал*, *Аудит і античит*) $\rightarrow$ Списки цілей $\rightarrow$ Картка дії $\rightarrow$ Підтвердження. Зберігати серверний мапінг `sPlayerAdminDialogMap[playerid][listitem]` для кожної сторінки, ніколи не довіряючи сирим індексам `listitem` із клієнта.
 
-    * Implement the in-game role editor (restricted to Root / `MANAGE_ADMINS` / `MANAGE_ROLES`): creating, renaming, changing `level`, and deleting custom roles, toggling category permissions via checkboxes, and viewing/modifying online and offline administrative staff.
+    * Реалізувати внутрішньоігровий редактор ролей (обмежений Root / `MANAGE_ADMINS` / `MANAGE_ROLES`): створення, перейменування, зміна `level` та видалення кастомних ролей, перемикання категорій прав чекбоксами, перегляд і зміна онлайн/офлайн адміністрації.
 
-    * Implement target search by ID, RP name, account username, and faction, paginated list views (`sPlayerApanelPage`), dialog anti-flood cooldowns (`300–500 ms`), and clean `Y_HOOKS_CONTINUE_RETURN_1` returns in `OnDialogResponse`.
+    * Реалізувати пошук цілі за ID, RP-іменем, логіном акаунта та фракцією, посторінковий перегляд списків (`sPlayerApanelPage`), антифлуд-кулдауни діалогів (`300–500 мс`) і коректне повернення `Y_HOOKS_CONTINUE_RETURN_1` у `OnDialogResponse`.
 
-    * Display the caller's active role title, `level`, and granted permissions in the `/apanel` header; hide or lock unauthorized items with an `"Insufficient permissions"` notice.
+    * Відображати активну роль, `level` та надані права адміністратора в шапці `/apanel`; приховувати або блокувати недоступні пункти повідомленням про недостатність прав.
 
-  * **Definition of Done (DoD):** A player without an admin role cannot open `/apanel`; a role with `ADMIN_PANEL_ACCESS` accesses only its permitted categories; Root can create a new role, configure its permission matrix, and appoint an administrator entirely through in-game dialogs without editing code.
+  * **Критерій завершення (DoD):** Гравець без адмін-ролі не може відкрити `/apanel`; роль із `ADMIN_PANEL_ACCESS` бачить лише дозволені категорії; Root може створити нову роль, налаштувати матрицю прав і призначити адміністратора повністю через ігрові діалоги без редагування коду.
 
-* \[x\] **10.3. Player, Faction, Inventory, and Vehicle Management Tools**
+* [x] **10.3. Інструменти керування гравцями, фракціями, інвентарем і транспортом**
 
-  * **Dependencies:** `10.1`, `10.2`, Phase 2, Phase 3, Phase 7, Phase 8.
+  * **Залежності:** `10.1`, `10.2`, Фаза 2, Фаза 3, Фаза 7, Фаза 8.
 
-  * **DB Tables:** `accounts`, `characters`, `character_skills`, `organizations`, `organization_ranks`, `storages`, `storage_items`, `vehicles`, `properties`, `bank_accounts`, `audit_logs`.
+  * **Таблиці БД:** `accounts`, `characters`, `character_skills`, `organizations`, `organization_ranks`, `storages`, `storage_items`, `vehicles`, `properties`, `bank_accounts`, `audit_logs`.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * **Players:** `/goto`, `/gethere`, `/freeze`, `/unfreeze`, `/slap`, `/setstat` (HP, Armour, hunger, thirst, stamina, stress), `/setskin`, `/kick`, `/quietkick`, `/mute`, `/warn`, `/jail` (admin jail / demorgan), `/setwanted`, `/skills`, `/setlicenses`, `/setlevel`, `/setexp`, `/setstatus`, `/setcash`, `/setbank`, `/cleardebt`, `/setdebt`.
+    * **Гравці:** `/goto`, `/gethere`, `/freeze`, `/unfreeze`, `/slap`, `/setstat` (HP, Armour, голод, спрага, витривалість, стрес), `/setskin`, `/kick`, `/quietkick`, `/mute`, `/warn`, `/jail` (адмін-в'язниця / деморган), `/setwanted`, `/skills`, `/setlicenses`, `/setlevel`, `/setexp`, `/setstatus`, `/setcash`, `/setbank`, `/cleardebt`, `/setdebt`.
 
-    * **Organizations:** `/setleader` and `/setfrac` — assigning oneself or any player to any of the 21 permanent factions (or dynamic organizations) at any rank gated by `ORG_SET_LEADER` / `ORG_SET_MEMBER` and updating `characters.org_id` / `org_rank_id`; managing organization ranks via `ORG_MANAGE_RANKS`.
+    * **Організації:** `/setleader` та `/setfrac` — призначення себе або будь-якого гравця у будь-яку з 21 постійних фракцій (або динамічних організацій) на будь-який ранг із перевіркою `ORG_SET_LEADER` / `ORG_SET_MEMBER` та оновленням `characters.org_id` / `org_rank_id`; керування рангами організацій через `ORG_MANAGE_RANKS`.
 
-    * **Inventory & Assets:** Inspecting and editing any player's inventory, vehicle trunk, glovebox, faction vault, or enterprise warehouse; `/giveitem` for any of the **91+ items** (`item_def_id` `1..91+`) with custom quantity, durability, loaded ammo, and `meta_int1` / `meta_int2` / `meta_str`; clearing inventories; granting/revoking properties and enterprises. All storage mutations must execute exclusively through `Storage_GiveItem` / `Storage_TransferItem` / `Storage_RemoveItem` while holding `gStorageMutex`.
+    * **Інвентар та активи:** Перегляд і редагування інвентарю будь-якого гравця, багажника, бардачка, сейфу фракції або складу підприємства; `/giveitem` для будь-якого з **91+ предметів** (`item_def_id` `1..91+`) із заданням кількості, міцності, заряджених набоїв і `meta_int1` / `meta_int2` / `meta_str`; очищення інвентарів; видача/вилучення нерухомості та підприємств. Усі мутації сховищ виконуються виключно через `Storage_GiveItem` / `Storage_TransferItem` / `Storage_RemoveItem` із захопленням `gStorageMutex`.
 
-    * **Vehicles:** Spawning temporary or persistent vehicles by model/ID, issuing physical keys (`item_def_id = 72`, `meta_int1 = vehicle_db_id`), refueling, repairing, flipping, teleporting vehicles to oneself or oneself into a vehicle, deleting and respawning vehicles — all guarded by `VEH_*` permissions and logged to `audit_logs`.
+    * **Транспорт:** Спавн тимчасового або постійного транспорту за моделлю/ID, видача фізичних ключів (`item_def_id = 72`, `meta_int1 = vehicle_db_id`), заправка, ремонт, перевертання, телепортація транспорту до себе або себе в транспорт, видалення й респавн авто — усе під захистом прав `VEH_*` і з записом у `audit_logs`.
 
-    * **World & Server:** Teleporting by coordinates/waypoint/interior/virtual world, changing weather and world time, broadcasting global announcements `/ao`, browsing audit and anti-cheat logs, and triggering an emergency synchronous DB save (`/asave`).
+    * **Світ і сервер:** Телепортація за координатами/міткою/інтер'єром/віртуальним світом, зміна погоди й ігрового часу, глобальні оголошення `/ao`, перегляд логів аудиту й античиту, а також аварійне синхронне збереження БД (`/asave`).
 
-    * Every operation must verify its specific permission key via `Admin_HasPermission` and invoke `Admin_Audit` recording `admin_id`, `target_id`, action type, and parameters (amounts, `item_def_id`, quantity, and outcome).
+    * Кожна операція перевіряє свій ключ права через `Admin_HasPermission` та викликає `Admin_Audit` із фіксацією `admin_id`, `target_id`, типу дії та параметрів (суми, `item_def_id`, кількість, результат).
 
-  * **Definition of Done (DoD):** An administrator with `INV_GIVE_ITEM` spawns an item into a trunk and sees the corresponding entry in `audit_logs`; an administrator lacking `ORG_SET_LEADER` is denied; granting cash or items never causes duplication bugs or bypasses audit logging.
+  * **Критерій завершення (DoD):** Адміністратор із правом `INV_GIVE_ITEM` видає предмет у багажник і бачить відповідний запис у `audit_logs`; адміністратору без `ORG_SET_LEADER` доступ заблоковано; видача готівки чи предметів ніколи не створює дюпів і не обходить аудит.
 
-* \[x\] **10.4. Spectator Mode `/sp`, Punishments/Bans, and Full Action Auditing**
+* [x] **10.4. Режим спостереження `/sp`, покарання/бани та повний аудит дій**
 
-  * **Dependencies:** `10.1`, `10.2`, `10.3`, Phase 9 (`mod_anticheat`).
+  * **Залежності:** `10.1`, `10.2`, `10.3`, Фаза 9 (`mod_anticheat`).
 
-  * **DB Tables:** `admin_punishments`, `accounts` (`is_banned`, `ban_reason`, `ban_expires_at`, `last_ip`, `last_hwid`), `characters` (`jail_seconds_left`, `jail_type`, `wanted_level`), `audit_logs`.
+  * **Таблиці БД:** `admin_punishments`, `accounts` (`is_banned`, `ban_reason`, `ban_expires_at`, `last_ip`, `last_hwid`), `characters` (`jail_seconds_left`, `jail_type`, `wanted_level`), `audit_logs`.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Implement `/sp [id]` — spectator mode using `PlayerSpectatePlayer`, tracking `sPlayerSpectateTarget`, safe camera restoration on exit, and a real-time spectator HUD displaying the target's name, ID, HP, armour, ping, vehicle, coordinates, interior, virtual world, and quick-action buttons (freeze, slap, kick, ban, heal).
+    * Реалізувати `/sp [id]` — режим спостереження через `PlayerSpectatePlayer` із відстеженням `sPlayerSpectateTarget`, безпечним відновленням камери при виході та HUD спостерігача у реальному часі (ім'я цілі, ID, HP, броня, пінг, транспорт, координати, інтер'єр, віртуальний світ і кнопки швидких дій: заморозка, слап, кік, бан, лікування).
 
-    * Implement temporary and permanent online and offline bans by username, IP, and HWID: writing to `accounts`, `admin_punishments`, and `audit_logs`; unbanning (`/unban`) guarded by `PLAYER_UNBAN`; silent kicking without public chat broadcasts.
+    * Реалізувати тимчасові та перманентні онлайн- і офлайн-бани за нікнеймом, IP та HWID із записом у `accounts`, `admin_punishments` і `audit_logs`; розбан (`/unban`) із перевіркою `PLAYER_UNBAN`; тихий кік без публічного оголошення в чат.
 
-    * Implement mutes, warns, and admin jail (demorgan) with TTL countdowns and automatic expiration in `Tick_Second`; all active punishments appear under `/apanel` $\rightarrow$ *Audit & Anti-Cheat* and can be revoked by authorized roles.
+    * Реалізувати мути, варни та адмін-в'язницю (деморган) із відліком TTL та автоматичним зняттям у `Tick_Second`; усі активні покарання відображаються у `/apanel` $\rightarrow$ *Аудит і античит* і можуть бути достроково зняті уповноваженими ролями.
 
-    * Implement in-game browsing of audit and anti-cheat logs filtered by administrator, target, action type, and timestamp, with pagination and SQL-injection-safe output.
+    * Реалізувати внутрішньоігровий перегляд логів аудиту та античиту з фільтрацією за адміністратором, ціллю, типом дії та часом, із пагінацією та захистом від SQL-ін'єкцій.
 
-    * Guarantee that every privileged action (including access denials) writes an immutable record to `audit_logs`; restrict `/asave` exclusively to roles with `SERVER_SAVE`.
+    * Гарантувати запис незмінного логу в `audit_logs` для кожної привілейованої дії (включно з відмовами у доступі); обмежити `/asave` виключно ролями з `SERVER_SAVE`.
 
-  * **Definition of Done (DoD):** `/sp` displays live HP, ping, and vehicle telemetry for the target and exits cleanly without camera lockups; offline HWID bans block connection attempts; mutes expire automatically on TTL; every admin action is traceable in `audit_logs`.
+  * **Критерій завершення (DoD):** `/sp` відображає живі HP, пінг і телеметрію транспорту цілі та чисто виходить без зависання камери; офлайн HWID-бани блокують спроби входу; мути автоматично знімаються по TTL; кожна дія адміністратора відстежується в `audit_logs`.
 
-## Phase 11: Docker Containerization, Multi-Stage Build, `.env` Configuration, and Docker Compose
+## Фаза 11: Docker-контейнеризація, Multi-Stage збірка, конфігурація `.env` та Docker Compose
 
-**Phase Goal:** Transition the build and deployment pipeline of **SAN ANDREAS RP** into a fully reproducible containerized workflow featuring a two-stage (`Multi-Stage`) `main.amx` build, an isolated `Docker Compose` network (`open.mp` + `MariaDB 10.11`), dynamic `.env` configuration with zero hardcoded secrets, and persistent `Docker Volumes`.
+**Мета фази:** Перевести пайплайн збірки та розгортання **SAN ANDREAS RP** на повністю відтворюваний контейнеризований процес із двоступеневою (`Multi-Stage`) збіркою `main.amx`, ізольованою мережею `Docker Compose`, динамічною конфігурацією `.env` без захардкоджених секретів і персистентними `Docker Volumes`.
 
-**Phase Dependencies:** Phase 0 (`config.json`, `build.sh`, `sql/001_schema.sql`, `sql/002_seed_data.sql`), Phase 1 (`core/mod_database.pwn`), Phase 9 (`deploy/`), Phase 10 (`sql/003_admin_rbac.sql`).
+**Залежності фази:** Фаза 0 (`config.json`, `build.sh`, `sql/001_schema.sql`, `sql/002_seed_data.sql`), Фаза 1 (`core/mod_database.pwn`), Фаза 9 (`deploy/`), Фаза 10 (`sql/003_admin_rbac.sql`).
 
-* \[x\] **11.1. Multi-Stage `Dockerfile`, `.dockerignore`, and `docker-entrypoint.sh`**
+* [x] **11.1. Multi-Stage `Dockerfile`, `.dockerignore` та `docker-entrypoint.sh`**
 
-  * **Dependencies:** `0.1`, `0.2`, `9.3`.
+  * **Залежності:** `0.1`, `0.2`, `9.3`.
 
-  * **Files:** `Dockerfile`, `.dockerignore`, `docker-entrypoint.sh`.
+  * **Файли:** `Dockerfile`, `.dockerignore`, `docker-entrypoint.sh`.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Implement the **`builder`** stage (`debian:bookworm-slim` + `i386` runtime): copy `qawno/`, `build.sh`, and `gamemodes/`, verify `Windows-1251 (CP1251)` encoding without UTF-8 BOM, and compile `gamemodes/main.pwn` $\rightarrow$ `gamemodes/main.amx` with flags `-O2 -d1` (failing the image build on any compiler `warning` or `error`).
+    * Реалізувати стадію **`builder`** (`debian:bookworm-slim` + `i386` runtime): скопіювати `qawno/`, `build.sh` і `gamemodes/`, перевірити кодування `Windows-1251 (CP1251)` без UTF-8 BOM і скомпілювати `gamemodes/main.pwn` $\rightarrow$ `gamemodes/main.amx` із прапорцями `-O2 -d1` (зриваючи збірку образу при будь-якому `warning` або `error` компілятора).
 
-    * Implement the minimal **`runtime`** stage (`debian:bookworm-slim` with 32-bit libraries `libc6:i386`, `libstdc++6:i386`, `libgcc-s1:i386`, `libatomic1:i386`, `libmariadb3:i386`, `libssl3:i386`, plus `jq` and `mariadb-client`), copying **only** `omp-server`, `log-core.so`, `components/`, `plugins/`, `models/`, `scriptfiles/`, `config.json`, and the compiled `gamemodes/main.amx` — excluding all `.pwn` source files and the compiler.
+    * Реалізувати мінімальну стадію **`runtime`** (`debian:bookworm-slim` із 32-бітними бібліотеками `libc6:i386`, `libstdc++6:i386`, `libgcc-s1:i386`, `libatomic1:i386`, `libmariadb3:i386`, `libssl3:i386`, а також `jq` і `mariadb-client`), копіюючи **лише** `omp-server`, `log-core.so`, `components/`, `plugins/`, `models/`, `scriptfiles/`, `config.json` і скомпільований `gamemodes/main.amx` — без вихідних `.pwn` файлів і компілятора.
 
-    * Configure the `runtime` container to run as an unprivileged user `ompuser` (`UID 1000`, `GID 1000`).
+    * Налаштувати запуск `runtime`-контейнера від непривілейованого користувача `ompuser` (`UID 1000`, `GID 1000`).
 
-    * Implement `docker-entrypoint.sh` (`set -euo pipefail`): inject `OMP_*` environment variables into `config.json` via `jq`, generate `scriptfiles/mysql.ini` and `./mysql.ini` (`chmod 0600`), wait for database readiness (`mysqladmin ping` / `mariadb-admin ping`), and hand over execution via `exec ./omp-server` (PID 1).
+    * Реалізувати `docker-entrypoint.sh` (`set -euo pipefail`): підставляти змінні середовища `OMP_*` у `config.json` через `jq`, генерувати `scriptfiles/mysql.ini` та `./mysql.ini` (`chmod 0600`), чекати готовності БД (`mysqladmin ping` / `mariadb-admin ping`) і передавати керування через `exec ./omp-server` (PID 1).
 
-  * **Definition of Done (DoD):** The image builds cleanly via `docker build`, the final runtime layer contains zero `.pwn` files or `qawno/`, and `omp-server` launches under `ompuser` with dynamically generated `config.json` and `mysql.ini`.
+  * **Критерій завершення (DoD):** Образ чисто збирається через `docker build`, фінальний `runtime`-шар не містить `.pwn` файлів і `qawno/`, а `omp-server` запускається під `ompuser` із динамічно згенерованими `config.json` і `mysql.ini`.
 
-* \[x\] **11.2. `docker-compose.yml` Orchestration, MariaDB 10.11, and Persistent Volumes**
+* [x] **11.2. Оркестрація `docker-compose.yml`, MariaDB 10.11 та персистентні томи**
 
-  * **Dependencies:** `0.3`, `0.4`, `10.1`, `11.1`.
+  * **Залежності:** `0.3`, `0.4`, `10.1`, `11.1`.
 
-  * **Files:** `docker-compose.yml`.
+  * **Файли:** `docker-compose.yml`.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Define the `db` (`mariadb:10.11`, `--character-set-server=utf8mb4`, `--collation-server=utf8mb4_unicode_ci`) and `omp-server` services connected over an internal isolated bridge network `sar_network` (`sar_net`) without exposing port `3306` to the host machine.
+    * Визначити сервіси `db` (`mariadb:10.11`, `--character-set-server=utf8mb4`, `--collation-server=utf8mb4_unicode_ci`) та `omp-server`, з'єднані через внутрішню ізольовану bridge-мережу `sar_network` (`sar_net`) без прокидання порту `3306` на хост-машину.
 
-    * Configure a `healthcheck` on `db` (`mariadb-admin ping`), `depends_on: db: condition: service_healthy` on `omp-server`, `restart: unless-stopped`, `ulimits` (`nofile: 65535`), and port mappings `${OMP_PORT:-7777}:7777/udp` and `${OMP_PORT:-7777}:7777/tcp`.
+    * Налаштувати `healthcheck` на `db` (`mariadb-admin ping`), `depends_on: db: condition: service_healthy` на `omp-server`, `restart: unless-stopped`, `ulimits` (`nofile: 65535`) і прокидання портів `${OMP_PORT:-7777}:7777/udp` та `${OMP_PORT:-7777}:7777/tcp`.
 
-    * Mount the named volume `sar_mysql_data:/var/lib/mysql`, automatic schema and seed initialization scripts in `/docker-entrypoint-initdb.d/` (`001_schema.sql`, `002_seed_data.sql`, `003_admin_rbac.sql`, `004_english_localization_update.sql` in `:ro` mode), and persistent bind mounts `./scriptfiles:/opt/omp-server/scriptfiles`, `./logs:/opt/omp-server/logs`, and `./backups:/backups`.
+    * Підмонтувати іменований том `sar_mysql_data:/var/lib/mysql`, скрипти автоініціалізації схеми й початкових даних у `/docker-entrypoint-initdb.d/` (`001_schema.sql`, `002_seed_data.sql`, `003_admin_rbac.sql`, `004_english_localization_update.sql` у режимі `:ro`) та персистентні bind-монтування `./scriptfiles:/opt/omp-server/scriptfiles`, `./logs:/opt/omp-server/logs` і `./backups:/backups`.
 
-  * **Definition of Done (DoD):** `docker compose config --quiet` validates with zero errors; on first launch against an empty volume, MariaDB automatically initializes all 25 tables, 91+ item definitions, 21 permanent factions, and the `Root Administrator` role.
+  * **Критерій завершення (DoD):** `docker compose config --quiet` проходить валідацію без помилок; при першому запуску на порожньому томі MariaDB автоматично ініціалізує всі 25 таблиць, 91+ визначень предметів, 21 постійну фракцію та роль `Root Administrator`.
 
-* \[x\] **11.3. Environment Configuration via `.env` and `mod_database.pwn` Integration**
+* [x] **11.3. Конфігурація середовища через `.env` та інтеграція `mod_database.pwn`**
 
-  * **Dependencies:** `1.3`, `11.1`, `11.2`.
+  * **Залежності:** `1.3`, `11.1`, `11.2`.
 
-  * **Files:** `.env.example`, `.gitignore`, `gamemodes/modules/core/mod_database.pwn`.
+  * **Файли:** `.env.example`, `.gitignore`, `gamemodes/modules/core/mod_database.pwn`.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Create a comprehensive `.env.example` template documenting all DBMS variables (`MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_ROOT_PASSWORD`, `MYSQL_CHARSET=cp1251`, `MYSQL_POOL_SIZE=12`), `open.mp` server variables (`OMP_SERVER_NAME`, `OMP_LANGUAGE`, `OMP_MAX_PLAYERS`, `OMP_PORT`, `OMP_RCON_ENABLE`, `OMP_RCON_PASSWORD`), and backup settings (`SARP_BACKUP_DIR`, `SARP_BACKUP_RETENTION_DAYS`).
+    * Створити вичерпний шаблон `.env.example` із документацією всіх змінних СУБД (`MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_ROOT_PASSWORD`, `MYSQL_CHARSET=cp1251`, `MYSQL_POOL_SIZE=12`), змінних сервера `open.mp` (`OMP_SERVER_NAME`, `OMP_LANGUAGE`, `OMP_MAX_PLAYERS`, `OMP_PORT`, `OMP_RCON_ENABLE`, `OMP_RCON_PASSWORD`) і параметрів бекапів (`SARP_BACKUP_DIR`, `SARP_BACKUP_RETENTION_DAYS`).
 
-    * Ensure `.env`, `.env.*` (except `!.env.example`), `mysql.ini`, `scriptfiles/mysql.ini`, `*.amx`, `logs/`, and `backups/` are excluded in `.gitignore`.
+    * Переконатися, що `.env`, `.env.*` (окрім `!.env.example`), `mysql.ini`, `scriptfiles/mysql.ini`, `*.amx`, `logs/` та `backups/` виключені в `.gitignore`.
 
-    * Update `gamemodes/modules/core/mod_database.pwn` to load `mysql.ini` via `mysql_connect_file("mysql.ini")` and the `Internal_LoadDbConfigFromIni` parser (including `pool_size` / `MYSQL_POOL_SIZE`) with a fallback to `mysql_connect`, preserving the mandatory `mysql_set_charset("cp1251", gMySQL)` call and 12-thread asynchronous pool.
+    * Оновити `gamemodes/modules/core/mod_database.pwn` для завантаження `mysql.ini` через `mysql_connect_file("mysql.ini")` і парсер `Internal_LoadDbConfigFromIni` (включно з `pool_size` / `MYSQL_POOL_SIZE`) із резервним підключенням `mysql_connect`, зберігаючи обов'язковий виклик `mysql_set_charset("cp1251", gMySQL)` і 12-потоковий асинхронний пул.
 
-  * **Definition of Done (DoD):** Zero hardcoded production secrets exist in the repository; `mod_database.pwn` compiles in `CP1251` with `0 errors, 0 warnings` and connects to MySQL using parameters injected from `.env` / `mysql.ini`.
+  * **Критерій завершення (DoD):** У репозиторії немає жодних захардкоджених продакшн-секретів; `mod_database.pwn` компілюється у `CP1251` з `0 errors, 0 warnings` і підключається до БД за параметрами з `.env` / `mysql.ini`.
 
-* \[x\] **11.4. CI/CD Build and Container Verification Pipeline (`.github/workflows/ci.yml`)**
+* [x] **11.4. CI/CD пайплайн збірки та перевірки контейнерів (`.github/workflows/ci.yml`)**
 
-  * **Dependencies:** `11.1`, `11.2`, `11.3`.
+  * **Залежності:** `11.1`, `11.2`, `11.3`.
 
-  * **Files:** `.github/workflows/ci.yml`.
+  * **Файли:** `.github/workflows/ci.yml`.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Configure an automated GitHub Actions workflow triggered on `push` and `pull_request`: verify `CP1251` source encoding, compile via `./build.sh` (`0 warnings`), apply `sql/001..004_*.sql` against a `mariadb:10.11` service container, validate `docker compose config --quiet`, and test-build both `builder` and `runtime` Docker stages.
+    * Налаштувати автоматичний GitHub Actions workflow на події `push` і `pull_request`: перевірка кодування `CP1251`, компіляція через `./build.sh` (`0 warnings`), застосування `sql/001..004_*.sql` у сервісному контейнері `mariadb:10.11`, валідація `docker compose config --quiet` та тестова збірка обох Docker-стадій (`builder` і `runtime`).
 
-  * **Definition of Done (DoD):** Any `CP1251` encoding violation, SQL schema error, or broken `Dockerfile` / `docker-compose.yml` is automatically caught and blocked by CI.
+  * **Критерій завершення (DoD):** Будь-яке порушення кодування `CP1251`, помилка SQL-схеми або зламаний `Dockerfile` / `docker-compose.yml` автоматично перехоплюється та блокується CI.
 
-## Phase 12: Unified Interaction System (Command-First UX), Context Menu `/act` (`Y`), Inventory `/inv` (`N`), Main Menu `/mm`, Command Codex `/help`, and Reports `/report`
+## Фаза 12: Єдина система взаємодії (Command-First UX), контекстне меню `/act` (`Y`), інвентар `/inv` (`N`), головне меню `/mm`, довідник команд `/help` та репорти `/report`
 
-**Phase Goal:** Implement the **Command-First & Keybind-Wrapper** architecture (100% feature parity between PC and Android/iOS mobile clients), bind hardware shortcut keys (`Y` $\rightarrow$ `/act`, `N` $\rightarrow$ `/inv`, `H`/`LALT` $\rightarrow$ `/mm`), and build the intelligent $3.0\text{ m}$ contextual environment scanner `/act`, the character main menu `/mm`, the multi-page command codex `/help`, the `/gps` navigator, `/settings` with `bcrypt` password changing, and the `/report` ticket queue integrated into `/apanel`.
+**Мета фази:** Реалізувати архітектуру **Command-First & Keybind-Wrapper** (100% паритет функціоналу між ПК та мобільними клієнтами Android/iOS), прив'язати апаратні гарячі клавіші (`Y` $\rightarrow$ `/act`, `N` $\rightarrow$ `/inv`, `H`/`LALT` $\rightarrow$ `/mm`) і побудувати інтелектуальний контекстний сканер оточення радіусом $3.0\text{ м}$ `/act`, головне меню персонажа `/mm`, багатосторінковий довідник команд `/help`, навігатор `/gps`, налаштування `/settings` зі зміною пароля через `bcrypt` та чергу звернень `/report`, інтегровану в `/apanel`.
 
-**Phase Dependencies:** Phase 1 (`mod_config`, `mod_utils`, `mod_audit`), Phase 2 (`mod_items`, `mod_storage`), Phase 3 (`mod_account`, `mod_character`, `mod_roles`, `mod_skills`), Phase 4 (`mod_survival`, `mod_hud`, `mod_dialogs`, `mod_commands`), Phases 5–8 (`mod_medical`, `mod_forensics`, `mod_crafting`, `mod_economy`, `mod_ports`, `mod_logistics`, `mod_banking`, `mod_organizations`, `mod_justice`, `mod_vehicles`, `mod_properties`, `mod_telecom`), Phase 10 (`mod_admin`, `mod_admin_panel`).
+**Залежності фази:** Фаза 1 (`mod_config`, `mod_utils`, `mod_audit`), Фаза 2 (`mod_items`, `mod_storage`), Фаза 3 (`mod_account`, `mod_character`, `mod_roles`, `mod_skills`), Фаза 4 (`mod_survival`, `mod_hud`, `mod_dialogs`, `mod_commands`), Фази 5–8 (`mod_medical`, `mod_forensics`, `mod_crafting`, `mod_economy`, `mod_ports`, `mod_logistics`, `mod_banking`, `mod_organizations`, `mod_justice`, `mod_vehicles`, `mod_properties`, `mod_telecom`), Фаза 10 (`mod_admin`, `mod_admin_panel`).
 
-* \[x\] **12.1. Command-First Audit Across All Modules and Unified Keybindings (`Y` / `N` / `H` / `LALT`)**
+* [x] **12.1. Аудит Command-First по всіх модулях та єдині гарячі клавіші (`Y` / `N` / `H` / `LALT`)**
 
-  * **Dependencies:** Phases 2–10.
+  * **Залежності:** Фази 2–10.
 
-  * **Files:** `ui/mod_commands.pwn`, `ui/mod_dialogs.pwn`, `entities/mod_vehicles.pwn`, `entities/mod_properties.pwn`, `entities/mod_account.pwn`, `entities/mod_character.pwn`.
+  * **Файли:** `ui/mod_commands.pwn`, `ui/mod_dialogs.pwn`, `entities/mod_vehicles.pwn`, `entities/mod_properties.pwn`, `entities/mod_account.pwn`, `entities/mod_character.pwn`.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Audit all modules and guarantee dedicated console commands (`Pawn.CMD`) and short mobile-friendly aliases for every gameplay action: `/give`, `/pay`, `/frisk`, `/search`, `/pickpocket`, `/triage`, `/treat`, `/cuff`, `/uncuff`, `/arrest`, `/showpass` (`/pass`), `/showlic` (`/lic`), `/engine` (`/vengine`, `/en`), `/lock` (`/vlock`), `/trunk`, `/glovebox`, `/refuel`, `/repair`, `/lockpick`, `/breakwindow`, `/hotwire`, `/chopshop` (`/chop`), `/house` (`/property`, `/prop`, `/rent`), `/paybills` (`/payutils`), `/garage` (`/vunpark`), `/vpark`, `/mine`, `/deliver`, `/craft`, `/biz`, `/market`, `/port`, `/contracts`, `/bank`, `/launder`, `/phone`, `/call`, `/sms`, `/radio`, `/sim`, `/evidence`.
+    * Провести аудит усіх модулів і гарантувати наявність окремих консольних команд (`Pawn.CMD`) і коротких мобільних псевдонімів для кожної ігрової дії: `/give`, `/pay`, `/frisk`, `/search`, `/pickpocket`, `/triage`, `/treat`, `/cuff`, `/uncuff`, `/arrest`, `/showpass` (`/pass`), `/showlic` (`/lic`), `/engine` (`/vengine`, `/en`), `/lock` (`/vlock`), `/trunk`, `/glovebox`, `/refuel`, `/repair`, `/lockpick`, `/breakwindow`, `/hotwire`, `/chopshop` (`/chop`), `/house` (`/property`, `/prop`, `/rent`), `/paybills` (`/payutils`), `/garage` (`/vunpark`), `/vpark`, `/mine`, `/deliver`, `/craft`, `/biz`, `/market`, `/port`, `/contracts`, `/bank`, `/launder`, `/phone`, `/call`, `/sms`, `/radio`, `/sim`, `/evidence`.
 
-    * Configure thin keybind wrappers in `OnPlayerKeyStateChange` (`ui/mod_dialogs.pwn`) with an anti-flood cooldown (`350 ms`): `KEY_YES` (`Y`) $\rightarrow$ `/act`, `KEY_NO` (`N`) $\rightarrow$ `/inv`, `KEY_CTRL_BACK` (`H`) / `KEY_WALK` (`LALT` on foot) $\rightarrow$ `/mm`.
+    * Налаштувати тонкі обгортки гарячих клавіш в `OnPlayerKeyStateChange` (`ui/mod_dialogs.pwn`) з антифлуд-кулдауном (`350 мс`): `KEY_YES` (`Y`) $\rightarrow$ `/act`, `KEY_NO` (`N`) $\rightarrow$ `/inv`, `KEY_CTRL_BACK` (`H`) / `KEY_WALK` (`LALT` пішки) $\rightarrow$ `/mm`.
 
-  * **Definition of Done (DoD):** Every gameplay action on the server can be triggered both via hardware hotkeys/menus on PC and via direct text commands on mobile clients.
+  * **Критерій завершення (DoD):** Кожну ігрову дію на сервері можна викликати як через апаратні гарячі клавіші/меню на ПК, так і через прямі текстові команди на мобільних клієнтах.
 
-* \[x\] **12.2. Contextual Environment and Player Interaction Scanner `/act` (`ui/mod_dialogs.pwn`)**
+* [x] **12.2. Контекстний сканер оточення та взаємодії з гравцями `/act` (`ui/mod_dialogs.pwn`)**
 
-  * **Dependencies:** `12.1`.
+  * **Залежності:** `12.1`.
 
-  * **Files:** `ui/mod_dialogs.pwn`.
+  * **Файли:** `ui/mod_dialogs.pwn`.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Implement `/act` (`/interact`, hotkey `Y`) scanning the player's surroundings within a $3.0\text{ m}$ radius and building a dynamic English `DIALOG_STYLE_TABLIST_HEADERS` menu.
+    * Реалізувати `/act` (`/interact`, гаряча клавіша `Y`), що сканує оточення гравця в радіусі $3.0\text{ м}$ та будує динамічне меню `DIALOG_STYLE_TABLIST_HEADERS`.
 
-    * Include in the scanner: nearby players (opening the player interaction card `DIALOG_ACT_PLAYER_CARD`), vehicles (from inside the cabin or outside), world containers (`CORPSE_LOOT`, `WORLD_DROP`), property doors and interiors, garages, quarries/oil rigs/sawmills/farms, workbenches and factories, port terminals, bank branches, faction vaults (`ORG_VAULT`), and physical forensic evidence (`forensic_evidence`).
+    * Включити у сканер: найближчих гравців (відкриває картку взаємодії з гравцем `DIALOG_ACT_PLAYER_CARD`), транспорт (із салону або зовні), світові контейнери (`CORPSE_LOOT`, `WORLD_DROP`), двері та інтер'єри нерухомості, гаражі, кар'єри/нафтові вишки/лісопилки/ферми, верстаки й заводи, портові термінали, відділення банків, сейфи фракцій (`ORG_VAULT`) та фізичні криміналістичні докази (`forensic_evidence`).
 
-    * Enforce strict server-side row mapping via `sPlayerActTypeMap[MAX_PLAYERS][MAX_ACT_MENU_ROWS]` and `sPlayerActTargetMap[MAX_PLAYERS][MAX_ACT_MENU_ROWS]` with distance and state re-validation inside `OnDialogResponse`.
+    * Забезпечити суворий серверний мапінг рядків через `sPlayerActTypeMap[MAX_PLAYERS][MAX_ACT_MENU_ROWS]` і `sPlayerActTargetMap[MAX_PLAYERS][MAX_ACT_MENU_ROWS]` із повторною перевіркою дистанції та стану в `OnDialogResponse`.
 
-  * **Definition of Done (DoD):** Pressing `Y` or typing `/act` lists only genuinely reachable targets within $3.0\text{ m}$ and dispatches the exact same authoritative handlers as the dedicated commands.
+  * **Критерій завершення (DoD):** Натискання `Y` або введення `/act` показує лише реально досяжні цілі в межах $3.0\text{ м}$ і викликає ті самі авторитетні обробники, що й окремі команди.
 
-* \[x\] **12.3. Character Main Menu `/mm`, Dynamic Command Codex `/help`, Settings `/settings`, and GPS `/gps` (`ui/mod_main_menu.pwn`)**
+* [x] **12.3. Головне меню персонажа `/mm`, динамічний довідник `/help`, налаштування `/settings` та навігатор `/gps` (`ui/mod_main_menu.pwn`)**
 
-  * **Dependencies:** `12.1`, `12.2`.
+  * **Залежності:** `12.1`, `12.2`.
 
-  * **Files:** `ui/mod_main_menu.pwn`, `gamemodes/main.pwn`.
+  * **Файли:** `ui/mod_main_menu.pwn`, `gamemodes/main.pwn`.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Implement `/mm` (`/menu`) in English featuring 8 root entries: `Character Statistics` (`/stats`), `Skills & Role Perks` (`/skills`), `Server Help & Command Codex` (`/help`), `Contact Administration` (`/report`), `Interface & Account Settings` (`/settings`), `GPS & Key Locations` (`/gps`), plus quick shortcuts to `/act` and `/inv`.
+    * Реалізувати `/mm` (`/menu`) із 8 кореневими пунктами: `Статистика персонажа` (`/stats`), `Навички та перки ролі` (`/skills`), `Допомога та довідник команд` (`/help`), `Зв'язок з адміністрацією` (`/report`), `Налаштування інтерфейсу та акаунта` (`/settings`), `GPS та ключові локації` (`/gps`), а також швидкі переходи до `/act` та `/inv`.
 
-    * Implement the multi-page command manual `/help` (`/commands`, `/cmds`, `/codex`, `/faq`) organized into 7 categories, including a dynamic section displaying commands specific to the player's current organization.
+    * Реалізувати багатосторінковий довідник команд `/help` (`/commands`, `/cmds`, `/codex`, `/faq`), структурований у 7 категорій, включно з динамічним розділом команд поточної організації гравця.
 
-    * Implement `/settings`: toggling the survival TextDraw HUD (`/hud`), newcomer hints, chat display options, and a two-step account password change flow via `bcrypt_verify` and `bcrypt_hash` (`cost = 12`).
+    * Реалізувати `/settings`: перемикання TextDraw HUD виживання (`/hud`), підказок для новачків, параметрів відображення чату та двоетапну зміну пароля акаунта через `bcrypt_verify` і `bcrypt_hash` (`cost = 12`).
 
-    * Implement `/gps` (`/nav`): radar navigator covering 20 key state locations across 5 categories (plus a clear-checkpoint option) with automatic waypoint clearing in `OnPlayerEnterCheckpoint`.
+    * Реалізувати `/gps` (`/nav`): радарний навігатор по 20 ключових локаціях штату в 5 категоріях (плюс пункт скидання мітки) з автоматичним зняттям чекпойнта в `OnPlayerEnterCheckpoint`.
 
-  * **Definition of Done (DoD):** Players open `/mm` via command or `H`/`LALT`, inspect full character stats and all 41 skills by category, browse `/help`, set GPS waypoints, and change their account password persisted as a new bcrypt hash in MySQL.
+  * **Критерій завершення (DoD):** Гравці відкривають `/mm` командою або клавішею `H`/`LALT`, переглядають повну статистику персонажа та всі 41 навичку за категоріями, користуються `/help`, ставлять GPS-мітки та змінюють пароль акаунта зі збереженням нового bcrypt-хешу у БД.
 
-* \[x\] **12.4. Player Report Queue `/report` and `/apanel` Integration (`ui/mod_main_menu.pwn`, `ui/mod_admin_panel.pwn`)**
+* [x] **12.4. Черга звернень гравців `/report` та інтеграція в `/apanel` (`ui/mod_main_menu.pwn`, `ui/mod_admin_panel.pwn`)**
 
-  * **Dependencies:** `10.2`, `12.3`.
+  * **Залежності:** `10.2`, `12.3`.
 
-  * **Files:** `ui/mod_main_menu.pwn`, `ui/mod_admin_panel.pwn`.
+  * **Файли:** `ui/mod_main_menu.pwn`, `ui/mod_admin_panel.pwn`.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Implement `/report` (`/ask`, `/rep`) and the report submission dialog in `/mm` with anti-spam cooldown protection (`60 sec`) and message length validation (`4..130` characters).
+    * Реалізувати `/report` (`/ask`, `/rep`) і діалог подання звернення в `/mm` із захистом від спаму (`60 сек`) та валідацією довжини повідомлення (`4..130` символів).
 
-    * Create the active report queue `sAdminReports[MAX_ADMIN_REPORTS]` with instant broadcasts to online administrators.
+    * Створити активну чергу звернень `sAdminReports[MAX_ADMIN_REPORTS]` із миттєвим оповіщенням онлайн-адміністраторів.
 
-    * Integrate the `Player Reports` section into `/apanel` (`ui/mod_admin_panel.pwn`) and the `/reports` command: viewing queued tickets, replying to the player via dialog or `/ans [id] [text]` (`/pm`), jumping directly into `/sp` spectate mode or `/goto` teleporting to the reporter, closing tickets, and recording every action in `Admin_Audit`.
+    * Інтегрувати розділ `Звернення гравців` у `/apanel` (`ui/mod_admin_panel.pwn`) та команду `/reports`: перегляд черги тікетів, відповідь гравцю через діалог або `/ans [id] [text]` (`/pm`), швидкий перехід у режим спостереження `/sp` або телепортація `/goto` до автора звернення, закриття тікетів та фіксація кожної дії в `Admin_Audit`.
 
-  * **Definition of Done (DoD):** A player submits a ticket via `/report`, an administrator opens it in `/apanel` $\rightarrow$ `Player Reports` (or `/reports`), replies via dialog or `/ans`, and the entire lifecycle is logged in `audit_logs`.
+  * **Критерій завершення (DoD):** Гравець надсилає тікет через `/report`, адміністратор відкриває його в `/apanel` $\rightarrow$ `Звернення гравців` (або `/reports`), відповідає через діалог або `/ans`, а весь життєвий цикл фіксується в `audit_logs`.
 
-## Phase 13: Universal Real Estate Constructor, Interior Presets & Organization Vault/Armory Points
+## Фаза 13: Універсальний конструктор нерухомості, пресети інтер'єрів та точки сейфу/зброярні організацій
 
-**Phase Goal:** Upgrade the real estate and faction headquarters architecture with classic GTA SA green/blue house pickups (`model 1273` / `1272`), a built-in registry of 22+ GTA SA interior presets (`gInteriorPresets`) with isolated virtual worlds (`10000 + property_db_id`), an in-game admin property constructor (`/createprop`, `/editprop`, `/delprop`, `/setpropgarage`), and dynamic Organization Vault & Zero-Faucet Armory Requisition markers (`/orgsetpoint`, `/armory`).
+**Мета фази:** Оновити архітектуру нерухомості та штабів фракцій класичними зеленими/синіми пікапами будинків GTA SA (`model 1273` / `1272`), вбудованим реєстром із 22+ пресетів інтер'єрів GTA SA (`gInteriorPresets`) з ізольованими віртуальними світами (`10000 + property_db_id`), внутрішньоігровим адмін-конструктором нерухомості (`/createprop`, `/editprop`, `/delprop`, `/setpropgarage`) та динамічними маркерами сейфу й Zero-Faucet зброярні організацій (`/orgsetpoint`, `/armory`).
 
-**Phase Dependencies:** Phase 1 (`mod_config`, `mod_database`, `mod_audit`), Phase 2 (`mod_items`, `mod_storage`), Phase 7 (`mod_organizations`), Phase 8 (`mod_properties`, `mod_vehicles`), Phase 10 (`mod_admin`, `mod_admin_panel`), Phase 12 (`mod_dialogs`).
+**Залежності фази:** Фаза 1 (`mod_config`, `mod_database`, `mod_audit`), Фаза 2 (`mod_items`, `mod_storage`), Фаза 7 (`mod_organizations`), Фаза 8 (`mod_properties`, `mod_vehicles`), Фаза 10 (`mod_admin`, `mod_admin_panel`), Фаза 12 (`mod_dialogs`).
 
-* \[x\] **13.1. SQL Migration for Extended Properties and Organization Vault/Armory Coordinates (`sql/005_properties_and_armory.sql`)**
+* [x] **13.1. SQL-міграція для розширеної нерухомості та координат сейфу/зброярні організацій (`sql/005_properties_and_armory.sql`)**
 
-  * **Dependencies:** `0.3`, `10.1`.
+  * **Залежності:** `0.3`, `10.1`.
 
-  * **Files:** `sql/005_properties_and_armory.sql`, `docker-compose.yml`.
+  * **Файли:** `sql/005_properties_and_armory.sql`, `docker-compose.yml`.
 
-  * **DB Tables:** `properties`, `organizations`.
+  * **Таблиці БД:** `properties`, `organizations`.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Create an idempotent SQL migration `sql/005_properties_and_armory.sql` extending `properties` with `name` (`VARCHAR(64)`), `preset_id` (`TINYINT UNSIGNED`), `garage_x`, `garage_y`, `garage_z`, `garage_a`, and expanding `prop_type` (`ORG_HQ`) and `ownership` (`ORG_OWNED`).
+    * Створити ідемпотентну SQL-міграцію `sql/005_properties_and_armory.sql`, що розширює `properties` полями `name` (`VARCHAR(64)`), `preset_id` (`TINYINT UNSIGNED`), `garage_x`, `garage_y`, `garage_z`, `garage_a`, а також додає `ORG_HQ` у `prop_type` та `ORG_OWNED` в `ownership`.
 
-    * Extend `organizations` with physical Vault Safe coordinates (`vault_x`, `vault_y`, `vault_z`, `vault_interior`, `vault_vw`) and Armory Equipment Marker coordinates (`armory_x`, `armory_y`, `armory_z`, `armory_interior`, `armory_vw`), initializing default coordinates from each organization's headquarters.
+    * Розширити `organizations` координатами фізичного сейфу скарбниці (`vault_x`, `vault_y`, `vault_z`, `vault_interior`, `vault_vw`) і маркера зброярні (`armory_x`, `armory_y`, `armory_z`, `armory_interior`, `armory_vw`), ініціалізувавши початкові координати за штабом кожної організації.
 
-  * **Definition of Done (DoD):** `sql/005_properties_and_armory.sql` executes cleanly on MariaDB 10.11 / MySQL 8.0+ without breaking existing rows.
+  * **Критерій завершення (DoD):** `sql/005_properties_and_armory.sql` чисто виконується на MariaDB 10.11 / MySQL 8.0+ без пошкодження наявних рядків.
 
-* \[x\] **13.2. Classic Green House Pickups, 22+ GTA SA Interior Presets, and Isolated Virtual Worlds (`entities/mod_properties.pwn`)**
+* [x] **13.2. Класичні зелені пікапи будинків, 22+ пресети інтер'єрів GTA SA та ізольовані віртуальні світи (`entities/mod_properties.pwn`)**
 
-  * **Dependencies:** `13.1`, `8.3`.
+  * **Залежності:** `13.1`, `8.3`.
 
-  * **Files:** `entities/mod_properties.pwn`.
+  * **Файли:** `entities/mod_properties.pwn`.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Render a classic GTA SA dynamic house pickup at every property's exterior `(ext_x, ext_y, ext_z)` via `CreateDynamicPickup`: `model 1273` (green house) when `STATE_FOR_SALE` or `STATE_FOR_RENT`, and `model 1272` (blue house) when `PRIVATE` or `ORG_OWNED`, paired with an informative English 3D text label.
+    * Відображати класичний динамічний пікап будинку GTA SA на вході кожної нерухомості `(ext_x, ext_y, ext_z)` через `CreateDynamicPickup`: `model 1273` (зелений будинок) для `STATE_FOR_SALE` або `STATE_FOR_RENT` і `model 1272` (синій будинок) для `PRIVATE` або `ORG_OWNED`, у парі з інформативною 3D-текстовою міткою.
 
-    * Implement the constant table `gInteriorPresets` containing 22+ pre-configured GTA SA interiors (trailers, houses, mansions, 24/7 & office commercial interiors, warehouses, garages, and LSPD/SFPD/LVPD/FBI command interiors) with exact `(int_x, int_y, int_z, interior_id)` coordinates.
+    * Реалізувати константну таблицю `gInteriorPresets` із 22+ попередньо налаштованими інтер'єрами GTA SA (трейлери, будинки, маєтки, комерційні інтер'єри 24/7 та офісів, склади, гаражі та командні центри LSPD/SFPD/LVPD/FBI) із точними координатами `(int_x, int_y, int_z, interior_id)`.
 
-    * Assign an isolated `virtual_world = 10000 + property_db_id` to every property instance so identical interior presets never collide.
+    * Призначати ізольований `virtual_world = 10000 + property_db_id` кожному об'єкту нерухомості, щоб однакові пресети інтер'єрів ніколи не перетиналися.
 
-  * **Definition of Done (DoD):** Every property displays a green (`1273`) or blue (`1272`) house pickup that updates dynamically when purchased, rented, or assigned to an organization, and players entering two properties with the same interior preset are isolated in separate virtual worlds.
+  * **Критерій завершення (DoD):** Кожна нерухомість відображає зелений (`1273`) або синій (`1272`) пікап, який динамічно оновлюється при купівлі, оренді чи передачі організації, а гравці в різних будинках з однаковим пресетом інтер'єру повністю ізольовані в окремих віртуальних світах.
 
-* \[x\] **13.3. In-Game Admin Property Constructor (`/createprop`, `/editprop`, `/delprop`, `/setpropgarage`) (`systems/mod_admin.pwn`, `entities/mod_properties.pwn`, `ui/mod_admin_panel.pwn`)**
+* [x] **13.3. Внутрішньоігровий адмін-конструктор нерухомості (`/createprop`, `/editprop`, `/delprop`, `/setpropgarage`) (`systems/mod_admin.pwn`, `entities/mod_properties.pwn`, `ui/mod_admin_panel.pwn`)**
 
-  * **Dependencies:** `10.1`, `10.2`, `13.2`.
+  * **Залежності:** `10.1`, `10.2`, `13.2`.
 
-  * **Files:** `systems/mod_admin.pwn`, `entities/mod_properties.pwn`, `ui/mod_admin_panel.pwn`.
+  * **Файли:** `systems/mod_admin.pwn`, `entities/mod_properties.pwn`, `ui/mod_admin_panel.pwn`.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Add `ADMIN_PERM_PROP_CREATE` and `ADMIN_PERM_PROP_EDIT` to `E_ADMIN_PERM` and `sAdminPermMeta` in `systems/mod_admin.pwn`.
+    * Додати `ADMIN_PERM_PROP_CREATE` та `ADMIN_PERM_PROP_EDIT` до `E_ADMIN_PERM` і `sAdminPermMeta` у `systems/mod_admin.pwn`.
 
-    * Implement `/createprop` with an interactive dialog builder allowing an authorized admin standing at any exterior door to configure: Property Name, Property Type (`TRAILER`, `APARTMENT`, `HOUSE`, `MANSION`, `COMMERCIAL`, `WAREHOUSE`, `GARAGE`, `ORG_HQ`), Ownership (`STATE_FOR_SALE`, `STATE_FOR_RENT`, `PRIVATE` character ID, or `ORG_OWNED` faction ID), Interior Preset (`1..22+` with a live preview teleport option), Purchase/Rent Price, Storage Weight/Volume limits, Lock Level (`0..5`), Garage Capacity, and Garage Spawn point (`/setpropgarage`).
+    * Реалізувати `/createprop` з інтерактивним діалоговим конструктором, що дозволяє уповноваженому адміністратору на вході будь-якої будівлі налаштувати: Назву нерухомості, Тип (`TRAILER`, `APARTMENT`, `HOUSE`, `MANSION`, `COMMERCIAL`, `WAREHOUSE`, `GARAGE`, `ORG_HQ`), Власність (`STATE_FOR_SALE`, `STATE_FOR_RENT`, `PRIVATE` ID персонажа або `ORG_OWNED` ID фракції), Пресет інтер'єру (`1..22+` із можливістю телепортації для попереднього перегляду), Ціну купівлі/оренди, Ліміти ваги/об'єму сховища, Рівень замка (`0..5`), Місткість гаража та Точку спавну гаража (`/setpropgarage`).
 
-    * Implement `/editprop` and `/delprop` for live in-game modification or removal of properties with immediate MySQL persistence and `Admin_Audit` logging.
+    * Реалізувати `/editprop` та `/delprop` для живого внутрішньоігрового редагування або видалення нерухомості з миттєвим збереженням у БД та логуванням через `Admin_Audit`.
 
-  * **Definition of Done (DoD):** An admin with `ADMIN_PERM_PROP_CREATE` creates a new LSPD precinct or residential house via `/createprop`, previews its interior preset, saves it to MySQL, and modifies it via `/editprop` with full audit trail entries.
+  * **Критерій завершення (DoD):** Адміністратор із правом `ADMIN_PERM_PROP_CREATE` створює новий відділок LSPD або житловий будинок через `/createprop`, переглядає пресет інтер'єру, зберігає його в БД та редагує через `/editprop` із повним аудитом.
 
-* \[x\] **13.4. Organization Vault & Zero-Faucet Armory Requisition Markers (`/orgsetpoint`, `/armory`, `/act`) (`systems/mod_organizations.pwn`, `ui/mod_dialogs.pwn`)**
+* [x] **13.4. Точки сейфу та Zero-Faucet зброярні організацій (`/orgsetpoint`, `/armory`, `/act`) (`systems/mod_organizations.pwn`, `ui/mod_dialogs.pwn`)**
 
-  * **Dependencies:** `7.2`, `12.2`, `13.1`.
+  * **Залежності:** `7.2`, `12.2`, `13.1`.
 
-  * **Files:** `systems/mod_organizations.pwn`, `ui/mod_dialogs.pwn`.
+  * **Файли:** `systems/mod_organizations.pwn`, `ui/mod_dialogs.pwn`.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Add rank permission `ORG_PERM_MANAGE_POINTS` to `E_ORG_PERM` in `systems/mod_organizations.pwn` and expose it in the `/org` rank permissions matrix.
+    * Додати право рангу `ORG_PERM_MANAGE_POINTS` до `E_ORG_PERM` у `systems/mod_organizations.pwn` та вивести його в матрицю прав рангів `/org`.
 
-    * Render dynamic streamer pickups and 3D text labels for each organization's physical **Vault Safe** (`vault_x/y/z`, `vault_interior`, `vault_vw`) and **Armory Equipment Marker** (`armory_x/y/z`, `armory_interior`, `armory_vw`).
+    * Відображати динамічні streamer-пікапи та 3D-текстові мітки для фізичного **Сейфу скарбниці** кожної організації (`vault_x/y/z`, `vault_interior`, `vault_vw`) і **Маркера зброярні** (`armory_x/y/z`, `armory_interior`, `armory_vw`).
 
-    * Implement `/orgsetpoint [vault|armory]` (and `/org` menu actions) allowing faction leaders/authorized officers to place or relocate their physical vault safe and armory locker inside their HQ or `ORG_OWNED` property, updating `storages` world coordinates and MySQL immediately.
+    * Реалізувати `/orgsetpoint [vault|armory]` (та пункти меню `/org`), що дозволяють лідерам фракцій / уповноваженим офіцерам розміщувати або переносити фізичний сейф і зброярню всередині свого штабу або `ORG_OWNED` нерухомості з миттєвим оновленням світових координат `storages` та БД.
 
-    * Implement `/armory` and integrate it into `/act`: interacting at the Armory Marker opens a Zero-Faucet equipment requisition dialog where faction members draw weapons (with loaded ammo), body armor, walkie-talkies, handcuffs, tasers/nightsticks, and medical kits **directly from the organization's `vault_storage_id`** via `Storage_TransferItem` with `gStorageMutex` safety and `Audit_Log` tracking.
+    * Реалізувати `/armory` та інтегрувати в `/act`: взаємодія з маркером зброярні відкриває діалог Zero-Faucet видачі спорядження, де бійці фракції беруть зброю (з зарядженими набоями), бронежилети, рації, кайданки, тайзери/кийки та аптечки **безпосередньо з `vault_storage_id` організації** через `Storage_TransferItem` із захистом `gStorageMutex` та записом у `Audit_Log`.
 
-  * **Definition of Done (DoD):** A faction leader relocates their vault and armory inside their HQ using `/orgsetpoint`, and officers draw equipment at the armory marker via `/act` or `/armory` strictly from the faction's `vault_storage_id`.
+  * **Критерій завершення (DoD):** Лідер фракції переносить сейф і зброярню всередину свого штабу за допомогою `/orgsetpoint`, а офіцери отримують спорядження на маркері зброярні через `/act` або `/armory` суворо з `vault_storage_id` фракції.
 
-## Phase 14: Caliber-Based Ammunition, Tactical Weapon Modifications, Multi-Class Body Armor & Helmets, Caliber Ballistics, and Mass-Scaled Explosives
+## Фаза 14: Каліберні набої, тактичні модифікації зброї, багаторівневі бронежилети та шоломи, каліберна балістика та вибухівка з масштабуванням за масою
 
-**Phase Goal:** Transition firearms to physical caliber ammunition stacks in `PLAYER_LAYER1`, introduce the `AK-74` (`5.45x39mm Soviet`), implement an interactive Firearm Sub-Menu in `/inv` for installing/detaching tactical weapon modifications (`meta_int1` bitmask), cleaning, unjamming, filing off serial numbers, and disassembling firearms, replace flat weapon damage with caliber-driven ballistics and multi-class body armor (`Class II`, `Class IIIA`, `Class IV`, and `Ballistic Helmet`), and implement mass-scaled explosive shockwave & shrapnel physics (`35m` up to `300m`).
+**Мета фази:** Перевести вогнепальну зброю на фізичні стаки каліберних набоїв у `PLAYER_LAYER1`, додати `AK-74` (`5.45x39mm Soviet`), реалізувати інтерактивне підменю вогнепальної зброї в `/inv` для встановлення/зняття тактичних модифікацій (бітова маска `meta_int1`), чищення, усунення клину, спилювання серійних номерів і розбирання зброї, замінити плоску шкоду каліберною балістикою та багаторівневою бронею (`Class II`, `Class IIIA`, `Class IV` та `Ballistic Helmet`), а також реалізувати фізику ударної хвилі й осколків вибухівки з масштабуванням за масою (`35m` до `300m`).
 
-**Phase Dependencies:** Phase 1 (`mod_config`, `mod_audit`), Phase 2 (`mod_items`, `mod_storage`), Phase 3 (`mod_roles`, `mod_character`, `mod_skills`), Phase 4 (`mod_survival`, `mod_dialogs`), Phase 5 (`mod_weapons`, `mod_medical`, `mod_forensics`), Phase 6 (`mod_crafting`), Phase 7 (`mod_organizations`), Phase 11 (`docker-compose.yml`).
+**Залежності фази:** Фаза 1 (`mod_config`, `mod_audit`), Фаза 2 (`mod_items`, `mod_storage`), Фаза 3 (`mod_roles`, `mod_character`, `mod_skills`), Фаза 4 (`mod_survival`, `mod_dialogs`), Фаза 5 (`mod_weapons`, `mod_medical`, `mod_forensics`), Фаза 6 (`mod_crafting`), Фаза 7 (`mod_organizations`), Фаза 11 (`docker-compose.yml`).
 
-* \[x\] **14.1. Database Migration for Physical Caliber Ammunition, `AK-74`, Attachments, and Multi-Class Armor (`sql/006_ballistics_ammo_armor.sql`, `docker-compose.yml`, `entities/mod_items.pwn`)**
+* [x] **14.1. Міграція БД для фізичних каліберних набоїв, `AK-74`, обвісів та багаторівневої броні (`sql/006_ballistics_ammo_armor.sql`, `docker-compose.yml`, `entities/mod_items.pwn`)**
 
-  * **Dependencies:** `0.4`, `2.1`, `6.1`, `11.2`.
+  * **Залежності:** `0.4`, `2.1`, `6.1`, `11.2`.
 
-  * **Files:** `sql/006_ballistics_ammo_armor.sql`, `docker-compose.yml`, `core/mod_config.pwn`, `entities/mod_items.pwn`, `systems/mod_crafting.pwn`.
+  * **Файли:** `sql/006_ballistics_ammo_armor.sql`, `docker-compose.yml`, `core/mod_config.pwn`, `entities/mod_items.pwn`, `systems/mod_crafting.pwn`.
 
-  * **DB Tables:** `item_definitions`, `craft_recipes`, `craft_recipe_inputs`, `port_market_quotes`, `storage_items`.
+  * **Таблиці БД:** `item_definitions`, `craft_recipes`, `craft_recipe_inputs`, `port_market_quotes`, `storage_items`.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Seed 10 physical ammunition & ordnance items (`item_def_id` `92..101`): `9x19mm Parabellum` (8g), `.50 Action Express` (20g), `12 Gauge Buckshot` (45g), `5.45x39mm Soviet` (11g), `7.62x39mm Soviet` (16g), `5.56x45mm NATO` (12g), `7.62x51mm NATO` (24g), `PG-7V Rocket` (2200g), `FIM-92 Missile` (3000g), and `Napalm Fuel Can` (100g).
+    * Додати 10 фізичних боєприпасів та пострілів (`item_def_id` `92..101`): `9x19mm Parabellum` (8g), `.50 Action Express` (20g), `12 Gauge Buckshot` (45g), `5.45x39mm Soviet` (11g), `7.62x39mm Soviet` (16g), `5.56x45mm NATO` (12g), `7.62x51mm NATO` (24g), `PG-7V Rocket` (2200g), `FIM-92 Missile` (3000g) та `Napalm Fuel Can` (100g).
 
-    * Seed the `AK-74 Assault Rifle` (`ID 102`, chambered in `5.45x39mm Soviet`), `Weapon Oil` (`ID 103`), and 6 detachable tactical modifications (`ID 104..109`): `Suppressor (9mm / 5.45 / 5.56 / 7.62)`, `4x ACOG / PSO-1 Optical Scope`, `Tactical Stock`, `Vertical Foregrip`, `Extended 45-Rnd Magazine`, and `Tactical Sling`.
+    * Додати `AK-74 Assault Rifle` (`ID 102`, калібр `5.45x39mm Soviet`), `Weapon Oil` (`ID 103`) та 6 знімних тактичних модифікацій (`ID 104..109`): `Suppressor (9mm / 5.45 / 5.56 / 7.62)`, `4x ACOG / PSO-1 Optical Scope`, `Tactical Stock`, `Vertical Foregrip`, `Extended 45-Rnd Magazine` та `Tactical Sling`.
 
-    * Seed graded ballistic protection items (`ID 110..114`): `Concealed Kevlar Vest (Class II, 2200g, can_layer2 = 1)`, `Tactical Plate Carrier (Class IIIA, 5500g)`, `Heavy Ceramic Armor (Class IV, 11500g)`, `Ballistic Helmet (2000g)`, and `Ceramic Armor Plate (1500g)`, plus Zero-Faucet crafting recipes (`ID 70..92`) and faction armory stocks.
+    * Додати засоби балістичного захисту різних класів (`ID 110..114`): `Concealed Kevlar Vest (Class II, 2200g, can_layer2 = 1)`, `Tactical Plate Carrier (Class IIIA, 5500g)`, `Heavy Ceramic Armor (Class IV, 11500g)`, `Ballistic Helmet (2000g)` та `Ceramic Armor Plate (1500g)`, а також Zero-Faucet рецепти крафту (`ID 70..92`) і запаси для зброярень фракцій.
 
-    * Mount `sql/006_ballistics_ammo_armor.sql` into `/docker-entrypoint-initdb.d/` in `docker-compose.yml`.
+    * Підмонтувати `sql/006_ballistics_ammo_armor.sql` у `/docker-entrypoint-initdb.d/` в `docker-compose.yml`.
 
-  * **Definition of Done (DoD):** All 114 item definitions and 92 crafting recipes load cleanly into RAM and MySQL, and `docker compose config --quiet` validates with zero errors.
+  * **Критерій завершення (DoD):** Усі 114 визначень предметів і 92 рецепти крафту чисто завантажуються в RAM і БД, а `docker compose config --quiet` проходить валідацію без помилок.
 
-* \[x\] **14.2. Decoupled Caliber Ammunition & Interactive Firearm Modification Sub-Menu (`systems/mod_weapons.pwn`, `ui/mod_dialogs.pwn`, `entities/mod_character.pwn`, `entities/mod_roles.pwn`)**
+* [x] **14.2. Відокремлені каліберні набої та інтерактивне підменю модифікації зброї (`systems/mod_weapons.pwn`, `ui/mod_dialogs.pwn`, `entities/mod_character.pwn`, `entities/mod_roles.pwn`)**
 
-  * **Dependencies:** `14.1`, `4.3`, `5.1`, `5.4`.
+  * **Залежності:** `14.1`, `4.3`, `5.1`, `5.4`.
 
-  * **Files:** `systems/mod_weapons.pwn`, `ui/mod_dialogs.pwn`, `entities/mod_character.pwn`, `entities/mod_roles.pwn`, `systems/mod_forensics.pwn`.
+  * **Файли:** `systems/mod_weapons.pwn`, `ui/mod_dialogs.pwn`, `entities/mod_character.pwn`, `entities/mod_roles.pwn`, `systems/mod_forensics.pwn`.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Transition firearms from internal `ammo_count` to physical caliber stacks in `PLAYER_LAYER1`: `Character_SyncLayer1Weapons` sums matching caliber rounds in `PLAYER_LAYER1` and calls `GivePlayerWeapon`; every shot in `OnPlayerWeaponShot` consumes 1 physical round from `PLAYER_LAYER1` and recalculates weight. When caliber rounds reach `0`, disarm the client weapon model while keeping the empty firearm item intact in `PLAYER_LAYER1`.
+    * Перевести вогнепальну зброю з внутрішнього `ammo_count` на фізичні стаки каліберних набоїв у `PLAYER_LAYER1`: `Character_SyncLayer1Weapons` підсумовує відповідні каліберні набої в `PLAYER_LAYER1` і викликає `GivePlayerWeapon`; кожен постріл у `OnPlayerWeaponShot` списує 1 фізичний набій із `PLAYER_LAYER1` і перераховує вагу. Коли набої калібру досягають `0`, клієнтська модель зброї роззброюється, а сам порожній ствол залишається у `PLAYER_LAYER1`.
 
-    * Store installed attachment bitflags in `meta_int1` (`E_WEAPON_MOD_FLAGS`: Suppressor, Optical Scope, Tactical Stock, Vertical Foregrip, Extended Mag, Tactical Sling).
+    * Зберігати бітові прапорці встановлених обвісів у `meta_int1` (`E_WEAPON_MOD_FLAGS`: Suppressor, Optical Scope, Tactical Stock, Vertical Foregrip, Extended Mag, Tactical Sling).
 
-    * Implement the interactive Firearm Sub-Menu in `/inv` (`DIALOG_INV_FIREARM_SUBMENU`): *Equip / Holster*, *Attach Modification*, *Detach Modification*, *Clean & Oil Weapon* (consumes `Weapon Oil` or `Gunsmith Kit` durability), *Clear Jam* (`/clearjam`), *File Off Serial Number* (`GUNSMITHING >= 400` + `Gunsmith Kit`, zeroing `meta_int2`), and *Disassemble for Parts* (`GUNSMITHING >= 500`, salvaging steel sheets and springs).
+    * Реалізувати інтерактивне підменю вогнепальної зброї в `/inv` (`DIALOG_INV_FIREARM_SUBMENU`): *Взяти в руки / Сховати*, *Встановити модифікацію*, *Зняти модифікацію*, *Почистити та змастити* (витрачає `Weapon Oil` або міцність `Gunsmith Kit`), *Усунути клин* (`/clearjam`), *Спиляти серійний номер* (`GUNSMITHING >= 400` + `Gunsmith Kit`, обнуляє `meta_int2`) та *Розібрати на деталі* (`GUNSMITHING >= 500`, повертає сталеві листи й пружини).
 
-    * Implement attachment mechanics: Suppressors block `BULLET_CASING` forensic spawns; Optical Scopes toggle zoomed aiming via `/scope` (`/optic`, `/zoom`) and extend effective range by $+35\%$; Stocks and Foregrips reduce recoil and arm-fracture weapon drop probability; Tactical Slings reduce carried firearm weight by $25\%$.
+    * Реалізувати механіки обвісів: глушники блокують спавн гільз `BULLET_CASING`; оптичні приціли вмикають наближення через `/scope` (`/optic`, `/zoom`) і збільшують ефективну дальність на $+35\%$; приклади й руків'я зменшують віддачу та шанс випадання зброї при переломі руки; тактичні ремені зменшують переносиму вагу зброї на $25\%$.
 
-  * **Definition of Done (DoD):** Firing rounds consumes physical caliber cartridges from `PLAYER_LAYER1`; attaching a Suppressor stops shell casing evidence; attaching a Tactical Sling reduces an AK-74's weight from $3600\text{ g}$ to $2700\text{ g}$; filing off a serial number marks the weapon as untraceable contraband.
+  * **Критерій завершення (DoD):** Постріли списують фізичні каліберні набої з `PLAYER_LAYER1`; встановлений глушник припиняє спавн гільз-доказів; тактичний ремінь зменшує вагу AK-74 з $3600\text{ г}$ до $2700\text{ г}$; спилювання серійного номера перетворює зброю на невідстежувану контрабанду.
 
-* \[x\] **14.3. Server-Authoritative Caliber Ballistics, Multi-Class Body Armor & Helmets, and Mass-Scaled Explosives (`systems/mod_medical.pwn`, `systems/mod_weapons.pwn`, `systems/mod_survival.pwn`)**
+* [x] **14.3. Сервер-авторитетна каліберна балістика, багаторівневі бронежилети й шоломи та вибухівка з масштабуванням за масою (`systems/mod_medical.pwn`, `systems/mod_weapons.pwn`, `systems/mod_survival.pwn`)**
 
-  * **Dependencies:** `14.1`, `14.2`, `5.2`.
+  * **Залежності:** `14.1`, `14.2`, `5.2`.
 
-  * **Files:** `systems/mod_medical.pwn`, `systems/mod_weapons.pwn`, `systems/mod_survival.pwn`, `systems/mod_organizations.pwn`.
+  * **Файли:** `systems/mod_medical.pwn`, `systems/mod_weapons.pwn`, `systems/mod_survival.pwn`, `systems/mod_organizations.pwn`.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Replace flat damage in `OnPlayerTakeDamage` with caliber-based ballistics: unprotected `Head (9)` shots deal instant lethal headshot damage; `Ballistic Helmet` absorbs pistol/buckshot and long-range hits with a concussion effect while close-range high-velocity rifle rounds (`5.45`, `5.56`, `7.62`) penetrate.
+    * Замінити плоску шкоду в `OnPlayerTakeDamage` на каліберну балістику: влучання в незахищену `Head (9)` завдають миттєвої летальної шкоди; `Ballistic Helmet` поглинає пістолетні/дробові та дальні влучання з ефектом контузії, тоді як високошвидкісні гвинтівкові набої на ближній дистанції (`5.45`, `5.56`, `7.62`) пробивають його.
 
-    * Implement caliber torso damage and penetration profiles (`9x19mm` 24 HP, `.50 AE` 48 HP, `5.45x39mm` 42 HP, `5.56x45mm` 48 HP, `7.62x39mm` 55 HP, `7.62x51mm` 90 HP, `12 Gauge` $8 \times 14\text{ HP}$ close range with $>35\text{ m}$ falloff) against graded `Class II`, `Class IIIA`, and `Class IV` body armors.
+    * Реалізувати профілі шкоди по торсу та бронепробиття калібрів (`9x19mm` 24 HP, `.50 AE` 48 HP, `5.45x39mm` 42 HP, `5.56x45mm` 48 HP, `7.62x39mm` 55 HP, `7.62x51mm` 90 HP, `12 Gauge` $8 \times 14\text{ HP}$ на ближній дистанції зі спадом $>35\text{ м}$) проти бронежилетів `Class II`, `Class IIIA` та `Class IV`.
 
-    * Implement `Weapons_DetonateExplosive` and `Medical_ApplyExplosionTrauma` with mass-scaled blast and shrapnel radii up to `100m–300m` based on explosive charge mass in grams (Frag Grenade `0.4kg` $\rightarrow$ `35m`; Satchel/C4 charges `2kg..50kg+` $\rightarrow$ `100–150m` lethal blast radius and `250–300m` shrapnel/concussion radius).
+    * Реалізувати `Weapons_DetonateExplosive` і `Medical_ApplyExplosionTrauma` з радіусами вибухової хвилі та осколків до `100m–300m`, масштабованими від маси заряду в грамах (Frag Grenade `0.4kg` $\rightarrow$ `35m`; Satchel/C4 заряди `2kg..50kg+` $\rightarrow$ `100–150m` летальний радіус ударної хвилі та `250–300m` радіус осколків/контузії).
 
-  * **Definition of Done (DoD):** Armor classes mitigate incoming caliber damage according to ballistic ratings; headshots without a helmet are lethal; explosive detonations apply distance-scaled barotrauma, shrapnel bleeding, and concussion across their mass-scaled radius.
+  * **Критерій завершення (DoD):** Класи броні поглинають вхідну шкоду відповідно до балістичних рейтингів калібрів; постріл у голову без шолома є летальним; детонація вибухівки накладає баротравму, осколкову кровотечу та контузію пропорційно відстані в межах радіуса, розрахованого від маси заряду.
 
-## Phase 15: Player-Driven Enterprise Constructor, Non-Admin Work-Node Configurator & Dynamic Work-Node Yield System
+## Фаза 15: Гравецький конструктор підприємств, неадмінський конфігуратор робочих точок та динамічна система видобутку
 
-**Phase Goal:** Empower players and organizations to found both state-registered legal enterprises and unregistered clandestine underground labs/plantations (`/foundbiz`), configure their spatial layout, pickup models, and physical work nodes without administrator privileges (`/editbiz`), enforce Law Enforcement contraband raids on unregistered operations (`/raidbiz`), and replace static resource extraction amounts with a deterministic-yet-dynamic circumstance-driven work-node yield engine (`Crafting_CalculateDynamicNodeYield`).
+**Мета фази:** Надати гравцям та організаціям можливість засновувати як зареєстровані державою легальні підприємства, так і незареєстровані підпільні лабораторії/плантації (`/foundbiz`), налаштовувати їхнє просторове розміщення, моделі пікапів і фізичні робочі точки без прав адміністратора (`/editbiz`), забезпечити механіку поліцейських рейдів на нелегальні об'єкти (`/raidbiz`) та замінити статичний видобуток динамічним рушієм розрахунку врожайності/виробітку за обставинами (`Crafting_CalculateDynamicNodeYield`).
 
-**Phase Dependencies:** Phase 1 (`mod_config`, `mod_database`, `mod_audit`), Phase 2 (`mod_items`, `mod_storage`), Phase 3 (`mod_roles`, `mod_skills`, `mod_character`), Phase 4 (`mod_survival`, `mod_dialogs`, `mod_commands`), Phase 6 (`mod_crafting`, `mod_economy`), Phase 7 (`mod_organizations`), Phase 8 (`mod_properties`), Phase 11 (`docker-compose.yml`), Phase 12 (`mod_main_menu`).
+**Залежності фази:** Фаза 1 (`mod_config`, `mod_database`, `mod_audit`), Фаза 2 (`mod_items`, `mod_storage`), Фаза 3 (`mod_roles`, `mod_skills`, `mod_character`), Фаза 4 (`mod_survival`, `mod_dialogs`, `mod_commands`), Фаза 6 (`mod_crafting`, `mod_economy`), Фаза 7 (`mod_organizations`), Фаза 8 (`mod_properties`), Фаза 11 (`docker-compose.yml`), Фаза 12 (`mod_main_menu`).
 
-* \[x\] **15.1. Database Schema Extensions for Player Enterprises and Custom Work Nodes (`sql/010_player_enterprises.sql`, `docker-compose.yml`, `core/mod_config.pwn`)**
+* [x] **15.1. Розширення схеми БД для підприємств гравців та кастомних робочих точок (`sql/010_player_enterprises.sql`, `docker-compose.yml`, `core/mod_config.pwn`)**
 
-  * **Dependencies:** `0.3`, `6.1`, `6.2`, `11.2`.
+  * **Залежності:** `0.3`, `6.1`, `6.2`, `11.2`.
 
-  * **Files:** `sql/010_player_enterprises.sql`, `docker-compose.yml`, `core/mod_config.pwn`, `entities/mod_properties.pwn`.
+  * **Файли:** `sql/010_player_enterprises.sql`, `docker-compose.yml`, `core/mod_config.pwn`, `entities/mod_properties.pwn`.
 
-  * **DB Tables:** `enterprises`, `enterprise_work_points`.
+  * **Таблиці БД:** `enterprises`, `enterprise_work_points`.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Create an idempotent SQL migration `sql/010_player_enterprises.sql` extending `enterprises` with `is_registered TINYINT(1) NOT NULL DEFAULT 1` (`1` = legal state-registered enterprise, `0` = clandestine underground lab / street plantation), `property_id INT UNSIGNED DEFAULT NULL` (optional link to an owned/rented `properties.id`), `max_work_nodes TINYINT UNSIGNED NOT NULL DEFAULT 6`, `interior INT NOT NULL DEFAULT 0`, `virtual_world INT NOT NULL DEFAULT 0`, `pickup_model SMALLINT UNSIGNED NOT NULL DEFAULT 1274`, and adding `'WORKBENCH_CHEM'` to the `enterprise_type` ENUM.
+    * Створити ідемпотентну SQL-міграцію `sql/010_player_enterprises.sql`, що розширює `enterprises` полями `is_registered TINYINT(1) NOT NULL DEFAULT 1` (`1` = легальне зареєстроване підприємство, `0` = підпільна лабораторія / вулична плантація), `property_id INT UNSIGNED DEFAULT NULL` (опціональна прив'язка до власної/орендованої нерухомості `properties.id`), `max_work_nodes TINYINT UNSIGNED NOT NULL DEFAULT 6`, `interior INT NOT NULL DEFAULT 0`, `virtual_world INT NOT NULL DEFAULT 0`, `pickup_model SMALLINT UNSIGNED NOT NULL DEFAULT 1274`, а також додає `'WORKBENCH_CHEM'` до `enterprise_type` ENUM.
 
-    * Extend `enterprise_work_points` with `object_model SMALLINT UNSIGNED NOT NULL DEFAULT 0` and `output_item_id SMALLINT UNSIGNED NOT NULL DEFAULT 0` so player-configured work nodes persist custom 3D prop models and output commodities across server restarts.
+    * Розширити `enterprise_work_points` полями `object_model SMALLINT UNSIGNED NOT NULL DEFAULT 0` і `output_item_id SMALLINT UNSIGNED NOT NULL DEFAULT 0`, щоб налаштовані гравцями робочі точки зберігали кастомні 3D-моделі та цільові товари після перезапуску сервера.
 
-    * Mount `./sql/010_player_enterprises.sql:/docker-entrypoint-initdb.d/010_player_enterprises.sql:ro` in `docker-compose.yml` and centralize Phase 15 ownership caps, clearance distances, state registration fees, clandestine setup costs, and upgrade constants in `core/mod_config.pwn`.
+    * Підмонтувати `./sql/010_player_enterprises.sql:/docker-entrypoint-initdb.d/010_player_enterprises.sql:ro` у `docker-compose.yml` та централізувати в `core/mod_config.pwn` ліміти володіння Фази 15, мінімальні дистанції, державні мита реєстрації, витрати на підпільне облаштування та константи апгрейдів.
 
-  * **Definition of Done (DoD):** `sql/010_player_enterprises.sql` executes cleanly on MariaDB 10.11 / MySQL 8.0+, `docker compose config --quiet` validates with zero errors, and `enterprises` / `enterprise_work_points` load all extended columns into RAM on startup.
+  * **Критерій завершення (DoD):** `sql/010_player_enterprises.sql` чисто виконується на MariaDB 10.11 / MySQL 8.0+, `docker compose config --quiet` проходить валідацію без помилок, а `enterprises` / `enterprise_work_points` завантажують усі розширені колонки в RAM на старті.
 
-* \[x\] **15.2. Player Enterprise Constructor `/foundbiz` — Legal State-Registered vs. Clandestine Underground Operations & Law Enforcement Raids `/raidbiz` (`systems/mod_economy.pwn`, `systems/mod_crafting.pwn`)**
+* [x] **15.2. Конструктор підприємств `/foundbiz` — легальна держреєстрація проти підпільних об'єктів та рейди правоохоронців `/raidbiz` (`systems/mod_economy.pwn`, `systems/mod_crafting.pwn`)**
 
-  * **Dependencies:** `15.1`, `6.2`, `7.2`, `8.3`.
+  * **Залежності:** `15.1`, `6.2`, `7.2`, `8.3`.
 
-  * **Files:** `systems/mod_economy.pwn`, `systems/mod_crafting.pwn`.
+  * **Файли:** `systems/mod_economy.pwn`, `systems/mod_crafting.pwn`.
 
-  * **DB Tables:** `enterprises`, `storages`, `storage_items`, `organizations`, `audit_logs`.
+  * **Таблиці БД:** `enterprises`, `storages`, `storage_items`, `organizations`, `audit_logs`.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Implement `/foundbiz` with a full-featured interactive constructor (`DIALOG_FOUNDBIZ_MAIN`) allowing characters (up to `MAX_PLAYER_ENTERPRISES = 2`) and organization leaders (up to `MAX_ORG_ENTERPRISES = 3`) to select registration mode, enterprise type, ownership, custom name, pickup model (`1274`, `1271`, `1210`, `3096`, `1225`, `804`), work mode (`MANUAL_EXTRACT` vs. `CARRY_PROP`), and initial `reserve_usd`, enforcing a minimum `25.0 m` clearance from existing enterprises and work nodes.
+    * Реалізувати `/foundbiz` із повноцінним інтерактивним конструктором (`DIALOG_FOUNDBIZ_MAIN`), який дозволяє персонажам (до `MAX_PLAYER_ENTERPRISES = 2`) і лідерам організацій (до `MAX_ORG_ENTERPRISES = 3`) обрати режим реєстрації, тип підприємства, власника, кастомну назву, модель пікапа (`1274`, `1271`, `1210`, `3096`, `1225`, `804`), режим роботи (`MANUAL_EXTRACT` або `CARRY_PROP`) та стартовий `reserve_usd` із перевіркою мінімальної дистанції `25.0 m` від наявних підприємств і робочих точок.
 
-    * **Mode 1 — Legal State-Registered Enterprise (`is_registered = 1`):** Require `CITIZEN` status with a valid `SSN`, validate placement inside an owned/rented `COMMERCIAL`, `WAREHOUSE`, `GARAGE`, or `ORG_HQ` property (or rural outdoor placement $\ge 60.0\text{ m}$ outside city centers for `FARM`, `SAWMILL`, `MINE_ORE`, `OIL_RIG`), collect the `$10,000 USD` state registration fee (`-25%` discount to `$7,500 USD` for *The Oligarch Exile*, credited directly to the State `Government` treasury), and broadcast an official `[State Registry]` dispatch to online `Government` and `FBI` members.
+    * **Режим 1 — Легальне зареєстроване підприємство (`is_registered = 1`):** Вимагати статус `CITIZEN` із дійсним `SSN`, перевіряти розміщення всередині власної/орендованої нерухомості `COMMERCIAL`, `WAREHOUSE`, `GARAGE` або `ORG_HQ` (або заміське зовнішнє розміщення $\ge 60.0\text{ м}$ від центрів міст для `FARM`, `SAWMILL`, `MINE_ORE`, `OIL_RIG`), стягувати державне мито `\$10,000 USD` (знижка `-25%` до `\$7,500 USD` для *Олігарха у вигнанні*, що зараховується напряму до скарбниці `Government`) та надсилати офіційне повідомлення `[Держреєстр]` онлайн-учасникам `Government` та `FBI`.
 
-    * **Mode 2 — Clandestine / Underground Operation (`is_registered = 0`):** Open to all characters including undocumented `IMMIGRANT` roles with zero notification to `Government` or `FBI`. Enforce indoor placement inside an owned/rented `GARAGE`, `TRAILER`, `HOUSE`, `WAREHOUSE`, or `APARTMENT` (`virtual_world > 0`) for indoor labs (`FACTORY`, `REFINERY`, `WORKBENCH_CHEM`, `CHOP_SHOP`), or outdoor placement $\ge 80.0\text{ m}$ from Government, Police, Hospital, Bank, and Port hubs for illegal outdoor plantations (`FARM`, `SAWMILL`), consuming `$2,500 USD` setup cash plus physical building materials (`2x Steel Sheet` + `2x Synthetic Plastic` for indoor labs, or `2x Planks` + `2x Raw Water` for outdoor plantations) atomically under `gStorageMutex`.
+    * **Режим 2 — Підпільний / нелегальний об'єкт (`is_registered = 0`):** Доступний усім персонажам, включно з нелегальними іммігрантами `IMMIGRANT`, без жодного сповіщення для `Government` чи `FBI`. Вимагати розміщення всередині власного/орендованого `GARAGE`, `TRAILER`, `HOUSE`, `WAREHOUSE` або `APARTMENT` (`virtual_world > 0`) для критих лабораторій (`FACTORY`, `REFINERY`, `WORKBENCH_CHEM`, `CHOP_SHOP`) або зовнішнього розміщення $\ge 80.0\text{ м}$ від хабів уряду, поліції, лікарень, банків і портів для нелегальних плантацій (`FARM`, `SAWMILL`), атомарно списуючи під `gStorageMutex` `\$2,500 USD` готівки плюс фізичні будматеріали (`2x Steel Sheet` + `2x Synthetic Plastic` для критих лабораторій або `2x Planks` + `2x Raw Water` для зовнішніх плантацій).
 
-    * **Law Enforcement Raid Mechanic (`/raidbiz`):** Authorize on-duty `LSPD`, `SFPD`, `LVPD`, `SASD`, and `FBI` officers standing within `4.0 m` of an unregistered (`is_registered == 0`) enterprise to seize contraband and `reserve_usd` into the agency's `ORG_VAULT` and dismantle/destroy the illegal operation with full `Audit_Log` recording.
+    * **Механіка рейду правоохоронців (`/raidbiz`):** Надати офіцерам `LSPD`, `SFPD`, `LVPD`, `SASD` та `FBI` на зміні в радіусі `4.0 m` від незареєстрованого (`is_registered == 0`) підприємства можливість вилучити контрабанду та `reserve_usd` у сейф відомства `ORG_VAULT` і демонтувати/знищити нелегальний об'єкт із повним записом в `Audit_Log`.
 
-  * **Definition of Done (DoD):** Citizens can legally register enterprises with state treasury fees and registry dispatches, undocumented immigrants can build hidden indoor labs or wilderness plantations using physical materials, and police/FBI officers can raid and dismantle unregistered operations via `/raidbiz`.
+  * **Критерій завершення (DoD):** Громадяни можуть легально реєструвати підприємства зі сплатою держмита та сповіщеннями реєстру, нелегальні іммігранти можуть будувати приховані лабораторії або лісові плантації з фізичних матеріалів, а поліція/FBI можуть проводити рейди й ліквідовувати підпільні об'єкти через `/raidbiz`.
 
-* \[x\] **15.3. Non-Admin Enterprise & Work-Node Configurator `/editbiz` and `/biz` Parity (`systems/mod_economy.pwn`, `ui/mod_dialogs.pwn`, `ui/mod_commands.pwn`, `ui/mod_main_menu.pwn`)**
+* [x] **15.3. Неадмінський конфігуратор підприємств і робочих точок `/editbiz` та паритет `/biz` (`systems/mod_economy.pwn`, `ui/mod_dialogs.pwn`, `ui/mod_commands.pwn`, `ui/mod_main_menu.pwn`)**
 
-  * **Dependencies:** `15.2`, `6.1`, `6.2`, `12.2`, `12.3`.
+  * **Залежності:** `15.2`, `6.1`, `6.2`, `12.2`, `12.3`.
 
-  * **Files:** `systems/mod_economy.pwn`, `systems/mod_crafting.pwn`, `ui/mod_dialogs.pwn`, `ui/mod_commands.pwn`, `ui/mod_main_menu.pwn`.
+  * **Файли:** `systems/mod_economy.pwn`, `systems/mod_crafting.pwn`, `ui/mod_dialogs.pwn`, `ui/mod_commands.pwn`, `ui/mod_main_menu.pwn`.
 
-  * **DB Tables:** `enterprises`, `enterprise_work_points`, `storages`, `audit_logs`.
+  * **Таблиці БД:** `enterprises`, `enterprise_work_points`, `storages`, `audit_logs`.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Implement `/editbiz` (`DIALOG_EDITBIZ_MAIN`) for enterprise owners and authorized faction leaders (`ORG_PERM_MANAGE_POINTS`) providing non-admin spatial and operational configuration:
-      1. *Rename Enterprise* (updating 3D text labels and `enterprises.name`).
-      2. *Relocate Main Pickup to My Position* (enforcing same property/zone and $\ge 25.0\text{ m}$ clearance from other enterprises).
-      3. *Change Main Pickup Model* (`1274`, `1271`, `1210`, `3096`, `1225`, `804`).
-      4. *Configure Work Mode* (`MANUAL_EXTRACT` vs. `CARRY_PROP`).
-      5. *Manage Work Nodes (`enterprise_work_points`)*: Add Work Node at current position (up to `max_work_nodes = 6`, within `45.0 m` and same `interior`/`virtual_world`, costing `$250 USD` from `reserve_usd` or pocket cash), Move Existing Node to current `(X, Y, Z)`, Change Node 3D Object Model & Output Item (validated against the enterprise type and legal/clandestine status), Set Node Cooldown (`15..300 sec`), and Delete Work Node.
-      6. *Upgrade Warehouse Storage Capacity* (spending `$2,500 USD` + `2x Steel Sheet` to expand `max_weight_g` by `+250 kg` and `max_volume_ml` by `+250 L`, up to `5,000 kg`).
+    * Реалізувати `/editbiz` (`DIALOG_EDITBIZ_MAIN`) для власників підприємств і уповноважених лідерів фракцій (`ORG_PERM_MANAGE_POINTS`), що надає неадмінське просторове та операційне налаштування:
+      1. *Перейменування підприємства* (оновлення 3D-текстових міток і `enterprises.name`).
+      2. *Перенесення головного пікапа на мою позицію* (із перевіркою тієї самої нерухомості/зони та дистанції $\ge 25.0\text{ м}$ від інших підприємств).
+      3. *Зміна моделі головного пікапа* (`1274`, `1271`, `1210`, `3096`, `1225`, `804`).
+      4. *Налаштування режиму роботи* (`MANUAL_EXTRACT` проти `CARRY_PROP`).
+      5. *Керування робочими точками (`enterprise_work_points`)*: Додати робочу точку на поточній позиції (до `max_work_nodes = 6`, у радіусі `45.0 m` і тому самому `interior`/`virtual_world`, вартістю `\$250 USD` з `reserve_usd` або готівки), Перемістити наявну точку на поточні `(X, Y, Z)`, Змінити 3D-модель об'єкта та вихідний товар (з валідацією за типом підприємства й легальним/підпільним статусом), Задати кулдаун точки (`15..300 sec`) та Видалити робочу точку.
+      6. *Розширення місткості складу* (витрата `\$2,500 USD` + `2x Steel Sheet` для збільшення `max_weight_g` на `+250 kg` і `max_volume_ml` на `+250 L`, до `5,000 kg`).
 
-    * Keep `/biz` as the unified operational dashboard for all owned enterprises (displaying `State-Registered` vs. `Clandestine / Unregistered` status and a direct shortcut to `/editbiz`), and integrate `/foundbiz`, `/editbiz`, and `/raidbiz` into `/act` (`Y`) and the `/help` command codex.
+    * Зберегти `/biz` як єдину операційну панель для всіх власних підприємств (із відображенням статусу `Зареєстроване` / `Підпільне` та прямим переходом у `/editbiz`), а також інтегрувати `/foundbiz`, `/editbiz` і `/raidbiz` у `/act` (`Y`) та довідник `/help`.
 
-  * **Definition of Done (DoD):** An enterprise owner can add, relocate, customize, and delete work nodes and upgrade warehouse capacity via `/editbiz` without admin permissions, and manage daily finances and market orders seamlessly via `/biz`.
+  * **Критерій завершення (DoD):** Власник підприємства може додавати, переносити, налаштовувати й видаляти робочі точки та розширювати склад через `/editbiz` без прав адміністратора, а також керувати щоденними фінансами й ринковими ордерами через `/biz`.
 
-* \[x\] **15.4. Dynamic / Circumstance-Driven Work-Node Yield Physics (`systems/mod_crafting.pwn`)**
+* [x] **15.4. Динамічна фізика виробітку робочих точок за обставинами (`systems/mod_crafting.pwn`)**
 
-  * **Dependencies:** `15.1`, `15.3`, `3.2`, `3.3`, `4.1`, `6.1`.
+  * **Залежності:** `15.1`, `15.3`, `3.2`, `3.3`, `4.1`, `6.1`.
 
-  * **Files:** `systems/mod_crafting.pwn`.
+  * **Файли:** `systems/mod_crafting.pwn`.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Implement `Crafting_CalculateDynamicNodeYield(playerid, ent_slot, node_slot, breakdown[], breakdown_len)` replacing flat extraction quantities across both `MANUAL_EXTRACT` and `CARRY_PROP` modes with a 6-factor circumstance calculation:
-      1. *Base Node Roll:* Random base roll between `6` and `14` units scaled by the enterprise's configured node efficiency.
-      2. *Character Skill (`MINING_LOGGING`, `CHEMISTRY`, `SURVIVALISM`, `0..1000`):* Adds `0%` to `+40%` yield (`+0.04%` per skill point).
-      3. *Tool Quality & Condition (`durability` `0.0..100.0`):* Working with a pristine tool (`> 80%` durability) grants `+15%` yield; a worn tool (`< 30%` durability) penalizes yield by `-25%`, and every harvest degrades tool durability by `1.5%`.
-      4. *Character Physical & Survival State:* Well-fed & hydrated (`hunger > 70% && thirst > 70%`) grants `+10%` yield; exhausted/dehydrated (`hunger < 25% || thirst < 25%`) penalizes yield by `-20%`; overencumbered (`W_layer1 > W_max`) penalizes yield by `-25%`.
-      5. *Role Perks & Environmental Context:* *The Coal Miner* (`+35%` on ore/timber), *The Trailer Park Chemist* (`+40%` on chemical/clandestine lab nodes), *The Swamp Redneck* (`+20%` on outdoor rural/forest nodes), plus time-of-day and weather modifiers (outdoor `FARM` `-15%` during heavy rain/storm weather IDs `8, 16` or night hours `00:00..05:00`; indoor clandestine labs `+10%` night stealth efficiency).
-      6. *Rich Vein / Poor Seam Roll & Capacity Cap:* `10%` chance of a *Rich Vein / Bumper Crop* (`1.5x` yield) and `10%` chance of a *Poor Seam / Low Purity* (`0.7x` yield), clamped to at least `1` unit and capped by the player's remaining `PLAYER_LAYER1` weight and volume capacity.
+    * Реалізувати `Crafting_CalculateDynamicNodeYield(playerid, ent_slot, node_slot, breakdown[], breakdown_len)`, що замінює фіксовані обсяги видобутку в обох режимах (`MANUAL_EXTRACT` і `CARRY_PROP`) 6-факторним розрахунком за обставинами:
+      1. *Базовий кидок точки:* Випадкове базове значення від `6` до `14` одиниць, масштабоване налаштованою ефективністю точки підприємства.
+      2. *Навичка персонажа (`MINING_LOGGING`, `CHEMISTRY`, `SURVIVALISM`, `0..1000`):* Додає від `0%` до `+40%` виробітку (`+0.04%` за кожен бал навички).
+      3. *Якість і стан інструмента (`durability` `0.0..100.0`):* Робота новим/справним інструментом (`> 80%` міцності) дає `+15%` виробітку; зношений інструмент (`< 30%` міцності) штрафує на `-25%`, а кожен цикл видобутку зменшує міцність інструмента на `1.5%`.
+      4. *Фізичний стан і виживання персонажа:* Ситість і гідратація (`hunger > 70% && thirst > 70%`) дають `+10%`; виснаження/зневоднення (`hunger < 25% || thirst < 25%`) штрафують на `-20%`; перевантаження (`W_layer1 > W_max`) штрафує на `-25%`.
+      5. *Перки ролей і контекст середовища:* *Шахтар* (`+35%` на руді/деревині), *Хімік із трейлер-парку* (`+40%` на хімічних/підпільних точках), *Болотний реднек* (`+20%` на заміських/лісових точках), плюс модифікатори часу доби та погоди (вулична `FARM` `-15%` під час зливи/шторму з ID погоди `8, 16` або вночі `00:00..05:00`; криті підпільні лабораторії `+10%` до нічної прихованої ефективності).
+      6. *Кидок багатої жили / бідного пласта та ліміт місткості:* `10%` шанс *Багатої жили / Рекордного врожаю* (`1.5x` виробітку) і `10%` шанс *Бідного пласта / Низької чистоти* (`0.7x` виробітку), із мінімумом `1` одиниця та обмеженням за вільним місцем (вагою й об'ємом) у `PLAYER_LAYER1`.
 
-    * Display a detailed English modifier breakdown message upon every harvest completion.
+    * Виводити детальну розшифровку модифікаторів при кожному завершенні збору/видобутку.
 
-  * **Definition of Done (DoD):** Every harvest dynamically computes yield from character skills, tool condition, survival vitals, role perks, weather/time, and crit rolls, degrades tool durability by `1.5%`, caps output to remaining `PLAYER_LAYER1` capacity, and prints a clear English breakdown string.
+  * **Критерій завершення (DoD):** Кожен видобуток динамічно обчислює результат на основі навичок персонажа, стану інструмента, показників виживання, перків ролі, погоди/часу доби й крит-кидків, зменшує міцність інструмента на `1.5%`, обмежує видачу вільним місцем у `PLAYER_LAYER1` та друкує зрозумілу розшифровку модифікаторів.
 
-## Phase 16: Distributed Multi-Game Core Extraction (`sarpEngine`) & Thin `open.mp` Bridge Adapter
+## Фаза 16: Виділення розподіленого мультиигрового ядра (`sarpEngine`) та тонкий Bridge-адаптер `open.mp`
 
-**Phase Goal:** Decouple all game-agnostic domain persistence, integer physics, Zero-Faucet economics, and RBAC administration into a standalone **`~/IT/Projects/sarpEngine`** repository (**C++20 + Drogon + PostgreSQL 16 + Nginx + Docker** on external bridge network `sarp_core_net`), and connect **`~/IT/Projects/samp/Server`** as a thin `open.mp` GTA SA node (`SARP_REALM_ID=sa_main`) via an asynchronous thread-pooled C++ bridge component (`components/sarp_bridge/`) and `gamemodes/modules/core/mod_bridge.pwn` using the Strangler Fig pattern.
+**Мета фази:** Винести всю ігронезалежну доменну персистентність, цілочисельну фізику, економіку Zero-Faucet та RBAC-адміністрування в окремий репозиторій **`~/IT/Projects/sarpEngine`** (**C++20 + Drogon + PostgreSQL 16 + Nginx + Docker** у зовнішній bridge-мережі `sarp_core_net`) і підключити **`~/IT/Projects/samp/Server`** як тонкий ігровий вузол `open.mp` GTA SA (`SARP_REALM_ID=sa_main`) через асинхронний багатопотоковий C++ Bridge-компонент (`components/sarp_bridge/`) і `gamemodes/modules/core/mod_bridge.pwn` за патерном Strangler Fig.
 
-* \[x\] **16.1. Standalone `sarpEngine` Repository, PostgreSQL 16 Schema & Multi-Realm Isolation (`~/IT/Projects/sarpEngine`)**
+* [x] **16.1. Окремий репозиторій `sarpEngine`, схема PostgreSQL 16 та ізоляція multi-realm (`~/IT/Projects/sarpEngine`)**
 
-  * **Files:** `sarpEngine/CMakeLists.txt`, `sarpEngine/Dockerfile`, `sarpEngine/docker-compose.yml`, `sarpEngine/nginx/nginx.conf`, `sarpEngine/sql/001_init_postgres.sql`, `sarpEngine/sql/002_seed_world.sql`.
+  * **Файли:** `sarpEngine/CMakeLists.txt`, `sarpEngine/Dockerfile`, `sarpEngine/docker-compose.yml`, `sarpEngine/nginx/nginx.conf`, `sarpEngine/sql/001_init_postgres.sql`, `sarpEngine/sql/002_seed_world.sql`.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Initialize a standalone Git repository at `~/IT/Projects/sarpEngine` (`git init -b main`) and configure `sarp-postgres` (`postgres:16-alpine`), `sarp-engine` (C++20 Drogon), and `sarp-nginx` (`nginx:1.27-alpine`) on the external Docker network `sarp_core_net`.
+    * Ініціалізувати окремий Git-репозиторій у `~/IT/Projects/sarpEngine` (`git init -b main`) та налаштувати `sarp-postgres` (`postgres:16-alpine`), `sarp-engine` (C++20 Drogon) і `sarp-nginx` (`nginx:1.27-alpine`) у зовнішній Docker-мережі `sarp_core_net`.
 
-    * Replace all GTA-specific numeric IDs (`gta_weapon_id`, `skin_id`, numeric interior IDs, vehicle model IDs) with string `code_name` identifiers (`WEAPON_M4`, `OUTFIT_VETERAN`, `INT_LSPD_HQ`, `VEH_SULTAN`) and GIN-indexed `meta JSONB`.
+    * Замінити всі специфічні для GTA числові ID (`gta_weapon_id`, `skin_id`, числові ID інтер'єрів, ID моделей авто) на рядкові ідентифікатори `code_name` (`WEAPON_M4`, `OUTFIT_VETERAN`, `INT_LSPD_HQ`, `VEH_SULTAN`) та GIN-індексований `meta JSONB`.
 
-    * Add `realm_id VARCHAR(24) NOT NULL` isolation across all world-bound tables (`sa_main`, `gtav_main`, `gtavi_main`), replace RAM mutexes with PostgreSQL row-level locking (`SELECT ... FOR UPDATE`), and range-partition `audit_logs` by `created_at`.
+    * Додати ізоляцію `realm_id VARCHAR(24) NOT NULL` у всі світові таблиці (`sa_main`, `gtav_main`, `gtavi_main`), замінити RAM-м'ютекси на блокування рівня рядків PostgreSQL (`SELECT ... FOR UPDATE`) та розбити `audit_logs` на діапазонні партиції за `created_at`.
 
-  * **Definition of Done (DoD):** `sarpEngine` compiles with `0 errors, 0 warnings` (`-Wall -Wextra -Werror`) and `docker compose config --quiet` validates cleanly.
+  * **Критерій завершення (DoD):** `sarpEngine` компілюється з `0 errors, 0 warnings` (`-Wall -Wextra -Werror`), а `docker compose config --quiet` проходить валідацію без помилок.
 
-* \[x\] **16.2. Complete Domain Extraction into C++20 Drogon Services & Controllers (`sarpEngine/src/`)**
+* [x] **16.2. Повне винесення домену у C++20 Drogon сервіси та контролери (`sarpEngine/src/`)**
 
-  * **Files:** `sarpEngine/src/core/*`, `sarpEngine/src/domain/*`, `sarpEngine/src/services/*`, `sarpEngine/src/controllers/*`.
+  * **Файли:** `sarpEngine/src/core/*`, `sarpEngine/src/domain/*`, `sarpEngine/src/services/*`, `sarpEngine/src/controllers/*`.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Extract Auth & Dynamic RBAC Admin (Argon2id/PBKDF2, IP/HWID bans, sessions, roles/permissions with `is_root` bypass, punishments, audit queries).
+    * Винести автентифікацію та динамічний RBAC-адмін (Argon2id/PBKDF2, IP/HWID-бани, сесії, ролі/права з обходом `is_root`, покарання, запити аудиту).
 
-    * Extract Characters, 25 Starting Roles, 41 Skills (`0..1000`), `Age = 17 + Level`, survival & non-AFK `Warrant Decay` ticks, caliber ballistics against Class II/IIIA/IV armor & Ballistic Helmet, mass-scaled explosives, PK/CK, and firearm attachments.
+    * Винести персонажів, 25 стартових ролей, 41 навичку (`0..1000`), формулу `Age = 17 + Level`, тіки виживання та не-AFK `Warrant Decay`, каліберну балістику проти броні Class II/IIIA/IV та Ballistic Helmet, вибухівку з масштабуванням за масою, PK/CK та збройові обвіси.
 
-    * Extract Universal Polymorphic `Storage` Engine (`MAX_NESTING_DEPTH = 2`, deadlock-free `FOR UPDATE` transfers, `CORPSE_LOOT`, `WORLD_DROP`, `NESTED_BAG`, wardrobe outfit toggling).
+    * Винести універсальний поліморфний рушій `Storage` (`MAX_NESTING_DEPTH = 2`, переміщення без дедлоків через `FOR UPDATE`, `CORPSE_LOOT`, `WORLD_DROP`, `NESTED_BAG`, перемикання комплектів одягу).
 
-    * Extract Zero-Faucet Economy (`CalculateDynamicNodeYield`, 92 crafting recipes, port quotes with `90/5/5` split, logistics contracts, `/foundbiz`, `/editbiz`, `/raidbiz`) and World Systems (banking, dirty-cash laundering + FBI anomaly alerts, 21+ factions, `/orgsetpoint`, Zero-Faucet `/armory`, 100-level wanted, property constructor, vehicles/keys/fuel/chop shops, telecom SIMs/Burner phones/wiretaps, and forensics).
+    * Винести економіку Zero-Faucet (`CalculateDynamicNodeYield`, 92 рецепти крафту, портові котирування зі сплітом `90/5/5`, логістичні контракти, `/foundbiz`, `/editbiz`, `/raidbiz`) та світові системи (банкінг, відмивання брудних коштів + аномалії для FBI, 21+ фракція, `/orgsetpoint`, Zero-Faucet `/armory`, 100-рівневий розшук, конструктор нерухомості, транспорт/ключі/пальне/розбірки, телеком SIM/Burner-телефони/прослуховування та криміналістика).
 
-  * **Definition of Done (DoD):** All `/api/v1/...` endpoints are exposed and protected by `X-Bridge-Secret` and JWT HS256.
+  * **Критерій завершення (DoD):** Усі ендпойнти `/api/v1/...` розгорнуті та захищені заголовком `X-Bridge-Secret` і токенами JWT HS256.
 
-* \[x\] **16.3. Thin `open.mp` C++ Bridge Component, `sa_mapping.json` & Documentation Sync (`~/IT/Projects/samp/Server`)**
+* [x] **16.3. Тонкий `open.mp` C++ Bridge-компонент, `sa_mapping.json` та синхронізація документації (`~/IT/Projects/samp/Server`)**
 
-  * **Files:** `docker-compose.yml`, `.env.example`, `docker-entrypoint.sh`, `components/sarp_bridge/*`, `scriptfiles/sa_mapping.json`, `qawno/include/sarp_bridge.inc`, `gamemodes/modules/core/mod_bridge.pwn`, `gamemodes/main.pwn`, `AGENTS.md`, `TECH_CONTEXT.MD`, `CONTEXT_OF_PROJECT.md`, `ROADMAP.md`, `README.md`.
+  * **Файли:** `docker-compose.yml`, `.env.example`, `docker-entrypoint.sh`, `components/sarp_bridge/*`, `scriptfiles/sa_mapping.json`, `qawno/include/sarp_bridge.inc`, `gamemodes/modules/core/mod_bridge.pwn`, `gamemodes/main.pwn`, `AGENTS.md`, `TECH_CONTEXT.MD`, `CONTEXT_OF_PROJECT.md`, `ROADMAP.md`, `README.md`.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Update `samp/Server/docker-compose.yml` to remove local `mariadb`, attach `omp-server` to external network `sarp_core_net`, and configure `SARP_ENGINE_URL=http://sarp-nginx:80/api/v1` and `SARP_REALM_ID=sa_main`.
+    * Оновити `samp/Server/docker-compose.yml`, прибравши локальний `mariadb`, підключивши `omp-server` до зовнішньої мережі `sarp_core_net` та задавши `SARP_ENGINE_URL=http://sarp-nginx:80/api/v1` і `SARP_REALM_ID=sa_main`.
 
-    * Implement `components/sarp_bridge/` (`libcurl` + `nlohmann::json` thread pool, `UTF-8 <-> CP1251` transcoder, `sa_mapping.json` loader) and wire `gamemodes/modules/core/mod_bridge.pwn` (`Engine_RequestAsync`, `Bridge_ResolveWeaponId`, `Bridge_ResolveSkinId`, `Bridge_ResolveInteriorId`) into `gamemodes/main.pwn`.
+    * Реалізувати `components/sarp_bridge/` (пул потоків на `libcurl` + `nlohmann::json`, транскодер `UTF-8 <-> CP1251`, завантажувач `sa_mapping.json`) і підключити `gamemodes/modules/core/mod_bridge.pwn` (`Engine_RequestAsync`, `Bridge_ResolveWeaponId`, `Bridge_ResolveSkinId`, `Bridge_ResolveInteriorId`) у `gamemodes/main.pwn`.
 
-    * Synchronize all `.md` specification files across both `~/IT/Projects/samp/Server` and `~/IT/Projects/sarpEngine`.
+    * Синхронізувати всі `.md` специфікації в обох репозиторіях (`~/IT/Projects/samp/Server` і `~/IT/Projects/sarpEngine`).
 
-  * **Definition of Done (DoD):** `./build.sh` in `samp/Server` compiles `gamemodes/main.amx` with `0 errors, 0 warnings`, `components/sarp_bridge` compiles with `0 errors, 0 warnings`, and `docker compose config --quiet` validates cleanly in both repositories.
+  * **Критерій завершення (DoD):** `./build.sh` у `samp/Server` компілює `gamemodes/main.amx` з `0 errors, 0 warnings`, `components/sarp_bridge` компілюється з `0 errors, 0 warnings`, а `docker compose config --quiet` проходить валідацію в обох репозиторіях.
 
-* \[x\] **16.4. Full Live Pawn Persistence Migration to `sarpEngine` & Legacy MySQL / RAM-Fallback Elimination (`Dockerfile`, `docker-entrypoint.sh`, `config.json`, `components/sarp_bridge/*`, `gamemodes/main.pwn`, `gamemodes/modules/**`)**
+* [x] **16.4. Повна міграція живої Pawn-персистентності на `sarpEngine` та усунення legacy MySQL / RAM-fallback (`Dockerfile`, `docker-entrypoint.sh`, `config.json`, `components/sarp_bridge/*`, `gamemodes/main.pwn`, `gamemodes/modules/**`)**
 
-  * **Files:** `Dockerfile`, `docker-entrypoint.sh`, `config.json`, `qawno/include/sarp_bridge.inc`, `components/sarp_bridge/src/*`, `gamemodes/main.pwn`, `gamemodes/modules/core/{mod_bridge,mod_database,mod_audit,mod_config}.pwn`, `gamemodes/modules/entities/{mod_account,mod_character,mod_items,mod_properties,mod_skills,mod_storage,mod_vehicles}.pwn`, `gamemodes/modules/systems/{mod_admin,mod_banking,mod_crafting,mod_economy,mod_forensics,mod_logistics,mod_medical,mod_organizations,mod_ports,mod_telecom}.pwn`, `gamemodes/modules/ui/mod_admin_panel.pwn`.
+  * **Файли:** `Dockerfile`, `docker-entrypoint.sh`, `config.json`, `qawno/include/sarp_bridge.inc`, `components/sarp_bridge/src/*`, `gamemodes/main.pwn`, `gamemodes/modules/core/{mod_bridge,mod_database,mod_audit,mod_config}.pwn`, `gamemodes/modules/entities/{mod_account,mod_character,mod_items,mod_properties,mod_skills,mod_storage,mod_vehicles}.pwn`, `gamemodes/modules/systems/{mod_admin,mod_banking,mod_crafting,mod_economy,mod_forensics,mod_logistics,mod_medical,mod_organizations,mod_ports,mod_telecom}.pwn`, `gamemodes/modules/ui/mod_admin_panel.pwn`.
 
-  * **Tasks:**
+  * **Завдання:**
 
-    * Compile 32-bit `libsarp_bridge.so` (`-m32`, linking `libcurl4:i386` + `nlohmann::json`) in the `Dockerfile` `builder` stage, deploy it into `/opt/omp-server/components/libsarp_bridge.so` (and `/opt/omp-server/plugins/sarp_bridge.so`) in the `runtime` stage, remove legacy `mysql.so`, and verify `GET /api/v1/health` on startup (`[SA:RP] [Bridge] Connected to sarpEngine (realm=sa_main): OK`).
+    * Скомпілювати 32-бітну `libsarp_bridge.so` (`-m32`, лінкування `libcurl4:i386` + `nlohmann::json`) на стадії `builder` у `Dockerfile`, розгорнути її в `/opt/omp-server/components/libsarp_bridge.so` (та `/opt/omp-server/plugins/sarp_bridge.so`) на стадії `runtime`, прибрати застарілий `mysql.so` і перевіряти `GET /api/v1/health` при старті (`[SA:RP] [Bridge] Connected to sarpEngine (realm=sa_main): OK`).
 
-    * Convert `core/mod_database.pwn` into a thin Dirty-Flag persistence facade delegating to `core/mod_bridge.pwn` (`Engine_RequestAsync` / `Engine_CallSyncInit`) with causal write ordering (Lane 0 FIFO mutation lane + concurrent read lanes) and automatic `Windows-1251 <-> UTF-8` transcoding.
+    * Перетворити `core/mod_database.pwn` на тонкий фасад Dirty-Flag персистентності, що делегує виклики у `core/mod_bridge.pwn` (`Engine_RequestAsync` / `Engine_CallSyncInit`) із каузальним порядком запису (Lane 0 FIFO для мутацій + конкурентні лінії читання) та автоматичною транскодацією `Windows-1251 <-> UTF-8`.
 
-    * Migrate all Pawn persistence modules (`mod_account`, `mod_admin`, `mod_character`, `mod_skills`, `mod_items`, `mod_storage`, `mod_crafting`, `mod_economy`, `mod_ports`, `mod_logistics`, `mod_banking`, `mod_organizations`, `mod_properties`, `mod_vehicles`, `mod_telecom`, `mod_forensics`, `mod_medical`, `mod_audit`, `mod_admin_panel`) from `mysql_tquery` / `mysql_query` to `sarpEngine` `/api/v1/*` REST endpoints and eliminate legacy RAM-only startup fallbacks.
+    * Перевести всі модулі персистентності Pawn (`mod_account`, `mod_admin`, `mod_character`, `mod_skills`, `mod_items`, `mod_storage`, `mod_crafting`, `mod_economy`, `mod_ports`, `mod_logistics`, `mod_banking`, `mod_organizations`, `mod_properties`, `mod_vehicles`, `mod_telecom`, `mod_forensics`, `mod_medical`, `mod_audit`, `mod_admin_panel`) з `mysql_tquery` / `mysql_query` на REST-ендпойнти `/api/v1/*` ядра `sarpEngine` та прибрати застарілі RAM-only фолбеки запуску.
 
-  * **Definition of Done (DoD):** `./build.sh` compiles `gamemodes/main.amx` with `0 errors, 0 warnings` and zero `mysql_*` references; `sarp-engine` and `sar_omp_server` containers build and start cleanly on `sarp_core_net`, `GET /api/v1/health` returns `200 OK`, and `sar_omp_server` loads all world entities live from PostgreSQL via `sarpEngine` with zero `"MySQL is unavailable"` warnings.
+  * **Критерій завершення (DoD):** `./build.sh` компілює `gamemodes/main.amx` з `0 errors, 0 warnings` і нулем згадок `mysql_*`; контейнери `sarp-engine` та `sar_omp_server` збираються й чисто стартують у `sarp_core_net`, `GET /api/v1/health` повертає `200 OK`, а `sar_omp_server` завантажує всі сутності світу наживо з PostgreSQL через `sarpEngine` без жодного попередження `"MySQL is unavailable"`.
 
-## AI Assistant Workflow Protocol for This Roadmap
+## Фаза 17: Повна українська локалізація UI та документації сервера
 
-When generating code for any roadmap item in your IDE (Cursor / Windsurf / VS Code / Antigravity), follow this standard execution loop:
+**Мета фази:** Перевести весь користувацький інтерфейс ігрового сервера (діалоги, HUD, 3D-текстові мітки, системні повідомлення, довідники команд, адмін-панель, назви предметів, стартових ролей і фракцій) та всю інженерну документацію у `Server/*.md` на природну, ідіоматичну українську мову із забезпеченням двосторонньої транскодації `CP1251 <-> UTF-8` та дотриманням політики свободи вибору мови в IC/OOC чатах.
 
-1. **Context:** Provide the AI with `AGENTS.md`, `CONTEXT_OF_PROJECT.md`, `TECH_CONTEXT.MD`, and this `ROADMAP.md`.
+* [x] **17.1. Повна українська локалізація UI та переклад документації сервера (з вільним вибором мови в IC/OOC чатах) (`mod_hud`, `mod_dialogs`, `mod_main_menu`, `mod_commands`, `mod_admin_panel`, `mod_bridge`, `entities/*.pwn`, `systems/*.pwn`, `Server/*.md`)**
 
-2. **Targeted Prompt (1 Item per Session):**
+  * **Файли:** `gamemodes/modules/ui/{mod_hud,mod_dialogs,mod_main_menu,mod_commands,mod_admin_panel}.pwn`, `gamemodes/modules/core/{mod_bridge,mod_config,mod_anticheat,mod_database,mod_audit,mod_utils}.pwn`, `gamemodes/modules/entities/{mod_account,mod_character,mod_items,mod_properties,mod_roles,mod_skills,mod_storage,mod_vehicles}.pwn`, `gamemodes/modules/systems/{mod_admin,mod_banking,mod_crafting,mod_economy,mod_forensics,mod_justice,mod_logistics,mod_medical,mod_organizations,mod_ports,mod_survival,mod_telecom,mod_weapons}.pwn`, `components/sarp_bridge/src/*`, `Server/{README.md,AGENTS.md,CONTEXT_OF_PROJECT.md,TECH_CONTEXT.MD,ROADMAP.md}`.
 
-   > *"Implement item **\[Item number, e.g. 2.3\]** from `ROADMAP.md` in file **\[File path\]** 100% completely with zero stubs or `TODO`s. Strictly adhere to the table and column names in `TECH_CONTEXT.MD` and the domain rules in `CONTEXT_OF_PROJECT.md`, using `y_hooks`, `Pawn.CMD`, and asynchronous `mysql_tquery`. All user interface strings (dialogs, messages, HUD, 3D labels) must be written strictly in natural, idiomatic English encoded in `Windows-1251`."*
+  * **Завдання:**
 
-3. **Verification:** Compile `main.pwn` via `./build.sh` (`qawno`). If any compiler warnings or errors appear, pass the log to the AI to fix the root cause.
+    * Закріпити єдину мовну політику сервера: *«Мова інтерфейсу сервера та офіційних повідомлень — українська (CP1251 <-> UTF-8); гравцям не заборонено спілкуватися в IC/OOC чатах будь-якою іншою мовою, включно з англійською або російською.»*
 
-4. **Commit:** Mark the completed item with `[x]` in `ROADMAP.md`, commit the changes to Git, and proceed to the next item.
+    * Повністю перекласти всі видимі гравцю рядки у модулях UI (`mod_hud`, `mod_dialogs`, `mod_main_menu`, `mod_commands`, `mod_admin_panel`), сутностей (`entities/*.pwn`) та систем (`systems/*.pwn`) на природну українську мову у кодуванні `Windows-1251 (CP1251)` без UTF-8 BOM — включно з діалогами `/inv`, `/act`, `/mm`, `/help`, `/gps`, `/settings`, `/report`, `/apanel`, `/ahelp`, `/foundbiz`, `/editbiz`, `/biz`, `/org`, `/armory`, 3D-мітками, повідомленнями виживання, балістики, економіки та стартових ролей.
+
+    * Перевірити коректність двосторонньої транскодації українських літер (`і`, `ї`, `є`, `ґ`, `І`, `Ї`, `Є`, `Ґ`) у `components/sarp_bridge/` (`CP1251 <-> UTF-8`) і `mod_bridge.pwn`, а також гарантувати відсутність будь-яких мовних фільтрів чи обмежень у IC/OOC чатах (`/me`, `/do`, `/try`, `/todo`, `/b`, `/s`, `/w`, локальний чат, телефон, рація).
+
+    * Повністю перекласти всю документацію сервера (`Server/README.md`, `Server/AGENTS.md`, `Server/CONTEXT_OF_PROJECT.md`, `Server/TECH_CONTEXT.MD`, `Server/ROADMAP.md`) природною українською мовою (UTF-8 без BOM) зі збереженням усіх технічних ідентифікаторів, команд, шляхів файлів і формул.
+
+  * **Критерій завершення (DoD):** Усі `.pwn` файли збережені в `Windows-1251 (CP1251)` без BOM, `./build.sh` компілює `gamemodes/main.amx` з `0 errors, 0 warnings`, транскодер `sarp_bridge` без спотворень передає українську кирилицю (`CP1251 <-> UTF-8`), усі `Server/*.md` файли повністю перекладені українською мовою, а в IC/OOC чатах збережено вільний вибір мови.
+
+## Протокол роботи AI-асистента з цією дорожньою картою
+
+Під час генерації коду для будь-якого пункту дорожньої карти у вашій IDE (Cursor / Windsurf / VS Code / Antigravity) дотримуйтеся такого стандартного циклу виконання:
+
+1. **Контекст:** Надайте AI файли `AGENTS.md`, `CONTEXT_OF_PROJECT.md`, `TECH_CONTEXT.MD` та цю `ROADMAP.md`.
+
+2. **Цільовий промпт (1 пункт за сесію):**
+
+   > *«Реалізуй пункт **\[Номер пункту, напр. 2.3\]** з `ROADMAP.md` у файлі **\[Шлях до файлу\]** на 100% повністю, без заглушок і `TODO`. Суворо дотримуйся назв таблиць, полів і REST-ендпойнтів із `TECH_CONTEXT.MD` та доменних правил із `CONTEXT_OF_PROJECT.md`, використовуючи `y_hooks`, `Pawn.CMD` та асинхронний `Engine_RequestAsync` (`mod_bridge`). Мова інтерфейсу сервера та офіційних повідомлень — українська (CP1251 <-> UTF-8); гравцям не заборонено спілкуватися в IC/OOC чатах будь-якою іншою мовою, включно з англійською або російською. Усі рядки користувацького інтерфейсу (діалоги, системні повідомлення, HUD, 3D-мітки) мають бути написані природною, ідіоматичною українською мовою у кодуванні `Windows-1251` без UTF-8 BOM.»*
+
+3. **Перевірка:** Скомпілюйте `main.pwn` через `./build.sh` (`qawno`). Якщо з'явилися будь-які попередження чи помилки компілятора, передайте лог AI для усунення першопричини.
+
+4. **Коміт:** Позначте виконаний пункт як `[x]` у `ROADMAP.md`, зафіксуйте зміни в Git і переходьте до наступного пункту.

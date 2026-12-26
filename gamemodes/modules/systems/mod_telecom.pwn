@@ -187,7 +187,7 @@ static stock bool:Internal_CommandAllowed(playerid)
     if ((nowTick - sPhoneLastCommandTick[playerid]) < TELECOM_COMMAND_COOLDOWN_MS)
     {
         SendClientMessage(playerid, COLOR_UI_WARNING,
-            "Not so fast: Wait for the previous operation to complete.");
+            "Не так швидко: зачекайте завершення попередньої операції.");
         return false;
     }
     sPhoneLastCommandTick[playerid] = nowTick;
@@ -391,11 +391,11 @@ static stock Internal_FormatCallerIdentity(playerid, const phone[], bool:isLegal
 
     if (isLegal && ssn[0] != EOS)
     {
-        format(output, len, "%s, phone %s, SSN %s", name, phone, ssn);
+        format(output, len, "%s, тел. %s, SSN %s", name, phone, ssn);
     }
     else
     {
-        format(output, len, "anonymous caller, phone %s", phone);
+        format(output, len, "анонімний абонент, тел. %s", phone);
     }
     return 1;
 }
@@ -456,17 +456,17 @@ static stock Internal_PlaceCall(playerid, const number[])
         simItem, phoneItem, callerLegal, callerSsn, sizeof(callerSsn)))
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "There is no active SIM card. Insert SIM into your phone via /phone.");
+            "Немає активної SIM-картки. Вставте SIM у телефон через /phone.");
         return 0;
     }
     if (strlen(number) != 12)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "The phone number must contain 12 characters in the format 555-123-4567.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Номер телефону має містити 12 символів у форматі 555-123-4567.");
         return 0;
     }
     if (Internal_FindSimByPhone(number) < 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "The subscriber with this number was not found on the network.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Абонента з таким номером не знайдено в мережі.");
         return 0;
     }
 
@@ -474,12 +474,12 @@ static stock Internal_PlaceCall(playerid, const number[])
     new const targetPlayer = Internal_FindPlayerByPhone(number, targetCharId);
     if (targetPlayer == INVALID_PLAYER_ID)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "The subscriber's device is turned off or is out of network coverage.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Пристрій абонента вимкнено або поза зоною дії мережі.");
         return 0;
     }
     if (targetPlayer == playerid)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "You can't call yourself.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Ви не можете зателефонувати самому собі.");
         return 0;
     }
 
@@ -487,9 +487,9 @@ static stock Internal_PlaceCall(playerid, const number[])
     Internal_FormatCallerIdentity(playerid, callerPhone, callerLegal, callerSsn, callerIdentity, sizeof(callerIdentity));
 
     new msg[256];
-    format(msg, sizeof(msg), "[Phone] Calling you: %s.", callerIdentity);
+    format(msg, sizeof(msg), "[Телефон] Вам телефонує: %s.", callerIdentity);
     SendClientMessage(targetPlayer, COLOR_UI_INFO, msg);
-    format(msg, sizeof(msg), "[Phone] You have dialed number %s. The subscriber answers.", number);
+    format(msg, sizeof(msg), "[Телефон] Ви набрали номер %s. Абонент відповідає.", number);
     SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
 
     Internal_LogCall(Character_GetId(playerid), "CALL", callerPhone, number,
@@ -500,13 +500,13 @@ static stock Internal_PlaceCall(playerid, const number[])
     if (callerSim >= 0 && sSims[callerSim][E_SIM_IS_WIRETAPPED])
     {
         new tapMsg[256];
-        format(tapMsg, sizeof(tapMsg), "[Whisper] %s -> %s.", callerIdentity, number);
+        format(tapMsg, sizeof(tapMsg), "[Прослуховування] %s -> %s.", callerIdentity, number);
         Internal_NotifyWiretap(sSims[callerSim][E_SIM_WIRETAP_ORG_ID], tapMsg);
     }
     if (targetSim >= 0 && sSims[targetSim][E_SIM_IS_WIRETAPPED])
     {
         new tapMsg[256];
-        format(tapMsg, sizeof(tapMsg), "[Whisper] Incoming to %s from %s.", number, callerIdentity);
+        format(tapMsg, sizeof(tapMsg), "[Прослуховування] Вхідний на %s від %s.", number, callerIdentity);
         Internal_NotifyWiretap(sSims[targetSim][E_SIM_WIRETAP_ORG_ID], tapMsg);
     }
     return 1;
@@ -520,7 +520,7 @@ static stock Internal_SendSms(playerid, const number[], const text[])
     }
     if (text[0] == EOS)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "The message text cannot be empty.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Текст повідомлення не може бути порожнім.");
         return 0;
     }
 
@@ -531,7 +531,7 @@ static stock Internal_SendSms(playerid, const number[], const text[])
         simItem, phoneItem, callerLegal, callerSsn, sizeof(callerSsn)))
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "There is no active SIM card. Insert SIM into your phone via /phone.");
+            "Немає активної SIM-картки. Вставте SIM у телефон через /phone.");
         return 0;
     }
 
@@ -539,12 +539,12 @@ static stock Internal_SendSms(playerid, const number[], const text[])
     new const targetPlayer = Internal_FindPlayerByPhone(number, targetCharId);
     if (targetPlayer == INVALID_PLAYER_ID)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "The subscriber is unavailable.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Абонент недоступний.");
         return 0;
     }
     if (targetPlayer == playerid)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "You cannot send SMS to yourself.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Ви не можете надіслати SMS самому собі.");
         return 0;
     }
 
@@ -554,7 +554,7 @@ static stock Internal_SendSms(playerid, const number[], const text[])
     new msg[256];
     format(msg, sizeof(msg), "[SMS] %s: %s", callerIdentity, text);
     SendClientMessage(targetPlayer, COLOR_UI_INFO, msg);
-    format(msg, sizeof(msg), "[SMS] Message sent to %s.", number);
+    format(msg, sizeof(msg), "[SMS] Повідомлення надіслано на %s.", number);
     SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
 
     Internal_LogCall(Character_GetId(playerid), "SMS", callerPhone, number,
@@ -565,13 +565,13 @@ static stock Internal_SendSms(playerid, const number[], const text[])
     if (callerSim >= 0 && sSims[callerSim][E_SIM_IS_WIRETAPPED])
     {
         new tapMsg[256];
-        format(tapMsg, sizeof(tapMsg), "[SMS Listening] %s -> %s: %s", callerIdentity, number, text);
+        format(tapMsg, sizeof(tapMsg), "[Прослуховування SMS] %s -> %s: %s", callerIdentity, number, text);
         Internal_NotifyWiretap(sSims[callerSim][E_SIM_WIRETAP_ORG_ID], tapMsg);
     }
     if (targetSim >= 0 && sSims[targetSim][E_SIM_IS_WIRETAPPED])
     {
         new tapMsg[256];
-        format(tapMsg, sizeof(tapMsg), "[SMS Wiretapping] Incoming to %s from %s: %s", number, callerIdentity, text);
+        format(tapMsg, sizeof(tapMsg), "[Прослуховування SMS] Вхідне на %s від %s: %s", number, callerIdentity, text);
         Internal_NotifyWiretap(sSims[targetSim][E_SIM_WIRETAP_ORG_ID], tapMsg);
     }
     return 1;
@@ -583,7 +583,7 @@ static stock Internal_InsertSim(playerid)
     new phoneStorage = INVALID_STORAGE_SLOT;
     if (!Internal_GetPhoneItem(playerid, phoneItem, phoneStorage))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "You don't have a mobile phone.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "У вас немає мобільного телефону.");
         return 0;
     }
 
@@ -591,7 +591,7 @@ static stock Internal_InsertSim(playerid)
     Storage_GetItemMetaStr(phoneItem, currentNumber, sizeof(currentNumber));
     if (currentNumber[0] != EOS)
     {
-        SendClientMessage(playerid, COLOR_UI_WARNING, "The phone already has a SIM card installed.");
+        SendClientMessage(playerid, COLOR_UI_WARNING, "У телефоні вже встановлено SIM-картку.");
         return 0;
     }
 
@@ -599,7 +599,7 @@ static stock Internal_InsertSim(playerid)
     new simStorage = INVALID_STORAGE_SLOT;
     if (!Internal_GetFirstFreeSimItem(playerid, simItem, simStorage))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "There is no SIM card in inventory.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "В інвентарі немає SIM-картки.");
         return 0;
     }
 
@@ -610,7 +610,7 @@ static stock Internal_InsertSim(playerid)
     Storage_SetItemMetaInt2(phoneItem, 0);
 
     new msg[192];
-    format(msg, sizeof(msg), "SIM card %s is installed in the phone.", simNumber);
+    format(msg, sizeof(msg), "SIM-картку %s встановлено в телефон.", simNumber);
     SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
     return 1;
 }
@@ -621,7 +621,7 @@ static stock Internal_EjectSim(playerid)
     new phoneStorage = INVALID_STORAGE_SLOT;
     if (!Internal_GetPhoneItem(playerid, phoneItem, phoneStorage))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "You don't have a mobile phone.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "У вас немає мобільного телефону.");
         return 0;
     }
 
@@ -629,14 +629,14 @@ static stock Internal_EjectSim(playerid)
     Storage_GetItemMetaStr(phoneItem, currentNumber, sizeof(currentNumber));
     if (currentNumber[0] == EOS)
     {
-        SendClientMessage(playerid, COLOR_UI_WARNING, "The phone does not have a SIM card.");
+        SendClientMessage(playerid, COLOR_UI_WARNING, "У телефоні немає SIM-картки.");
         return 0;
     }
 
     Storage_SetItemMetaStr(phoneItem, "");
     Storage_SetItemMetaInt1(phoneItem, 0);
     Storage_SetItemMetaInt2(phoneItem, 0);
-    SendClientMessage(playerid, COLOR_UI_SUCCESS, "The SIM card has been removed from the phone.");
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, "SIM-картку вилучено з телефону.");
     return 1;
 }
 
@@ -646,7 +646,7 @@ static stock Internal_ShowPhoneMenu(playerid)
     new phoneStorage = INVALID_STORAGE_SLOT;
     if (!Internal_GetPhoneItem(playerid, phoneItem, phoneStorage))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "You don't have a mobile phone.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "У вас немає мобільного телефону.");
         return 0;
     }
 
@@ -656,20 +656,20 @@ static stock Internal_ShowPhoneMenu(playerid)
     new count = 0;
     new body[512];
     body[0] = '\0';
-    strcat(body, "Call subscriber\n", sizeof(body));
+    strcat(body, "Зателефонувати абоненту\n", sizeof(body));
     sPhoneMenuAction[playerid][count++] = PHONE_MENU_CALL;
-    strcat(body, "Send SMS\n", sizeof(body));
+    strcat(body, "Надіслати SMS\n", sizeof(body));
     sPhoneMenuAction[playerid][count++] = PHONE_MENU_SMS;
     if (phoneNumber[0] == EOS)
     {
-        strcat(body, "Insert SIM card\n", sizeof(body));
+        strcat(body, "Вставити SIM-картку\n", sizeof(body));
         sPhoneMenuAction[playerid][count++] = PHONE_MENU_INSERT_SIM;
     }
     else
     {
-        strcat(body, "Remove SIM card\n", sizeof(body));
+        strcat(body, "Вилучити SIM-картку\n", sizeof(body));
         sPhoneMenuAction[playerid][count++] = PHONE_MENU_EJECT_SIM;
-        strcat(body, "Subscriber information\n", sizeof(body));
+        strcat(body, "Інформація про абонента\n", sizeof(body));
         sPhoneMenuAction[playerid][count++] = PHONE_MENU_INFO;
     }
     sPhoneMenuActionCount[playerid] = count;
@@ -677,15 +677,15 @@ static stock Internal_ShowPhoneMenu(playerid)
     new caption[160];
     if (phoneNumber[0] == EOS)
     {
-        format(caption, sizeof(caption), "{FFC800}Phone {FFFFFF}| SIM card not installed");
+        format(caption, sizeof(caption), "{FFC800}Телефон {FFFFFF}| SIM-картку не встановлено");
     }
     else
     {
-        format(caption, sizeof(caption), "{FFC800}Phone {FFFFFF}| Number: %s", phoneNumber);
+        format(caption, sizeof(caption), "{FFC800}Телефон {FFFFFF}| Номер: %s", phoneNumber);
     }
 
     ShowPlayerDialog(playerid, DIALOG_PHONE_MAIN, DIALOG_STYLE_LIST, caption, body,
-        "Select", "Close");
+        "Обрати", "Закрити");
     return 1;
 }
 
@@ -697,22 +697,22 @@ static stock Internal_ShowPhoneInfo(playerid)
     if (!Internal_ActivePhone(playerid, phoneNumber, sizeof(phoneNumber),
         simItem, phoneItem, isLegal, ssn, sizeof(ssn)))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "There is no active SIM card.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Немає активної SIM-картки.");
         return 0;
     }
 
     new body[384];
     format(body, sizeof(body),
-        "{FFC800}Number:{FFFFFF} %s\n" \
-        "{FFC800}SIM type:{FFFFFF} %s\n" \
-        "{FFC800}Registration:{FFFFFF} %s\n" \
-        "{FFC800}Subscriber:{FFFFFF} %s",
+        "{FFC800}Номер:{FFFFFF} %s\n" \
+        "{FFC800}Тип SIM:{FFFFFF} %s\n" \
+        "{FFC800}Реєстрація:{FFFFFF} %s\n" \
+        "{FFC800}Абонент:{FFFFFF} %s",
         phoneNumber,
-        isLegal ? ("Legal, linked to SSN") : ("Disposable anonymous SIM card"),
-        isLegal ? (ssn[0] != EOS ? ssn : "no data available") : ("anonymously"),
-        (isLegal ? ("disclosed in FBI billing") : ("completely anonymous")));
+        isLegal ? ("Легальна, прив'язана до SSN") : ("Одноразова анонімна SIM-картка"),
+        isLegal ? (ssn[0] != EOS ? ssn : "немає даних") : ("анонімно"),
+        (isLegal ? ("розкривається в білінгу ФБР") : ("повністю анонімний")));
     ShowPlayerDialog(playerid, DIALOG_PHONE_INFO, DIALOG_STYLE_MSGBOX,
-        "{FFC800}Subscriber information", body, "Understood", "Close");
+        "{FFC800}Інформація про абонента", body, "Зрозуміло", "Закрити");
     return 1;
 }
 
@@ -721,20 +721,20 @@ static stock Internal_BuySimDialog(playerid)
     if (!Internal_PlayerNearTelecomShop(playerid))
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "You can buy a SIM card at a mobile phone store.");
+            "Придбати SIM-картку можна в салоні стільникового зв'язку.");
         return 0;
     }
 
     new body[384];
     format(body, sizeof(body),
-        "Legal SIM card - %d USD\n" \
-        "Linked to your SSN. Calls are visible in FBI billing.\n\n" \
-        "Disposable anonymous SIM card - %d USD\n" \
-        "No registration required. Completely anonymous and can be thrown away after use.",
+        "Легальна SIM-картка - %d USD\n" \
+        "Прив'язана до вашого SSN. Дзвінки видно в білінгу ФБР.\n\n" \
+        "Одноразова анонімна SIM-картка - %d USD\n" \
+        "Без реєстрації. Повністю анонімна, можна викинути після використання.",
         TELECOM_LEGAL_SIM_PRICE_USD,
         TELECOM_BURNER_SIM_PRICE_USD);
     ShowPlayerDialog(playerid, DIALOG_SIM_BUY, DIALOG_STYLE_LIST,
-        "{FFC800}Cellular communication salon", body, "Buy", "Cancel");
+        "{FFC800}Салон стільникового зв'язку", body, "Купити", "Скасувати");
     return 1;
 }
 
@@ -742,7 +742,7 @@ static stock Internal_PurchaseSim(playerid, bool:legal)
 {
     if (!Internal_PlayerNearTelecomShop(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "You have walked away from the cell phone store.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Ви відійшли від салону стільникового зв'язку.");
         return 0;
     }
 
@@ -752,13 +752,13 @@ static stock Internal_PurchaseSim(playerid, bool:legal)
         if (Character_GetCitizenship(playerid) != CITIZENSHIP_CITIZEN)
         {
             SendClientMessage(playerid, COLOR_UI_ERROR,
-                "A legal SIM card is issued only to US citizens with an SSN.");
+                "Легальна SIM-картка видається лише громадянам США з SSN.");
             return 0;
         }
         Character_GetSSN(playerid, ssn, sizeof(ssn));
         if (ssn[0] == EOS)
         {
-            SendClientMessage(playerid, COLOR_UI_ERROR, "Your SSN could not be determined.");
+            SendClientMessage(playerid, COLOR_UI_ERROR, "Не вдалося визначити ваш SSN.");
             return 0;
         }
     }
@@ -770,12 +770,12 @@ static stock Internal_PurchaseSim(playerid, bool:legal)
     new const price = legal ? TELECOM_LEGAL_SIM_PRICE_USD : TELECOM_BURNER_SIM_PRICE_USD;
     if (Character_GetPhysicalCashUsd(playerid) < price)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "There is not enough cash to purchase a SIM card.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Недостатньо готівки для придбання SIM-картки.");
         return 0;
     }
     if (!Character_RemovePhysicalCashUsd(playerid, price))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "Failed to pay for SIM card.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Не вдалося оплатити SIM-картку.");
         return 0;
     }
 
@@ -788,7 +788,7 @@ static stock Internal_PurchaseSim(playerid, bool:legal)
     if (!Storage_IsValidSlot(targetStorage))
     {
         Character_AddPhysicalCashUsd(playerid, price);
-        SendClientMessage(playerid, COLOR_UI_ERROR, "There is no room for a SIM card in the inventory.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "В інвентарі немає місця для SIM-картки.");
         return 0;
     }
 
@@ -822,7 +822,7 @@ static stock Internal_PurchaseSim(playerid, bool:legal)
     if (result != STORAGE_RES_OK)
     {
         Character_AddPhysicalCashUsd(playerid, price);
-        SendClientMessage(playerid, COLOR_UI_ERROR, "There is no room for a SIM card in the inventory.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "В інвентарі немає місця для SIM-картки.");
         return 0;
     }
 
@@ -854,8 +854,8 @@ static stock Internal_PurchaseSim(playerid, bool:legal)
 
     new msg[224];
     format(msg, sizeof(msg),
-        "SIM card %s purchased. Type: %s. Insert it into your phone via /phone.",
-        phone, legal ? ("legal") : ("disposable Burner"));
+        "SIM-картку %s придбано. Тип: %s. Вставте її у телефон через /phone.",
+        phone, legal ? ("легальна") : ("одноразова Burner"));
     SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
 
     Audit_Log(Character_GetId(playerid), legal ? "SIM_BUY_LEGAL" : "SIM_BUY_BURNER",
@@ -919,7 +919,7 @@ hook OnGameModeInit()
     for (new i = 0; i < TELECOM_SHOP_COUNT; i++)
     {
         sTelecomShopLabel[i] = CreateDynamic3DTextLabel(
-            "Mobile phone store\nSIM cards: /sim",
+            "Салон мобільного зв'язку\nSIM-картки: /sim",
             COLOR_UI_INFO,
             sTelecomShops[i][0],
             sTelecomShops[i][1],
@@ -1023,18 +1023,18 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 case PHONE_MENU_CALL:
                 {
                     ShowPlayerDialog(playerid, DIALOG_PHONE_CALL_NUMBER, DIALOG_STYLE_INPUT,
-                        "{FFC800}Outgoing call",
-                        "Enter the subscriber's number in the format 555-123-4567.",
-                        "Call",
-                        "Cancel");
+                        "{FFC800}Вихідний дзвінок",
+                        "Введіть номер абонента у форматі 555-123-4567.",
+                        "Зателефонувати",
+                        "Скасувати");
                 }
                 case PHONE_MENU_SMS:
                 {
                     ShowPlayerDialog(playerid, DIALOG_PHONE_SMS_NUMBER, DIALOG_STYLE_INPUT,
-                        "{FFC800}Sending SMS",
-                        "Enter the subscriber's number in the format 555-123-4567.",
-                        "Next",
-                        "Cancel");
+                        "{FFC800}Надсилання SMS",
+                        "Введіть номер абонента у форматі 555-123-4567.",
+                        "Далі",
+                        "Скасувати");
                 }
                 case PHONE_MENU_INSERT_SIM:
                 {
@@ -1074,10 +1074,10 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             }
             format(sPhonePendingNumber[playerid], PHONE_NUMBER_LEN, "%s", inputtext);
             ShowPlayerDialog(playerid, DIALOG_PHONE_SMS_TEXT, DIALOG_STYLE_INPUT,
-                "{FFC800}SMS text",
-                "Enter your message text (up to 128 characters).",
-                "Send",
-                "Cancel");
+                "{FFC800}Текст SMS",
+                "Введіть текст повідомлення (до 128 символів).",
+                "Надіслати",
+                "Скасувати");
             return Y_HOOKS_BREAK_RETURN_1;
         }
 
@@ -1184,7 +1184,7 @@ CMD:call(playerid, params[])
     }
     if (strlen(params) == 0)
     {
-        SendClientMessage(playerid, COLOR_UI_INFO, "Usage: /call [number in the format 555-123-4567]");
+        SendClientMessage(playerid, COLOR_UI_INFO, "Використання: /call [номер у форматі 555-123-4567]");
         return 1;
     }
     Internal_PlaceCall(playerid, params);
@@ -1207,7 +1207,7 @@ CMD:sms(playerid, params[])
     if (strlen(params) < 14)
     {
         SendClientMessage(playerid, COLOR_UI_INFO,
-            "Usage: /sms [number 555-123-4567] [message text]");
+            "Використання: /sms [номер 555-123-4567] [текст повідомлення]");
         return 1;
     }
 
@@ -1220,7 +1220,7 @@ CMD:sms(playerid, params[])
     strmid(text, params, start, strlen(params), sizeof(text));
     if (text[0] == EOS)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "The message text cannot be empty.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Текст повідомлення не може бути порожнім.");
         return 1;
     }
     Internal_SendSms(playerid, number, text);
@@ -1241,7 +1241,7 @@ CMD:wiretap(playerid, params[])
         Organizations_GetPlayerRankOrder(playerid) < TELECOM_WIRETAP_MIN_RANK)
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "Wiretapping is only available to FBI or CIA agents with the WIRETAP flag.");
+            "Прослуховування доступне лише агентам ФБР або ЦРУ з прапором WIRETAP.");
         return 1;
     }
 
@@ -1252,7 +1252,7 @@ CMD:wiretap(playerid, params[])
     // Разбор формата: /wiretap 555-123-4567 1
     if (len < 15)
     {
-        SendClientMessage(playerid, COLOR_UI_INFO, "Usage: /wiretap [number] [1 enable / 0 disable]");
+        SendClientMessage(playerid, COLOR_UI_INFO, "Використання: /wiretap [номер] [1 увімкнути / 0 вимкнути]");
         return 1;
     }
     strmid(phone, params, 0, 12, sizeof(phone));
@@ -1267,14 +1267,14 @@ CMD:wiretap(playerid, params[])
     }
     if (action < 0)
     {
-        SendClientMessage(playerid, COLOR_UI_INFO, "Usage: /wiretap [number] [1 enable / 0 disable]");
+        SendClientMessage(playerid, COLOR_UI_INFO, "Використання: /wiretap [номер] [1 увімкнути / 0 вимкнути]");
         return 1;
     }
 
     new const simSlot = Internal_FindSimByPhone(phone);
     if (simSlot < 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "No SIM card with this number was found.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "SIM-картку з таким номером не знайдено.");
         return 1;
     }
 
@@ -1296,7 +1296,7 @@ CMD:wiretap(playerid, params[])
     }
 
     new msg[192];
-    format(msg, sizeof(msg), "Wiretap number %s %s.", phone, (action == 1) ? ("included") : ("off"));
+    format(msg, sizeof(msg), "Прослуховування номера %s %s.", phone, (action == 1) ? ("увімкнено") : ("вимкнено"));
     SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
     Audit_Log(Character_GetId(playerid), action == 1 ? "WIRETAP_ON" : "WIRETAP_OFF",
         "ORG", "SIM", 0, action, "Manage wiretapping of a telephone number");
@@ -1315,19 +1315,19 @@ CMD:radioscan(playerid, params[])
     }
     if (!Internal_PlayerHasWalkieTalkie(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "To scan, you need a walkie-talkie.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Для сканування потрібна рація.");
         return 1;
     }
     if (!Organizations_HasCharterFlag(Character_GetOrgId(playerid), FLAG_WIRETAP))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "Frequency scanning is only available to agents with the WIRETAP flag.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Сканування частот доступне лише агентам із прапором WIRETAP.");
         return 1;
     }
 
     new freq = 0;
     if (!Internal_ParseNumber(params, freq) || freq < TELECOM_RADIO_MIN_FREQ_KHZ || freq > TELECOM_RADIO_MAX_FREQ_KHZ)
     {
-        SendClientMessage(playerid, COLOR_UI_INFO, "Usage: /radioscan [frequency in kHz, for example 104500]");
+        SendClientMessage(playerid, COLOR_UI_INFO, "Використання: /radioscan [частота в кГц, наприклад 104500]");
         return 1;
     }
 
@@ -1349,7 +1349,7 @@ CMD:radioscan(playerid, params[])
 
         new name[MAX_PLAYER_NAME + 1], msg[192];
         Character_GetRpName(target, name, sizeof(name));
-        format(msg, sizeof(msg), "[Scanner] Subscriber %s operates on the frequency %d.%03d MHz.",
+        format(msg, sizeof(msg), "[Сканер] Абонент %s працює на частоті %d.%03d МГц.",
             name, freq / 1000, freq % 1000);
         SendClientMessage(playerid, COLOR_UI_WARNING, msg);
         found++;
@@ -1357,12 +1357,12 @@ CMD:radioscan(playerid, params[])
 
     if (found == 0)
     {
-        SendClientMessage(playerid, COLOR_UI_INFO, "No one was detected on the specified frequency.");
+        SendClientMessage(playerid, COLOR_UI_INFO, "На вказаній частоті нікого не виявлено.");
     }
     else
     {
         new summary[128];
-        format(summary, sizeof(summary), "[Scanner] Subscribers detected: %d.", found);
+        format(summary, sizeof(summary), "[Сканер] Виявлено абонентів: %d.", found);
         SendClientMessage(playerid, COLOR_UI_INFO, summary);
     }
 
@@ -1379,25 +1379,25 @@ CMD:r(playerid, params[])
     }
     if (!Internal_PlayerHasWalkieTalkie(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "There is no walkie talkie in Layer 1.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "У шарі 1 немає рації.");
         return 1;
     }
     if (params[0] == EOS)
     {
-        SendClientMessage(playerid, COLOR_UI_INFO, "Usage: /r [message to radio]");
+        SendClientMessage(playerid, COLOR_UI_INFO, "Використання: /r [повідомлення в рацію]");
         return 1;
     }
 
     new const freq = Survival_GetRadioFreqKhz(playerid);
     if (freq <= 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "The radio is turned off. Set the frequency with the /radio command.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Рацію вимкнено. Встановіть частоту командою /radio.");
         return 1;
     }
 
     new name[MAX_PLAYER_NAME + 1], msg[256];
     Character_GetRpName(playerid, name, sizeof(name));
-    format(msg, sizeof(msg), "[Talkie %d.%03d] %s: %s", freq / 1000, freq % 1000, name, params);
+    format(msg, sizeof(msg), "[Рація %d.%03d] %s: %s", freq / 1000, freq % 1000, name, params);
 
     new listeners = 0;
     foreach (new target : Player)
@@ -1419,7 +1419,7 @@ CMD:r(playerid, params[])
     }
 
     new ownMsg[256];
-    format(ownMsg, sizeof(ownMsg), "[Talkie %d.%03d] You: %s (hear: %d)",
+    format(ownMsg, sizeof(ownMsg), "[Рація %d.%03d] Ви: %s (чують: %d)",
         freq / 1000, freq % 1000, params, listeners);
     SendClientMessage(playerid, COLOR_UI_SUCCESS, ownMsg);
     return 1;

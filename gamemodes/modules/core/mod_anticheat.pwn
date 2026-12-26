@@ -179,17 +179,17 @@ static stock Internal_GetViolationTitleRu(E_AC_VIOLATION:violation, output[], le
 {
     switch (violation)
     {
-        case AC_VIOL_WEAPON_HACK:   format(output, len, "Weapons not in inventory");
-        case AC_VIOL_AMMO_HACK:     format(output, len, "Changing the number of cartridges");
-        case AC_VIOL_TELEPORT:      format(output, len, "Teleportation on the map");
-        case AC_VIOL_SPEEDHACK:     format(output, len, "Exceeding server speed");
-        case AC_VIOL_AIRBREAK:      format(output, len, "Flight without vehicle (AirBreak)");
-        case AC_VIOL_GODMODE:       format(output, len, "Immortality (GodMode / NOP Damage)");
-        case AC_VIOL_VEHICLE_SPOOF: format(output, len, "Substitution of vehicle ID");
-        case AC_VIOL_PACKET_FLOOD:  format(output, len, "Flood with synchronization packets");
-        case AC_VIOL_DIALOG_FLOOD:  format(output, len, "Flood dialogue responses");
-        case AC_VIOL_COMMAND_FLOOD: format(output, len, "Flooding with console commands");
-        default:                    format(output, len, "Unknown violation");
+        case AC_VIOL_WEAPON_HACK:   format(output, len, "Зброя відсутня в інвентарі");
+        case AC_VIOL_AMMO_HACK:     format(output, len, "Підміна кількості набоїв");
+        case AC_VIOL_TELEPORT:      format(output, len, "Телепортація по карті");
+        case AC_VIOL_SPEEDHACK:     format(output, len, "Перевищення серверної швидкості");
+        case AC_VIOL_AIRBREAK:      format(output, len, "Політ без транспорту (AirBreak)");
+        case AC_VIOL_GODMODE:       format(output, len, "Безсмертя (GodMode / NOP Damage)");
+        case AC_VIOL_VEHICLE_SPOOF: format(output, len, "Підміна ID транспорту");
+        case AC_VIOL_PACKET_FLOOD:  format(output, len, "Флуд пакетами синхронізації");
+        case AC_VIOL_DIALOG_FLOOD:  format(output, len, "Флуд відповідями діалогів");
+        case AC_VIOL_COMMAND_FLOOD: format(output, len, "Флуд командами");
+        default:                    format(output, len, "Невідоме порушення");
     }
     return 1;
 }
@@ -371,7 +371,7 @@ static stock Internal_SendKickNotice(playerid, const title[])
 {
     new message[224];
     format(message, sizeof(message),
-        "[Anticheat]: You have been disconnected from the server by the anti-cheat system. Reason: %s.",
+        "[Античит]: Вас відключено від сервера системою античиту. Причина: %s.",
         title);
     SendClientMessage(playerid, COLOR_UI_ERROR, message);
 }
@@ -499,7 +499,7 @@ static stock Internal_ApplyViolation(playerid, E_AC_VIOLATION:violation, const d
         sAcPlayers[playerid][E_AC_LAST_WARNING_TICK] = nowTick;
         new message[224];
         format(message, sizeof(message),
-            "[Anticheat]: Suspicious activity detected (%s). Warning %d from %d.",
+            "[Античит]: Виявлено підозрілу активність (%s). Попередження %d із %d.",
             title, sAcPlayers[playerid][E_AC_SCORE], AC_SCORE_KICK_THRESHOLD);
         SendClientMessage(playerid, COLOR_UI_WARNING, message);
     }
@@ -567,7 +567,7 @@ static stock bool:Internal_CheckWeaponOwnership(playerid, weaponid)
     {
         new details[160];
         format(details, sizeof(details),
-            "The client is holding trunk ID %d, which is not in Layer 1", weaponid);
+            "Клієнт тримає зброю ID %d, якої немає в Шарі 1", weaponid);
         Internal_RegisterSyncMismatch(playerid, AC_VIOL_WEAPON_HACK, details);
         return false;
     }
@@ -662,7 +662,7 @@ static stock Internal_CheckHealthSync(playerid, clientHealth, clientArmour)
     {
         new details[192];
         format(details, sizeof(details),
-            "Client reports HP %d / armor %d, server: HP %.0f / armor %.0f",
+            "Клієнт повідомляє HP %d / броня %d, сервер: HP %.0f / броня %.0f",
             clientHealth, clientArmour, cachedHealth, cachedArmour);
         Internal_ApplyViolation(playerid, AC_VIOL_GODMODE, details);
 
@@ -684,7 +684,7 @@ static stock bool:Internal_ValidateMovement(playerid, Float:x, Float:y, Float:z,
         !Internal_IsCoordValid(z, AC_WORLD_Z_MIN, AC_WORLD_Z_MAX))
     {
 #if AC_TELEPORT_CHECK_ENABLED
-        Internal_ApplyViolation(playerid, AC_VIOL_TELEPORT, "Coordinates are outside the valid boundaries of the map");
+        Internal_ApplyViolation(playerid, AC_VIOL_TELEPORT, "Координати за межами допустимих кордонів карти");
         return false;
 #else
         Internal_StorePosition(playerid, x, y, z, mode);
@@ -753,7 +753,7 @@ static stock bool:Internal_ValidateMovement(playerid, Float:x, Float:y, Float:z,
 #if AC_TELEPORT_CHECK_ENABLED
         new details[176];
         format(details, sizeof(details),
-            "Instantaneous movement by %.1f m in %d ms", distance, elapsedMs);
+            "Миттєве переміщення на %.1f м за %d мс", distance, elapsedMs);
         Internal_ApplyViolation(playerid, AC_VIOL_TELEPORT, details);
         Internal_StorePosition(playerid, x, y, z, mode);
         return false;
@@ -781,7 +781,7 @@ static stock bool:Internal_ValidateMovement(playerid, Float:x, Float:y, Float:z,
         {
             new details[176];
             format(details, sizeof(details),
-                "Walking speed %.1f m/s with server limit %.1f m/s",
+                "Швидкість пішки %.1f м/с при ліміті сервера %.1f м/с",
                 horizontalSpeed, AC_FOOT_MAX_HORIZONTAL_SPEED);
             Internal_ApplyViolation(playerid, AC_VIOL_SPEEDHACK, details);
             Internal_StorePosition(playerid, x, y, z, mode);
@@ -796,7 +796,7 @@ static stock bool:Internal_ValidateMovement(playerid, Float:x, Float:y, Float:z,
             {
                 new details[176];
                 format(details, sizeof(details),
-                    "Horizontal flight %.1f m/s without vertical fall",
+                    "Горизонтальний політ %.1f м/с без падіння",
                     horizontalSpeed);
                 Internal_ApplyViolation(playerid, AC_VIOL_AIRBREAK, details);
                 sAcPlayers[playerid][E_AC_AIRBREAK_SAMPLES] = 0;
@@ -818,7 +818,7 @@ static stock bool:Internal_ValidateMovement(playerid, Float:x, Float:y, Float:z,
         {
             new details[192];
             format(details, sizeof(details),
-                "Vehicle speed %.1f m/s with server limit %.1f m/s",
+                "Швидкість транспорту %.1f м/с при ліміті сервера %.1f м/с",
                 vehicleSpeed, speedLimit);
             Internal_ApplyViolation(playerid, AC_VIOL_SPEEDHACK, details);
             Internal_StorePosition(playerid, x, y, z, mode);
@@ -851,7 +851,7 @@ static stock bool:Internal_CheckPacketFlood(playerid)
     if (sAcPlayers[playerid][E_AC_PACKET_COUNT] > AC_MAX_PACKETS_PER_SECOND)
     {
         Internal_ApplyViolation(playerid, AC_VIOL_PACKET_FLOOD,
-            "The frequency of incoming synchronization packets has been exceeded");
+            "Перевищено частоту вхідних пакетів синхронізації");
         sAcPlayers[playerid][E_AC_PACKET_COUNT] = 0;
         return false;
     }
@@ -879,7 +879,7 @@ static stock bool:Internal_CheckDialogFlood(playerid)
     if (sAcPlayers[playerid][E_AC_DIALOG_COUNT] > AC_MAX_DIALOGS_PER_SECOND)
     {
         Internal_ApplyViolation(playerid, AC_VIOL_DIALOG_FLOOD,
-            "Dialog box response rate exceeded");
+            "Перевищено частоту відповідей на діалогові вікна");
         sAcPlayers[playerid][E_AC_DIALOG_COUNT] = 0;
         return false;
     }
@@ -907,7 +907,7 @@ static stock bool:Internal_CheckCommandFlood(playerid)
     if (sAcPlayers[playerid][E_AC_COMMAND_COUNT] > AC_MAX_COMMANDS_PER_SECOND)
     {
         Internal_ApplyViolation(playerid, AC_VIOL_COMMAND_FLOOD,
-            "The frequency of entering console commands has been exceeded");
+            "Перевищено частоту введення команд");
         sAcPlayers[playerid][E_AC_COMMAND_COUNT] = 0;
         return false;
     }
@@ -1595,7 +1595,7 @@ IPacket:200(playerid, BitStream:bs)
     {
         new details[176];
         format(details, sizeof(details),
-            "The client controls car ID %d, the server confirms ID %d",
+            "Клієнт керує авто ID %d, сервер підтверджує ID %d",
             syncData[PR_vehicleId], serverVehicleId);
         Internal_ApplyViolation(playerid, AC_VIOL_VEHICLE_SPOOF, details);
         return 0;
@@ -1632,7 +1632,7 @@ IPacket:203(playerid, BitStream:bs)
 
     if (aimData[PR_camMode] > 4)
     {
-        Internal_ApplyViolation(playerid, AC_VIOL_SPEEDHACK, "Invalid camera mode in aim pack");
+        Internal_ApplyViolation(playerid, AC_VIOL_SPEEDHACK, "Некоректний режим камери у пакеті прицілювання");
         return 0;
     }
 
@@ -1643,7 +1643,7 @@ IPacket:203(playerid, BitStream:bs)
 
     if (!(vectorLength >= 0.5) || !(vectorLength <= 1.5))
     {
-        Internal_ApplyViolation(playerid, AC_VIOL_SPEEDHACK, "Incorrect camera direction vector");
+        Internal_ApplyViolation(playerid, AC_VIOL_SPEEDHACK, "Некоректний вектор напрямку камери");
         return 0;
     }
 
@@ -1655,7 +1655,7 @@ IPacket:203(playerid, BitStream:bs)
         !Internal_IsCoordValid(cy, AC_WORLD_BOUND_MIN, AC_WORLD_BOUND_MAX) ||
         !Internal_IsCoordValid(cz, AC_WORLD_Z_MIN, AC_WORLD_Z_MAX))
     {
-        Internal_ApplyViolation(playerid, AC_VIOL_SPEEDHACK, "Camera position outside the map boundaries");
+        Internal_ApplyViolation(playerid, AC_VIOL_SPEEDHACK, "Позиція камери за межами карти");
         return 0;
     }
     return 1;
@@ -1695,7 +1695,7 @@ IPacket:204(playerid, BitStream:bs)
         {
             new details[176];
             format(details, sizeof(details),
-                "Client slot %d contains barrel ID %d without item in Layer 1",
+                "Слот клієнта %d містить зброю ID %d без предмета в Шарі 1",
                 slotId, weaponid);
             Internal_RegisterSyncMismatch(playerid, AC_VIOL_WEAPON_HACK, details);
             return 0;
@@ -1713,7 +1713,7 @@ IPacket:204(playerid, BitStream:bs)
         {
             new details[176];
             format(details, sizeof(details),
-                "The client reports %d cartridges, Layer 1 stores %d",
+                "Клієнт повідомляє про %d набоїв, у Шарі 1 зберігається %d",
                 clientAmmo, serverAmmo);
             Internal_RegisterSyncMismatch(playerid, AC_VIOL_AMMO_HACK, details);
             return 0;
@@ -1734,20 +1734,20 @@ CMD:acstats(playerid, params[])
 
     if (!Account_IsLogged(playerid) || Account_GetAdminLevel(playerid) < 3)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Anticheat]: The command is available only to administrators.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Античит]: Команда доступна лише адміністраторам.");
         return 1;
     }
 
     if (!Internal_IsAntiCheatEnabled())
     {
         SendClientMessage(playerid, COLOR_UI_WARNING,
-            "[Anticheat]: The module is completely disabled for testing. Checks, points and kicks do not work.");
+            "[Античит]: Модуль повністю вимкнено для тестування. Перевірки, бали та кіки не працюють.");
         return 1;
     }
 
     new message[208];
     format(message, sizeof(message),
-        "[Anti-cheat]: Packets checked: %d | Violations: %d | Kicks: %d | Bans: %d.",
+        "[Античит]: Перевірено пакетів: %d | Порушень: %d | Кіків: %d | Банів: %d.",
         sAcPacketsChecked, sAcTotalViolations, sAcTotalKicks, sAcTotalBans);
     SendClientMessage(playerid, COLOR_UI_INFO, message);
 
@@ -1759,13 +1759,13 @@ CMD:acstats(playerid, params[])
             continue;
         }
         Internal_GetViolationTitleRu(E_AC_VIOLATION:i, title, sizeof(title));
-        format(message, sizeof(message), "[Anticheat]: %s - %d.", title, sAcViolationCounts[E_AC_VIOLATION:i]);
+        format(message, sizeof(message), "[Античит]: %s - %d.", title, sAcViolationCounts[E_AC_VIOLATION:i]);
         SendClientMessage(playerid, COLOR_UI_INFO, message);
     }
 
     format(message, sizeof(message),
-        "[Anticheat]: Integration tests 9.2: %s.",
-        AC_AreIntegrationTestsPassed() ? ("PASSED") : ("FAILED"));
+        "[Античит]: Інтеграційні тести 9.2: %s.",
+        AC_AreIntegrationTestsPassed() ? ("ПРОЙДЕНО") : ("ПОМИЛКА"));
     SendClientMessage(playerid, AC_AreIntegrationTestsPassed() ? COLOR_UI_SUCCESS : COLOR_UI_ERROR, message);
     return 1;
 }
@@ -1776,14 +1776,14 @@ CMD:actest(playerid, params[])
 
     if (!Account_IsLogged(playerid) || Account_GetAdminLevel(playerid) < 3)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Anticheat]: The command is available only to administrators.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Античит]: Команда доступна лише адміністраторам.");
         return 1;
     }
 
     if (!Internal_IsAntiCheatEnabled())
     {
         SendClientMessage(playerid, COLOR_UI_WARNING,
-            "[Anticheat]: The module is completely disabled for testing. Running checks is not available.");
+            "[Античит]: Модуль повністю вимкнено для тестування. Запуск перевірок недоступний.");
         return 1;
     }
 
@@ -1791,14 +1791,14 @@ CMD:actest(playerid, params[])
 
     new message[208];
     format(message, sizeof(message),
-        "[Anticheat/9.2] Roles: %s (%d) | Items: %s (%d) | Economy: %s (%d).",
+        "[Античит/9.2] Ролі: %s (%d) | Предмети: %s (%d) | Економіка: %s (%d).",
         (sAcTestRolesFailures == 0) ? ("OK") : ("ERROR"), sAcTestRolesFailures,
         (sAcTestItemsFailures == 0) ? ("OK") : ("ERROR"), sAcTestItemsFailures,
         (sAcTestEconomyFailures == 0) ? ("OK") : ("ERROR"), sAcTestEconomyFailures);
     SendClientMessage(playerid, COLOR_UI_INFO, message);
 
     format(message, sizeof(message),
-        "[Anticheat/9.2] Ports: %s (%d) | Mutexes 24x20: %s (%d) | Serial numbers: %s (%d).",
+        "[Античит/9.2] Порти: %s (%d) | М'ютекси 24x20: %s (%d) | Серійні номери: %s (%d).",
         (sAcTestPortsFailures == 0) ? ("OK") : ("ERROR"), sAcTestPortsFailures,
         (sAcTestMutexFailures == 0) ? ("OK") : ("ERROR"), sAcTestMutexFailures,
         (sAcTestSerialFailures == 0) ? ("OK") : ("ERROR"), sAcTestSerialFailures);
@@ -1807,8 +1807,8 @@ CMD:actest(playerid, params[])
     SendClientMessage(playerid,
         AC_AreIntegrationTestsPassed() ? COLOR_UI_SUCCESS : COLOR_UI_ERROR,
         AC_AreIntegrationTestsPassed()
-            ? "[Anticheat/9.2] All automatic checks passed."
-            : "[Anticheat/9.2] Integration check errors detected, see server console.");
+            ? "[Античит/9.2] Усі автоматичні перевірки успішно пройдено."
+            : "[Античит/9.2] Виявлено помилки інтеграційних перевірок, дивіться консоль сервера.");
     return 1;
 }
 

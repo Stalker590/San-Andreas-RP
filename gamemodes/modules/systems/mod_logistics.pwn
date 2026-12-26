@@ -459,7 +459,7 @@ static stock Internal_GetDestinationName(contract_slot, output[], len = sizeof(o
     if (contract_slot < 0 || contract_slot >= MAX_LOGISTICS_CONTRACTS ||
         !sContracts[contract_slot][E_CONTRACT_VALID])
     {
-        format(output, len, "Unknown");
+        format(output, len, "Невідомо");
         return 0;
     }
 
@@ -476,7 +476,7 @@ static stock Internal_GetDestinationName(contract_slot, output[], len = sizeof(o
         }
         else
         {
-            format(output, len, "Enterprise #%d", sContracts[contract_slot][E_CONTRACT_DEST_ID]);
+            format(output, len, "Підприємство #%d", sContracts[contract_slot][E_CONTRACT_DEST_ID]);
         }
     }
     return 1;
@@ -712,34 +712,34 @@ stock Logistics_UnloadAtPort(playerid, port_id)
     }
     if (Ports_FindNearestPort(playerid, LOGISTICS_TRUCK_RADIUS) != port_id)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Logistics]: Drive the truck closer to the port terminal.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Логістика]: Підженіть вантажівку ближче до портового терміналу.");
         return 0;
     }
 
     new const vehicleId = Internal_GetPlayerDriverVehicle(playerid);
     if (vehicleId <= 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Logistics]: You must be driving the truck.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Логістика]: Ви маєте бути за кермом вантажівки.");
         return 0;
     }
 
     new const contractSlot = Internal_GetActiveContractSlot(playerid, true);
     if (contractSlot == INVALID_CONTRACT_SLOT)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Logistics]: You do not have an active contract in transit.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Логістика]: У вас немає активного контракту в дорозі.");
         return 0;
     }
     if (sContracts[contractSlot][E_CONTRACT_DEST_TYPE] != LOGISTICS_DEST_PORT ||
         sContracts[contractSlot][E_CONTRACT_DEST_ID] != port_id)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Logistics]: This contract is issued for another port.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Логістика]: Цей контракт оформлено для іншого порту.");
         return 0;
     }
 
     new const trunkSlot = Logistics_GetVehicleTrunkSlot(vehicleId);
     if (!Storage_IsValidSlot(trunkSlot) || !Storage_AreItemsReady(trunkSlot))
     {
-        SendClientMessage(playerid, COLOR_UI_WARNING, "[Logistics]: Cargo bay unavailable or still loading.");
+        SendClientMessage(playerid, COLOR_UI_WARNING, "[Логістика]: Вантажний відсік недоступний або ще завантажується.");
         return 0;
     }
 
@@ -747,7 +747,7 @@ stock Logistics_UnloadAtPort(playerid, port_id)
     new amount = Storage_CountItemInTree(trunkSlot, itemDefId);
     if (amount <= 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Logistics]: There is no contract cargo in the back.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Логістика]: У кузові немає вантажу за контрактом.");
         return 0;
     }
     if (amount > sContracts[contractSlot][E_CONTRACT_AMOUNT])
@@ -757,7 +757,7 @@ stock Logistics_UnloadAtPort(playerid, port_id)
 
     if (!Storage_AcquireMutex(trunkSlot, playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_WARNING, "[Logistics]: The body is busy with another activity.");
+        SendClientMessage(playerid, COLOR_UI_WARNING, "[Логістика]: Кузов зайнятий іншою дією.");
         return 0;
     }
     new const removedAmount = Storage_RemoveItemInTree(trunkSlot, itemDefId, amount);
@@ -765,7 +765,7 @@ stock Logistics_UnloadAtPort(playerid, port_id)
 
     if (removedAmount <= 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Logistics]: Failed to unload cargo from truck.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Логістика]: Не вдалося розвантажити вантаж із вантажівки.");
         return 0;
     }
 
@@ -787,7 +787,7 @@ stock Logistics_UnloadAtPort(playerid, port_id)
         Storage_AddItem(trunkSlot, itemDefId, removedAmount, 0, 100.0, 0, 0, "", outItemSlot);
         sContracts[contractSlot][E_CONTRACT_STATUS] = oldStatus;
         sContracts[contractSlot][E_CONTRACT_TRUCKER_CHAR_ID] = oldTrucker;
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Logistics]: The port refused to accept the cargo. The cargo is returned to the body.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Логістика]: Порт відмовив у прийманні вантажу. Вантаж повернено в кузов.");
         return 0;
     }
 
@@ -802,7 +802,7 @@ stock Logistics_UnloadAtPort(playerid, port_id)
     new itemName[64], msg[192];
     Item_GetName(itemDefId, itemName);
     format(msg, sizeof(msg),
-        "[Logistics]: Unloaded at port: %s (quantity: %d). Revenue: $%d.",
+        "[Логістика]: Розвантажено в порту: %s (к-сть: %d). Виручка: $%d.",
         itemName, removedAmount, revenue);
     SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
 
@@ -820,7 +820,7 @@ static stock Internal_LoadCargo(playerid)
     new const vehicleId = Internal_GetPlayerDriverVehicle(playerid);
     if (vehicleId <= 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Logistics]: Get behind the wheel of a truck.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Логістика]: Сядьте за кермо вантажівки.");
         return 0;
     }
 
@@ -828,7 +828,7 @@ static stock Internal_LoadCargo(playerid)
     if (!Internal_GetTruckCapacity(GetVehicleModel(vehicleId), maxWeightG, maxVolumeMl))
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Logistics]: This vehicle is not intended for cargo transportation.");
+            "[Логістика]: Цей транспорт не призначений для перевезення вантажів.");
         return 0;
     }
 
@@ -836,13 +836,13 @@ static stock Internal_LoadCargo(playerid)
     if (contractSlot == INVALID_CONTRACT_SLOT)
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Logistics]: First, take the contract with the /contracts command.");
+            "[Логістика]: Спочатку візьміть контракт командою /contracts.");
         return 0;
     }
     if (sContracts[contractSlot][E_CONTRACT_STATUS] != CONTRACT_STATUS_OPEN)
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Logistics]: The cargo for this contract is already on its way.");
+            "[Логістика]: Вантаж за цим контрактом уже в дорозі.");
         return 0;
     }
 
@@ -850,39 +850,39 @@ static stock Internal_LoadCargo(playerid)
         sContracts[contractSlot][E_CONTRACT_SOURCE_ENT_DB_ID]);
     if (!Enterprise_IsValid(sourceEnterpriseSlot))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Logistics]: Shipping company not found.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Логістика]: Підприємство-відправника не знайдено.");
         return 0;
     }
     if (!Enterprise_IsPlayerNearWarehouse(playerid, sourceEnterpriseSlot))
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Logistics]: Drive the truck close to the warehouse of the sending company.");
+            "[Логістика]: Підженіть вантажівку впритул до складу підприємства-відправника.");
         return 0;
     }
 
     new const warehouseSlot = Enterprise_GetWarehouseSlot(sourceEnterpriseSlot);
     if (!Storage_IsValidSlot(warehouseSlot) || !Storage_AreItemsReady(warehouseSlot))
     {
-        SendClientMessage(playerid, COLOR_UI_WARNING, "[Logistics]: The warehouse is still loading. Repeat in a second.");
+        SendClientMessage(playerid, COLOR_UI_WARNING, "[Логістика]: Склад ще завантажується. Повторіть за секунду.");
         return 0;
     }
 
     new const trunkSlot = Logistics_GetVehicleTrunkSlot(vehicleId);
     if (!Storage_IsValidSlot(trunkSlot))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Logistics]: Failed to prepare the cargo compartment of the truck.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Логістика]: Не вдалося підготувати вантажний відсік вантажівки.");
         return 0;
     }
     if (!Storage_AreItemsReady(trunkSlot))
     {
-        SendClientMessage(playerid, COLOR_UI_WARNING, "[Logistics]: The cargo bay is still loading. Repeat in a second.");
+        SendClientMessage(playerid, COLOR_UI_WARNING, "[Логістика]: Вантажний відсік ще завантажується. Повторіть за секунду.");
         return 0;
     }
 
     if (Storage_GetCurrentWeight(trunkSlot) > 0)
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Logistics]: The body is not empty. Unload the previous load first.");
+            "[Логістика]: Кузов не порожній. Спочатку розвантажте попередній вантаж.");
         return 0;
     }
 
@@ -890,7 +890,7 @@ static stock Internal_LoadCargo(playerid)
     new const warehouseAmount = Storage_CountItemInTree(warehouseSlot, itemDefId);
     if (warehouseAmount <= 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Logistics]: There is no contract cargo in the warehouse.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Логістика]: На складі немає вантажу за контрактом.");
         return 0;
     }
 
@@ -923,7 +923,7 @@ static stock Internal_LoadCargo(playerid)
     }
     if (loadAmount <= 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Logistics]: The carrying capacity of the body has been exhausted.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Логістика]: Вантажопідйомність кузова вичерпано.");
         return 0;
     }
 
@@ -956,7 +956,7 @@ static stock Internal_LoadCargo(playerid)
 
     if (movedAmount <= 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Logistics]: Failed to load cargo into the truck.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Логістика]: Не вдалося завантажити вантаж у вантажівку.");
         return 0;
     }
 
@@ -969,7 +969,7 @@ static stock Internal_LoadCargo(playerid)
     Item_GetName(itemDefId, itemName);
     Utils_FormatWeightGrams(Item_CalculateInstanceWeight(itemDefId, movedAmount), weightStr);
     format(msg, sizeof(msg),
-        "[Logistics]: Loaded on truck: %s (quantity: %d, weight: %s). Proceed to the unloading point.",
+        "[Логістика]: Завантажено у вантажівку: %s (к-сть: %d, вага: %s). Прямуйте до точки розвантаження.",
         itemName, movedAmount, weightStr);
     SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
 
@@ -1009,46 +1009,46 @@ static stock Internal_UnloadCargoAtEnterprise(playerid)
     new const vehicleId = Internal_GetPlayerDriverVehicle(playerid);
     if (vehicleId <= 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Logistics]: You must be driving the truck.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Логістика]: Ви маєте бути за кермом вантажівки.");
         return 0;
     }
 
     new const contractSlot = Internal_GetActiveContractSlot(playerid, true);
     if (contractSlot == INVALID_CONTRACT_SLOT)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Logistics]: No active contract in transit.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Логістика]: Немає активного контракту в дорозі.");
         return 0;
     }
     if (sContracts[contractSlot][E_CONTRACT_DEST_TYPE] != LOGISTICS_DEST_ENTERPRISE)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Logistics]: This contract is issued to the port.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Логістика]: Цей контракт оформлено на порт.");
         return 0;
     }
 
     new const destEnterpriseSlot = Enterprise_FindByDbId(sContracts[contractSlot][E_CONTRACT_DEST_ID]);
     if (!Enterprise_IsValid(destEnterpriseSlot))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Logistics]: Recipient company not found.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Логістика]: Підприємство-отримувача не знайдено.");
         return 0;
     }
     if (!Enterprise_IsPlayerNearWarehouse(playerid, destEnterpriseSlot))
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Logistics]: Drive the truck close to the recipient's warehouse.");
+            "[Логістика]: Підженіть вантажівку впритул до складу отримувача.");
         return 0;
     }
 
     new const warehouseSlot = Enterprise_GetWarehouseSlot(destEnterpriseSlot);
     if (!Storage_IsValidSlot(warehouseSlot) || !Storage_AreItemsReady(warehouseSlot))
     {
-        SendClientMessage(playerid, COLOR_UI_WARNING, "[Logistics]: The recipient's warehouse is still loading.");
+        SendClientMessage(playerid, COLOR_UI_WARNING, "[Логістика]: Склад отримувача ще завантажується.");
         return 0;
     }
 
     new const trunkSlot = Logistics_GetVehicleTrunkSlot(vehicleId);
     if (!Storage_IsValidSlot(trunkSlot) || !Storage_AreItemsReady(trunkSlot))
     {
-        SendClientMessage(playerid, COLOR_UI_WARNING, "[Logistics]: Cargo bay unavailable or still loading.");
+        SendClientMessage(playerid, COLOR_UI_WARNING, "[Логістика]: Вантажний відсік недоступний або ще завантажується.");
         return 0;
     }
 
@@ -1056,7 +1056,7 @@ static stock Internal_UnloadCargoAtEnterprise(playerid)
     new amount = Storage_CountItemInTree(trunkSlot, itemDefId);
     if (amount <= 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Logistics]: There is no contract cargo in the back.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Логістика]: У кузові немає вантажу за контрактом.");
         return 0;
     }
     if (amount > sContracts[contractSlot][E_CONTRACT_AMOUNT])
@@ -1072,7 +1072,7 @@ static stock Internal_UnloadCargoAtEnterprise(playerid)
     }
     if (feeUsd <= 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Logistics]: The shipment is too small to cover shipping costs.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Логістика]: Партія занадто мала, щоб покрити витрати на доставку.");
         return 0;
     }
 
@@ -1081,7 +1081,7 @@ static stock Internal_UnloadCargoAtEnterprise(playerid)
     if (buyPricePerUnit <= 0 && Enterprise_GetDbId(destEnterpriseSlot) != sourceEnterpriseDbId)
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Logistics]: The recipient does not have an active purchase order for this item. Unloading rejected.");
+            "[Логістика]: В отримувача немає активного замовлення на цей товар. Розвантаження відхилено.");
         return 0;
     }
 
@@ -1090,7 +1090,7 @@ static stock Internal_UnloadCargoAtEnterprise(playerid)
     {
         if (amount > (2000000000 / buyPricePerUnit))
         {
-            SendClientMessage(playerid, COLOR_UI_ERROR, "[Logistics]: The cost of the batch is too high to calculate.");
+            SendClientMessage(playerid, COLOR_UI_ERROR, "[Логістика]: Вартість партії занадто велика для розрахунку.");
             return 0;
         }
         goodsValueUsd = buyPricePerUnit * amount;
@@ -1100,7 +1100,7 @@ static stock Internal_UnloadCargoAtEnterprise(playerid)
     {
         new msg[224];
         format(msg, sizeof(msg),
-            "[Logistics]: There are insufficient funds in the recipient's cash register. Need $%d (product $%d + shipping $%d).",
+            "[Логістика]: У касі отримувача недостатньо коштів. Потрібно $%d (товар $%d + доставка $%d).",
             goodsValueUsd + feeUsd, goodsValueUsd, feeUsd);
         SendClientMessage(playerid, COLOR_UI_ERROR, msg);
         return 0;
@@ -1136,7 +1136,7 @@ static stock Internal_UnloadCargoAtEnterprise(playerid)
     if (movedAmount <= 0)
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Logistics]: Failed to unload cargo (warehouse is full or busy).");
+            "[Логістика]: Не вдалося розвантажити вантаж (склад переповнений або зайнятий).");
         return 0;
     }
 
@@ -1184,7 +1184,7 @@ static stock Internal_UnloadCargoAtEnterprise(playerid)
                 }
             }
             SendClientMessage(playerid, COLOR_UI_WARNING,
-                "[Logistics]: Payment did not fit into inventory and was issued on the ground.");
+                "[Логістика]: Оплата не помістилася в інвентар і була покладена на землю.");
         }
         Enterprise_TakeReserve(destEnterpriseSlot, actualFeeUsd);
     }
@@ -1216,7 +1216,7 @@ static stock Internal_UnloadCargoAtEnterprise(playerid)
     Item_GetName(itemDefId, itemName);
     Enterprise_GetName(destEnterpriseSlot, destName);
     format(msg, sizeof(msg),
-        "[Logistics]: Delivered to \"%s\": %s (Quantity: %d). Delivery fee: $%d, product cost: $%d.",
+        "[Логістика]: Доставлено до \"%s\": %s (к-сть: %d). Оплата доставки: $%d, товар: $%d.",
         destName, itemName, movedAmount, actualFeeUsd, actualGoodsValueUsd);
     SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
 
@@ -1243,7 +1243,7 @@ static stock Internal_HijackNearestTruck(playerid)
 {
     if (IsPlayerInAnyVehicle(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Logistics]: To intercept the cargo, exit the vehicle.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Логістика]: Щоб перехопити вантаж, вийдіть із транспорту.");
         return 0;
     }
     new Float:px, Float:py, Float:pz;
@@ -1271,7 +1271,7 @@ static stock Internal_HijackNearestTruck(playerid)
 
     if (nearestVehicle <= 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Logistics]: There is no truck nearby.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Логістика]: Поруч немає вантажівки.");
         return 0;
     }
 
@@ -1280,7 +1280,7 @@ static stock Internal_HijackNearestTruck(playerid)
     new const Float:speed = floatsqroot((vx * vx) + (vy * vy) + (vz * vz)) * 180.0;
     if (speed > 8.0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Logistics]: The truck is moving too fast to be intercepted.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Логістика]: Вантажівка рухається занадто швидко для перехоплення.");
         return 0;
     }
 
@@ -1288,7 +1288,7 @@ static stock Internal_HijackNearestTruck(playerid)
     if (!Storage_IsValidSlot(trunkSlot) || !Storage_AreItemsReady(trunkSlot) ||
         Storage_GetCurrentWeight(trunkSlot) <= 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Logistics]: There is no cargo in the back of this truck.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Логістика]: У кузові цієї вантажівки немає вантажу.");
         return 0;
     }
 
@@ -1335,7 +1335,7 @@ static stock Internal_HijackNearestTruck(playerid)
         if (sContracts[contractSlot][E_CONTRACT_TRUCKER_CHAR_ID] == Character_GetId(playerid))
         {
             SendClientMessage(playerid, COLOR_UI_ERROR,
-                "[Logistics]: You cannot intercept your own cargo. Deliver it as per contract.");
+                "[Логістика]: Не можна перехоплювати власний вантаж. Доставте його за контрактом.");
             return 0;
         }
         itemDefId = sContracts[contractSlot][E_CONTRACT_ITEM_DEF_ID];
@@ -1354,7 +1354,7 @@ static stock Internal_HijackNearestTruck(playerid)
     new const cargoAmount = Storage_CountItemInTree(trunkSlot, itemDefId);
     if (itemDefId <= 0 || cargoAmount <= 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Logistics]: No cargo was found in the truck.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Логістика]: У вантажівці не знайдено вантажу.");
         return 0;
     }
 
@@ -1421,13 +1421,13 @@ static stock Internal_HijackNearestTruck(playerid)
     if (movedAmount <= 0)
     {
         format(msg, sizeof(msg),
-            "[Logistics]: The contract was intercepted, but the cargo (%s) did not fit into inventory. Some of it remained in the back.",
+            "[Логістика]: Контракт перехоплено, але вантаж (%s) не помістився в інвентар. Частина лишилася в кузові.",
             itemName);
     }
     else
     {
         format(msg, sizeof(msg),
-            "[Logistics]: Contract intercepted! You have collected %s (amount: %d).",
+            "[Логістика]: Контракт перехоплено! Ви забрали %s (к-сть: %d).",
             itemName, movedAmount);
     }
     SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
@@ -1463,21 +1463,21 @@ static stock Internal_SellStolenGoods(playerid)
         Enterprise_GetType(shopEnterpriseSlot) != ENTERPRISE_CHOP_SHOP)
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Black Market]: Get close to a car wrecker to sell goods.");
+            "[Чорний ринок]: Підійдіть ближче до авторозбірки для збуту товару.");
         return 0;
     }
 
     new const layer1Slot = Character_GetLayer1Slot(playerid);
     if (!Storage_IsValidSlot(layer1Slot))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Black Market]: Inventory unavailable.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Чорний ринок]: Інвентар недоступний.");
         return 0;
     }
 
     new const bool:layer1WasLocked = Storage_IsMutexLocked(layer1Slot);
     if (!Storage_AcquireMutex(layer1Slot, playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_WARNING, "[Black Market]: Inventory is occupied by another activity.");
+        SendClientMessage(playerid, COLOR_UI_WARNING, "[Чорний ринок]: Інвентар зайнятий іншою дією.");
         return 0;
     }
 
@@ -1521,7 +1521,7 @@ static stock Internal_SellStolenGoods(playerid)
     if (totalValue <= 0 || totalAmount <= 0)
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Black Market]: There is no product for sale or the car dismantling cash register is empty.");
+            "[Чорний ринок]: Немає товару для збуту або каса авторозбірки порожня.");
         return 0;
     }
 
@@ -1550,14 +1550,14 @@ static stock Internal_SellStolenGoods(playerid)
             }
         }
         SendClientMessage(playerid, COLOR_UI_WARNING,
-            "[Black Market]: Dirty money did not fit into inventory and was given out on the ground.");
+            "[Чорний ринок]: Брудні гроші не помістилися в інвентар і були покладені на землю.");
     }
 
     Enterprise_TakeReserve(shopEnterpriseSlot, totalValue);
 
     new msg[192];
     format(msg, sizeof(msg),
-        "[Black Market]: You sold %d units for $%d dirty cash.",
+        "[Чорний ринок]: Ви збули %d од. за $%d брудної готівки.",
         totalAmount, totalValue);
     SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
 
@@ -1581,14 +1581,14 @@ static stock Internal_ReturnCargoToSource(playerid)
     new const vehicleId = Internal_GetPlayerDriverVehicle(playerid);
     if (vehicleId <= 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Logistics]: You must be driving the truck.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Логістика]: Ви маєте бути за кермом вантажівки.");
         return 0;
     }
 
     new const contractSlot = Internal_GetActiveContractSlot(playerid, true);
     if (contractSlot == INVALID_CONTRACT_SLOT)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Logistics]: No active contract in transit.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Логістика]: Немає активного контракту в дорозі.");
         return 0;
     }
 
@@ -1598,14 +1598,14 @@ static stock Internal_ReturnCargoToSource(playerid)
         !Enterprise_IsPlayerNearWarehouse(playerid, sourceEnterpriseSlot))
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Logistics]: The goods can only be returned to the sending company's warehouse.");
+            "[Логістика]: Товар можна повернути лише на склад підприємства-відправника.");
         return 0;
     }
 
     new const warehouseSlot = Enterprise_GetWarehouseSlot(sourceEnterpriseSlot);
     if (!Storage_IsValidSlot(warehouseSlot) || !Storage_AreItemsReady(warehouseSlot))
     {
-        SendClientMessage(playerid, COLOR_UI_WARNING, "[Logistics]: The sender's warehouse is still loading.");
+        SendClientMessage(playerid, COLOR_UI_WARNING, "[Логістика]: Склад відправника ще завантажується.");
         return 0;
     }
 
@@ -1613,7 +1613,7 @@ static stock Internal_ReturnCargoToSource(playerid)
     if (!Storage_IsValidSlot(trunkSlot) || !Storage_AreItemsReady(trunkSlot) ||
         Storage_GetCurrentWeight(trunkSlot) <= 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Logistics]: There is no return cargo in the truck.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Логістика]: У вантажівці немає вантажу для повернення.");
         return 0;
     }
 
@@ -1625,7 +1625,7 @@ static stock Internal_ReturnCargoToSource(playerid)
     if (movedItems <= 0)
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Logistics]: The cargo could not be returned to the warehouse (the warehouse is full or busy).");
+            "[Логістика]: Не вдалося повернути вантаж на склад (склад переповнений або зайнятий).");
         return 0;
     }
 
@@ -1636,12 +1636,12 @@ static stock Internal_ReturnCargoToSource(playerid)
         sContractVehicle[contractSlot] = 0;
         Internal_UpdateContractDb(contractSlot);
         SendClientMessage(playerid, COLOR_UI_SUCCESS,
-            "[Logistics]: The cargo has been returned to the sender's warehouse. The contract is free again.");
+            "[Логістика]: Вантаж повернено на склад відправника. Контракт знову вільний.");
     }
     else
     {
         SendClientMessage(playerid, COLOR_UI_WARNING,
-            "[Logistics]: Part of the cargo is returned, the rest remains in the body.");
+            "[Логістика]: Частину вантажу повернуто, решта залишилася в кузові.");
     }
 
     new auditDetails[192];
@@ -1664,19 +1664,19 @@ static stock Internal_CancelContract(playerid)
     new const contractSlot = Internal_GetActiveContractSlot(playerid, false);
     if (contractSlot == INVALID_CONTRACT_SLOT)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Logistics]: You do not have an assigned contract.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Логістика]: За вами не закріплено жодного контракту.");
         return 0;
     }
     if (sContracts[contractSlot][E_CONTRACT_STATUS] == CONTRACT_STATUS_IN_TRANSIT)
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Logistics]: You cannot refuse a contract with cargo in the back. Unload it first.");
+            "[Логістика]: Не можна відмовитися від контракту з вантажем у кузові. Спочатку розвантажте його.");
         return 0;
     }
 
     sContracts[contractSlot][E_CONTRACT_TRUCKER_CHAR_ID] = 0;
     Internal_UpdateContractDb(contractSlot);
-    SendClientMessage(playerid, COLOR_UI_SUCCESS, "[Logistics]: Contract released.");
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, "[Логістика]: Контракт звільнено.");
     return 1;
 }
 
@@ -1951,12 +1951,12 @@ CMD:contracts(playerid, params[])
 
     if (!Character_IsLoaded(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Logistics]: Your character has not yet been loaded.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Логістика]: Ваш персонаж ще не завантажений.");
         return 1;
     }
     if (!Character_IsAlive(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Logistics]: A dead character cannot handle cargo.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Логістика]: Мертвий персонаж не може працювати з вантажами.");
         return 1;
     }
 
@@ -1991,7 +1991,7 @@ CMD:contracts(playerid, params[])
         }
         else
         {
-            format(sourceName, sizeof(sourceName), "Enterprise #%d",
+            format(sourceName, sizeof(sourceName), "Підприємство #%d",
                 sContracts[contractSlot][E_CONTRACT_SOURCE_ENT_DB_ID]);
         }
 
@@ -1999,14 +1999,14 @@ CMD:contracts(playerid, params[])
         Item_GetName(sContracts[contractSlot][E_CONTRACT_ITEM_DEF_ID], itemName);
 
         format(rowLine, sizeof(rowLine),
-            "#%d | %s -> %s | %s | quantity: %d | weight: %d kg | %s",
+            "#%d | %s -> %s | %s | к-сть: %d | вага: %d кг | %s",
             sContracts[contractSlot][E_CONTRACT_DB_ID],
             sourceName,
             destName,
             itemName,
             sContracts[contractSlot][E_CONTRACT_AMOUNT],
             sContracts[contractSlot][E_CONTRACT_TOTAL_WEIGHT_G] / 1000,
-            (sContracts[contractSlot][E_CONTRACT_TRUCKER_CHAR_ID] > 0) ? ("secured") : ("free"));
+            (sContracts[contractSlot][E_CONTRACT_TRUCKER_CHAR_ID] > 0) ? ("зайнято") : ("вільно"));
 
         strcat(sLogisticsDialogBuffer, rowLine, sizeof(sLogisticsDialogBuffer));
         strcat(sLogisticsDialogBuffer, "\n", sizeof(sLogisticsDialogBuffer));
@@ -2016,7 +2016,7 @@ CMD:contracts(playerid, params[])
     if (sContractDialogRowCount[playerid] <= 0)
     {
         SendClientMessage(playerid, COLOR_UI_WARNING,
-            "[Logistics]: There are no free contracts. They appear automatically as raw materials accumulate.");
+            "[Логістика]: Вільних контрактів немає. Вони з'являються автоматично в міру накопичення сировини.");
         return 1;
     }
 
@@ -2024,10 +2024,10 @@ CMD:contracts(playerid, params[])
         playerid,
         DIALOG_LOGISTICS_CONTRACTS,
         DIALOG_STYLE_LIST,
-        "Freight exchange",
+        "Біржа вантажоперевезень",
         sLogisticsDialogBuffer,
-        "Take a contract",
-        "Close");
+        "Взяти контракт",
+        "Закрити");
     return 1;
 }
 alias:contracts("contract");
@@ -2036,12 +2036,12 @@ CMD:cargo(playerid, params[])
 {
     if (!Character_IsLoaded(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Logistics]: Your character has not yet been loaded.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Логістика]: Ваш персонаж ще не завантажений.");
         return 1;
     }
     if (!Character_IsAlive(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Logistics]: A dead character cannot handle cargo.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Логістика]: Мертвий персонаж не може працювати з вантажами.");
         return 1;
     }
 
@@ -2055,7 +2055,7 @@ CMD:cargo(playerid, params[])
     if (params[0] == '\0')
     {
         SendClientMessage(playerid, COLOR_UI_INFO,
-            "[Logistics]: Commands: /cargo load (loading), unload (unloading), return (return), hijack (interception), sell (sales), cancel (cancel).");
+            "[Логістика]: Команди: /cargo load (завантаження), unload (розвантаження), return (повернення), hijack (перехоплення), sell (збут), cancel (відмова).");
         return 1;
     }
 
@@ -2068,7 +2068,7 @@ CMD:cargo(playerid, params[])
         new const contractSlot = Internal_GetActiveContractSlot(playerid, true);
         if (contractSlot == INVALID_CONTRACT_SLOT)
         {
-            SendClientMessage(playerid, COLOR_UI_ERROR, "[Logistics]: No active contract in transit.");
+            SendClientMessage(playerid, COLOR_UI_ERROR, "[Логістика]: Немає активного контракту в дорозі.");
             return 1;
         }
 
@@ -2100,7 +2100,7 @@ CMD:cargo(playerid, params[])
     else
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Logistics]: Unknown action. Available: load - loading, unload - unloading, return - return, hijack - interception, sell - sales, cancel - cancellation.");
+            "[Логістика]: Невідома дія. Доступні: load - завантаження, unload - розвантаження, return - повернення, hijack - перехоплення, sell - збут, cancel - відмова.");
     }
     return 1;
 }
@@ -2141,7 +2141,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         !sContracts[contractSlot][E_CONTRACT_VALID] ||
         sContracts[contractSlot][E_CONTRACT_STATUS] != CONTRACT_STATUS_OPEN)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Logistics]: The contract is no longer available.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Логістика]: Контракт більше недоступний.");
         return Y_HOOKS_BREAK_RETURN_1;
     }
 
@@ -2149,7 +2149,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
     if (sContracts[contractSlot][E_CONTRACT_TRUCKER_CHAR_ID] != 0 &&
         sContracts[contractSlot][E_CONTRACT_TRUCKER_CHAR_ID] != charId)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Logistics]: This contract is already assigned to another driver.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Логістика]: Цей контракт уже закріплено за іншим водієм.");
         return Y_HOOKS_BREAK_RETURN_1;
     }
 
@@ -2164,7 +2164,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
              sContracts[otherSlot][E_CONTRACT_STATUS] == CONTRACT_STATUS_IN_TRANSIT))
         {
             SendClientMessage(playerid, COLOR_UI_ERROR,
-                "[Logistics]: You already have an active contract. Complete or cancel it first.");
+                "[Логістика]: У вас уже є активний контракт. Спочатку завершіть або скасуйте його.");
             return Y_HOOKS_BREAK_RETURN_1;
         }
     }
@@ -2175,11 +2175,11 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
     new itemName[64], msg[192];
     Item_GetName(sContracts[contractSlot][E_CONTRACT_ITEM_DEF_ID], itemName);
     format(msg, sizeof(msg),
-        "[Logistics]: Contract #%d is assigned to you. Cargo: %s (quantity: %d).",
+        "[Логістика]: Контракт #%d закріплено за вами. Вантаж: %s (к-сть: %d).",
         sContracts[contractSlot][E_CONTRACT_DB_ID], itemName, sContracts[contractSlot][E_CONTRACT_AMOUNT]);
     SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
     SendClientMessage(playerid, COLOR_UI_INFO,
-        "[Logistics]: Drive the truck to the sender's warehouse and enter /cargo load.");
+        "[Логістика]: Підженіть вантажівку до складу відправника та введіть /cargo load.");
     return Y_HOOKS_BREAK_RETURN_1;
 }
 

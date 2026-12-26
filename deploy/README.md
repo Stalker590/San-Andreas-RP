@@ -1,21 +1,21 @@
-# Продакшн-окружение Linux (ROADMAP 9.3)
+# Продакшн-середовище Linux (ROADMAP 9.3)
 
-Каталог `deploy/` содержит готовую конфигурацию для запуска SAN ANDREAS RP
-как системной службы Linux с автоматическими резервными копиями и ротацией
-логов.
+Каталог `deploy/` містить готову конфігурацію для запуску SAN ANDREAS RP
+як системної служби Linux з автоматичним резервним копіюванням і ротацією
+логів.
 
-## Состав
+## Склад
 
-| Файл | Назначение |
+| Файл | Призначення |
 | --- | --- |
-| `omp-server.service` | Шаблон systemd-юнита: автоперезапуск, `LimitNOFILE=65535`, песочница. |
-| `backup_mysql.sh` | Дамп БД `mysqldump --single-transaction --quick \| gzip`, хранение 14 суток. |
-| `prune_audit_logs.sh` | Порционная очистка `audit_logs` старше 90 суток. |
-| `sarp.cron` | Cron-задачи: бэкап каждые 6 часов, очистка аудита ежедневно. |
-| `logrotate-sarp` | Ротация `log.txt`, `logs/*.log`, `scriptfiles/audit_fallback.log` (14 дней). |
-| `install_devops.sh` | Идемпотентная установка всего перечисленного. |
+| `omp-server.service` | Шаблон systemd-юніта: автоперезапуск, `LimitNOFILE=65535`, пісочниця. |
+| `backup_mysql.sh` | Дамп БД `mysqldump --single-transaction --quick \| gzip`, зберігання 14 діб. |
+| `prune_audit_logs.sh` | Порційне очищення `audit_logs` старше 90 діб. |
+| `sarp.cron` | Cron-завдання: резервна копія кожні 6 годин, очищення аудиту щодня. |
+| `logrotate-sarp` | Ротація `log.txt`, `logs/*.log`, `scriptfiles/audit_fallback.log` (14 днів). |
+| `install_devops.sh` | Ідемпотентне встановлення всього переліченого. |
 
-## Быстрая установка
+## Швидке встановлення
 
 ```bash
 cd /opt/san-andreas-rp
@@ -24,21 +24,21 @@ sudo ./deploy/install_devops.sh
 
 Скрипт:
 
-1. Создаёт системного пользователя `sarp` (если его нет).
-2. Создаёт `logs/` и `scriptfiles/backups/` с правами `sarp:sarp`.
-3. Подставляет реальные пути в шаблоны и устанавливает:
+1. Створює системного користувача `sarp` (якщо його ще немає).
+2. Створює `logs/` та `scriptfiles/backups/` із правами `sarp:sarp`.
+3. Підставляє реальні шляхи у шаблони та встановлює:
    * `/etc/systemd/system/omp-server.service`;
    * `/etc/cron.d/sarp`;
    * `/etc/logrotate.d/sarp`.
-4. Выполняет `systemctl daemon-reload`, включает и перезапускает службу.
+4. Виконує `systemctl daemon-reload`, вмикає та перезапускає службу.
 
-Переопределение путей:
+Перевизначення шляхів:
 
 ```bash
 sudo SARP_DIR=/srv/sarp SARP_USER=omp ./deploy/install_devops.sh
 ```
 
-## Проверка
+## Перевірка
 
 ```bash
 systemctl status omp-server.service
@@ -49,31 +49,31 @@ sudo -u sarp /opt/san-andreas-rp/deploy/backup_mysql.sh
 ls -lh /opt/san-andreas-rp/scriptfiles/backups/
 ```
 
-Ожидаемые результаты:
+Очікувані результати:
 
 * `LimitNOFILE=65535`;
-* служба перезапускается автоматически при падении (`Restart=always`);
-* в `scriptfiles/backups/` появляется архив `sarp_<db>_<timestamp>.sql.gz`;
-* архивы старше 14 суток удаляются автоматически;
-* `log.txt` и логи компонентов ротируются ежедневно с `copytruncate`
-  (сервер не требуется останавливать).
+* служба перезапускається автоматично у разі падіння (`Restart=always`);
+* у `scriptfiles/backups/` з'являється архів `sarp_<db>_<timestamp>.sql.gz`;
+* архіви старше 14 діб видаляються автоматично;
+* `log.txt` та логи компонентів ротуються щодня з `copytruncate`
+  (зупиняти сервер не потрібно).
 
-## Переменные окружения
+## Змінні середовища
 
-Скрипты читают `.env` из корня сервера (файл уже исключён из Git).
-Дополнительные параметры:
+Скрипти читають `.env` із кореня сервера (файл уже виключено з Git).
+Додаткові параметри:
 
-| Переменная | По умолчанию | Назначение |
+| Змінна | За замовчуванням | Призначення |
 | --- | --- | --- |
-| `SARP_ENV_FILE` | `<server>/.env` | Путь к файлу с доступами к БД. |
-| `SARP_BACKUP_DIR` | `<server>/scriptfiles/backups` | Каталог архивов. |
-| `SARP_BACKUP_RETENTION_DAYS` | `14` | Срок хранения дампов. |
-| `SARP_AUDIT_RETENTION_DAYS` | `90` | Срок хранения записей `audit_logs`. |
-| `SARP_AUDIT_DELETE_BATCH` | `5000` | Размер порции удаления аудита. |
+| `SARP_ENV_FILE` | `<server>/.env` | Шлях до файлу з доступами до БД. |
+| `SARP_BACKUP_DIR` | `<server>/scriptfiles/backups` | Каталог архівів. |
+| `SARP_BACKUP_RETENTION_DAYS` | `14` | Термін зберігання дампів. |
+| `SARP_AUDIT_RETENTION_DAYS` | `90` | Термін зберігання записів `audit_logs`. |
+| `SARP_AUDIT_DELETE_BATCH` | `5000` | Розмір порції видалення аудиту. |
 
-## Требования
+## Вимоги
 
-* systemd 240+ (поддерживает `StandardOutput=append:`);
-* MySQL/MariaDB с клиентскими утилитами `mysqldump` и `mysql`;
+* systemd 240+ (підтримує `StandardOutput=append:`);
+* MySQL/MariaDB із клієнтськими утилітами `mysqldump` і `mysql`;
 * `flock` (пакет `util-linux`);
-* свободное место под архивы БД (рекомендуется отдельный диск или LVM).
+* вільний простір під архіви БД (рекомендується окремий диск або LVM).

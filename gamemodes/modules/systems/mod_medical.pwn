@@ -137,9 +137,9 @@ static stock Internal_GetBleedingNameRu(E_BLEEDING_TYPE:type, output[], len = si
 {
     switch (type)
     {
-        case BLEEDING_VENOUS:   format(output, len, "venous");
-        case BLEEDING_ARTERIAL: format(output, len, "arterial");
-        default:                format(output, len, "missing");
+        case BLEEDING_VENOUS:   format(output, len, "венозна");
+        case BLEEDING_ARTERIAL: format(output, len, "артеріальна");
+        default:                format(output, len, "відсутня");
     }
     return 1;
 }
@@ -149,19 +149,19 @@ static stock Internal_BuildFractureText(fractureFlags, output[], len = sizeof(ou
     output[0] = EOS;
     if (fractureFlags == 0)
     {
-        format(output, len, "No");
+        format(output, len, "Немає");
         return 1;
     }
 
-    if (fractureFlags & _:FRACTURE_LEFT_ARM)  strcat(output, "left hand;", len);
-    if (fractureFlags & _:FRACTURE_RIGHT_ARM) strcat(output, "right hand;", len);
-    if (fractureFlags & _:FRACTURE_LEFT_LEG)  strcat(output, "left leg;", len);
-    if (fractureFlags & _:FRACTURE_RIGHT_LEG) strcat(output, "right leg;", len);
-    if (fractureFlags & _:FRACTURE_RIBS)      strcat(output, "ribs;", len);
+    if (fractureFlags & _:FRACTURE_LEFT_ARM)  strcat(output, "ліва рука;", len);
+    if (fractureFlags & _:FRACTURE_RIGHT_ARM) strcat(output, "права рука;", len);
+    if (fractureFlags & _:FRACTURE_LEFT_LEG)  strcat(output, "ліва нога;", len);
+    if (fractureFlags & _:FRACTURE_RIGHT_LEG) strcat(output, "права нога;", len);
+    if (fractureFlags & _:FRACTURE_RIBS)      strcat(output, "ребра;", len);
 
     if (output[0] == EOS)
     {
-        format(output, len, "No");
+        format(output, len, "Немає");
     }
     return 1;
 }
@@ -359,13 +359,13 @@ static stock Internal_StartBleeding(playerid, E_BLEEDING_TYPE:type)
     {
         sInjuries[playerid][E_INJ_ARTERIAL_TIMER] = MED_ARTERIAL_DEATH_SECONDS;
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Medicine]: Arterial bleeding! You have 90 seconds to apply a tourniquet or die.");
+            "[Медицина]: Артеріальна кровотеча! У вас 90 секунд, щоб накласти турнікет, інакше ви помрете.");
     }
     else
     {
         sInjuries[playerid][E_INJ_ARTERIAL_TIMER] = 0;
         SendClientMessage(playerid, COLOR_UI_WARNING,
-            "[Medicine]: Venous bleeding has opened. Dress the wound with a bandage or first aid kit.");
+            "[Медицина]: Відкрилася венозна кровотеча. Перев'яжіть рану бинтом або аптечкою.");
     }
 
     Internal_SaveInjuries(playerid);
@@ -395,7 +395,7 @@ static stock Internal_NotifyFracture(playerid, const bodyName[])
 
     new message[160];
     format(message, sizeof(message),
-        "[Medicine]: You have a fracture (%s). Surgical assistance is needed (Field Surgery skill at least 300).",
+        "[Медицина]: У вас перелом (%s). Потрібна допомога хірурга (навичка Польової хірургії від 300).",
         bodyName);
     SendClientMessage(playerid, COLOR_UI_ERROR, message);
     return 1;
@@ -407,7 +407,7 @@ static stock Internal_DropHeldWeapon(playerid)
     if (random(100) >= Weapons_GetArmDropChancePercent(playerid))
     {
         SendClientMessage(playerid, COLOR_UI_WARNING,
-            "[Medicine]: Your wounded arm trembles, but the tactical stock/foregrip helped you keep hold of your firearm!");
+            "[Медицина]: Поранена рука тремтить, але тактичний приклад/руків'я допомогли втримати зброю!");
         return 0;
     }
 
@@ -453,7 +453,7 @@ static stock Internal_DropHeldWeapon(playerid)
     Survival_RecalculateEncumbrance(playerid);
 
     SendClientMessage(playerid, COLOR_UI_ERROR,
-        "[Medicine]: From the shock of pain and a broken arm, you dropped your weapon to the ground.");
+        "[Медицина]: Від больового шоку та перелому руки ви впустили зброю на землю.");
     Internal_NotifyHud(playerid);
     return 1;
 }
@@ -484,7 +484,7 @@ static stock Internal_ApplyBodyPartDamage(playerid, bodypart, Float:damage)
                 (sInjuries[playerid][E_INJ_FRACTURES] & _:FRACTURE_LEFT_ARM) == 0)
             {
                 sInjuries[playerid][E_INJ_FRACTURES] |= _:FRACTURE_LEFT_ARM;
-                Internal_NotifyFracture(playerid, "left hand");
+                Internal_NotifyFracture(playerid, "ліва рука");
                 Internal_DropHeldWeapon(playerid);
             }
         }
@@ -498,7 +498,7 @@ static stock Internal_ApplyBodyPartDamage(playerid, bodypart, Float:damage)
                 (sInjuries[playerid][E_INJ_FRACTURES] & _:FRACTURE_RIGHT_ARM) == 0)
             {
                 sInjuries[playerid][E_INJ_FRACTURES] |= _:FRACTURE_RIGHT_ARM;
-                Internal_NotifyFracture(playerid, "right hand");
+                Internal_NotifyFracture(playerid, "права рука");
                 Internal_DropHeldWeapon(playerid);
             }
         }
@@ -512,7 +512,7 @@ static stock Internal_ApplyBodyPartDamage(playerid, bodypart, Float:damage)
                 (sInjuries[playerid][E_INJ_FRACTURES] & _:FRACTURE_LEFT_LEG) == 0)
             {
                 sInjuries[playerid][E_INJ_FRACTURES] |= _:FRACTURE_LEFT_LEG;
-                Internal_NotifyFracture(playerid, "left leg");
+                Internal_NotifyFracture(playerid, "ліва нога");
             }
         }
         case (_:BODY_PART_RIGHT_LEG):
@@ -525,7 +525,7 @@ static stock Internal_ApplyBodyPartDamage(playerid, bodypart, Float:damage)
                 (sInjuries[playerid][E_INJ_FRACTURES] & _:FRACTURE_RIGHT_LEG) == 0)
             {
                 sInjuries[playerid][E_INJ_FRACTURES] |= _:FRACTURE_RIGHT_LEG;
-                Internal_NotifyFracture(playerid, "right leg");
+                Internal_NotifyFracture(playerid, "права нога");
             }
         }
         default:
@@ -538,7 +538,7 @@ static stock Internal_ApplyBodyPartDamage(playerid, bodypart, Float:damage)
                 (sInjuries[playerid][E_INJ_FRACTURES] & _:FRACTURE_RIBS) == 0)
             {
                 sInjuries[playerid][E_INJ_FRACTURES] |= _:FRACTURE_RIBS;
-                Internal_NotifyFracture(playerid, "ribs");
+                Internal_NotifyFracture(playerid, "ребра");
             }
         }
     }
@@ -684,13 +684,13 @@ public Medical_CanUseMedicalItem(playerid, def_id)
         if (def_id == ITEM_ID_BANDAGE || def_id == ITEM_ID_FIRST_AID_KIT)
         {
             SendClientMessage(playerid, COLOR_UI_ERROR,
-                "[Medicine]: A bandage or first aid kit will not stop arterial bleeding. Apply a hemostatic tourniquet!");
+                "[Медицина]: Бинт або аптечка не зупинять артеріальну кровотечу. Накладіть кровоспинний турнікет!");
             return 0;
         }
         if (def_id == ITEM_ID_SURGICAL_KIT && !sInjuries[playerid][E_INJ_TOURNIQUET])
         {
             SendClientMessage(playerid, COLOR_UI_ERROR,
-                "[Medical]: Before surgical stabilization, apply a tourniquet first!");
+                "[Медицина]: Перед хірургічною стабілізацією спершу накладіть турнікет!");
             return 0;
         }
     }
@@ -713,7 +713,7 @@ public Medical_OnItemUsed(playerid, def_id)
             {
                 Internal_StopBleeding(playerid, false);
                 SendClientMessage(playerid, COLOR_UI_SUCCESS,
-                    "[Medicine]: You stopped venous bleeding with a sterile bandage.");
+                    "[Медицина]: Ви зупинили венозну кровотечу стерильним бинтом.");
             }
         }
         case ITEM_ID_TOURNIQUET:
@@ -725,12 +725,12 @@ public Medical_OnItemUsed(playerid, def_id)
                 if (wasArterial)
                 {
                     SendClientMessage(playerid, COLOR_UI_WARNING,
-                        "[Medicine]: A tourniquet has been applied and the bleeding has stopped. Requires surgical stabilization (Field Surgery skill 300+).");
+                        "[Медицина]: Турнікет накладено, кровотечу зупинено. Потрібна хірургічна стабілізація (Польова хірургія 300+).");
                 }
                 else
                 {
                     SendClientMessage(playerid, COLOR_UI_SUCCESS,
-                        "[Medicine]: You applied a tourniquet and stopped the bleeding.");
+                        "[Медицина]: Ви наклали турнікет і зупинили кровотечу.");
                 }
             }
         }
@@ -740,7 +740,7 @@ public Medical_OnItemUsed(playerid, def_id)
             {
                 Internal_StopBleeding(playerid, false);
                 SendClientMessage(playerid, COLOR_UI_SUCCESS,
-                    "[Medicine]: You stopped the bleeding and treated the wound with a first aid kit.");
+                    "[Медицина]: Ви зупинили кровотечу та обробили рану аптечкою.");
             }
         }
         case ITEM_ID_SURGICAL_KIT:
@@ -751,12 +751,12 @@ public Medical_OnItemUsed(playerid, def_id)
                 sInjuries[playerid][E_INJ_FRACTURES] = 0;
                 Internal_SaveInjuries(playerid);
                 SendClientMessage(playerid, COLOR_UI_SUCCESS,
-                    "[Medicine]: You performed a field operation: the bleeding was stopped, the fractures were fixed.");
+                    "[Медицина]: Ви провели польову операцію: кровотечу зупинено, переломи зафіксовано.");
             }
             else
             {
                 SendClientMessage(playerid, COLOR_UI_ERROR,
-                    "[Medicine]: Surgical stabilization requires a Field Surgery skill of at least 300.");
+                    "[Медицина]: Для хірургічної стабілізації потрібна навичка Польової хірургії не нижче 300.");
             }
         }
         case ITEM_ID_MORPHINE_SYRINGE, ITEM_ID_HARD_DRUG_METH, ITEM_ID_WEED_PACK:
@@ -768,7 +768,7 @@ public Medical_OnItemUsed(playerid, def_id)
                 SetPlayerDrunkLevel(playerid, 0);
                 Internal_SaveInjuries(playerid);
                 SendClientMessage(playerid, COLOR_UI_SUCCESS,
-                    "[Medicine]: Pain shock relieved. The effect of the drug is temporary.");
+                    "[Медицина]: Больовий шок знято. Дія препарату тимчасова.");
             }
         }
     }
@@ -830,17 +830,17 @@ public Medical_EquipBodyArmor(playerid, armor_class, Float:durability)
         case ARMOR_CLASS_II:
         {
             SendClientMessage(playerid, COLOR_UI_SUCCESS,
-                "[Armor]: Equipped Concealed Kevlar Vest (Class II, stops 9x19mm / buckshot; worn under clothing).");
+                "[Броня]: Одягнено прихований кевларовий жилет (Клас II, тримає 9x19 мм / картеч; під одягом).");
         }
         case ARMOR_CLASS_IV:
         {
             SendClientMessage(playerid, COLOR_UI_SUCCESS,
-                "[Armor]: Equipped Heavy Ceramic Armor (Class IV, stops 5.45 / 5.56 / 7.62x39 rifle rounds).");
+                "[Броня]: Одягнено важку керамічну броню (Клас IV, тримає 5.45 / 5.56 / 7.62x39).");
         }
         default:
         {
             SendClientMessage(playerid, COLOR_UI_SUCCESS,
-                "[Armor]: Equipped Tactical Plate Carrier (Class IIIA, high pistol/SMG protection and rifle mitigation).");
+                "[Броня]: Одягнено тактичний плитник (Клас IIIA, високий захист від пістолетів/ПП, гасить гвинтівкові).");
         }
     }
     Internal_NotifyHud(playerid);
@@ -859,7 +859,7 @@ public Medical_EquipBallisticHelmet(playerid, Float:durability)
     }
     sPlayerHelmetDurability[playerid] = durability;
     SendClientMessage(playerid, COLOR_UI_SUCCESS,
-        "[Armor]: Equipped Ballistic Helmet (absorbs pistol rounds and glancing shrapnel to the head).");
+        "[Броня]: Одягнено балістичний шолом (захищає голову від пістолетних куль та уламків).");
     Internal_NotifyHud(playerid);
     return 1;
 }
@@ -973,7 +973,7 @@ public Medical_ApplyExplosionTrauma(
 
     new msg[192];
     format(msg, sizeof(msg),
-        "[Explosion]: Hit by explosive shockwave & shrapnel at %.1fm (charge: %.1f kg, damage: %.0f HP)!",
+        "[Вибух]: Ураження вибуховою хвилею та уламками на %.1f м (заряд: %.1f кг, шкода: %.0f HP)!",
         distance_m, float(explosive_mass_g) / 1000.0, blastDamage);
     SendClientMessage(playerid, COLOR_UI_ERROR, msg);
     return 1;
@@ -989,7 +989,7 @@ stock Medical_ShowTriageDialog(viewerid, targetid)
     if (!sInjuries[targetid][E_INJ_LOADED])
     {
         SendClientMessage(viewerid, COLOR_UI_WARNING,
-            "[Medical]: The patient's medical record is still loading. Repeat the command after a moment.");
+            "[Медицина]: Медкарта пацієнта ще завантажується. Повторіть команду за мить.");
         return 0;
     }
 
@@ -1003,24 +1003,24 @@ stock Medical_ShowTriageDialog(viewerid, targetid)
     Internal_BuildFractureText(sInjuries[targetid][E_INJ_FRACTURES], fractureText, sizeof(fractureText));
 
     new title[144];
-    format(title, sizeof(title), "Medical examination: %s", targetName);
+    format(title, sizeof(title), "Медичний огляд: %s", targetName);
 
     new body[1400];
     format(body, sizeof(body),
-        "{FFC800}Zonal damage:{FFFFFF}\n" \
-        "- Head: %d%%\n" \
-        "- Torso: %d%%\n" \
-        "- Left hand: %d%%\n" \
-        "- Right hand: %d%%\n" \
-        "- Left leg: %d%%\n" \
-        "- Right leg: %d%%\n\n" \
-        "{FFC800} Clinical picture: {FFFFFF}\n" \
-        "- Bleeding: %s\n" \
-        "- Before death: %d sec.\n" \
-        "- Tourniquet applied: %s\n" \
-        "- Pain shock: %s\n" \
-        "- Fractures: %s\n\n" \
-        "{90A4AE}Treat: /treat [id]. For arterial bleeding you need a tourniquet, then a surgical kit.{FFFFFF}",
+        "{FFC800}Зональні ушкодження:{FFFFFF}\n" \
+        "- Голова: %d%%\n" \
+        "- Торс: %d%%\n" \
+        "- Ліва рука: %d%%\n" \
+        "- Права рука: %d%%\n" \
+        "- Ліва нога: %d%%\n" \
+        "- Права нога: %d%%\n\n" \
+        "{FFC800}Клінічна картина:{FFFFFF}\n" \
+        "- Кровотеча: %s\n" \
+        "- До смерті: %d сек.\n" \
+        "- Турнікет накладено: %s\n" \
+        "- Больовий шок: %s\n" \
+        "- Переломи: %s\n\n" \
+        "{90A4AE}Лікування: /treat [id]. При артеріальній кровотечі потрібен турнікет, потім хірургічний набір.{FFFFFF}",
         sInjuries[targetid][E_INJ_HEAD_HP],
         sInjuries[targetid][E_INJ_TORSO_HP],
         sInjuries[targetid][E_INJ_LEFT_ARM_HP],
@@ -1029,11 +1029,11 @@ stock Medical_ShowTriageDialog(viewerid, targetid)
         sInjuries[targetid][E_INJ_RIGHT_LEG_HP],
         bleedingName,
         sInjuries[targetid][E_INJ_ARTERIAL_TIMER],
-        sInjuries[targetid][E_INJ_TOURNIQUET] ? ("Yes") : ("No"),
-        sInjuries[targetid][E_INJ_PAIN_SHOCK] ? ("Yes") : ("No"),
+        sInjuries[targetid][E_INJ_TOURNIQUET] ? ("Так") : ("Ні"),
+        sInjuries[targetid][E_INJ_PAIN_SHOCK] ? ("Так") : ("Ні"),
         fractureText);
 
-    ShowPlayerDialog(viewerid, DIALOG_MEDICAL_TRIAGE, DIALOG_STYLE_MSGBOX, title, body, "Understood", "");
+    ShowPlayerDialog(viewerid, DIALOG_MEDICAL_TRIAGE, DIALOG_STYLE_MSGBOX, title, body, "Зрозуміло", "");
     return 1;
 }
 
@@ -1076,7 +1076,7 @@ stock Medical_ApplyCharacterKill(playerid, actor_char_id, const reason[])
         0, 1, details);
 
     SendClientMessage(playerid, COLOR_UI_ERROR,
-        "[Permanent Death]: Your character is dead forever. Bank accounts and licenses were cancelled.");
+        "[Остаточна смерть]: Ваш персонаж загинув назавжди. Банківські рахунки та ліцензії анульовано.");
 
     defer Medical_CkKickTimer(playerid, Config_GetPlayerSessionToken(playerid));
     return 1;
@@ -1131,7 +1131,7 @@ public OnMedicalInjuriesLoaded(playerid, sessionToken)
     if (sInjuries[playerid][E_INJ_BLEEDING] == BLEEDING_ARTERIAL)
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Medical]: Your medical record has been uploaded. You have active arterial bleeding!");
+            "[Медицина]: Вашу медкарту завантажено. У вас активна артеріальна кровотеча!");
         if (sInjuries[playerid][E_INJ_ARTERIAL_TIMER] <= 0)
         {
             sInjuries[playerid][E_INJ_ARTERIAL_TIMER] = MED_ARTERIAL_DEATH_SECONDS;
@@ -1346,12 +1346,12 @@ hook OnPlayerTakeDamage(playerid, issuerid, Float:amount, WEAPON:weaponid, bodyp
                 {
                     sPlayerHelmetDurability[playerid] = 0.0;
                     SendClientMessage(playerid, COLOR_UI_ERROR,
-                        "[Helmet]: Your Ballistic Helmet saved your life from a headshot but shattered on impact!");
+                        "[Шолом]: Балістичний шолом врятував вас від влучання в голову, але розлетівся від удару!");
                 }
                 else
                 {
                     SendClientMessage(playerid, COLOR_UI_WARNING,
-                        "[Helmet]: Your Ballistic Helmet deflected a headshot! You suffer a severe concussion.");
+                        "[Шолом]: Балістичний шолом відбив влучання в голову! Ви отримали сильний струс мозку.");
                 }
                 finalDamage = 18.0;
                 injuryDamage = 22.0;
@@ -1367,7 +1367,7 @@ hook OnPlayerTakeDamage(playerid, issuerid, Float:amount, WEAPON:weaponid, bodyp
                 finalDamage = 200.0;
                 injuryDamage = 100.0;
                 SendClientMessage(playerid, COLOR_UI_ERROR,
-                    "[Helmet]: High-velocity rifle round penetrated your Ballistic Helmet!");
+                    "[Шолом]: Високошвидкісна гвинтівкова куля пробила ваш балістичний шолом!");
             }
         }
         else if (caliberDefId > 0)
@@ -1560,14 +1560,14 @@ hook OnPlayerDeath(playerid, killerid, reason)
             if (moved <= 0)
             {
                 SendClientMessage(playerid, COLOR_UI_WARNING,
-                    "[Death]: Your outer inventory layer was empty.");
+                    "[Смерть]: Зовнішній шар вашого інвентарю був порожнім.");
             }
         }
     }
     else
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Death]: Failed to create corpse container. Contact the administration.");
+            "[Смерть]: Не вдалося створити контейнер трупа. Зверніться до адміністрації.");
     }
 
     Character_SyncLayer1Weapons(playerid);
@@ -1581,9 +1581,9 @@ hook OnPlayerDeath(playerid, killerid, reason)
     Character_MarkDirty(playerid);
 
     SendClientMessage(playerid, COLOR_UI_ERROR,
-        "[Death]: You are dead. All outer layer items remain in your corpse for 20 minutes.");
+        "[Смерть]: Ви загинули. Усі предмети зовнішнього шару залишаться в тілі на 20 хвилин.");
     SendClientMessage(playerid, COLOR_UI_INFO,
-        "[Death]: Documents, phone, bank card and secret layer are saved. You will wake up in a Los Santos hospital.");
+        "[Смерть]: Документи, телефон, банківська картка та таємний шар збережені. Ви опритомнієте в лікарні Лос-Сантоса.");
 
     defer Medical_HospitalRespawn(playerid, Config_GetPlayerSessionToken(playerid));
     return 1;
@@ -1646,7 +1646,7 @@ timer Medical_HospitalRelocate[750](playerid, expectedToken)
     Character_MarkDirty(playerid);
 
     SendClientMessage(playerid, COLOR_UI_INFO,
-        "[Hospital]: You have been stabilized. Health is restored, the outer layer of inventory is lost.");
+        "[Лікарня]: Ваш стан стабілізовано. Здоров'я відновлено, зовнішній шар інвентарю втрачено.");
     Internal_NotifyHud(playerid);
 }
 
@@ -1703,13 +1703,13 @@ task Medical_SecondTask[1000]()
                 if (sInjuries[playerid][E_INJ_ARTERIAL_TIMER] == MED_ARTERIAL_WARNING_SECONDS)
                 {
                     SendClientMessage(playerid, COLOR_UI_ERROR,
-                        "[Medicine]: 30 seconds left until death from arterial bleeding! Apply a tourniquet immediately!");
+                        "[Медицина]: До смерті від артеріальної кровотечі залишилося 30 секунд! Негайно накладіть турнікет!");
                 }
 
                 if (sInjuries[playerid][E_INJ_ARTERIAL_TIMER] <= 0)
                 {
                     SendClientMessage(playerid, COLOR_UI_ERROR,
-                        "[Medicine]: Arterial bleeding proved fatal. You bled to death.");
+                        "[Медицина]: Артеріальна кровотеча виявилася смертельною. Ви стекли кров'ю.");
                     SetPlayerHealth(playerid, 0.0);
                     continue;
                 }
@@ -1731,7 +1731,7 @@ task Medical_SecondTask[1000]()
             sPainShockApplied[playerid] = true;
             SetPlayerDrunkLevel(playerid, 3500);
             SendClientMessage(playerid, COLOR_UI_WARNING,
-                "[Medicine]: Painful shock. Hands are shaking, the image is floating. Use the morphine syringe.");
+                "[Медицина]: Больовий шок. Руки тремтять, зображення пливе. Використайте шприц-тюбик морфіну.");
         }
 
         sInjurySaveTick[playerid]++;
@@ -1781,7 +1781,7 @@ hook OnPlayerKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
     if ((newkeys & KEY_SPRINT) && GetPlayerState(playerid) == PLAYER_STATE_ONFOOT)
     {
         ApplyAnimation(playerid, "PED", "WALK_player", 4.1, false, true, true, false, 600, SYNC_ALL);
-        Internal_NotifyFracture(playerid, "leg");
+        Internal_NotifyFracture(playerid, "нога");
     }
 
     if ((newkeys & KEY_JUMP) && GetPlayerState(playerid) == PLAYER_STATE_ONFOOT)
@@ -1789,7 +1789,7 @@ hook OnPlayerKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
         TogglePlayerControllable(playerid, false);
         defer Medical_LegFractureJumpBlock(playerid, Config_GetPlayerSessionToken(playerid));
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Medicine]: A broken leg prevents me from jumping. Wait for the surgeon's help.");
+            "[Медицина]: Зламана нога не дозволяє стрибати. Дочекайтеся допомоги хірурга.");
     }
     return 1;
 }
@@ -1809,7 +1809,7 @@ static stock Internal_ParseTarget(playerid, const params[], &targetid)
     new const parsedId = strval(params);
     if (parsedId < 0 || parsedId >= MAX_PLAYERS || !IsPlayerConnected(parsedId))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Medicine]: The specified player was not found on the server.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Медицина]: Вказаного гравця не знайдено на сервері.");
         return 0;
     }
     targetid = parsedId;
@@ -1821,7 +1821,7 @@ static stock bool:Internal_CheckMedicalCommandCooldown(playerid)
     new const nowTick = GetTickCount();
     if ((nowTick - sLastMedicalCommandTick[playerid]) < 400)
     {
-        SendClientMessage(playerid, COLOR_UI_WARNING, "[Medicine]: Not so fast. Wait a moment.");
+        SendClientMessage(playerid, COLOR_UI_WARNING, "[Медицина]: Не так швидко. Зачекайте мить.");
         return false;
     }
     sLastMedicalCommandTick[playerid] = nowTick;
@@ -1832,7 +1832,7 @@ CMD:triage(playerid, params[])
 {
     if (!Character_IsLoaded(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Medicine]: Your character has not yet been loaded.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Медицина]: Ваш персонаж ще не завантажений.");
         return 1;
     }
     if (!Internal_CheckMedicalCommandCooldown(playerid))
@@ -1847,12 +1847,12 @@ CMD:triage(playerid, params[])
     }
     if (!Character_IsLoaded(targetid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Medicine]: The specified player's character has not yet been loaded.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Медицина]: Персонаж вказаного гравця ще не завантажений.");
         return 1;
     }
     if (targetid != playerid && Utils_GetDistanceBetweenPlayers(playerid, targetid) > STORAGE_INTERACT_DISTANCE)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Medical]: The patient is too far away (maximum 3.5 meters).");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Медицина]: Пацієнт занадто далеко (максимум 3.5 метра).");
         return 1;
     }
 
@@ -1864,7 +1864,7 @@ CMD:treat(playerid, params[])
 {
     if (!Character_IsLoaded(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Medicine]: Your character has not yet been loaded.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Медицина]: Ваш персонаж ще не завантажений.");
         return 1;
     }
     if (!Internal_CheckMedicalCommandCooldown(playerid))
@@ -1879,12 +1879,12 @@ CMD:treat(playerid, params[])
     }
     if (!Character_IsLoaded(targetid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Medicine]: The specified player's character has not yet been loaded.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Медицина]: Персонаж вказаного гравця ще не завантажений.");
         return 1;
     }
     if (targetid != playerid && Utils_GetDistanceBetweenPlayers(playerid, targetid) > STORAGE_INTERACT_DISTANCE)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Medical]: The patient is too far away (maximum 3.5 meters).");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Медицина]: Пацієнт занадто далеко (максимум 3.5 метра).");
         return 1;
     }
 
@@ -1895,14 +1895,14 @@ CMD:treat(playerid, params[])
         !Internal_HasItemInLayer1(playerid, ITEM_ID_FIRST_AID_KIT))
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Medicine]: To treat other people, you need a First Aid skill of 100+ or a first aid kit.");
+            "[Медицина]: Для лікування інших потрібна навичка Першої допомоги 100+ або аптечка.");
         return 1;
     }
 
     Medical_EnsureInjuriesLoaded(targetid);
     if (!sInjuries[targetid][E_INJ_LOADED])
     {
-        SendClientMessage(playerid, COLOR_UI_WARNING, "[Medical]: The patient's medical record is still loading.");
+        SendClientMessage(playerid, COLOR_UI_WARNING, "[Медицина]: Медкарта пацієнта ще завантажується.");
         return 1;
     }
 
@@ -1910,7 +1910,7 @@ CMD:treat(playerid, params[])
     GetPlayerHealth(targetid, targetHp);
     if (targetHp <= 0.0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Medical]: The patient is dead. Conventional medications will no longer help him.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Медицина]: Пацієнт мертвий. Звичайні ліки йому вже не допоможуть.");
         return 1;
     }
 
@@ -1928,17 +1928,17 @@ CMD:treat(playerid, params[])
                 Internal_StopBleeding(targetid, true);
                 treatmentApplied = true;
                 SendClientMessage(playerid, COLOR_UI_SUCCESS,
-                    "[Medicine]: You have applied a tourniquet. The bleeding has stopped.");
+                    "[Медицина]: Ви наклали турнікет. Кровотечу зупинено.");
                 if (targetid != playerid)
                 {
                     SendClientMessage(targetid, COLOR_UI_INFO,
-                        "[Medicine]: A tourniquet has been applied to you. Surgical stabilization is required.");
+                        "[Медицина]: Вам наклали турнікет. Потрібна хірургічна стабілізація.");
                 }
             }
             else
             {
                 SendClientMessage(playerid, COLOR_UI_ERROR,
-                    "[Medicine]: Arterial bleeding requires a tourniquet!");
+                    "[Медицина]: Для зупинки артеріальної кровотечі потрібен турнікет!");
             }
         }
 
@@ -1947,7 +1947,7 @@ CMD:treat(playerid, params[])
             if (Skills_Get(playerid, SKILL_SURGERY) < MED_SURGERY_SKILL_REQUIRED)
             {
                 SendClientMessage(playerid, COLOR_UI_ERROR,
-                    "[Medicine]: Surgical stabilization requires a Field Surgery skill of at least 300.");
+                    "[Медицина]: Для хірургічної стабілізації потрібна навичка Польової хірургії не нижче 300.");
             }
             else if (Internal_ConsumeItem(playerid, ITEM_ID_SURGICAL_KIT))
             {
@@ -1959,17 +1959,17 @@ CMD:treat(playerid, params[])
                 surgeryApplied = true;
                 Skills_Add(playerid, SKILL_SURGERY, 8);
                 SendClientMessage(playerid, COLOR_UI_SUCCESS,
-                    "[Medical]: You stabilized a patient with a surgical kit. Vascular bleeding has completely stopped.");
+                    "[Медицина]: Ви стабілізували пацієнта хірургічним набором. Судинну кровотечу повністю зупинено.");
                 if (targetid != playerid)
                 {
                     SendClientMessage(targetid, COLOR_UI_SUCCESS,
-                        "[Medicine]: The surgeon has stabilized your condition and restored your health.");
+                        "[Медицина]: Хірург стабілізував ваш стан і відновив здоров'я.");
                 }
             }
             else
             {
                 SendClientMessage(playerid, COLOR_UI_ERROR,
-                    "[Medical]: A field surgical kit is required for stabilization.");
+                    "[Медицина]: Для стабілізації потрібен польовий хірургічний набір.");
             }
         }
     }
@@ -1982,7 +1982,7 @@ CMD:treat(playerid, params[])
             Internal_HealPlayer(targetid, 15.0);
             treatmentApplied = true;
             SendClientMessage(playerid, COLOR_UI_SUCCESS,
-                "[Medicine]: You bandaged a venous bleed with a sterile bandage.");
+                "[Медицина]: Ви перев'язали венозну кровотечу стерильним бинтом.");
         }
         else if (Internal_ConsumeItem(playerid, ITEM_ID_FIRST_AID_KIT))
         {
@@ -1990,12 +1990,12 @@ CMD:treat(playerid, params[])
             Internal_HealPlayer(targetid, 45.0);
             treatmentApplied = true;
             SendClientMessage(playerid, COLOR_UI_SUCCESS,
-                "[Medicine]: You stopped the bleeding and treated the wound with a first aid kit.");
+                "[Медицина]: Ви зупинили кровотечу та обробили рану аптечкою.");
         }
         else
         {
             SendClientMessage(playerid, COLOR_UI_ERROR,
-                "[Medicine]: To stop venous bleeding, you need a bandage or first aid kit.");
+                "[Медицина]: Щоб зупинити венозну кровотечу, потрібен бинт або аптечка.");
         }
     }
 
@@ -2010,7 +2010,7 @@ CMD:treat(playerid, params[])
             Internal_SaveInjuries(targetid);
             treatmentApplied = true;
             SendClientMessage(playerid, COLOR_UI_SUCCESS,
-                "[Medicine]: You relieved a patient's pain shock with a syringe tube of morphine.");
+                "[Медицина]: Ви зняли больовий шок пацієнта шприц-тюбиком морфіну.");
         }
     }
 
@@ -2020,7 +2020,7 @@ CMD:treat(playerid, params[])
         if (Skills_Get(playerid, SKILL_SURGERY) < MED_SURGERY_SKILL_REQUIRED)
         {
             SendClientMessage(playerid, COLOR_UI_ERROR,
-                "[Medicine]: Fractures can only be treated by a surgeon with a Field Surgery skill of 300+.");
+                "[Медицина]: Переломи може лікувати лише хірург із навичкою Польової хірургії 300+.");
         }
         else if (Internal_ConsumeItem(playerid, ITEM_ID_SURGICAL_KIT))
         {
@@ -2031,12 +2031,12 @@ CMD:treat(playerid, params[])
             surgeryApplied = true;
             Skills_Add(playerid, SKILL_SURGERY, 8);
             SendClientMessage(playerid, COLOR_UI_SUCCESS,
-                "[Medicine]: You performed surgical fixation of fractures. The patient can move normally.");
+                "[Медицина]: Ви виконали хірургічну фіксацію переломів. Пацієнт може нормально рухатися.");
         }
         else
         {
             SendClientMessage(playerid, COLOR_UI_ERROR,
-                "[Medical]: A field surgical kit is required to fix fractures.");
+                "[Медицина]: Для фіксації переломів потрібен польовий хірургічний набір.");
         }
     }
 
@@ -2047,12 +2047,12 @@ CMD:treat(playerid, params[])
             !sInjuries[targetid][E_INJ_PAIN_SHOCK])
         {
             SendClientMessage(playerid, COLOR_UI_INFO,
-                "[Medical]: The patient has no injuries requiring immediate treatment.");
+                "[Медицина]: У пацієнта немає травм, що потребують негайного лікування.");
         }
         else
         {
             SendClientMessage(playerid, COLOR_UI_ERROR,
-                "[Medicine]: There are no suitable medications in your inventory to treat these injuries.");
+                "[Медицина]: У вашому інвентарі немає відповідних медикаментів для лікування цих травм.");
         }
         return 1;
     }
@@ -2077,7 +2077,7 @@ CMD:ck(playerid, params[])
 
     if (!Character_IsLoaded(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Permanent Death]: Your character has not yet been loaded.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Остаточна смерть]: Ваш персонаж ще не завантажений.");
         return 1;
     }
 
@@ -2085,13 +2085,13 @@ CMD:ck(playerid, params[])
         playerid,
         DIALOG_MEDICAL_CK_CONFIRM,
         DIALOG_STYLE_INPUT,
-        "{FF4444}Permanent character death (CK)",
-        "ATTENTION! This action is irreversible.\n\n" \
-        "The character will be deleted permanently: bank accounts and licenses will be cancelled,\n" \
-        "and it will no longer be possible to log in with this character.\n\n" \
-        "To confirm, enter the word: CONFIRM",
-        "Die forever",
-        "Cancel");
+        "{FF4444}Остаточна смерть персонажа (CK)",
+        "УВАГА! Ця дія незворотна.\n\n" \
+        "Персонажа буде видалено назавжди: банківські рахунки та ліцензії буде анульовано,\n" \
+        "і зайти за цього персонажа більше не вийде.\n\n" \
+        "Для підтвердження введіть слово: CONFIRM",
+        "Померти назавжди",
+        "Скасувати");
     return 1;
 }
 
@@ -2110,14 +2110,14 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             if (!response)
             {
                 SendClientMessage(playerid, COLOR_UI_INFO,
-                    "[Permanent Death]: You have refused the CK procedure. The character is saved.");
+                    "[Остаточна смерть]: Ви відмовилися від процедури CK. Персонажа збережено.");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
 
             if (strcmp(inputtext, "CONFIRM", true) != 0)
             {
                 SendClientMessage(playerid, COLOR_UI_ERROR,
-                    "[Permanent Death]: Incorrect confirmation. Enter the word CONFIRM in capital letters.");
+                    "[Остаточна смерть]: Невірне підтвердження. Введіть слово CONFIRM великими літерами.");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
 

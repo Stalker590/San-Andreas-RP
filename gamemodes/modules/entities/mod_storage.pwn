@@ -895,7 +895,7 @@ stock bool:Storage_OpenForPlayer(playerid, slot_id)
         if (playerid != INVALID_PLAYER_ID && IsPlayerConnected(playerid))
         {
             SendClientMessage(playerid, COLOR_UI_ERROR,
-                "You are too far from the selected storage location.");
+                "Ви занадто далеко від обраного сховища.");
         }
         return false;
     }
@@ -905,7 +905,7 @@ stock bool:Storage_OpenForPlayer(playerid, slot_id)
         if (playerid != INVALID_PLAYER_ID && IsPlayerConnected(playerid))
         {
             SendClientMessage(playerid, COLOR_UI_ERROR,
-                "The storage is currently in use by another player.");
+                "Сховище зараз використовується іншим гравцем.");
         }
         return false;
     }
@@ -1479,7 +1479,7 @@ stock E_STORAGE_RESULT:Storage_TransferItem(
         if (playerid != INVALID_PLAYER_ID && IsPlayerConnected(playerid))
         {
             SendClientMessage(playerid, COLOR_UI_ERROR,
-                "The operation was rejected: the vault is locked.");
+                "Операцію відхилено: сховище замкнено.");
         }
         return STORAGE_RES_LOCKED;
     }
@@ -1490,7 +1490,7 @@ stock E_STORAGE_RESULT:Storage_TransferItem(
         if (playerid != INVALID_PLAYER_ID && IsPlayerConnected(playerid))
         {
             SendClientMessage(playerid, COLOR_UI_ERROR,
-                "You are too far from the storage to move the item.");
+                "Ви занадто далеко від сховища для переміщення предмета.");
         }
         return STORAGE_RES_TOO_FAR;
     }
@@ -1512,7 +1512,7 @@ stock E_STORAGE_RESULT:Storage_TransferItem(
         if (playerid != INVALID_PLAYER_ID && IsPlayerConnected(playerid))
         {
             SendClientMessage(playerid, COLOR_UI_ERROR,
-                "The original storage is currently in use by another player.");
+                "Вихідне сховище зараз використовується іншим гравцем.");
         }
         return STORAGE_RES_MUTEX_BUSY;
     }
@@ -1526,7 +1526,7 @@ stock E_STORAGE_RESULT:Storage_TransferItem(
         if (playerid != INVALID_PLAYER_ID && IsPlayerConnected(playerid))
         {
             SendClientMessage(playerid, COLOR_UI_ERROR,
-                "The target storage is currently in use by another player.");
+                "Цільове сховище зараз використовується іншим гравцем.");
         }
         return STORAGE_RES_MUTEX_BUSY;
     }
@@ -1547,7 +1547,7 @@ stock E_STORAGE_RESULT:Storage_TransferItem(
         if (playerid != INVALID_PLAYER_ID && IsPlayerConnected(playerid))
         {
             SendClientMessage(playerid, COLOR_UI_ERROR,
-                "This item is too large for hidden pockets (Layer 2).");
+                "Цей предмет занадто великий для потайних кишень (Шар 2).");
         }
         return STORAGE_RES_LAYER2_FORBIDDEN;
     }
@@ -1575,7 +1575,7 @@ stock E_STORAGE_RESULT:Storage_TransferItem(
             if (playerid != INVALID_PLAYER_ID && IsPlayerConnected(playerid))
             {
                 SendClientMessage(playerid, COLOR_UI_ERROR,
-                    "Containers cannot be placed deeper than the permissible limit (maximum 2 levels).");
+                    "Контейнери не можна вкладати глибше дозволеного ліміту (максимум 2 рівні).");
             }
             return STORAGE_RES_NESTING_LIMIT;
         }
@@ -1605,7 +1605,7 @@ stock E_STORAGE_RESULT:Storage_TransferItem(
             if (playerid != INVALID_PLAYER_ID && IsPlayerConnected(playerid))
             {
                 SendClientMessage(playerid, COLOR_UI_ERROR,
-                    "Move rejected: The maximum weight limit of the destination storage has been exceeded.");
+                    "Переміщення відхилено: перевищено максимальну вагу цільового сховища.");
             }
             return STORAGE_RES_WEIGHT_EXCEEDED;
         }
@@ -1618,7 +1618,7 @@ stock E_STORAGE_RESULT:Storage_TransferItem(
             if (playerid != INVALID_PLAYER_ID && IsPlayerConnected(playerid))
             {
                 SendClientMessage(playerid, COLOR_UI_ERROR,
-                    "Move rejected: There is not enough free space in the destination storage.");
+                    "Переміщення відхилено: недостатньо вільного об'єму в цільовому сховищі.");
             }
             return STORAGE_RES_VOLUME_EXCEEDED;
         }
@@ -1847,13 +1847,13 @@ stock Storage_CreateWorldDrop(
         new itemName[64];
         Item_GetName(primary_item_def_id, itemName);
         format(labelText, sizeof(labelText),
-            "Item on the ground: %s\nPress [Y] to interact",
+            "Предмет на землі: %s\nНатисніть [Y] для взаємодії",
             itemName);
     }
     else
     {
         format(labelText, sizeof(labelText),
-            "Field Cache / Dropped Items\nPress [Y] to interact");
+            "Схрон / Викинуті предмети\nНатисніть [Y] для взаємодії");
     }
 
     Internal_SpawnWorldDropVisuals(slot_id, modelId, labelText, COLOR_UI_LABEL_DROP);
@@ -1891,8 +1891,8 @@ stock Storage_CreateCorpseLoot(
 
     new labelText[144];
     format(labelText, sizeof(labelText),
-        "Body of the deceased: %s\nPress [Y] to search",
-        (victim_name[0] != '\0') ? victim_name : "Unknown");
+        "Тіло загиблого: %s\nНатисніть [Y] для огляду",
+        (victim_name[0] != '\0') ? victim_name : "Невідомий");
 
     Internal_SpawnWorldDropVisuals(slot_id, CORPSE_WORLD_OBJECT_MODEL, labelText, COLOR_UI_LABEL_CORPSE);
     return slot_id;
@@ -2432,12 +2432,12 @@ hook OnPlayerEnterDynamicArea(playerid, STREAMER_TAG_AREA:areaid)
             if (sStorages[slot][E_STORAGE_KIND] == STORAGE_CORPSE_LOOT)
             {
                 SendClientMessage(playerid, COLOR_UI_INFO,
-                    "The body of the deceased was found nearby. Press [Y] to inspect things.");
+                    "Поруч виявлено тіло загиблого. Натисніть [Y], щоб оглянути речі.");
             }
             else if (sStorages[slot][E_STORAGE_KIND] == STORAGE_WORLD_DROP)
             {
                 SendClientMessage(playerid, COLOR_UI_INFO,
-                    "There are discarded items nearby. Press [Y] to interact.");
+                    "Поруч лежать викинуті предмети. Натисніть [Y] для взаємодії.");
             }
             break;
         }

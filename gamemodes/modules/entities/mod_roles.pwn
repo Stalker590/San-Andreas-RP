@@ -124,8 +124,8 @@ stock const gRoleConfigs[MAX_STARTER_ROLES][E_ROLE_TEMPLATE] =
 {
     // 1. Бомж-Выживальщик
     {
-        1, "The Gutter Survivor", "Alley Dweller",
-        "Stamina 700, Survivalism 850, Stealth 600. Food and water consumption reduced by 60% and immunity to poison. Drawback: all weapon skills are locked at 0.",
+        1, "Безхатько-виживальник", "Мешканець провулків",
+        "Витривалість 700, Виживання 850, Скритність 600. Витрата їжі й води знижена на 60%, імунітет до отруєнь. Мінус: усі збройові навички заблоковані на 0.",
         CITIZENSHIP_CITIZEN, 10, 0, 0, 0, 100.0, 0.0, 0.0, 0, FIGHT_STYLE_NORMAL, 78, 77,
         true, false, MAX_SKILL_TYPES, 1000,
         PERK_LOW_METABOLISM_60 | PERK_NO_POISON,
@@ -136,8 +136,8 @@ stock const gRoleConfigs[MAX_STARTER_ROLES][E_ROLE_TEMPLATE] =
 
     // 2. Наркоман
     {
-        2, "The Addict", "Street Junkie",
-        "Stamina 800, Stealth 500. Drugs last 2.5 times longer and restore +35 HP while relieving pain shock. Drawback: severe withdrawal every 40 minutes.",
+        2, "Вуличний наркоман", "Залежний",
+        "Витривалість 800, Скритність 500. Наркотики діють у 2.5 раза довше, відновлюють +35 HP і знімають больовий шок. Мінус: сильна ломка кожні 40 хвилин.",
         CITIZENSHIP_CITIZEN, 45, 0, 0, 0, 100.0, 0.0, 65.0, 0, FIGHT_STYLE_NORMAL, 137, 64,
         false, false, MAX_SKILL_TYPES, 1000,
         PERK_DRUG_BOOST_25X | PERK_WITHDRAWAL_40M,
@@ -148,8 +148,8 @@ stock const gRoleConfigs[MAX_STARTER_ROLES][E_ROLE_TEMPLATE] =
 
     // 3. Уличная Проститутка
     {
-        3, "The Streetwalker", "Night Butterfly",
-        "Charisma 750, Pickpocketing 500. 9mm pistol (15 rounds). Secret Layer 2 is doubled in size and hidden from a routine frisk. Drawback: Muscle capped at 300.",
+        3, "Нічний метелик", "Вулична спокусниця",
+        "Харизма 750, Кишенькові крадіжки 500. Пістолет 9мм (15 наб.). Потайний Шар 2 збільшено вдвічі й приховано від звичайного обшуку. Мінус: Сила м'язів до 300.",
         CITIZENSHIP_CITIZEN, 350, 0, 0, 0, 100.0, 0.0, 0.0, 0, FIGHT_STYLE_NORMAL, 249, 244,
         false, false, SKILL_MUSCLE, 300,
         PERK_DOUBLE_LAYER2,
@@ -160,8 +160,8 @@ stock const gRoleConfigs[MAX_STARTER_ROLES][E_ROLE_TEMPLATE] =
 
     // 4. Конченый Психопат
     {
-        4, "The Unhinged Psycho", "Deranged Maniac",
-        "Muscle 1000, Stealth 700, Knee Strike fighting style. Complete immunity to pain shock and concussion. Drawback: a lifetime ban on obtaining a weapon license.",
+        4, "Божевільний психопат", "Неврівноважений маніяк",
+        "Сила м'язів 1000, Скритність 700, стиль бою Вуличний клінч. Повний імунітет до больового шоку й контузії. Мінус: довічна заборона на ліцензію на зброю.",
         CITIZENSHIP_CITIZEN, 150, 0, 0, 0, 100.0, 0.0, 0.0, 0, FIGHT_STYLE_KNEEHEAD, 160, 198,
         false, false, MAX_SKILL_TYPES, 1000,
         PERK_SHOCK_IMMUNE | PERK_NO_WEAPON_LIC,
@@ -172,8 +172,8 @@ stock const gRoleConfigs[MAX_STARTER_ROLES][E_ROLE_TEMPLATE] =
 
     // 5. Обычный Гражданский
     {
-        5, "The Average Joe", "Law-Abiding Citizen",
-        "Charisma 500, Driving 500. Starter backpack, smartphone, map and $1,500. 20% discount on taxes and +20% pay on government jobs. Drawback: all criminal skills are 0.",
+        5, "Звичайний громадянин", "Законослухняний житель",
+        "Харизма 500, Водіння 500. Рюкзак, смартфон і $1,500. Знижка 20% на податки та +20% до зарплати на держроботах. Мінус: усі кримінальні навички на 0.",
         CITIZENSHIP_CITIZEN, 1500, 500, 0, 0, 100.0, 0.0, 0.0, 0, FIGHT_STYLE_NORMAL, 26, 93,
         false, true, MAX_SKILL_TYPES, 1000,
         PERK_TAX_DISCOUNT_20,
@@ -184,8 +184,8 @@ stock const gRoleConfigs[MAX_STARTER_ROLES][E_ROLE_TEMPLATE] =
 
     // 6. Боевой Ветеран
     {
-        6, "The Combat Veteran", "War Veteran",
-        "M4 rifle (200 rounds) with a license, knife and MRE ration. Skills: M4 900, Pistol 700, Stamina 850, Survivalism 600. Rifle wear reduced by 30%. Drawback: concussion lasts twice as long.",
+        6, "Ветеран війни", "Бойовий ветеран",
+        "M4 (200 наб.) з ліцензією, ніж і сухпайок. M4 900, Пістолет 700, Витривалість 850, Виживання 600. Знос гвинтівки -30%. Мінус: контузія триває вдвічі довше.",
         CITIZENSHIP_CITIZEN, 400, 0, 0, 0, 100.0, 0.0, 0.0, 0, FIGHT_STYLE_KUNGFU, 287, 191,
         false, false, MAX_SKILL_TYPES, 1000,
         PERK_RIFLE_WEAR_MINUS_30,
@@ -196,8 +196,8 @@ stock const gRoleConfigs[MAX_STARTER_ROLES][E_ROLE_TEMPLATE] =
 
     // 7. Джихадист-Подрывник
     {
-        7, "The Desert Radical", "Radical Bomber",
-        "AK-47 (150 rounds, no license), satchel charge with detonator, bolt cutters and balaclava. Skills: AK-47 950, Demolitions 1000, Gunsmithing 650. Drawback: starts with a 5-point wanted level.",
+        7, "Пустельний радикал", "Підривник-радикал",
+        "АК-47 (150 наб., без ліцензії), вибуховий пакет, болторіз, балаклава. АК-47 950, Саперна справа 1000, Зброярство 650. Мінус: стартовий розшук 5 рівня.",
         CITIZENSHIP_IMMIGRANT, 100, 0, 0, 5, 100.0, 0.0, 0.0, 0, FIGHT_STYLE_NORMAL, 220, 190,
         false, false, MAX_SKILL_TYPES, 1000,
         PERK_FAST_DEMOLITION,
@@ -208,8 +208,8 @@ stock const gRoleConfigs[MAX_STARTER_ROLES][E_ROLE_TEMPLATE] =
 
     // 8. Подпольный Автомеханик
     {
-        8, "The Grease Monkey", "Garage Mechanic",
-        "Mechanics 1000, Driving 1000, Hotwiring 800. Wrench kit and a 20L fuel canister. +10 km/h top speed on any vehicle and repairs are twice as fast. Drawback: Stamina capped at 400.",
+        8, "Гаражний механік", "Автомеханік",
+        "Механіка 1000, Водіння 1000, Викрадення 800. Набір ключів і каністра 20л. +10 км/год до макс. швидкості будь-якого авто, ремонт вдвічі швидший. Мінус: Витривалість до 400.",
         CITIZENSHIP_CITIZEN, 650, 0, 0, 0, 100.0, 0.0, 0.0, 0, FIGHT_STYLE_NORMAL, 50, 69,
         false, false, SKILL_STAMINA, 400,
         PERK_SPEED_BONUS_10,
@@ -220,8 +220,8 @@ stock const gRoleConfigs[MAX_STARTER_ROLES][E_ROLE_TEMPLATE] =
 
     // 9. Уличный Хулиган
     {
-        9, "The Street Hoodlum", "Neighborhood Thug",
-        "Lockpicking 750, Hotwiring 650, Pistol 450, Boxing fighting style. Baseball bat, knife, lockpicks and marijuana. +35% lockpicking success chance. Drawback: initial drug addiction.",
+        9, "Вуличний хуліган", "Районний бандит",
+        "Злам замків 750, Викрадення 650, Пістолет 450, Бокс. Бита, ніж, відмички й марихуана. +35% шанс успішного зламу. Мінус: початкова наркозалежність.",
         CITIZENSHIP_CITIZEN, 120, 0, 0, 0, 100.0, 0.0, 25.0, 0, FIGHT_STYLE_BOXING, 105, 195,
         false, false, MAX_SKILL_TYPES, 1000,
         PERK_LOCKPICK_BONUS_35,
@@ -232,8 +232,8 @@ stock const gRoleConfigs[MAX_STARTER_ROLES][E_ROLE_TEMPLATE] =
 
     // 10. Олигарх-Эмигрант
     {
-        10, "The Oligarch Exile", "Fugitive Tycoon",
-        "Starting capital of $20,000 in cash, business suit, smartphone and briefcase. Charisma 950. 25% discount on corporate registration and commercial property. Drawback: non-citizen status and deportation risk.",
+        10, "Олігарх у вигнанні", "Втікач-магнат",
+        "Старт: $20,000 готівкою, діловий костюм, смартфон і кейс. Харизма 950. Знижка 25% на реєстрацію фірм та комерційну нерухомість. Мінус: негромадянин, ризик депортації.",
         CITIZENSHIP_IMMIGRANT, 20000, 0, 0, 0, 100.0, 0.0, 0.0, 0, FIGHT_STYLE_NORMAL, 147, 150,
         false, false, MAX_SKILL_TYPES, 1000,
         PERK_CORP_DISCOUNT_25,
@@ -244,8 +244,8 @@ stock const gRoleConfigs[MAX_STARTER_ROLES][E_ROLE_TEMPLATE] =
 
     // 11. Отставной Коп
     {
-        11, "The Burned Detective", "Disgraced Detective",
-        "9mm pistol (60 rounds) with a license, steel handcuffs and a walkie-talkie. Skills: Pistol 850, Shotgun 700, Forensics 850. Can spot evidence without special equipment. Drawback: +30% black market prices.",
+        11, "Опальний детектив", "Колишній слідчий",
+        "Пістолет 9мм (60 наб.) з ліцензією, кайданки, рація. Пістолет 850, Рушниця 700, Криміналістика 850. Бачить докази без спецзасобів. Мінус: +30% ціни чорного ринку.",
         CITIZENSHIP_CITIZEN, 1200, 0, 0, 0, 100.0, 0.0, 0.0, 0, FIGHT_STYLE_BOXING, 165, 141,
         false, false, MAX_SKILL_TYPES, 1000,
         PERK_COP_SENSE,
@@ -256,8 +256,8 @@ stock const gRoleConfigs[MAX_STARTER_ROLES][E_ROLE_TEMPLATE] =
 
     // 12. Полевой Мясник-Хирург
     {
-        12, "The Disbarred Surgeon", "Unlicensed Surgeon",
-        "Surgery 1000, First Aid 1000. Surgical kit, first aid kits, bandages, tourniquets, morphine and $3,000. Revives twice as fast and starts at 50 HP. Drawback: Muscle capped at 150 (-10 kg carry weight).",
+        12, "Підпільний хірург", "Хірург без ліцензії",
+        "Хірургія 1000, Перша допомога 1000. Хір. набір, аптечки, бинти, турнікети, морфін і $3,000. Реанімація вдвічі швидша (50 HP). Мінус: Сила м'язів до 150 (-10 кг вантажу).",
         CITIZENSHIP_CITIZEN, 3000, 0, 0, 0, 100.0, 0.0, 0.0, -10000, FIGHT_STYLE_NORMAL, 70, 91,
         false, false, SKILL_MUSCLE, 150,
         PERK_FAST_REVIVE,
@@ -268,8 +268,8 @@ stock const gRoleConfigs[MAX_STARTER_ROLES][E_ROLE_TEMPLATE] =
 
     // 13. Грузчик-Контрабандист
     {
-        13, "The Dock Smuggler", "Port Docker",
-        "Muscle 750, Stealth 600, Lockpicking 500. +20% chance to find rare goods or weapons in port containers. Drawback: frequent customs inspections.",
+        13, "Портовий контрабандист", "Докер",
+        "Сила м'язів 750, Скритність 600, Злам замків 500. +20% шанс знайти рідкісні товари чи зброю в портових контейнерах. Мінус: часті митні перевірки.",
         CITIZENSHIP_CITIZEN, 250, 0, 0, 0, 100.0, 0.0, 0.0, 5000, FIGHT_STYLE_NORMAL, 16, 131,
         false, false, MAX_SKILL_TYPES, 1000,
         PERK_CONTAINER_LOOT_20,
@@ -280,8 +280,8 @@ stock const gRoleConfigs[MAX_STARTER_ROLES][E_ROLE_TEMPLATE] =
 
     // 14. Король Трассы
     {
-        14, "The Long-Haul King", "Long-Haul Trucker",
-        "Driving 950, Mechanics 500. Walkie-talkie, 20L fuel canister, MRE ration and $2,000. +20% payout for freight contracts and 15% lower fuel consumption. Drawback: all weapon skills are 0.",
+        14, "Король траси", "Далекобійник",
+        "Водіння 950, Механіка 500. Рація, каністра 20л, сухпайок і $2,000. +20% оплати за вантажні контракти та -15% витрати пального. Мінус: усі збройові навички на 0.",
         CITIZENSHIP_CITIZEN, 2000, 0, 0, 0, 100.0, 0.0, 0.0, 0, FIGHT_STYLE_NORMAL, 202, 198,
         true, false, MAX_SKILL_TYPES, 1000,
         PERK_TRUCKER_BONUS_20,
@@ -292,8 +292,8 @@ stock const gRoleConfigs[MAX_STARTER_ROLES][E_ROLE_TEMPLATE] =
 
     // 15. Варщик-Амфетаминщик
     {
-        15, "The Trailer Park Chemist", "Underground Chemist",
-        "Chemistry 1000, Sawed-off Shotgun 500. Sawed-off shotgun (14 rounds), precursors, 2 doses of methamphetamine and $1,800. +40% yield from drug and medicine production. Drawback: double damage if the lab explodes.",
+        15, "Підпільний хімік", "Варник з трейлера",
+        "Хімія 1000, Обріз 500. Обріз (14 наб.), прекурсори, 2 дози метамфетаміну і $1,800. +40% вихід при варінні наркотиків і ліків. Мінус: подвійний урон від вибуху лабораторії.",
         CITIZENSHIP_CITIZEN, 1800, 0, 0, 0, 100.0, 0.0, 0.0, 0, FIGHT_STYLE_NORMAL, 144, 157,
         false, false, MAX_SKILL_TYPES, 1000,
         PERK_CHEM_YIELD_40,
@@ -304,8 +304,8 @@ stock const gRoleConfigs[MAX_STARTER_ROLES][E_ROLE_TEMPLATE] =
 
     // 16. Подпольный Оружейник
     {
-        16, "The Gunrunner", "Arms Dealer",
-        "Gunsmithing 1000, Silenced Pistol 800, Metallurgy 600. Silenced pistol (45 rounds), gunsmith kit, balaclava and $3,500. Repairs weapons in the field and saves 25% metal when crafting. Drawback: double jail time for illegal weapons.",
+        16, "Торговець зброєю", "Нелегальний зброяр",
+        "Зброярство 1000, Пістолет з глушником 800, Металургія 600. Пістолет (45 наб.), набір зброяра, балаклава, $3,500. Польовий ремонт, -25% металу. Мінус: подвійний строк за зброю.",
         CITIZENSHIP_CITIZEN, 3500, 0, 0, 0, 100.0, 0.0, 0.0, 0, FIGHT_STYLE_NORMAL, 29, 192,
         false, false, MAX_SKILL_TYPES, 1000,
         PERK_FIELD_GUNSMITH,
@@ -316,8 +316,8 @@ stock const gRoleConfigs[MAX_STARTER_ROLES][E_ROLE_TEMPLATE] =
 
     // 17. Однопроцентник на Харлее
     {
-        17, "The 1% Outlaw Biker", "Outlaw Biker",
-        "Motorcycles 1000, Sawed-off Shotgun 750, Mechanics 550, Grab Kick fighting style. Sawed-off shotgun (20 rounds), brass knuckles and whiskey. Nearly impossible to knock off a bike. Drawback: Driving capped at 400.",
+        17, "Байкер-однопроцентник", "Вільний байкер",
+        "Мотоцикли 1000, Обріз 750, Механіка 550. Обріз (20 наб.), кастет і віскі. Майже неможливо збити з мотоцикла. Мінус: Водіння авто обмежене до 400.",
         CITIZENSHIP_CITIZEN, 350, 0, 0, 0, 100.0, 0.0, 0.0, 0, FIGHT_STYLE_GRABKICK, 100, 246,
         false, false, SKILL_DRIVING, 400,
         PERK_NO_BIKE_FALL,
@@ -328,8 +328,8 @@ stock const gRoleConfigs[MAX_STARTER_ROLES][E_ROLE_TEMPLATE] =
 
     // 18. Опальный Пилот Картеля
     {
-        18, "The Smuggler Pilot", "Smuggler Pilot",
-        "Flying 1000, Survivalism 650. Parachute, walkie-talkie, 2 marijuana bricks and $1,500. Police and air-defense radars detect you at 50% shorter range. Drawback: $10,000 bank debt with automatic 15% income deduction.",
+        18, "Пілот-контрабандист", "Нелегальний пілот",
+        "Пілотування 1000, Виживання 650. Парашут, рація, 2 брикети марихуани і $1,500. Радари виявляють на 50% ближче. Мінус: банківський борг $10,000 (-15% від доходів).",
         CITIZENSHIP_IMMIGRANT, 1500, 0, 10000, 0, 100.0, 0.0, 0.0, 0, FIGHT_STYLE_NORMAL, 61, 141,
         false, false, MAX_SKILL_TYPES, 1000,
         PERK_RADAR_STEALTH_50,
@@ -340,8 +340,8 @@ stock const gRoleConfigs[MAX_STARTER_ROLES][E_ROLE_TEMPLATE] =
 
     // 19. Реднек-Браконьер
     {
-        19, "The Swamp Poacher", "Swamp Hunter",
-        "Pump shotgun (30 rounds), knife and a 20L fuel canister. Skills: Shotgun 850, Sniper Rifle 650, Survivalism 900, Stealth 750. Silent movement in forests and -30% stamina drain outside cities. Drawback: stress builds up in urban areas.",
+        19, "Болотний браконьєр", "Мисливець",
+        "Помпова рушниця (30 наб.), ніж, каністра 20л. Рушниця 850, Снайперка 650, Виживання 900, Скритність 750. Тихий крок у лісі, -30% витрати сил за містом. Мінус: стрес у місті.",
         CITIZENSHIP_CITIZEN, 600, 0, 0, 0, 100.0, 0.0, 0.0, 0, FIGHT_STYLE_NORMAL, 158, 157,
         false, false, MAX_SKILL_TYPES, 1000,
         PERK_FOREST_RUNNER,
@@ -352,8 +352,8 @@ stock const gRoleConfigs[MAX_STARTER_ROLES][E_ROLE_TEMPLATE] =
 
     // 20. Шахтер-Стахановец
     {
-        20, "The Coal Miner", "Coal Face Miner",
-        "Mining & Logging 1000, Muscle 900, Metallurgy 500. Mining pickaxe, shovel and MRE ration. +35% ore and wood yield and +15 kg carry limit. Drawback: low rate of fire.",
+        20, "Шахтар-вибійник", "Гірник",
+        "Видобуток 1000, Сила м'язів 900, Металургія 500. Кирка, лопата і сухпайок. +35% видобутку руди й деревини, +15 кг вантажопідйомності. Мінус: низька скорострільність.",
         CITIZENSHIP_CITIZEN, 400, 0, 0, 0, 100.0, 0.0, 0.0, 15000, FIGHT_STYLE_NORMAL, 27, 131,
         false, false, MAX_SKILL_TYPES, 1000,
         PERK_MINING_YIELD_35,
@@ -364,8 +364,8 @@ stock const gRoleConfigs[MAX_STARTER_ROLES][E_ROLE_TEMPLATE] =
 
     // 21. Качок-Вышибала
     {
-        21, "The Steroid Bouncer", "Roided Bruiser",
-        "Muscle 1000, Boxing fighting style. Brass knuckles, baseball bat and 3 bottles of water. +25 kg carry limit and a crushing one-hit knockdown. Drawback: food and water consumption is 1.5 times higher.",
+        21, "Стероїдний викидайло", "Качок-охоронець",
+        "Сила м'язів 1000, Бокс. Кастет, бита і 3 пляшки води. +25 кг вантажопідйомності та нищівний нокдаун з одного удару. Мінус: витрата їжі й води в 1.5 раза вища.",
         CITIZENSHIP_CITIZEN, 500, 0, 0, 0, 100.0, 0.0, 0.0, 25000, FIGHT_STYLE_BOXING, 18, 92,
         false, false, MAX_SKILL_TYPES, 1000,
         PERK_HIGH_METABOLISM,
@@ -376,8 +376,8 @@ stock const gRoleConfigs[MAX_STARTER_ROLES][E_ROLE_TEMPLATE] =
 
     // 22. Беспризорный Карманник
     {
-        22, "The Street Urchin", "Street Pickpocket",
-        "Pickpocketing 950, Lockpicking 800, Cycling 1000, Stamina 950. Lockpicks and pepper spray. Can steal from Layer 1 unnoticed. Drawback: fragile constitution (65 HP).",
+        22, "Вуличний кишеньковий злодій", "Щипач",
+        "Кишенькові крадіжки 950, Злам замків 800, Велосипед 1000, Витривалість 950. Відмички й перцевий балончик. Непомітно краде з Шару 1. Мінус: слабке здоров'я (65 HP).",
         CITIZENSHIP_CITIZEN, 80, 0, 0, 0, 65.0, 0.0, 0.0, -3000, FIGHT_STYLE_ELBOW, 22, 56,
         false, false, MAX_SKILL_TYPES, 1000,
         PERK_SILENT_PICKPOCKET,
@@ -388,8 +388,8 @@ stock const gRoleConfigs[MAX_STARTER_ROLES][E_ROLE_TEMPLATE] =
 
     // 23. Сектант-Фанатик
     {
-        23, "The Doomsday Cultist", "Cult Preacher",
-        "Survivalism 850, Demolitions 600, Throwables 750. 2 Molotov cocktails, shovel and balaclava. -50% fire damage and immunity to panic during fires. Drawback: religious ban on all bank accounts.",
+        23, "Сектант Судного дня", "Проповідник культу",
+        "Виживання 850, Саперна справа 600, Метальна зброя 750. 2 коктейлі Молотова, лопата, балаклава. -50% урону від вогню, імунітет до паніки. Мінус: заборона на банківські рахунки.",
         CITIZENSHIP_CITIZEN, 200, 0, 0, 0, 100.0, 0.0, 0.0, 0, FIGHT_STYLE_NORMAL, 68, 197,
         false, false, MAX_SKILL_TYPES, 1000,
         PERK_FIRE_RESIST_50,
@@ -400,8 +400,8 @@ stock const gRoleConfigs[MAX_STARTER_ROLES][E_ROLE_TEMPLATE] =
 
     // 24. Бывший Спецназовец SWAT
     {
-        24, "The Ex-SWAT Breacher", "SWAT Breacher",
-        "MP5 SMG (120 rounds) with a license, heavy body armor and balaclava. Skills: MP5 950, Combat Shotgun 800, First Aid 600. +20% armor durability and kicks doors open in one hit. Drawback: slow movement in armor.",
+        24, "Екс-штурмовик SWAT", "Штурмовик",
+        "MP5 (120 наб.) з ліцензією, важкий бронежилет, балаклава. MP5 950, Бойова рушниця 800, Перша допомога 600. +20% міцності броні, вибиває двері з удару. Мінус: повільний у броні.",
         CITIZENSHIP_CITIZEN, 900, 0, 0, 0, 100.0, 100.0, 0.0, 0, FIGHT_STYLE_KUNGFU, 285, 191,
         false, false, MAX_SKILL_TYPES, 1000,
         PERK_ARMOR_BONUS_20,
@@ -412,8 +412,8 @@ stock const gRoleConfigs[MAX_STARTER_ROLES][E_ROLE_TEMPLATE] =
 
     // 25. Сын Депутата
     {
-        25, "The Trust-Fund Kid", "Silver Spoon",
-        "$12,000 on a bank card plus $500 cash, smartphone and cigarettes. Charisma 900, Driving 700. Fines and wanted levels up to 10 are halved, and licenses require no exams. Drawback: Muscle capped at 100 and refuses dirty work.",
+        25, "Мажор", "Золота молодь",
+        "$12,000 на картці, $500 готівкою, смартфон і цигарки. Харизма 900, Водіння 700. Штрафи й розшук до 10 вдвічі нижчі, ліцензії без іспитів. Мінус: Сила до 100, без брудної роботи.",
         CITIZENSHIP_CITIZEN, 500, 12000, 0, 0, 100.0, 0.0, 0.0, -5000, FIGHT_STYLE_NORMAL, 299, 12,
         false, false, SKILL_MUSCLE, 100,
         PERK_FINE_WANTED_HALF,
@@ -521,7 +521,7 @@ stock Roles_GetNameRu(role_id, output[], len = sizeof(output))
 {
     if (!Roles_IsValidId(role_id))
     {
-        format(output, len, "Unknown Role");
+        format(output, len, "Невідома роль");
         return 0;
     }
     format(output, len, "%s", gRoleConfigs[role_id - 1][E_ROLE_NAME_RU]);
@@ -879,7 +879,7 @@ stock Roles_BuildSelectionTableRu(output[], len = sizeof(output))
     }
 
     output[0] = EOS;
-    strcat(output, "No.	Role Name\tCitizenship status\tStarting capital\n", len);
+    strcat(output, "№	Назва ролі\tГромадянство\tСтартовий капітал\n", len);
 
     new builtRows = 0;
     new rowLine[192];
@@ -905,16 +905,16 @@ stock Roles_BuildSelectionTableRu(output[], len = sizeof(output))
         if (bank > 0)
         {
             Utils_FormatMoney(bank, extraStr, sizeof(extraStr));
-            format(moneySummary, sizeof(moneySummary), "%s cash. + %s bank", cashStr, extraStr);
+            format(moneySummary, sizeof(moneySummary), "%s гот. + %s банк", cashStr, extraStr);
         }
         else if (debt > 0)
         {
             Utils_FormatMoney(debt, extraStr, sizeof(extraStr));
-            format(moneySummary, sizeof(moneySummary), "%s cash. (debt %s)", cashStr, extraStr);
+            format(moneySummary, sizeof(moneySummary), "%s гот. (борг %s)", cashStr, extraStr);
         }
         else
         {
-            format(moneySummary, sizeof(moneySummary), "%s cash", cashStr);
+            format(moneySummary, sizeof(moneySummary), "%s гот.", cashStr);
         }
 
         format(
@@ -923,7 +923,7 @@ stock Roles_BuildSelectionTableRu(output[], len = sizeof(output))
             "{FFC800}#%02d{FFFFFF} %s\t%s\t{66CC66}%s{FFFFFF}\n",
             roleId,
             gRoleConfigs[i][E_ROLE_NAME_RU],
-            (cit == CITIZENSHIP_CITIZEN) ? ("{66CC66}US Citizen{FFFFFF}") : ("{FFAA00}Immigrant{FFFFFF}"),
+            (cit == CITIZENSHIP_CITIZEN) ? ("{66CC66}Громадянин США{FFFFFF}") : ("{FFAA00}Іммігрант{FFFFFF}"),
             moneySummary);
 
         strcat(output, rowLine, len);
@@ -951,7 +951,7 @@ stock Roles_FormatDetailedCardRu(role_id, output[], len = sizeof(output))
     }
     else
     {
-        format(debtStr, sizeof(debtStr), "Missing");
+        format(debtStr, sizeof(debtStr), "Немає");
     }
 
     new itemsLine[512];
@@ -993,7 +993,7 @@ stock Roles_FormatDetailedCardRu(role_id, output[], len = sizeof(output))
                 format(
                     itemRow,
                     sizeof(itemRow),
-                    "- %s (loaded: %d rds.)\n",
+                    "- %s (заряджено: %d наб.)\n",
                     itemName,
                     itemAmmos[k]);
             }
@@ -1011,20 +1011,20 @@ stock Roles_FormatDetailedCardRu(role_id, output[], len = sizeof(output))
     }
 
     format(output, len,
-        "{FFC800}Role #%d: %s (%s){FFFFFF}\n\n" \
-        "{88CCFF}Legal status:{FFFFFF} %s\n" \
-        "{88CCFF}Starting Cash:{FFFFFF} {66CC66}%s{FFFFFF} | {88CCFF}On bank account:{FFFFFF} {66CC66}%s{FFFFFF}\n" \
-        "{88CCFF}Bank debt:{FFFFFF} %s | {88CCFF}Start wanted:{FFFFFF} %d level\n\n" \
-        "{FFC800}Features, bonuses and restrictions of the role:{FFFFFF}\n" \
+        "{FFC800}Роль #%d: %s (%s){FFFFFF}\n\n" \
+        "{88CCFF}Правовий статус:{FFFFFF} %s\n" \
+        "{88CCFF}Стартова готівка:{FFFFFF} {66CC66}%s{FFFFFF} | {88CCFF}На банківському рахунку:{FFFFFF} {66CC66}%s{FFFFFF}\n" \
+        "{88CCFF}Банківський борг:{FFFFFF} %s | {88CCFF}Стартовий розшук:{FFFFFF} %d рівень\n\n" \
+        "{FFC800}Особливості, бонуси та обмеження ролі:{FFFFFF}\n" \
         "%s\n\n" \
-        "{FFC800}Starting equipment in inventory:{FFFFFF}\n" \
+        "{FFC800}Стартове спорядження в інвентарі:{FFFFFF}\n" \
         "%s",
         gRoleConfigs[idx][E_ROLE_ID],
         gRoleConfigs[idx][E_ROLE_NAME_RU],
         gRoleConfigs[idx][E_ROLE_SUBTITLE],
         (gRoleConfigs[idx][E_ROLE_CITIZENSHIP] == CITIZENSHIP_CITIZEN)
-            ? ("{66CC66}US Citizen (issued passport, SSN and bank account){FFFFFF}")
-            : ("{FFAA00}Immigrant/Non-Citizen (no SSN, off ICE registry){FFFFFF}"),
+            ? ("{66CC66}Громадянин США (паспорт, SSN та банківський рахунок){FFFFFF}")
+            : ("{FFAA00}Іммігрант / Негромадянин (без SSN, поза реєстром ICE){FFFFFF}"),
         cashStr,
         bankStr,
         debtStr,

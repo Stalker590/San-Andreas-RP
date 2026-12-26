@@ -514,7 +514,7 @@ static stock Internal_DropCashToWorld(playerid, amountUsd)
     }
 
     SendClientMessage(playerid, COLOR_UI_WARNING,
-        "The cash did not fit into inventory and was issued in a separate bundle on the ground.");
+        "Готівка не вмістилася в інвентар і була видана окремою пачкою на землю.");
     return 1;
 }
 
@@ -655,15 +655,15 @@ static stock Internal_GetCategoryTitleRu(E_ITEM_CATEGORY:category, output[], len
 {
     switch (category)
     {
-        case ITEM_CAT_RAW:              format(output, len, "Raw materials");
-        case ITEM_CAT_INTERMEDIATE:     format(output, len, "Industry");
-        case ITEM_CAT_MELEE:            format(output, len, "Melee");
-        case ITEM_CAT_FIREARM:          format(output, len, "Weapons");
-        case ITEM_CAT_HEAVY_THROWABLE:  format(output, len, "Heavy Ordnance");
-        case ITEM_CAT_GEAR_ELECTRONICS: format(output, len, "Equipment");
-        case ITEM_CAT_MEDICAL_FOOD:     format(output, len, "Medicine and food");
-        case ITEM_CAT_ILLEGAL:          format(output, len, "Illegal goods");
-        default:                        format(output, len, "Product");
+        case ITEM_CAT_RAW:              format(output, len, "Сировина");
+        case ITEM_CAT_INTERMEDIATE:     format(output, len, "Промисловість");
+        case ITEM_CAT_MELEE:            format(output, len, "Холодна зброя");
+        case ITEM_CAT_FIREARM:          format(output, len, "Зброя");
+        case ITEM_CAT_HEAVY_THROWABLE:  format(output, len, "Важке озброєння");
+        case ITEM_CAT_GEAR_ELECTRONICS: format(output, len, "Спорядження");
+        case ITEM_CAT_MEDICAL_FOOD:     format(output, len, "Медицина та їжа");
+        case ITEM_CAT_ILLEGAL:          format(output, len, "Нелегальний товар");
+        default:                        format(output, len, "Товар");
     }
     return 1;
 }
@@ -709,7 +709,7 @@ static stock Internal_ShowEnterpriseInfo(playerid, enterprise_id)
 {
     if (!Enterprise_IsValid(enterprise_id))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Enterprise]: Object not found.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Підприємство]: Об'єкт не знайдено.");
         return 0;
     }
 
@@ -732,7 +732,7 @@ static stock Internal_ShowEnterpriseInfo(playerid, enterprise_id)
         Utils_FormatWeightGrams(Storage_GetMaxWeight(warehouseSlot), maxWeightStr);
         Utils_FormatVolumeMl(Storage_GetCurrentVolume(warehouseSlot), volumeStr);
         Utils_FormatVolumeMl(Storage_GetMaxVolume(warehouseSlot), maxVolumeStr);
-        format(stockInfo, sizeof(stockInfo), "Warehouse Capacity: %s / %s | %s / %s",
+        format(stockInfo, sizeof(stockInfo), "Місткість складу: %s / %s | %s / %s",
             weightStr, maxWeightStr, volumeStr, maxVolumeStr);
 
         new listedItems = 0;
@@ -744,18 +744,18 @@ static stock Internal_ShowEnterpriseInfo(playerid, enterprise_id)
 
             new itemName[64], itemLine[96];
             Item_GetName(defId, itemName, sizeof(itemName));
-            format(itemLine, sizeof(itemLine), "\n  - %s (#%d): %d pcs.", itemName, defId, qty);
+            format(itemLine, sizeof(itemLine), "\n  - %s (#%d): %d шт.", itemName, defId, qty);
             strcat(stockContents, itemLine, sizeof(stockContents));
             listedItems++;
         }
         if (listedItems == 0)
         {
-            strcat(stockContents, "\n  - Warehouse is currently empty.", sizeof(stockContents));
+            strcat(stockContents, "\n  - Склад наразі порожній.", sizeof(stockContents));
         }
     }
     else
     {
-        format(stockInfo, sizeof(stockInfo), "Warehouse: initializing");
+        format(stockInfo, sizeof(stockInfo), "Склад: ініціалізація");
     }
 
     new const bool:isReg = Enterprise_IsRegistered(enterprise_id);
@@ -764,11 +764,11 @@ static stock Internal_ShowEnterpriseInfo(playerid, enterprise_id)
     new const maxNodes = Enterprise_GetMaxWorkNodes(enterprise_id);
 
     format(body, sizeof(body),
-        "Enterprise: %s (#%d)\nType: %s\nRegistration Status: %s\nOwnership: %s\nWorking Capital Reserve: $%d USD\nWorker Wage per 1 kg: $%d USD\nWork Nodes: %d / %d\nActive Market Orders: %d\n%s\n\nLive Warehouse Inventory:%s",
+        "Підприємство: %s (#%d)\nТип: %s\nСтатус реєстрації: %s\nВласність: %s\nОбіговий капітал: $%d USD\nОплата праці за 1 кг: $%d USD\nРобочі вузли: %d / %d\nАктивні ринкові ордери: %d\n%s\n\nТовари на складі:%s",
         name,
         entDbId,
         typeTitle,
-        isReg ? ("State-Registered (Legal Registry)") : ("Clandestine / Unregistered (Off-Grid)"),
+        isReg ? ("Зареєстроване (держреєстр)") : ("Підпільне / незареєстроване"),
         ownerTitle,
         Enterprise_GetReserve(enterprise_id),
         Enterprise_GetWagePerKg(enterprise_id),
@@ -782,12 +782,12 @@ static stock Internal_ShowEnterpriseInfo(playerid, enterprise_id)
         Enterprise_GetAuctionPrice(enterprise_id) > 0)
     {
         new auctionLine[96];
-        format(auctionLine, sizeof(auctionLine), "\n\n{66CC66}Auction Buyout Price: $%d USD (/biz buy or /auction)",
+        format(auctionLine, sizeof(auctionLine), "\n\n{66CC66}Ціна викупу на аукціоні: $%d USD (/biz buy або /auction)",
             Enterprise_GetAuctionPrice(enterprise_id));
         strcat(body, auctionLine, sizeof(body));
     }
 
-    ShowPlayerDialog(playerid, DIALOG_ECONOMY_INFO, DIALOG_STYLE_MSGBOX, "Enterprise Information", body, "Back", "Close");
+    ShowPlayerDialog(playerid, DIALOG_ECONOMY_INFO, DIALOG_STYLE_MSGBOX, "Інформація про підприємство", body, "Назад", "Закрити");
     return 1;
 }
 
@@ -805,10 +805,10 @@ static stock Internal_ShowEnterpriseMenu(playerid, enterprise_id)
     sEconomyMenuActionCount[playerid] = 0;
     menu[0] = '\0';
 
-    strcat(menu, "1. Enterprise Information & Live Warehouse Stock (/biz info)\n", sizeof(menu));
+    strcat(menu, "1. Інформація про підприємство та склад (/biz info)\n", sizeof(menu));
     sEconomyMenuAction[playerid][sEconomyMenuActionCount[playerid]++] = ECON_ACTION_INFO;
 
-    strcat(menu, "2. Open Trading Floor & Market Orders (/market)\n", sizeof(menu));
+    strcat(menu, "2. Торговий зал та ринкові ордери (/market)\n", sizeof(menu));
     sEconomyMenuAction[playerid][sEconomyMenuActionCount[playerid]++] = ECON_ACTION_MARKET_TRADE;
 
     new const E_ENTERPRISE_TYPE:entType = Enterprise_GetType(enterprise_id);
@@ -824,12 +824,12 @@ static stock Internal_ShowEnterpriseMenu(playerid, enterprise_id)
         }
         else
         {
-            format(toolName, sizeof(toolName), "Work Tool");
+            format(toolName, sizeof(toolName), "Робочий інструмент");
         }
         format(toolRow, sizeof(toolRow),
-            "{66CC66}Obtain Work Tool: %s (%s) (/worktool){FFFFFF}\n",
+            "{66CC66}Отримати інструмент: %s (%s) (/worktool){FFFFFF}\n",
             toolName,
-            Character_HasClaimedFreeTool(playerid) ? ("$50 USD") : ("FREE 1st-Time Issue"));
+            Character_HasClaimedFreeTool(playerid) ? ("$50 USD") : ("БЕЗКОШТОВНО (1-й раз)"));
         strcat(menu, toolRow, sizeof(menu));
         sEconomyMenuAction[playerid][sEconomyMenuActionCount[playerid]++] = ECON_ACTION_OBTAIN_WORK_TOOL;
     }
@@ -839,7 +839,7 @@ static stock Internal_ShowEnterpriseMenu(playerid, enterprise_id)
     {
         new buyRow[128];
         format(buyRow, sizeof(buyRow),
-            "{FFC800}Purchase Enterprise at State Auction ($%d USD) (/auction){FFFFFF}\n",
+            "{FFC800}Купити підприємство на держ. аукціоні ($%d USD) (/auction){FFFFFF}\n",
             Enterprise_GetAuctionPrice(enterprise_id));
         strcat(menu, buyRow, sizeof(menu));
         sEconomyMenuAction[playerid][sEconomyMenuActionCount[playerid]++] = ECON_ACTION_AUCTION;
@@ -847,56 +847,56 @@ static stock Internal_ShowEnterpriseMenu(playerid, enterprise_id)
 
     if (Enterprise_IsOwnedByPlayer(playerid, enterprise_id))
     {
-        strcat(menu, "{81D4FA}Open Layout & Work-Node Editor (/editbiz){FFFFFF}\n", sizeof(menu));
+        strcat(menu, "{81D4FA}Редактор планування та робочих вузлів (/editbiz){FFFFFF}\n", sizeof(menu));
         sEconomyMenuAction[playerid][sEconomyMenuActionCount[playerid]++] = ECON_ACTION_EDIT_BIZ;
 
-        strcat(menu, "Create / Edit Raw Material Buy Order (BUY_RAW)\n", sizeof(menu));
+        strcat(menu, "Створити / змінити ордер закупівлі сировини\n", sizeof(menu));
         sEconomyMenuAction[playerid][sEconomyMenuActionCount[playerid]++] = ECON_ACTION_SET_BUY_ORDER;
 
-        strcat(menu, "Create / Edit Product Sell Order (SELL_PRODUCT)\n", sizeof(menu));
+        strcat(menu, "Створити / змінити ордер продажу продукції\n", sizeof(menu));
         sEconomyMenuAction[playerid][sEconomyMenuActionCount[playerid]++] = ECON_ACTION_SET_SELL_ORDER;
 
-        strcat(menu, "Deposit Working Capital Reserve (/biz deposit)\n", sizeof(menu));
+        strcat(menu, "Поповнити обіговий капітал (/biz deposit)\n", sizeof(menu));
         sEconomyMenuAction[playerid][sEconomyMenuActionCount[playerid]++] = ECON_ACTION_DEPOSIT;
 
-        strcat(menu, "Withdraw Working Capital Reserve (/biz withdraw)\n", sizeof(menu));
+        strcat(menu, "Зняти з обігового капіталу (/biz withdraw)\n", sizeof(menu));
         sEconomyMenuAction[playerid][sEconomyMenuActionCount[playerid]++] = ECON_ACTION_WITHDRAW;
 
-        strcat(menu, "Set Worker Wage per 1 kg (/biz wage)\n", sizeof(menu));
+        strcat(menu, "Встановити оплату працівникам за 1 кг (/biz wage)\n", sizeof(menu));
         sEconomyMenuAction[playerid][sEconomyMenuActionCount[playerid]++] = ECON_ACTION_SET_WAGE;
 
-        strcat(menu, "Manage / Edit / Cancel Market Orders (/biz orders)\n", sizeof(menu));
+        strcat(menu, "Керування ринковими ордерами (/biz orders)\n", sizeof(menu));
         sEconomyMenuAction[playerid][sEconomyMenuActionCount[playerid]++] = ECON_ACTION_MANAGE_ORDERS;
 
-        strcat(menu, "Create Freight Hauling Contract\n", sizeof(menu));
+        strcat(menu, "Створити контракт на перевезення вантажу\n", sizeof(menu));
         sEconomyMenuAction[playerid][sEconomyMenuActionCount[playerid]++] = ECON_ACTION_CREATE_CONTRACT;
 
-        strcat(menu, "Withdraw Goods from Enterprise Warehouse\n", sizeof(menu));
+        strcat(menu, "Забрати товар зі складу підприємства\n", sizeof(menu));
         sEconomyMenuAction[playerid][sEconomyMenuActionCount[playerid]++] = ECON_ACTION_WITHDRAW_GOODS;
 
-        strcat(menu, "Deposit Goods from Layer 1 into Warehouse\n", sizeof(menu));
+        strcat(menu, "Покласти товар із рюкзака на склад\n", sizeof(menu));
         sEconomyMenuAction[playerid][sEconomyMenuActionCount[playerid]++] = ECON_ACTION_DEPOSIT_GOODS;
 
-        strcat(menu, "Transfer Enterprise Ownership to Player (/biz transfer)\n", sizeof(menu));
+        strcat(menu, "Передати підприємство іншому гравцю (/biz transfer)\n", sizeof(menu));
         sEconomyMenuAction[playerid][sEconomyMenuActionCount[playerid]++] = ECON_ACTION_TRANSFER_BIZ;
 
-        strcat(menu, "{FF6666}Sell Enterprise to State Treasury (/biz sell){FFFFFF}\n", sizeof(menu));
+        strcat(menu, "{FF6666}Продати підприємство державі (/biz sell){FFFFFF}\n", sizeof(menu));
         sEconomyMenuAction[playerid][sEconomyMenuActionCount[playerid]++] = ECON_ACTION_SELL_BIZ;
     }
 
     new title[128];
-    format(title, sizeof(title), "Enterprise Management: %s (#%d) [%s]",
+    format(title, sizeof(title), "Керування: %s (#%d) [%s]",
         name,
         Enterprise_GetDbId(enterprise_id),
-        Enterprise_IsRegistered(enterprise_id) ? ("State-Registered") : ("Clandestine / Unregistered"));
+        Enterprise_IsRegistered(enterprise_id) ? ("Зареєстроване") : ("Підпільне"));
     ShowPlayerDialog(
         playerid,
         DIALOG_ECONOMY_MENU,
         DIALOG_STYLE_LIST,
         title,
         menu,
-        "Select",
-        "Close");
+        "Обрати",
+        "Закрити");
     return 1;
 }
 
@@ -961,13 +961,13 @@ static stock Internal_ShowItemSelection(playerid, enterprise_id, E_ECONOMY_ACTIO
         if (action == ECON_ACTION_CREATE_CONTRACT || action == ECON_ACTION_WITHDRAW_GOODS)
         {
             new const warehouseSlot = Enterprise_GetWarehouseSlot(enterprise_id);
-            format(rowLine, sizeof(rowLine), "%s (#%d) | %s | in stock: %d pcs.",
+            format(rowLine, sizeof(rowLine), "%s (#%d) | %s | на складі: %d шт.",
                 itemName, defId, categoryTitle, Storage_CountItemInTree(warehouseSlot, defId));
         }
         else if (action == ECON_ACTION_DEPOSIT_GOODS)
         {
             new const layer1Slot = Character_GetLayer1Slot(playerid);
-            format(rowLine, sizeof(rowLine), "%s (#%d) | %s | in Layer 1: %d pcs.",
+            format(rowLine, sizeof(rowLine), "%s (#%d) | %s | в інвентарі: %d шт.",
                 itemName, defId, categoryTitle, Storage_CountItemInTree(layer1Slot, defId));
         }
         else
@@ -982,7 +982,7 @@ static stock Internal_ShowItemSelection(playerid, enterprise_id, E_ECONOMY_ACTIO
 
     if (sEconomyRowCount[playerid] <= 0)
     {
-        SendClientMessage(playerid, COLOR_UI_WARNING, "[Business]: There are no products available for this action.");
+        SendClientMessage(playerid, COLOR_UI_WARNING, "[Підприємство]: Немає доступних товарів для цієї дії.");
         return 0;
     }
 
@@ -992,12 +992,12 @@ static stock Internal_ShowItemSelection(playerid, enterprise_id, E_ECONOMY_ACTIO
     new title[96];
     switch (action)
     {
-        case ECON_ACTION_SET_BUY_ORDER:      format(title, sizeof(title), "Purchasing raw materials: select product");
-        case ECON_ACTION_SET_SELL_ORDER:     format(title, sizeof(title), "Selling products: select a product");
-        case ECON_ACTION_CREATE_CONTRACT:    format(title, sizeof(title), "Contract: select cargo from warehouse");
-        case ECON_ACTION_WITHDRAW_GOODS:     format(title, sizeof(title), "Warehouse: select the item to withdraw");
-        case ECON_ACTION_DEPOSIT_GOODS:      format(title, sizeof(title), "Warehouse: select Layer 1 item to deposit");
-        default:                             format(title, sizeof(title), "Select product");
+        case ECON_ACTION_SET_BUY_ORDER:      format(title, sizeof(title), "Закупівля сировини: оберіть товар");
+        case ECON_ACTION_SET_SELL_ORDER:     format(title, sizeof(title), "Продаж продукції: оберіть товар");
+        case ECON_ACTION_CREATE_CONTRACT:    format(title, sizeof(title), "Контракт: оберіть вантаж зі складу");
+        case ECON_ACTION_WITHDRAW_GOODS:     format(title, sizeof(title), "Склад: оберіть товар для видачі");
+        case ECON_ACTION_DEPOSIT_GOODS:      format(title, sizeof(title), "Склад: оберіть товар для здачі");
+        default:                             format(title, sizeof(title), "Оберіть товар");
     }
 
     ShowPlayerDialog(
@@ -1006,8 +1006,8 @@ static stock Internal_ShowItemSelection(playerid, enterprise_id, E_ECONOMY_ACTIO
         DIALOG_STYLE_LIST,
         title,
         sEconomyDialogBuffer,
-        "Select",
-        "Cancel");
+        "Обрати",
+        "Скасувати");
     return 1;
 }
 
@@ -1032,15 +1032,15 @@ static stock Internal_ShowOrdersManagement(playerid, enterprise_id)
         Item_GetName(sMarketOrders[orderSlot][E_ORDER_ITEM_DEF_ID], itemName);
         if (sMarketOrders[orderSlot][E_ORDER_TYPE] == MARKET_ORDER_BUY_RAW)
         {
-            format(typeTitle, sizeof(typeTitle), "PURCHASE");
+            format(typeTitle, sizeof(typeTitle), "ЗАКУПІВЛЯ");
         }
         else
         {
-            format(typeTitle, sizeof(typeTitle), "SALE");
+            format(typeTitle, sizeof(typeTitle), "ПРОДАЖ");
         }
 
         format(rowLine, sizeof(rowLine),
-            "#%d [%s] %s (#%d) | $%d/unit | Fulfilled: %d/%d | [Edit / Cancel]",
+            "#%d [%s] %s (#%d) | $%d/шт. | Виконано: %d/%d | [Змінити / Скасувати]",
             sMarketOrders[orderSlot][E_ORDER_DB_ID],
             typeTitle,
             itemName,
@@ -1056,7 +1056,7 @@ static stock Internal_ShowOrdersManagement(playerid, enterprise_id)
 
     if (sEconomyRowCount[playerid] <= 0)
     {
-        SendClientMessage(playerid, COLOR_UI_WARNING, "[Enterprise]: This enterprise has no orders.");
+        SendClientMessage(playerid, COLOR_UI_WARNING, "[Підприємство]: У цього підприємства немає ордерів.");
         return 0;
     }
 
@@ -1065,10 +1065,10 @@ static stock Internal_ShowOrdersManagement(playerid, enterprise_id)
         playerid,
         DIALOG_ECONOMY_ORDERS,
         DIALOG_STYLE_LIST,
-        "Order Management (Select Order to Edit or Cancel)",
+        "Керування ордерами (оберіть ордер)",
         sEconomyDialogBuffer,
-        "Manage",
-        "Back");
+        "Керувати",
+        "Назад");
     return 1;
 }
 
@@ -1106,7 +1106,7 @@ static stock Internal_ShowMarket(playerid, enterprise_id)
                     warehouseSlot, sMarketOrders[orderSlot][E_ORDER_ITEM_DEF_ID]);
             }
             format(rowLine, sizeof(rowLine),
-                "[BUY] %s | $%d/piece | in stock: %d | left: %d",
+                "[КУПІВЛЯ] %s | $%d/шт. | на складі: %d | залиш.: %d",
                 itemName,
                 sMarketOrders[orderSlot][E_ORDER_PRICE_PER_UNIT_USD],
                 stockAmount,
@@ -1116,7 +1116,7 @@ static stock Internal_ShowMarket(playerid, enterprise_id)
         else
         {
             format(rowLine, sizeof(rowLine),
-                "[SELL] %s | $%d/piece | needed: %d",
+                "[ПРОДАЖ] %s | $%d/шт. | потрібно: %d",
                 itemName,
                 sMarketOrders[orderSlot][E_ORDER_PRICE_PER_UNIT_USD],
                 sMarketOrders[orderSlot][E_ORDER_TARGET_AMOUNT] -
@@ -1130,7 +1130,7 @@ static stock Internal_ShowMarket(playerid, enterprise_id)
 
     if (sEconomyRowCount[playerid] <= 0)
     {
-        SendClientMessage(playerid, COLOR_UI_WARNING, "[Trading floor]: All orders are filled or missing.");
+        SendClientMessage(playerid, COLOR_UI_WARNING, "[Торговий зал]: Усі ордери виконані або відсутні.");
         return 0;
     }
 
@@ -1139,10 +1139,10 @@ static stock Internal_ShowMarket(playerid, enterprise_id)
         playerid,
         DIALOG_ECONOMY_MARKET,
         DIALOG_STYLE_LIST,
-        "Trading hall of the enterprise",
+        "Торговий зал підприємства",
         sEconomyDialogBuffer,
-        "Select",
-        "Close");
+        "Обрати",
+        "Закрити");
     return 1;
 }
 
@@ -1157,7 +1157,7 @@ static stock Internal_CreateOrUpdateOrder(
     if (!Enterprise_IsValid(enterprise_id) || !Item_IsValid(itemDefId) ||
         pricePerUnit <= 0 || targetAmount <= 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Enterprise]: Incorrect order parameters.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Підприємство]: Некоректні параметри ордера.");
         return 0;
     }
 
@@ -1202,7 +1202,7 @@ static stock Internal_CreateOrUpdateOrder(
                 sMarketOrders[orderSlot][E_ORDER_TARGET_AMOUNT],
                 auditDetails);
 
-            SendClientMessage(playerid, COLOR_UI_SUCCESS, "[Enterprise]: Order updated.");
+            SendClientMessage(playerid, COLOR_UI_SUCCESS, "[Підприємство]: Ордер оновлено.");
             return 1;
         }
     }
@@ -1219,7 +1219,7 @@ static stock Internal_CreateOrUpdateOrder(
 
     if (orderSlot < 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Enterprise]: The order pool is full.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Підприємство]: Пул ордерів заповнено.");
         return 0;
     }
 
@@ -1250,7 +1250,7 @@ static stock Internal_CreateOrUpdateOrder(
         targetAmount,
         auditDetails);
 
-    SendClientMessage(playerid, COLOR_UI_SUCCESS, "[Enterprise]: A new order has been created.");
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, "[Підприємство]: Новий ордер створено.");
     return 1;
 }
 
@@ -1258,7 +1258,7 @@ static stock Internal_ExecuteMarketPurchase(playerid, order_slot, requestedAmoun
 {
     if (order_slot < 0 || order_slot >= MAX_MARKET_ORDERS || !sMarketOrders[order_slot][E_ORDER_VALID])
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Trading floor]: Order not found.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Торговий зал]: Ордер не знайдено.");
         return 0;
     }
 
@@ -1266,19 +1266,19 @@ static stock Internal_ExecuteMarketPurchase(playerid, order_slot, requestedAmoun
     new const itemDefId = sMarketOrders[order_slot][E_ORDER_ITEM_DEF_ID];
     if (sMarketOrders[order_slot][E_ORDER_TYPE] != MARKET_ORDER_SELL_PRODUCT)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Trading Floor]: This order is not intended for the sale of goods.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Торговий зал]: Цей ордер не призначений для продажу товарів.");
         return 0;
     }
     if (!Enterprise_IsPlayerNearWarehouse(playerid, enterpriseId))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Shopping Hall]: Move close to the store's warehouse.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Торговий зал]: Підійдіть ближче до складу магазину.");
         return 0;
     }
 
     new const warehouseSlot = Enterprise_GetWarehouseSlot(enterpriseId);
     if (!Storage_IsValidSlot(warehouseSlot) || !Storage_AreItemsReady(warehouseSlot))
     {
-        SendClientMessage(playerid, COLOR_UI_WARNING, "[Trading floor]: The warehouse is still loading. Repeat in a second.");
+        SendClientMessage(playerid, COLOR_UI_WARNING, "[Торговий зал]: Склад ще завантажується. Повторіть за секунду.");
         return 0;
     }
 
@@ -1297,14 +1297,14 @@ static stock Internal_ExecuteMarketPurchase(playerid, order_slot, requestedAmoun
     }
     if (amount <= 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Trading area]: This item is out of stock.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Торговий зал]: Цього товару немає на складі.");
         return 0;
     }
 
     new const layer1Slot = Character_GetLayer1Slot(playerid);
     if (!Storage_IsValidSlot(layer1Slot))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Trading Room]: Inventory unavailable.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Торговий зал]: Інвентар недоступний.");
         return 0;
     }
 
@@ -1332,21 +1332,21 @@ static stock Internal_ExecuteMarketPurchase(playerid, order_slot, requestedAmoun
     if (amount <= 0)
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Shopping area]: The product does not fit into inventory. Make room.");
+            "[Торговий зал]: Товар не вміщається в інвентар. Звільніть місце.");
         return 0;
     }
 
     new const pricePerUnit = sMarketOrders[order_slot][E_ORDER_PRICE_PER_UNIT_USD];
     if (pricePerUnit <= 0 || amount > (2000000000 / pricePerUnit))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Trading room]: The transaction amount is too large.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Торговий зал]: Сума угоди занадто велика.");
         return 0;
     }
     new const totalCost = pricePerUnit * amount;
     if (Character_GetPhysicalCashUsd(playerid) < totalCost)
     {
         new msg[160];
-        format(msg, sizeof(msg), "[Trading floor]: Not enough cash. Need $%d.", totalCost);
+        format(msg, sizeof(msg), "[Торговий зал]: Недостатньо готівки. Потрібно $%d.", totalCost);
         SendClientMessage(playerid, COLOR_UI_ERROR, msg);
         return 0;
     }
@@ -1357,7 +1357,7 @@ static stock Internal_ExecuteMarketPurchase(playerid, order_slot, requestedAmoun
     new const bool:cashRemoved = Character_RemovePhysicalCashUsd(playerid, totalCost);
     if (!cashRemoved)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Trading room]: Failed to write off cash.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Торговий зал]: Не вдалося списати готівку.");
         return 0;
     }
 
@@ -1368,7 +1368,7 @@ static stock Internal_ExecuteMarketPurchase(playerid, order_slot, requestedAmoun
     {
         Character_AddPhysicalCashUsd(playerid, totalCost, CASH_FLAG_CLEAN);
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Trading floor]: Failed to issue goods (inventory is full). The money has been returned.");
+            "[Торговий зал]: Не вдалося видати товар (інвентар повний). Гроші повернено.");
         return 0;
     }
 
@@ -1384,7 +1384,7 @@ static stock Internal_ExecuteMarketPurchase(playerid, order_slot, requestedAmoun
 
     new msg[192];
     format(msg, sizeof(msg),
-        "[Trading Room]: You bought %s (quantity: %d) for $%d.",
+        "[Торговий зал]: Ви купили %s (кількість: %d) за $%d.",
         itemName, movedAmount, actualCost);
     SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
 
@@ -1407,7 +1407,7 @@ static stock Internal_ExecuteMarketSale(playerid, order_slot, requestedAmount)
 {
     if (order_slot < 0 || order_slot >= MAX_MARKET_ORDERS || !sMarketOrders[order_slot][E_ORDER_VALID])
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Trading floor]: Order not found.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Торговий зал]: Ордер не знайдено.");
         return 0;
     }
 
@@ -1415,26 +1415,26 @@ static stock Internal_ExecuteMarketSale(playerid, order_slot, requestedAmount)
     new const itemDefId = sMarketOrders[order_slot][E_ORDER_ITEM_DEF_ID];
     if (sMarketOrders[order_slot][E_ORDER_TYPE] != MARKET_ORDER_BUY_RAW)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Trading Floor]: This order does not accept raw materials.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Торговий зал]: Цей ордер не приймає сировину.");
         return 0;
     }
     if (!Enterprise_IsPlayerNearWarehouse(playerid, enterpriseId))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Trading floor]: Come close to the enterprise warehouse.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Торговий зал]: Підійдіть ближче до складу підприємства.");
         return 0;
     }
 
     new const warehouseSlot = Enterprise_GetWarehouseSlot(enterpriseId);
     if (!Storage_IsValidSlot(warehouseSlot) || !Storage_AreItemsReady(warehouseSlot))
     {
-        SendClientMessage(playerid, COLOR_UI_WARNING, "[Trading floor]: The warehouse is still loading. Repeat in a second.");
+        SendClientMessage(playerid, COLOR_UI_WARNING, "[Торговий зал]: Склад ще завантажується. Повторіть за секунду.");
         return 0;
     }
 
     new const layer1Slot = Character_GetLayer1Slot(playerid);
     if (!Storage_IsValidSlot(layer1Slot))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Trading Room]: Inventory unavailable.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Торговий зал]: Інвентар недоступний.");
         return 0;
     }
 
@@ -1453,14 +1453,14 @@ static stock Internal_ExecuteMarketSale(playerid, order_slot, requestedAmount)
     }
     if (amount <= 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Trading room]: You do not have this product.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Торговий зал]: У вас немає цього товару.");
         return 0;
     }
 
     new const pricePerUnit = sMarketOrders[order_slot][E_ORDER_PRICE_PER_UNIT_USD];
     if (pricePerUnit <= 0 || amount > (2000000000 / pricePerUnit))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Trading room]: The transaction amount is too large.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Торговий зал]: Сума угоди занадто велика.");
         return 0;
     }
     new const payout = pricePerUnit * amount;
@@ -1468,7 +1468,7 @@ static stock Internal_ExecuteMarketSale(playerid, order_slot, requestedAmount)
     {
         new msg[160];
         format(msg, sizeof(msg),
-            "[Trading floor]: There are not enough funds in the company's cash register. Need $%d, available $%d.",
+            "[Торговий зал]: У касі підприємства недостатньо коштів. Потрібно $%d, є $%d.",
             payout, Enterprise_GetReserve(enterpriseId));
         SendClientMessage(playerid, COLOR_UI_ERROR, msg);
         return 0;
@@ -1482,7 +1482,7 @@ static stock Internal_ExecuteMarketSale(playerid, order_slot, requestedAmount)
 
     if (movedAmount <= 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Trading floor]: Failed to transfer the goods to the warehouse.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Торговий зал]: Не вдалося передати товар на склад.");
         return 0;
     }
 
@@ -1496,7 +1496,7 @@ static stock Internal_ExecuteMarketSale(playerid, order_slot, requestedAmount)
 
     new msg[192];
     format(msg, sizeof(msg),
-        "[Trading Room]: You sold %s (quantity: %d) for $%d.",
+        "[Торговий зал]: Ви продали %s (кількість: %d) за $%d.",
         itemName, movedAmount, actualPayout);
     SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
 
@@ -1523,33 +1523,33 @@ static stock Internal_ExecuteAuctionBuyout(playerid, enterprise_id)
     }
     if (Enterprise_GetOwnership(enterprise_id) != ENTERPRISE_OWN_UNOWNED)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Auction]: The enterprise already has an owner.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Аукціон]: У підприємства вже є власник.");
         return 0;
     }
 
     new const price = Enterprise_GetAuctionPrice(enterprise_id);
     if (price <= 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Auction]: The redemption price has not been set.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Аукціон]: Ціну викупу не встановлено.");
         return 0;
     }
     if (Character_GetPhysicalCashUsd(playerid) < price)
     {
         new msg[160];
-        format(msg, sizeof(msg), "[Auction]: Not enough cash. Requires $%d.", price);
+        format(msg, sizeof(msg), "[Аукціон]: Недостатньо готівки. Потрібно $%d.", price);
         SendClientMessage(playerid, COLOR_UI_ERROR, msg);
         return 0;
     }
     if (!Character_RemovePhysicalCashUsd(playerid, price))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Auction]: Cash debit failed.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Аукціон]: Не вдалося списати готівку.");
         return 0;
     }
 
     if (!Enterprise_SetPrivateOwner(enterprise_id, Character_GetId(playerid)))
     {
         Character_AddPhysicalCashUsd(playerid, price, CASH_FLAG_CLEAN);
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Auction]: Property registration error. The money has been returned.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Аукціон]: Помилка оформлення права власності. Гроші повернено.");
         return 0;
     }
 
@@ -1567,7 +1567,7 @@ static stock Internal_ExecuteAuctionBuyout(playerid, enterprise_id)
 
     new msg[192];
     format(msg, sizeof(msg),
-        "[Auction]: Congratulations! You purchased the enterprise \"%s\" for $%d.",
+        "[Аукціон]: Вітаємо! Ви купили підприємство \"%s\" за $%d.",
         enterpriseName, price);
     SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
 
@@ -1596,12 +1596,12 @@ static stock Internal_CreateContractToDestination(
 {
     if (!Enterprise_IsValid(enterprise_id) || !Enterprise_IsOwnedByPlayer(playerid, enterprise_id))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Business]: You are not the owner of this business.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Підприємство]: Ви не є власником цього підприємства.");
         return 0;
     }
     if (!Item_IsValid(item_def_id) || amount <= 0 || amount > 100000)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Enterprise]: Incorrect cargo for the contract.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Підприємство]: Некоректний вантаж для контракту.");
         return 0;
     }
 
@@ -1614,7 +1614,7 @@ static stock Internal_CreateContractToDestination(
             Character_GetId(playerid)))
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Enterprise]: Failed to create contract (no cargo in warehouse or pool full).");
+            "[Підприємство]: Не вдалося створити контракт (немає вантажу на складі або пул повний).");
         return 0;
     }
 
@@ -1624,7 +1624,7 @@ static stock Internal_CreateContractToDestination(
     {
         Ports_GetPortNameRu(dest_id, destName, sizeof(destName));
         format(msg, sizeof(msg),
-            "[Enterprise]: Export contract created: %s (quantity: %d) -> %s.",
+            "[Підприємство]: Експортний контракт створено: %s (кількість: %d) -> %s.",
             itemName, amount, destName);
     }
     else
@@ -1636,10 +1636,10 @@ static stock Internal_CreateContractToDestination(
         }
         else
         {
-            format(destName, sizeof(destName), "Enterprise #%d", dest_id);
+            format(destName, sizeof(destName), "Підприємство #%d", dest_id);
         }
         format(msg, sizeof(msg),
-            "[Enterprise]: Contract created: %s (quantity: %d) -> %s.",
+            "[Підприємство]: Контракт створено: %s (кількість: %d) -> %s.",
             itemName, amount, destName);
     }
     SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
@@ -1660,7 +1660,7 @@ static stock Internal_ShowContractDestinations(playerid, enterprise_id, item_def
         Enterprise_GetName(destEnterpriseSlot, destName);
         sEconomyContractDestType[playerid][sEconomyContractDestCount[playerid]] = LOGISTICS_DEST_ENTERPRISE;
         sEconomyContractDestId[playerid][sEconomyContractDestCount[playerid]] = Enterprise_GetDbId(destEnterpriseSlot);
-        format(rowLine, sizeof(rowLine), "Buying company: %s", destName);
+        format(rowLine, sizeof(rowLine), "Покупець: %s", destName);
         strcat(sEconomyDialogBuffer, rowLine, sizeof(sEconomyDialogBuffer));
         strcat(sEconomyDialogBuffer, "\n", sizeof(sEconomyDialogBuffer));
         sEconomyContractDestCount[playerid]++;
@@ -1681,7 +1681,7 @@ static stock Internal_ShowContractDestinations(playerid, enterprise_id, item_def
         Ports_GetPortNameRu(portId, portName, sizeof(portName));
         sEconomyContractDestType[playerid][sEconomyContractDestCount[playerid]] = LOGISTICS_DEST_PORT;
         sEconomyContractDestId[playerid][sEconomyContractDestCount[playerid]] = portId;
-        format(rowLine, sizeof(rowLine), "Port: %s", portName);
+        format(rowLine, sizeof(rowLine), "Порт: %s", portName);
         strcat(sEconomyDialogBuffer, rowLine, sizeof(sEconomyDialogBuffer));
         strcat(sEconomyDialogBuffer, "\n", sizeof(sEconomyDialogBuffer));
         sEconomyContractDestCount[playerid]++;
@@ -1690,7 +1690,7 @@ static stock Internal_ShowContractDestinations(playerid, enterprise_id, item_def
     if (sEconomyContractDestCount[playerid] <= 0)
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Enterprise]: There is no purchase order or port quotation for this product.");
+            "[Підприємство]: Для цього товару немає ордерів на закупівлю або портових котирувань.");
         return 0;
     }
 
@@ -1713,10 +1713,10 @@ static stock Internal_ShowContractDestinations(playerid, enterprise_id, item_def
         playerid,
         DIALOG_ECONOMY_CONTRACT_DEST,
         DIALOG_STYLE_LIST,
-        "Where to deliver the goods?",
+        "Куди доставити вантаж?",
         sEconomyDialogBuffer,
-        "Create a contract",
-        "Cancel");
+        "Створити контракт",
+        "Скасувати");
     return 1;
 }
 
@@ -1734,23 +1734,23 @@ static stock Internal_HandleInputAmount(playerid, amount)
         {
             if (!Enterprise_IsOwnedByPlayer(playerid, enterpriseId))
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "[Business]: You are not the owner of this business.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "[Підприємство]: Ви не є власником цього підприємства.");
                 return 0;
             }
             if (Character_GetPhysicalCashUsd(playerid) < amount)
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "[Business]: There is not enough cash to replenish the cash register.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "[Підприємство]: Недостатньо готівки для поповнення каси.");
                 return 0;
             }
             if (!Character_RemovePhysicalCashUsd(playerid, amount))
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "[Enterprise]: Cash debit failed.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "[Підприємство]: Не вдалося списати готівку.");
                 return 0;
             }
             Enterprise_AddReserve(enterpriseId, amount);
 
             new msg[160];
-            format(msg, sizeof(msg), "[Enterprise]: Working capital replenished by $%d. At the box office: $%d.",
+            format(msg, sizeof(msg), "[Підприємство]: Обіговий капітал поповнено на $%d. У касі: $%d.",
                 amount, Enterprise_GetReserve(enterpriseId));
             SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
 
@@ -1773,24 +1773,24 @@ static stock Internal_HandleInputAmount(playerid, amount)
         {
             if (!Enterprise_IsOwnedByPlayer(playerid, enterpriseId))
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "[Business]: You are not the owner of this business.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "[Підприємство]: Ви не є власником цього підприємства.");
                 return 0;
             }
             if (Enterprise_GetReserve(enterpriseId) < amount)
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "[Enterprise]: There are not enough funds in the cash register.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "[Підприємство]: У касі недостатньо коштів.");
                 return 0;
             }
             if (!Character_AddPhysicalCashUsd(playerid, amount, CASH_FLAG_CLEAN))
             {
                 SendClientMessage(playerid, COLOR_UI_ERROR,
-                    "[Enterprise]: Cash is not placed in inventory. Withdraw a smaller amount.");
+                    "[Підприємство]: Готівка не вміщається в інвентар. Зніміть меншу суму.");
                 return 0;
             }
             Enterprise_TakeReserve(enterpriseId, amount);
 
             new msg[160];
-            format(msg, sizeof(msg), "[Enterprise]: You withdrew $%d from the cash register. Remaining: $%d.",
+            format(msg, sizeof(msg), "[Підприємство]: Ви зняли $%d із каси. Залишок: $%d.",
                 amount, Enterprise_GetReserve(enterpriseId));
             SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
 
@@ -1813,13 +1813,13 @@ static stock Internal_HandleInputAmount(playerid, amount)
         {
             if (!Enterprise_IsOwnedByPlayer(playerid, enterpriseId))
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "[Business]: You are not the owner of this business.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "[Підприємство]: Ви не є власником цього підприємства.");
                 return 0;
             }
             Enterprise_SetWagePerKg(enterpriseId, amount);
 
             new msg[160];
-            format(msg, sizeof(msg), "[Enterprise]: Salary for 1 kg of production is set: $%d.",
+            format(msg, sizeof(msg), "[Підприємство]: Оплату за 1 кг видобутку встановлено: $%d.",
                 Enterprise_GetWagePerKg(enterpriseId));
             SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
 
@@ -1842,14 +1842,14 @@ static stock Internal_HandleInputAmount(playerid, amount)
         {
             if (!Enterprise_IsOwnedByPlayer(playerid, enterpriseId))
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "[Business]: You are not the owner of this business.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "[Підприємство]: Ви не є власником цього підприємства.");
                 return 0;
             }
             new const itemDefId = sEconomyPendingItem[playerid];
             if (!Item_IsValid(itemDefId) || amount <= 0 || amount > 100000)
             {
                 SendClientMessage(playerid, COLOR_UI_ERROR,
-                    "[Enterprise]: Incorrect cargo for the contract (valid from 1 to 100,000 units).");
+                    "[Підприємство]: Некоректна кількість вантажу (допустимо від 1 до 100 000 од.).");
                 return 0;
             }
 
@@ -1860,12 +1860,12 @@ static stock Internal_HandleInputAmount(playerid, amount)
         {
             if (!Enterprise_IsOwnedByPlayer(playerid, enterpriseId))
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "[Business]: You are not the owner of this business.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "[Підприємство]: Ви не є власником цього підприємства.");
                 return 0;
             }
             if (!Enterprise_IsPlayerNearWarehouse(playerid, enterpriseId))
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "[Enterprise]: Get close to the warehouse.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "[Підприємство]: Підійдіть ближче до складу.");
                 return 0;
             }
             new const itemDefId = sEconomyPendingItem[playerid];
@@ -1873,7 +1873,7 @@ static stock Internal_HandleInputAmount(playerid, amount)
             if (!Item_IsValid(itemDefId) || !Storage_IsValidSlot(warehouseSlot) ||
                 !Storage_AreItemsReady(warehouseSlot))
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "[Enterprise]: Warehouse unavailable.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "[Підприємство]: Склад недоступний.");
                 return 0;
             }
 
@@ -1884,14 +1884,14 @@ static stock Internal_HandleInputAmount(playerid, amount)
             }
             if (amount <= 0)
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "[Business]: This item is out of stock.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "[Підприємство]: Цього товару немає на складі.");
                 return 0;
             }
 
             new const layer1Slot = Character_GetLayer1Slot(playerid);
             if (!Storage_IsValidSlot(layer1Slot))
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "[Enterprise]: Inventory unavailable.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "[Підприємство]: Інвентар недоступний.");
                 return 0;
             }
 
@@ -1910,7 +1910,7 @@ static stock Internal_HandleInputAmount(playerid, amount)
             if (amount <= 0)
             {
                 SendClientMessage(playerid, COLOR_UI_ERROR,
-                    "[Enterprise]: Item does not fit into inventory. Make room.");
+                    "[Підприємство]: Товар не вміщається в інвентар. Звільніть місце.");
                 return 0;
             }
 
@@ -1918,14 +1918,14 @@ static stock Internal_HandleInputAmount(playerid, amount)
             Internal_MoveStorageItemToPlayer(playerid, warehouseSlot, itemDefId, amount, movedAmount);
             if (movedAmount <= 0)
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "[Enterprise]: Failed to receive goods from warehouse.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "[Підприємство]: Не вдалося забрати товар зі складу.");
                 return 0;
             }
 
             new itemName[64], msg[192];
             Item_GetName(itemDefId, itemName);
             format(msg, sizeof(msg),
-                "[Enterprise]: Received from warehouse: %s (Quantity: %d).",
+                "[Підприємство]: Отримано зі складу: %s (кількість: %d).",
                 itemName, movedAmount);
             SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
 
@@ -1948,12 +1948,12 @@ static stock Internal_HandleInputAmount(playerid, amount)
         {
             if (!Enterprise_IsOwnedByPlayer(playerid, enterpriseId))
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "[Business]: You are not the owner of this business.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "[Підприємство]: Ви не є власником цього підприємства.");
                 return 0;
             }
             if (!Enterprise_IsPlayerNearWarehouse(playerid, enterpriseId))
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "[Enterprise]: Move closer to the enterprise warehouse.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "[Підприємство]: Підійдіть ближче до складу підприємства.");
                 return 0;
             }
             new const itemDefId = sEconomyPendingItem[playerid];
@@ -1962,7 +1962,7 @@ static stock Internal_HandleInputAmount(playerid, amount)
             if (!Item_IsValid(itemDefId) || !Storage_IsValidSlot(warehouseSlot) ||
                 !Storage_AreItemsReady(warehouseSlot) || !Storage_IsValidSlot(layer1Slot))
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "[Enterprise]: Warehouse or Layer 1 inventory is unavailable.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "[Підприємство]: Склад або інвентар недоступні.");
                 return 0;
             }
 
@@ -1973,7 +1973,7 @@ static stock Internal_HandleInputAmount(playerid, amount)
             }
             if (amount <= 0)
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "[Enterprise]: You do not have that item in Layer 1.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "[Підприємство]: У вас немає цього товару в інвентарі.");
                 return 0;
             }
 
@@ -1981,7 +1981,7 @@ static stock Internal_HandleInputAmount(playerid, amount)
                 playerid, layer1Slot, warehouseSlot, itemDefId, amount, 0);
             if (movedAmount <= 0)
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "[Enterprise]: Failed to deposit goods into warehouse (warehouse may be full).");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "[Підприємство]: Не вдалося покласти товар на склад (можливо, склад переповнений).");
                 return 0;
             }
 
@@ -1989,7 +1989,7 @@ static stock Internal_HandleInputAmount(playerid, amount)
             new itemName[64], msg[192], auditDetails[192];
             Item_GetName(itemDefId, itemName);
             format(msg, sizeof(msg),
-                "[Enterprise]: Deposited %s (Quantity: %d) into the enterprise warehouse.",
+                "[Підприємство]: Покладено на склад підприємства: %s (кількість: %d).",
                 itemName, movedAmount);
             SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
 
@@ -2028,30 +2028,30 @@ static stock Internal_ExecuteTransferEnterprise(playerid, enterprise_id, target_
 {
     if (!Enterprise_IsValid(enterprise_id) || !Enterprise_IsOwnedByPlayer(playerid, enterprise_id))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Enterprise]: You do not have owner authority over this enterprise.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Підприємство]: Ви не маєте прав власника цього підприємства.");
         return 0;
     }
     if (target_playerid < 0 || target_playerid >= MAX_PLAYERS ||
         !IsPlayerConnected(target_playerid) || !Character_IsLoaded(target_playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Enterprise]: Target player is not online or has not loaded a character.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Підприємство]: Гравець не в мережі або ще не завантажив персонажа.");
         return 0;
     }
     if (target_playerid == playerid)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Enterprise]: You already own this enterprise.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Підприємство]: Ви вже є власником цього підприємства.");
         return 0;
     }
     if (Utils_GetDistanceBetweenPlayers(playerid, target_playerid) > 8.0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Enterprise]: The recipient must be within 8.0m of you to sign transfer documents.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Підприємство]: Отримувач має бути в межах 8 м від вас для підписання документів.");
         return 0;
     }
 
     new const targetCharId = Character_GetId(target_playerid);
     if (!Enterprise_TransferToChar(enterprise_id, targetCharId))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Enterprise]: Failed to transfer enterprise ownership.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Підприємство]: Не вдалося передати право власності на підприємство.");
         return 0;
     }
 
@@ -2062,12 +2062,12 @@ static stock Internal_ExecuteTransferEnterprise(playerid, enterprise_id, target_
 
     new msg[192], auditDetails[192];
     format(msg, sizeof(msg),
-        "[Enterprise]: You transferred ownership of \"%s\" (#%d) to %s [ID %d].",
+        "[Підприємство]: Ви передали право власності на \"%s\" (#%d) гравцю %s [ID %d].",
         entName, Enterprise_GetDbId(enterprise_id), targetName, target_playerid);
     SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
 
     format(msg, sizeof(msg),
-        "[Enterprise]: %s [ID %d] transferred ownership of enterprise \"%s\" (#%d) to you.",
+        "[Підприємство]: %s [ID %d] передав вам право власності на підприємство \"%s\" (#%d).",
         actorName, playerid, entName, Enterprise_GetDbId(enterprise_id));
     SendClientMessage(target_playerid, COLOR_UI_SUCCESS, msg);
 
@@ -2089,7 +2089,7 @@ static stock Internal_ExecuteSellEnterpriseToState(playerid, enterprise_id)
 {
     if (!Enterprise_IsValid(enterprise_id) || !Enterprise_IsOwnedByPlayer(playerid, enterprise_id))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Enterprise]: You do not have owner authority over this enterprise.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Підприємство]: Ви не маєте прав власника цього підприємства.");
         return 0;
     }
 
@@ -2108,7 +2108,7 @@ static stock Internal_ExecuteSellEnterpriseToState(playerid, enterprise_id)
 
     if (!Enterprise_ReleaseToAuction(enterprise_id, baseAuctionPrice))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Enterprise]: Failed to liquidate enterprise.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Підприємство]: Не вдалося ліквідувати підприємство.");
         return 0;
     }
 
@@ -2123,7 +2123,7 @@ static stock Internal_ExecuteSellEnterpriseToState(playerid, enterprise_id)
     new entName[64], msg[224], auditDetails[192];
     Enterprise_GetName(enterprise_id, entName, sizeof(entName));
     format(msg, sizeof(msg),
-        "[Enterprise]: Sold \"%s\" (#%d) back to the State Auction Fund. Liquidation payout received: $%d USD (including $%d reserve).",
+        "[Підприємство]: Продано \"%s\" (#%d) до держфонду аукціонів. Виплата: $%d USD (включно з $%d резерву).",
         entName, Enterprise_GetDbId(enterprise_id), stateLiquidationPayout, reserveUsd);
     SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
 
@@ -2151,7 +2151,7 @@ static stock Internal_FinishOrderCreation(playerid, targetAmount)
         price <= 0 || targetAmount <= 0 ||
         !Enterprise_IsOwnedByPlayer(playerid, enterpriseId))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Enterprise]: Incorrect order parameters or no owner rights.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Підприємство]: Некоректні параметри ордера або немає прав власника.");
         return 0;
     }
 
@@ -2255,12 +2255,12 @@ CMD:enterprise(playerid, params[])
 {
     if (!Character_IsLoaded(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Enterprise]: Your character has not yet been loaded.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Підприємство]: Вашого персонажа ще не завантажено.");
         return 1;
     }
     if (!Character_IsAlive(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Business]: A dead character cannot run a business.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Підприємство]: Мертвий персонаж не може керувати бізнесом.");
         return 1;
     }
 
@@ -2275,7 +2275,7 @@ CMD:enterprise(playerid, params[])
     if (enterpriseId == INVALID_ENTERPRISE_ID)
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Enterprise]: Approach the enterprise building (within 25m) to open the control panel.");
+            "[Підприємство]: Підійдіть до будівлі підприємства (в межах 25 м), щоб відкрити панель керування.");
         return 1;
     }
 
@@ -2327,7 +2327,7 @@ CMD:enterprise(playerid, params[])
 
     if (!Enterprise_IsOwnedByPlayer(playerid, enterpriseId))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Enterprise]: You are not the owner or authorized manager of this enterprise.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Підприємство]: Ви не є власником або уповноваженим керуючим цього підприємства.");
         return 1;
     }
 
@@ -2345,10 +2345,10 @@ CMD:enterprise(playerid, params[])
             playerid,
             DIALOG_ECONOMY_INPUT_AMOUNT,
             DIALOG_STYLE_INPUT,
-            "Deposit Working Capital ($ USD)",
-            "Enter the amount in USD to deposit into enterprise reserve:",
-            "Confirm",
-            "Cancel");
+            "Поповнення обігового капіталу ($ USD)",
+            "Введіть суму в USD для поповнення резерву підприємства:",
+            "Підтвердити",
+            "Скасувати");
         return 1;
     }
     if (!strcmp(subCmd, "withdraw", true))
@@ -2365,10 +2365,10 @@ CMD:enterprise(playerid, params[])
             playerid,
             DIALOG_ECONOMY_INPUT_AMOUNT,
             DIALOG_STYLE_INPUT,
-            "Withdraw Working Capital ($ USD)",
-            "Enter the amount in USD to withdraw from enterprise reserve:",
-            "Confirm",
-            "Cancel");
+            "Зняття обігового капіталу ($ USD)",
+            "Введіть суму в USD для зняття з резерву підприємства:",
+            "Підтвердити",
+            "Скасувати");
         return 1;
     }
     if (!strcmp(subCmd, "wage", true) || !strcmp(subCmd, "salary", true))
@@ -2385,10 +2385,10 @@ CMD:enterprise(playerid, params[])
             playerid,
             DIALOG_ECONOMY_INPUT_AMOUNT,
             DIALOG_STYLE_INPUT,
-            "Worker Wage per 1 kg ($ USD)",
-            "Enter the worker wage in USD per 1 kg of extracted resources (1..1000):",
-            "Confirm",
-            "Cancel");
+            "Оплата праці за 1 кг ($ USD)",
+            "Введіть оплату в USD за 1 кг видобутої сировини (1..1000):",
+            "Підтвердити",
+            "Скасувати");
         return 1;
     }
     if (!strcmp(subCmd, "orders", true))
@@ -2414,7 +2414,7 @@ CMD:enterprise(playerid, params[])
                 Internal_CreateOrUpdateOrder(playerid, enterpriseId, oType, itemDefId, price, target);
                 return 1;
             }
-            SendClientMessage(playerid, COLOR_UI_INFO, "Usage: /biz [buyorder|sellorder] [item_id] [unit_price_usd] [target_qty]");
+            SendClientMessage(playerid, COLOR_UI_INFO, "Використання: /biz [buyorder|sellorder] [id_товару] [ціна_USD] [кількість]");
             return 1;
         }
         Internal_ShowItemSelection(playerid, enterpriseId, oAct);
@@ -2454,11 +2454,11 @@ CMD:enterprise(playerid, params[])
                     auditDetails);
                 Iter_Remove(MarketOrderIter, orderSlot);
                 Internal_ResetMarketOrder(orderSlot);
-                SendClientMessage(playerid, COLOR_UI_SUCCESS, "[Enterprise]: Market order canceled and deleted.");
+                SendClientMessage(playerid, COLOR_UI_SUCCESS, "[Підприємство]: Ринковий ордер скасовано та видалено.");
                 return 1;
             }
         }
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Enterprise]: Order with that ID was not found for this enterprise.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Підприємство]: Ордер із таким ID не знайдено для цього підприємства.");
         return 1;
     }
     if (!strcmp(subCmd, "transfer", true))
@@ -2473,10 +2473,10 @@ CMD:enterprise(playerid, params[])
             playerid,
             DIALOG_ECONOMY_TRANSFER_INPUT,
             DIALOG_STYLE_INPUT,
-            "Transfer Enterprise Ownership",
-            "Enter the Server Player ID of the character standing near you (within 8.0m) to transfer ownership:",
-            "Transfer",
-            "Cancel");
+            "Передача права власності",
+            "Введіть ID гравця, який стоїть поруч (у межах 8 м), для передачі підприємства:",
+            "Передати",
+            "Скасувати");
         return 1;
     }
     if (!strcmp(subCmd, "sell", true))
@@ -2487,16 +2487,16 @@ CMD:enterprise(playerid, params[])
         new const payout = (basePrice / 2) + reserveUsd;
         new body[320];
         format(body, sizeof(body),
-            "Are you sure you want to liquidate and sell this enterprise back to the State Auction Fund?\n\nBase Auction Value: $%d USD\n50%% Liquidation Value: $%d USD\nCurrent Working Reserve: $%d USD\nTotal Payout to You: $%d USD",
+            "Ви впевнені, що хочете ліквідувати та продати підприємство державі?\n\nБазова вартість: $%d USD\n50%% ліквідаційної вартості: $%d USD\nПоточний обіговий резерв: $%d USD\nЗагальна виплата вам: $%d USD",
             basePrice, (basePrice / 2), reserveUsd, payout);
         ShowPlayerDialog(
             playerid,
             DIALOG_ECONOMY_SELL_CONFIRM,
             DIALOG_STYLE_MSGBOX,
-            "Sell Enterprise to State Auction",
+            "Продаж підприємства державі",
             body,
-            "Liquidate",
-            "Cancel");
+            "Ліквідувати",
+            "Скасувати");
         return 1;
     }
 
@@ -2511,12 +2511,12 @@ CMD:market(playerid, params[])
 
     if (!Character_IsLoaded(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Trading Room]: Your character has not yet been loaded.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Торговий зал]: Вашого персонажа ще не завантажено.");
         return 1;
     }
     if (!Character_IsAlive(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Trading Hall]: A dead character cannot trade.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Торговий зал]: Мертвий персонаж не може торгувати.");
         return 1;
     }
 
@@ -2524,7 +2524,7 @@ CMD:market(playerid, params[])
     if (enterpriseId == INVALID_ENTERPRISE_ID)
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Shopping Hall]: Move close to the warehouse of a store or business.");
+            "[Торговий зал]: Підійдіть ближче до складу магазину або підприємства.");
         return 1;
     }
 
@@ -2538,12 +2538,12 @@ CMD:auction(playerid, params[])
 
     if (!Character_IsLoaded(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Auction]: Your character has not yet been uploaded.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Аукціон]: Вашого персонажа ще не завантажено.");
         return 1;
     }
     if (!Character_IsAlive(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Auction]: A dead character cannot participate in the auction.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Аукціон]: Мертвий персонаж не може брати участь в аукціоні.");
         return 1;
     }
 
@@ -2551,27 +2551,27 @@ CMD:auction(playerid, params[])
     if (enterpriseId == INVALID_ENTERPRISE_ID)
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Auction]: Approach a business that is up for sale.");
+            "[Аукціон]: Підійдіть до підприємства, виставленого на продаж.");
         return 1;
     }
 
     if (Enterprise_GetOwnership(enterpriseId) != ENTERPRISE_OWN_UNOWNED)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Auction]: This business already has an owner.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Аукціон]: Це підприємство вже має власника.");
         return 1;
     }
 
     new const price = Enterprise_GetAuctionPrice(enterpriseId);
     if (price <= 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Auction]: This business is not up for auction.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Аукціон]: Це підприємство не виставлено на аукціон.");
         return 1;
     }
 
     new enterpriseName[64], body[512];
     Enterprise_GetName(enterpriseId, enterpriseName);
     format(body, sizeof(body),
-        "Enterprise: %s\nBuyout price: $%d\nYour cash: $%d\n\nConfirm your purchase. The funds will go to the state treasury.",
+        "Підприємство: %s\nЦіна викупу: $%d\nВаша готівка: $%d\n\nПідтвердьте купівлю. Кошти надійдуть до державної скарбниці.",
         enterpriseName,
         price,
         Character_GetPhysicalCashUsd(playerid));
@@ -2581,10 +2581,10 @@ CMD:auction(playerid, params[])
         playerid,
         DIALOG_ECONOMY_AUCTION,
         DIALOG_STYLE_MSGBOX,
-        "Auction of enterprises",
+        "Аукціон підприємств",
         body,
-        "Redeem",
-        "Cancel");
+        "Викупити",
+        "Скасувати");
     return 1;
 }
 
@@ -2822,14 +2822,14 @@ static stock Internal_StockInitialEnterpriseGoods(playerid, enterprise_slot)
     if (type != ENTERPRISE_RETAIL_SHOP && type != ENTERPRISE_GAS_STATION)
     {
         SendClientMessage(playerid, COLOR_UI_WARNING,
-            "[Enterprise Constructor]: Initial retail/fuel goods stocking applies to RETAIL_SHOP and GAS_STATION.");
+            "[Конструктор підприємств]: Стартова закупівля товарів доступна лише для RETAIL_SHOP та GAS_STATION.");
         return 0;
     }
 
     new const warehouseSlot = Enterprise_GetWarehouseSlot(enterprise_slot);
     if (!Storage_IsValidSlot(warehouseSlot))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Enterprise Constructor]: Warehouse storage slot is not available.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Конструктор підприємств]: Слот складу недоступний.");
         return 0;
     }
 
@@ -2841,7 +2841,7 @@ static stock Internal_StockInitialEnterpriseGoods(playerid, enterprise_slot)
         {
             new msg[192];
             format(msg, sizeof(msg),
-                "[Enterprise Constructor]: Non-state enterprise requires at least $%d in reserve_usd to fund initial wholesale stock.",
+                "[Конструктор підприємств]: Для недержавного підприємства потрібно щонайменше $%d у резерві на стартову закупівлю.",
                 wholesaleCost);
             SendClientMessage(playerid, COLOR_UI_ERROR, msg);
             return 0;
@@ -2892,7 +2892,7 @@ static stock Internal_StockInitialEnterpriseGoods(playerid, enterprise_slot)
     Admin_AuditEnterpriseAction(playerid, entDbId, "ADMIN_ENT_STOCK", wholesaleCost, details);
 
     SendClientMessage(playerid, COLOR_UI_SUCCESS,
-        "[Enterprise Constructor]: Stocked warehouse with initial retail/fuel goods and configured shelf sell orders.");
+        "[Конструктор підприємств]: Склад заповнено стартовими товарами та налаштовано ордери продажу.");
     return 1;
 }
 
@@ -2937,12 +2937,12 @@ static stock Internal_ShowEntBuilderDialog(playerid)
     {
         case ENTERPRISE_OWN_STATE:
         {
-            format(ownerSummary, sizeof(ownerSummary), "STATE (Gov Org #%d)",
+            format(ownerSummary, sizeof(ownerSummary), "ДЕРЖАВНЕ (Орг #%d)",
                 (sAdminEntEditor[playerid][E_AEE_OWNER_ORG_ID] > 0) ? sAdminEntEditor[playerid][E_AEE_OWNER_ORG_ID] : 1);
         }
         case ENTERPRISE_OWN_PRIVATE:
         {
-            format(ownerSummary, sizeof(ownerSummary), "PRIVATE (Char #%d)",
+            format(ownerSummary, sizeof(ownerSummary), "ПРИВАТНЕ (Перс #%d)",
                 sAdminEntEditor[playerid][E_AEE_OWNER_CHAR_ID]);
         }
         case ENTERPRISE_OWN_ORG_OWNED:
@@ -2950,13 +2950,13 @@ static stock Internal_ShowEntBuilderDialog(playerid)
             new orgName[40];
             Organizations_CopyName(sAdminEntEditor[playerid][E_AEE_OWNER_ORG_ID], orgName, sizeof(orgName));
             if (orgName[0] != EOS)
-                format(ownerSummary, sizeof(ownerSummary), "ORG_OWNED (%s #%d)", orgName, sAdminEntEditor[playerid][E_AEE_OWNER_ORG_ID]);
+                format(ownerSummary, sizeof(ownerSummary), "ОРГАНІЗАЦІЯ (%s #%d)", orgName, sAdminEntEditor[playerid][E_AEE_OWNER_ORG_ID]);
             else
-                format(ownerSummary, sizeof(ownerSummary), "ORG_OWNED (Org #%d)", sAdminEntEditor[playerid][E_AEE_OWNER_ORG_ID]);
+                format(ownerSummary, sizeof(ownerSummary), "ОРГАНІЗАЦІЯ (Орг #%d)", sAdminEntEditor[playerid][E_AEE_OWNER_ORG_ID]);
         }
         default:
         {
-            format(ownerSummary, sizeof(ownerSummary), "UNOWNED (Public Auction)");
+            format(ownerSummary, sizeof(ownerSummary), "ВІЛЬНЕ (Держ. аукціон)");
         }
     }
 
@@ -2967,28 +2967,28 @@ static stock Internal_ShowEntBuilderDialog(playerid)
     }
     else
     {
-        format(itemTitle, sizeof(itemTitle), "None");
+        format(itemTitle, sizeof(itemTitle), "Немає");
     }
 
     new financeVal[64], wageVal[32], whVal[64], yieldVal[96], durVal[48], cdVal[48], wpVal[48], posVal[64];
-    format(financeVal, sizeof(financeVal), "Reserve: $%d | Auction: $%d",
+    format(financeVal, sizeof(financeVal), "Резерв: $%d | Аукціон: $%d",
         sAdminEntEditor[playerid][E_AEE_RESERVE_USD],
         sAdminEntEditor[playerid][E_AEE_AUCTION_PRICE_USD]);
-    format(wageVal, sizeof(wageVal), "$%d / kg", sAdminEntEditor[playerid][E_AEE_WAGE_PER_KG_USD]);
-    format(whVal, sizeof(whVal), "%d kg / %d L",
+    format(wageVal, sizeof(wageVal), "$%d / кг", sAdminEntEditor[playerid][E_AEE_WAGE_PER_KG_USD]);
+    format(whVal, sizeof(whVal), "%d кг / %d л",
         sAdminEntEditor[playerid][E_AEE_MAX_WEIGHT_G] / 1000,
         sAdminEntEditor[playerid][E_AEE_MAX_VOLUME_ML] / 1000);
     format(yieldVal, sizeof(yieldVal), "%s (#%d) [%d..%d]",
         itemTitle, yieldDef,
         sAdminEntEditor[playerid][E_AEE_YIELD_MIN_G],
         sAdminEntEditor[playerid][E_AEE_YIELD_MAX_G]);
-    format(durVal, sizeof(durVal), "%d sec", sAdminEntEditor[playerid][E_AEE_WORK_DURATION_SEC]);
-    format(cdVal, sizeof(cdVal), "%d sec", sAdminEntEditor[playerid][E_AEE_NODE_COOLDOWN_SEC]);
+    format(durVal, sizeof(durVal), "%d сек", sAdminEntEditor[playerid][E_AEE_WORK_DURATION_SEC]);
+    format(cdVal, sizeof(cdVal), "%d сек", sAdminEntEditor[playerid][E_AEE_NODE_COOLDOWN_SEC]);
 
     new const wpCount = sAdminEntEditor[playerid][E_AEE_EDIT_MODE]
         ? WorkPoint_CountForEnterprise(sAdminEntEditor[playerid][E_AEE_ENT_DB_ID])
         : 0;
-    format(wpVal, sizeof(wpVal), "%d Active Node(s)", wpCount);
+    format(wpVal, sizeof(wpVal), "%d акт. вузлів", wpCount);
     format(posVal, sizeof(posVal), "(%.1f, %.1f, %.1f)",
         sAdminEntEditor[playerid][E_AEE_POS_X],
         sAdminEntEditor[playerid][E_AEE_POS_Y],
@@ -2996,127 +2996,127 @@ static stock Internal_ShowEntBuilderDialog(playerid)
 
     static body[3072];
     body[0] = EOS;
-    strcat(body, "Parameter\tCurrent Value\tNotes / Action\n", sizeof(body));
+    strcat(body, "Параметр\tПоточне значення\tПримітка / Дія\n", sizeof(body));
 
     Internal_AddEntInspectorRow(
         playerid, body, sizeof(body), ENT_ROW_COMMIT,
-        "{66CC66}[>>] CREATE / SAVE ENTERPRISE",
-        sAdminEntEditor[playerid][E_AEE_EDIT_MODE] ? ("{66CC66}Save Changes & Close") : ("{66CC66}Spawn Enterprise & Warehouse"),
-        "Commit to World & sarpEngine");
+        "{66CC66}[>>] СТВОРИТИ / ЗБЕРЕГТИ",
+        sAdminEntEditor[playerid][E_AEE_EDIT_MODE] ? ("{66CC66}Зберегти зміни та закрити") : ("{66CC66}Створити підприємство і склад"),
+        "Зберегти у світ та БД");
 
     Internal_AddEntInspectorRow(
         playerid, body, sizeof(body), ENT_ROW_NAME,
-        "Enterprise Name",
+        "Назва підприємства",
         sAdminEntEditor[playerid][E_AEE_NAME],
-        "Click to set custom name");
+        "Натисніть, щоб змінити назву");
 
     Internal_AddEntInspectorRow(
         playerid, body, sizeof(body), ENT_ROW_TYPE,
-        "Enterprise Type",
+        "Тип підприємства",
         typeTitle,
         "MINE_ORE, OIL_RIG, SAWMILL, FARM, ...");
 
     Internal_AddEntInspectorRow(
         playerid, body, sizeof(body), ENT_ROW_OWNERSHIP,
-        "Ownership Mode",
+        "Форма власності",
         ownerSummary,
         "STATE, UNOWNED, PRIVATE, ORG_OWNED");
 
     Internal_AddEntInspectorRow(
         playerid, body, sizeof(body), ENT_ROW_FINANCE,
-        "Initial Reserve & Auction ($ USD)",
+        "Стартовий резерв та аукціон ($ USD)",
         financeVal,
-        "Working capital & auction price");
+        "Обіговий капітал та ціна аукціону");
 
     Internal_AddEntInspectorRow(
         playerid, body, sizeof(body), ENT_ROW_WAGE,
-        "Wage per kg ($ USD)",
+        "Оплата за 1 кг ($ USD)",
         wageVal,
-        "Paid strictly from reserve_usd");
+        "Виплата виключно з резерву");
 
     Internal_AddEntInspectorRow(
         playerid, body, sizeof(body), ENT_ROW_WAREHOUSE,
-        "Warehouse Max Weight / Volume",
+        "Макс. вага / об'єм складу",
         whVal,
-        "ENTERPRISE_WAREHOUSE capacity");
+        "Місткість складу підприємства");
 
     Internal_AddEntInspectorRow(
         playerid, body, sizeof(body), ENT_ROW_WORK_MODE,
-        "Work Mode",
+        "Режим роботи",
         workModeTitle,
         "NONE / INVENTORY / CARRY_PROP");
 
     Internal_AddEntInspectorRow(
         playerid, body, sizeof(body), ENT_ROW_VISUAL_PRESET,
-        "Visual Marker & Animation Preset",
+        "Маркер та пресет анімації",
         presetTitle,
-        "3D pickup, carry prop & GTA SA anim");
+        "3D пікап, об'єкт та анімація");
 
     Internal_AddEntInspectorRow(
         playerid, body, sizeof(body), ENT_ROW_YIELD,
-        "Output Item & Yield Range",
+        "Продукція та видобуток",
         yieldVal,
-        "Item ID (1..114) & min..max units");
+        "ID товару (1..114) та мін..макс од.");
 
     Internal_AddEntInspectorRow(
         playerid, body, sizeof(body), ENT_ROW_DURATION,
-        "Harvest Duration (sec)",
+        "Тривалість роботи (сек)",
         durVal,
-        "Work animation time (2..30 sec)");
+        "Час анімації (2..30 сек)");
 
     Internal_AddEntInspectorRow(
         playerid, body, sizeof(body), ENT_ROW_NODE_COOLDOWN,
-        "Set Work Node Cooldown (sec)",
+        "Кулдаун робочого вузла (сек)",
         cdVal,
-        "Per-node replenish timer (5..600 sec)");
+        "Відновлення вузла (5..600 сек)");
 
     Internal_AddEntInspectorRow(
         playerid, body, sizeof(body), ENT_ROW_REQUIRE_TOOL,
-        "Require Tool",
-        sAdminEntEditor[playerid][E_AEE_REQUIRE_TOOL] ? ("{FFC800}Yes (Pickaxe/Chainsaw/etc.)") : ("{66CC66}No (Bare Hands)"),
-        "Click to toggle Yes / No");
+        "Потрібен інструмент",
+        sAdminEntEditor[playerid][E_AEE_REQUIRE_TOOL] ? ("{FFC800}Так (Кайло/Бензопила тощо)") : ("{66CC66}Ні (Голими руками)"),
+        "Натисніть, щоб перемкнути");
 
     Internal_AddEntInspectorRow(
         playerid, body, sizeof(body), ENT_ROW_WORKPOINTS,
-        "{FFC800}[+] Place / Manage Work Checkpoints",
+        "{FFC800}[+] Робочі точки (чекпоїнти)",
         wpVal,
-        "Interactive [Y] / /addworkpoint mode");
+        "Режим [Y] або /addworkpoint");
 
     Internal_AddEntInspectorRow(
         playerid, body, sizeof(body), ENT_ROW_STOCK_GOODS,
-        "{81D4FA}[+] Stock Initial Retail/Fuel Goods",
+        "{81D4FA}[+] Заповнити стартовий склад",
         sAdminEntEditor[playerid][E_AEE_EDIT_MODE]
-            ? ("Click to Seed Now")
-            : (sAdminEntEditor[playerid][E_AEE_STOCK_INITIAL] ? ("{66CC66}Enabled on Create") : ("Disabled")),
-        "For RETAIL_SHOP / GAS_STATION");
+            ? ("Натисніть, щоб заповнити")
+            : (sAdminEntEditor[playerid][E_AEE_STOCK_INITIAL] ? ("{66CC66}Увімкнено при створенні") : ("Вимкнено")),
+        "Для RETAIL_SHOP / GAS_STATION");
 
     if (sAdminEntEditor[playerid][E_AEE_EDIT_MODE])
     {
         Internal_AddEntInspectorRow(
             playerid, body, sizeof(body), ENT_ROW_RELOCATE_POS,
-            "{AED581}[+] Relocate Warehouse Point Here",
+            "{AED581}[+] Перенести точку складу сюди",
             posVal,
-            "Move main delivery point to you");
+            "Перемістити головну точку до вас");
 
         Internal_AddEntInspectorRow(
             playerid, body, sizeof(body), ENT_ROW_DELETE_ENT,
-            "{FF6666}[X] Delete Enterprise (/delent)",
-            "Permanent Removal",
-            "Cascades work nodes & warehouse");
+            "{FF6666}[X] Видалити підприємство (/delent)",
+            "Безповоротне видалення",
+            "Видаляє вузли та склад");
     }
 
     new caption[144];
     if (sAdminEntEditor[playerid][E_AEE_EDIT_MODE])
     {
         format(caption, sizeof(caption),
-            "{FFC800}Enterprise Inspector {FFFFFF}| Editing #%d: %s",
+            "{FFC800}Інспектор підприємства {FFFFFF}| Редагування #%d: %s",
             sAdminEntEditor[playerid][E_AEE_ENT_DB_ID],
             sAdminEntEditor[playerid][E_AEE_NAME]);
     }
     else
     {
         format(caption, sizeof(caption),
-            "{FFC800}Enterprise & Work Constructor {FFFFFF}| New Enterprise (/createent)");
+            "{FFC800}Конструктор підприємств {FFFFFF}| Нове підприємство (/createent)");
     }
 
     ShowPlayerDialog(
@@ -3125,8 +3125,8 @@ static stock Internal_ShowEntBuilderDialog(playerid)
         DIALOG_STYLE_TABLIST_HEADERS,
         caption,
         body,
-        "Select",
-        "Close");
+        "Обрати",
+        "Закрити");
     return 1;
 }
 
@@ -3144,7 +3144,7 @@ static stock Internal_FinalizeCreateEnterprise(playerid, bool:closeAfter = true)
         if (closeAfter)
         {
             SendClientMessage(playerid, COLOR_UI_SUCCESS,
-                "[Enterprise Constructor]: Enterprise parameters and work zone settings saved.");
+                "[Конструктор підприємств]: Параметри підприємства та робочої зони збережено.");
             Internal_ResetAdminEntEditor(playerid);
         }
         return existingSlot;
@@ -3175,7 +3175,7 @@ static stock Internal_FinalizeCreateEnterprise(playerid, bool:closeAfter = true)
     if (slotId == INVALID_ENTERPRISE_ID)
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Enterprise Constructor]: Failed to create enterprise (MAX_ENTERPRISES or storage pool full).");
+            "[Конструктор підприємств]: Не вдалося створити підприємство (ліміт MAX_ENTERPRISES або сховищ).");
         return INVALID_ENTERPRISE_ID;
     }
 
@@ -3192,7 +3192,7 @@ static stock Internal_FinalizeCreateEnterprise(playerid, bool:closeAfter = true)
     new typeTitle[32], msg[256], details[160];
     Enterprise_GetTypeTitleRu(sAdminEntEditor[playerid][E_AEE_TYPE], typeTitle, sizeof(typeTitle));
     format(msg, sizeof(msg),
-        "[Enterprise Constructor]: Created %s #%d \"%s\" (Warehouse #%d | Reserve: $%d | Wage: $%d/kg).",
+        "[Конструктор підприємств]: Створено %s #%d \"%s\" (Склад #%d | Резерв: $%d | Оплата: $%d/кг).",
         typeTitle,
         entDbId,
         sAdminEntEditor[playerid][E_AEE_NAME],
@@ -3232,26 +3232,26 @@ static stock Internal_ShowWorkPointsManager(playerid)
 
     static body[3072];
     body[0] = EOS;
-    strcat(body, "Action / Node\tCoordinates / Status\tCooldown / Hint\n", sizeof(body));
+    strcat(body, "Дія / Вузол\tКоординати / Статус\tКулдаун / Підказка\n", sizeof(body));
 
     sAdminEntWpMap[playerid][sAdminEntWpCount[playerid]++] = ENT_WP_ROW_INTERACTIVE_MODE;
-    strcat(body, "{66CC66}[+] Enter Interactive Placement Mode\t{FFFFFF}Run around & press [Y] (/act)\t{66CC66}Or type /addworkpoint\n", sizeof(body));
+    strcat(body, "{66CC66}[+] Інтерактивний режим розміщення\t{FFFFFF}Біжіть та тисніть [Y] (/act)\t{66CC66}Або /addworkpoint\n", sizeof(body));
 
     sAdminEntWpMap[playerid][sAdminEntWpCount[playerid]++] = ENT_WP_ROW_ADD_HERE;
-    strcat(body, "{81D4FA}[+] Place Work Node at Current Position\t{FFFFFF}Add 1 node right here\t{81D4FA}Instant spawn\n", sizeof(body));
+    strcat(body, "{81D4FA}[+] Поставити вузол тут\t{FFFFFF}Додати 1 вузол на поточній позиції\t{81D4FA}Миттєво\n", sizeof(body));
 
     sAdminEntWpMap[playerid][sAdminEntWpCount[playerid]++] = ENT_WP_ROW_DEL_NEAREST;
-    strcat(body, "{FFB74D}[-] Delete Nearest Work Node\t{FFFFFF}Within 5.0m (/delworkpoint)\t{FFB74D}Removes closest node\n", sizeof(body));
+    strcat(body, "{FFB74D}[-] Видалити найближчий вузол\t{FFFFFF}У межах 5 м (/delworkpoint)\t{FFB74D}Видаляє найближчий\n", sizeof(body));
 
     sAdminEntWpMap[playerid][sAdminEntWpCount[playerid]++] = ENT_WP_ROW_SET_COOLDOWN;
     new cdLine[192];
     format(cdLine, sizeof(cdLine),
-        "{81D4FA}[~] Set Work Node Cooldown (sec)\t{FFFFFF}Current: %d sec\t{81D4FA}Applies to all nodes (5..600s)\n",
+        "{81D4FA}[~] Задати кулдаун вузлів (сек)\t{FFFFFF}Поточний: %d сек\t{81D4FA}Для всіх вузлів (5..600с)\n",
         sAdminEntEditor[playerid][E_AEE_NODE_COOLDOWN_SEC]);
     strcat(body, cdLine, sizeof(body));
 
     sAdminEntWpMap[playerid][sAdminEntWpCount[playerid]++] = ENT_WP_ROW_CLEAR_ALL;
-    strcat(body, "{FF6666}[-] Clear All Work Nodes\t{FFFFFF}Delete all nodes for this site\t{FF6666}Reset work zone\n", sizeof(body));
+    strcat(body, "{FF6666}[-] Очистити всі вузли\t{FFFFFF}Видалити всі вузли цього об'єкта\t{FF6666}Скинути зону\n", sizeof(body));
 
     new orderIdx = 0;
     while (sAdminEntWpCount[playerid] < MAX_ECONOMY_DIALOG_ROWS)
@@ -3270,7 +3270,7 @@ static stock Internal_ShowWorkPointsManager(playerid)
 
         new line[192];
         format(line, sizeof(line),
-            "Node #%d (DB #%d)\t(%.1f, %.1f, %.1f)\t%d sec [Click to Delete]\n",
+            "Вузол #%d (DB #%d)\t(%.1f, %.1f, %.1f)\t%d сек [Клік - видалити]\n",
             nodeIdx, wpDbId, wx, wy, wz, cdSec);
         strcat(body, line, sizeof(body));
         sAdminEntWpMap[playerid][sAdminEntWpCount[playerid]++] = wpSlot;
@@ -3278,7 +3278,7 @@ static stock Internal_ShowWorkPointsManager(playerid)
 
     new title[144];
     format(title, sizeof(title),
-        "{FFC800}Work Zone Nodes {FFFFFF}| Enterprise #%d: %s (%d nodes)",
+        "{FFC800}Робочі вузли {FFFFFF}| Підприємство #%d: %s (%d вузлів)",
         entDbId, sAdminEntEditor[playerid][E_AEE_NAME], orderIdx);
 
     ShowPlayerDialog(
@@ -3287,8 +3287,8 @@ static stock Internal_ShowWorkPointsManager(playerid)
         DIALOG_STYLE_TABLIST_HEADERS,
         title,
         body,
-        "Select",
-        "Back");
+        "Обрати",
+        "Назад");
     return 1;
 }
 
@@ -3321,7 +3321,7 @@ static stock bool:Internal_DeleteEnterpriseBySlot(playerid, enterprise_slot)
 {
     if (!Enterprise_IsValid(enterprise_slot))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Enterprise Constructor]: Enterprise not found.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Конструктор підприємств]: Підприємство не знайдено.");
         return false;
     }
 
@@ -3340,7 +3340,7 @@ static stock bool:Internal_DeleteEnterpriseBySlot(playerid, enterprise_slot)
 
     new msg[192], details[160];
     format(msg, sizeof(msg),
-        "[Enterprise Constructor]: Deleted Enterprise #%d (\"%s\"), its warehouse, and all work checkpoints.",
+        "[Конструктор підприємств]: Видалено підприємство #%d (\"%s\"), його склад та всі робочі вузли.",
         entDbId, entName);
     SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
 
@@ -3388,7 +3388,7 @@ stock Economy_PlaceWorkNodeAtPlayer(playerid)
     if (entDbId <= 0 || Enterprise_FindByDbId(entDbId) == INVALID_ENTERPRISE_ID)
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Work Zone Editor]: Open /editent [ent_id] first or stand within 100m of an enterprise.");
+            "[Редактор робочої зони]: Спершу відкрийте /editent [id] або підійдіть у межах 100 м до підприємства.");
         return 0;
     }
 
@@ -3415,7 +3415,7 @@ stock Economy_PlaceWorkNodeAtPlayer(playerid)
     if (wpSlot == INVALID_WORK_POINT_SLOT)
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Work Zone Editor]: Failed to add work node (MAX_ENTERPRISE_WORK_POINTS reached).");
+            "[Редактор робочої зони]: Не вдалося додати вузол (досягнуто ліміту MAX_ENTERPRISE_WORK_POINTS).");
         return 0;
     }
 
@@ -3425,10 +3425,10 @@ stock Economy_PlaceWorkNodeAtPlayer(playerid)
     new entName[64], msg[224], details[160];
     Enterprise_GetNameByDbId(entDbId, entName, sizeof(entName));
     format(msg, sizeof(msg),
-        "[Work Zone Editor]: Placed Node #%d (DB #%d) for \"%s\" (#%d) at (%.2f, %.2f, %.2f). Press [Y] for next or /enteditdone.",
+        "[Редактор робочої зони]: Поставлено вузол #%d (DB #%d) для \"%s\" (#%d) у (%.2f, %.2f, %.2f). [Y] - далі, /enteditdone - готово.",
         nodeIdx, wpDbId, entName, entDbId, px, py, pz);
     SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
-    GameTextForPlayer(playerid, "~g~+ WORK NODE PLACED", 1800, 3);
+    GameTextForPlayer(playerid, "~g~+ РОБОЧИЙ ВУЗОЛ ДОДАНО", 1800, 3);
 
     format(details, sizeof(details), "Added work point #%d (node #%d) for enterprise #%d",
         wpDbId, nodeIdx, entDbId);
@@ -3475,10 +3475,10 @@ stock Economy_OpenAdminEditBrowser(playerid)
     sAdminEntListCount[playerid] = 0;
     static body[3584];
     body[0] = EOS;
-    strcat(body, "ID & Enterprise Name\tType & Work Mode\tWork Nodes / Reserve\n", sizeof(body));
+    strcat(body, "ID та назва підприємства\tТип та режим\tВузли / Резерв\n", sizeof(body));
 
     sAdminEntListMap[playerid][sAdminEntListCount[playerid]++] = ENT_SELECT_ROW_CREATE_NEW;
-    strcat(body, "{66CC66}[+] Create New Enterprise Here (/createent)\t{FFFFFF}Open Constructor at Current Pos\t{66CC66}New Site\n", sizeof(body));
+    strcat(body, "{66CC66}[+] Створити нове підприємство тут (/createent)\t{FFFFFF}Конструктор на поточній позиції\t{66CC66}Новий об'єкт\n", sizeof(body));
 
     new const total = Enterprise_GetCount();
     for (new idx = 0; idx < total && sAdminEntListCount[playerid] < MAX_ECONOMY_DIALOG_ROWS; idx++)
@@ -3502,7 +3502,7 @@ stock Economy_OpenAdminEditBrowser(playerid)
 
         new line[192];
         format(line, sizeof(line),
-            "#%d %s\t%s (%s)\t%d node(s) | $%d\n",
+            "#%d %s\t%s (%s)\t%d вузл. | $%d\n",
             dbId, name, typeTitle, modeStr,
             WorkPoint_CountForEnterprise(dbId),
             Enterprise_GetReserve(slot));
@@ -3514,10 +3514,10 @@ stock Economy_OpenAdminEditBrowser(playerid)
         playerid,
         DIALOG_ENT_BUILDER_SELECT_ENT,
         DIALOG_STYLE_TABLIST_HEADERS,
-        "{FFC800}Enterprise & Work Zone Constructor {FFFFFF}| Select Enterprise",
+        "{FFC800}Конструктор підприємств {FFFFFF}| Оберіть підприємство",
         body,
-        "Inspect",
-        "Close");
+        "Відкрити",
+        "Закрити");
     return 1;
 }
 
@@ -3556,7 +3556,7 @@ CMD:editent(playerid, params[])
         entSlot = Enterprise_FindByDbId(entDbId);
         if (!Enterprise_IsValid(entSlot))
         {
-            SendClientMessage(playerid, COLOR_UI_ERROR, "[Enterprise Constructor]: Enterprise with that DB ID was not found.");
+            SendClientMessage(playerid, COLOR_UI_ERROR, "[Конструктор підприємств]: Підприємство з таким DB ID не знайдено.");
             return 1;
         }
     }
@@ -3601,7 +3601,7 @@ CMD:delent(playerid, params[])
     if (!Enterprise_IsValid(entSlot))
     {
         SendClientMessage(playerid, COLOR_UI_INFO,
-            "Usage: /delent [ent_id] (or stand within 10.0m of an enterprise warehouse point).");
+            "Використання: /delent [id_підприємства] (або підійдіть у межах 10 м до точки складу).");
         return 1;
     }
 
@@ -3651,7 +3651,7 @@ CMD:delworkpoint(playerid, params[])
     if (wpSlot == INVALID_WORK_POINT_SLOT)
     {
         SendClientMessage(playerid, COLOR_UI_INFO,
-            "Usage: /delworkpoint [workpoint_db_id] (or stand within 6.0m of a work checkpoint).");
+            "Використання: /delworkpoint [id_вузла] (або підійдіть у межах 6 м до робочого вузла).");
         return 1;
     }
 
@@ -3661,7 +3661,7 @@ CMD:delworkpoint(playerid, params[])
     {
         new msg[160], details[144];
         format(msg, sizeof(msg),
-            "[Work Zone Editor]: Deleted Work Node #%d (DB #%d) from Enterprise #%d.",
+            "[Редактор робочої зони]: Видалено робочий вузол #%d (DB #%d) з підприємства #%d.",
             nodeIdx, dbId, entDbId);
         SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
 
@@ -3683,7 +3683,7 @@ CMD:enteditdone(playerid, params[])
     if (!sAdminEntEditor[playerid][E_AEE_ACTIVE])
     {
         SendClientMessage(playerid, COLOR_UI_INFO,
-            "[Work Zone Editor]: You do not have an active enterprise editor session. Use /editent or /createent.");
+            "[Редактор робочої зони]: У вас немає активної сесії редактора. Використовуйте /editent або /createent.");
         return 1;
     }
     sAdminEntEditor[playerid][E_AEE_PLACEMENT_MODE] = false;
@@ -3745,10 +3745,10 @@ static stock Internal_HandleEntBuilderDialog(playerid, dialogid, response, listi
                         playerid,
                         DIALOG_ENT_BUILDER_NAME,
                         DIALOG_STYLE_INPUT,
-                        "{FFC800}Enterprise Name",
-                        "Enter the display name for this enterprise (3..60 characters, e.g. \"Hunter Quarry\"):",
-                        "Save",
-                        "Back");
+                        "{FFC800}Назва підприємства",
+                        "Введіть відображувану назву підприємства (3..60 символів, напр. \"Кар'єр Гантер\"):",
+                        "Зберегти",
+                        "Назад");
                 }
                 case ENT_ROW_TYPE:
                 {
@@ -3756,20 +3756,20 @@ static stock Internal_HandleEntBuilderDialog(playerid, dialogid, response, listi
                         playerid,
                         DIALOG_ENT_BUILDER_TYPE,
                         DIALOG_STYLE_LIST,
-                        "{FFC800}Select Enterprise Type",
-                        "1. MINE_ORE (Iron Ore Quarry)\n" \
-                        "2. OIL_RIG (Crude Oil Field)\n" \
-                        "3. SAWMILL (Timber & Logging Camp)\n" \
-                        "4. FARM (Agricultural Grain Farm)\n" \
-                        "5. REFINERY (Fuel & Plastic Refinery)\n" \
-                        "6. METALLURGY (Steel & Metal Smelting Mill)\n" \
-                        "7. FACTORY (Industrial Assembly Plant)\n" \
-                        "8. RETAIL_SHOP (24/7 Supermarket / Store)\n" \
-                        "9. GAS_STATION (Fuel Service Station)\n" \
-                        "10. CHOP_SHOP (Underground Vehicle Dismantling)\n" \
-                        "11. WORKBENCH_CHEM (Chemical Synthesis Lab)",
-                        "Select",
-                        "Back");
+                        "{FFC800}Оберіть тип підприємства",
+                        "1. MINE_ORE (Залізорудний кар'єр)\n" \
+                        "2. OIL_RIG (Нафтова свердловина)\n" \
+                        "3. SAWMILL (Лісопилка та лісозаготівля)\n" \
+                        "4. FARM (Ферма та зернові культури)\n" \
+                        "5. REFINERY (Нафтопереробний завод)\n" \
+                        "6. METALLURGY (Металургійний комбінат)\n" \
+                        "7. FACTORY (Промисловий завод)\n" \
+                        "8. RETAIL_SHOP (Магазин 24/7 / Супермаркет)\n" \
+                        "9. GAS_STATION (Автозаправна станція)\n" \
+                        "10. CHOP_SHOP (Підпільна розбірка авто)\n" \
+                        "11. WORKBENCH_CHEM (Хімічна лабораторія)",
+                        "Обрати",
+                        "Назад");
                 }
                 case ENT_ROW_OWNERSHIP:
                 {
@@ -3777,13 +3777,13 @@ static stock Internal_HandleEntBuilderDialog(playerid, dialogid, response, listi
                         playerid,
                         DIALOG_ENT_BUILDER_OWNERSHIP,
                         DIALOG_STYLE_LIST,
-                        "{FFC800}Select Ownership Mode",
-                        "1. STATE (State Government Owned)\n" \
-                        "2. UNOWNED (Available for Public Auction)\n" \
-                        "3. PRIVATE (Owned by Character DB ID)\n" \
-                        "4. ORG_OWNED (Owned by Organization DB ID)",
-                        "Select",
-                        "Back");
+                        "{FFC800}Оберіть форму власності",
+                        "1. STATE (Державна власність)\n" \
+                        "2. UNOWNED (Доступне на державному аукціоні)\n" \
+                        "3. PRIVATE (Приватна власність за ID персонажа)\n" \
+                        "4. ORG_OWNED (Власність організації за ID)",
+                        "Обрати",
+                        "Назад");
                 }
                 case ENT_ROW_FINANCE:
                 {
@@ -3791,10 +3791,10 @@ static stock Internal_HandleEntBuilderDialog(playerid, dialogid, response, listi
                         playerid,
                         DIALOG_ENT_BUILDER_FINANCE,
                         DIALOG_STYLE_INPUT,
-                        "{FFC800}Reserve & Auction Price ($ USD)",
-                        "Enter Initial Reserve (USD) and optional Auction Price (USD) separated by a space\n(Example: 50000 250000):",
-                        "Save",
-                        "Back");
+                        "{FFC800}Резерв та ціна аукціону ($ USD)",
+                        "Введіть початковий резерв (USD) і за бажанням ціну аукціону через пробіл\n(Приклад: 50000 250000):",
+                        "Зберегти",
+                        "Назад");
                 }
                 case ENT_ROW_WAGE:
                 {
@@ -3802,10 +3802,10 @@ static stock Internal_HandleEntBuilderDialog(playerid, dialogid, response, listi
                         playerid,
                         DIALOG_ENT_BUILDER_WAGE,
                         DIALOG_STYLE_INPUT,
-                        "{FFC800}Worker Wage per kg ($ USD)",
-                        "Enter piece-rate worker wage in whole USD per 1 kg delivered (1..1000, default: 8):",
-                        "Save",
-                        "Back");
+                        "{FFC800}Оплата працівнику за 1 кг ($ USD)",
+                        "Введіть відрядну оплату в цілих USD за 1 кг зданої сировини (1..1000, за замовч.: 8):",
+                        "Зберегти",
+                        "Назад");
                 }
                 case ENT_ROW_WAREHOUSE:
                 {
@@ -3813,10 +3813,10 @@ static stock Internal_HandleEntBuilderDialog(playerid, dialogid, response, listi
                         playerid,
                         DIALOG_ENT_BUILDER_WAREHOUSE,
                         DIALOG_STYLE_INPUT,
-                        "{FFC800}Warehouse Max Weight (kg) & Volume (L)",
-                        "Enter Max Weight in kg and Max Volume in L separated by a space\n(Example: 500000 500000):",
-                        "Save",
-                        "Back");
+                        "{FFC800}Макс. вага (кг) та об'єм (л) складу",
+                        "Введіть макс. вагу в кг та макс. об'єм у л через пробіл\n(Приклад: 500000 500000):",
+                        "Зберегти",
+                        "Назад");
                 }
                 case ENT_ROW_WORK_MODE:
                 {
@@ -3824,12 +3824,12 @@ static stock Internal_HandleEntBuilderDialog(playerid, dialogid, response, listi
                         playerid,
                         DIALOG_ENT_BUILDER_WORK_MODE,
                         DIALOG_STYLE_LIST,
-                        "{FFC800}Select Worker Extraction Mode",
-                        "1. NONE (No manual harvesting nodes)\n" \
-                        "2. INVENTORY (Harvest directly into PLAYER_LAYER1 with gram weight)\n" \
-                        "3. CARRY_PROP (Attach 3D crate/sack/log to hands, block sprint/jump, deliver to checkpoint)",
-                        "Select",
-                        "Back");
+                        "{FFC800}Оберіть режим видобутку",
+                        "1. NONE (Без ручних вузлів видобутку)\n" \
+                        "2. INVENTORY (Видобуток одразу в інвентар з урахуванням ваги)\n" \
+                        "3. CARRY_PROP (Перенесення 3D-вантажу в руках без спринту/стрибків до чекпоїнта)",
+                        "Обрати",
+                        "Назад");
                 }
                 case ENT_ROW_VISUAL_PRESET:
                 {
@@ -3837,14 +3837,14 @@ static stock Internal_HandleEntBuilderDialog(playerid, dialogid, response, listi
                         playerid,
                         DIALOG_ENT_BUILDER_PRESET,
                         DIALOG_STYLE_LIST,
-                        "{FFC800}Select Visual Marker & Animation Preset",
-                        "1. Ore / Rock (Pickaxe mining animation + rock prop)\n" \
-                        "2. Timber / Log (Logging swing animation + wood log prop)\n" \
-                        "3. Hay / Crop (Farm harvesting animation + grain sack prop)\n" \
-                        "4. Oil Barrel / Canister (Rig maintenance animation + canister prop)\n" \
-                        "5. Industrial Crate / Parts (Handling animation + industrial crate prop)",
-                        "Select",
-                        "Back");
+                        "{FFC800}Оберіть маркер та пресет анімації",
+                        "1. Руда / Камінь (Анімація кайла + об'єкт каменя)\n" \
+                        "2. Ліс / Колода (Анімація рубки + об'єкт колоди)\n" \
+                        "3. Сіно / Зерно (Анімація жнив + мішок зерна)\n" \
+                        "4. Нафта / Каністра (Анімація обслуговування + каністра)\n" \
+                        "5. Промисловий ящик / Деталі (Анімація вантажу + ящик)",
+                        "Обрати",
+                        "Назад");
                 }
                 case ENT_ROW_YIELD:
                 {
@@ -3852,10 +3852,10 @@ static stock Internal_HandleEntBuilderDialog(playerid, dialogid, response, listi
                         playerid,
                         DIALOG_ENT_BUILDER_YIELD,
                         DIALOG_STYLE_INPUT,
-                        "{FFC800}Output Item ID & Yield Range (min max)",
-                        "Enter Item Definition ID (1..114, e.g. 77=Iron Ore, 76=Crude Oil, 78=Raw Log, 80=Grain)\nfollowed by min and max yield units separated by spaces (Example: 77 10 20):",
-                        "Save",
-                        "Back");
+                        "{FFC800}ID продукції та обсяг видобутку (мін макс)",
+                        "Введіть ID товару (1..114, напр. 77=Залізна руда, 76=Сира нафта, 78=Колода, 80=Зерно)\nта мін і макс кількість через пробіл (Приклад: 77 10 20):",
+                        "Зберегти",
+                        "Назад");
                 }
                 case ENT_ROW_DURATION:
                 {
@@ -3863,10 +3863,10 @@ static stock Internal_HandleEntBuilderDialog(playerid, dialogid, response, listi
                         playerid,
                         DIALOG_ENT_BUILDER_DURATION,
                         DIALOG_STYLE_INPUT,
-                        "{FFC800}Harvest Duration (2..30 sec)",
-                        "Enter the work animation duration in seconds (2..30, default: 5):",
-                        "Save",
-                        "Back");
+                        "{FFC800}Тривалість роботи (2..30 сек)",
+                        "Введіть тривалість робочої анімації в секундах (2..30, за замовч.: 5):",
+                        "Зберегти",
+                        "Назад");
                 }
                 case ENT_ROW_NODE_COOLDOWN:
                 {
@@ -3874,10 +3874,10 @@ static stock Internal_HandleEntBuilderDialog(playerid, dialogid, response, listi
                         playerid,
                         DIALOG_ENT_BUILDER_COOLDOWN,
                         DIALOG_STYLE_INPUT,
-                        "{FFC800}Set Work Node Cooldown (5..600 sec)",
-                        "Enter the per-node replenishment cooldown in seconds after each harvest (5..600, default: 30 or 60):",
-                        "Save",
-                        "Back");
+                        "{FFC800}Кулдаун робочого вузла (5..600 сек)",
+                        "Введіть час відновлення вузла в секундах після видобутку (5..600, за замовч.: 30 або 60):",
+                        "Зберегти",
+                        "Назад");
                 }
                 case ENT_ROW_REQUIRE_TOOL:
                 {
@@ -3910,7 +3910,7 @@ static stock Internal_HandleEntBuilderDialog(playerid, dialogid, response, listi
                         sAdminEntEditor[playerid][E_AEE_POS_Z]);
                     Internal_SyncEditSessionToEnterprise(playerid);
                     SendClientMessage(playerid, COLOR_UI_SUCCESS,
-                        "[Enterprise Constructor]: Relocated main warehouse/delivery point to your current position.");
+                        "[Конструктор підприємств]: Головну точку складу/здачі перенесено на вашу позицію.");
                     Internal_ShowEntBuilderDialog(playerid);
                 }
                 case ENT_ROW_DELETE_ENT:
@@ -3935,7 +3935,7 @@ static stock Internal_HandleEntBuilderDialog(playerid, dialogid, response, listi
                 new const len = strlen(inputtext);
                 if (len < 3 || len > 60)
                 {
-                    SendClientMessage(playerid, COLOR_UI_ERROR, "Enterprise name must be between 3 and 60 characters.");
+                    SendClientMessage(playerid, COLOR_UI_ERROR, "Назва підприємства має містити від 3 до 60 символів.");
                 }
                 else
                 {
@@ -3995,10 +3995,10 @@ static stock Internal_HandleEntBuilderDialog(playerid, dialogid, response, listi
                         playerid,
                         DIALOG_ENT_BUILDER_OWNER_ID,
                         DIALOG_STYLE_INPUT,
-                        "{FFC800}Assign Private Character Owner (Char DB ID)",
-                        "Enter the Character DB ID (characters.id) of the private owner:",
-                        "Assign",
-                        "Back");
+                        "{FFC800}Призначити приватного власника (Char DB ID)",
+                        "Введіть DB ID персонажа (characters.id) приватного власника:",
+                        "Призначити",
+                        "Назад");
                 }
                 case 3:
                 {
@@ -4007,10 +4007,10 @@ static stock Internal_HandleEntBuilderDialog(playerid, dialogid, response, listi
                         playerid,
                         DIALOG_ENT_BUILDER_OWNER_ID,
                         DIALOG_STYLE_INPUT,
-                        "{FFC800}Assign Organization Owner (Org DB ID)",
-                        "Enter the Organization ID (1=GOV, 2=LSPD, 16=Grove, 17=Ballas, 20=Triads, 21=Mafia, etc.):",
-                        "Assign",
-                        "Back");
+                        "{FFC800}Призначити організацію-власника (Org DB ID)",
+                        "Введіть ID організації (1=GOV, 2=LSPD, 16=Grove, 17=Ballas, 20=Triads, 21=Mafia тощо):",
+                        "Призначити",
+                        "Назад");
                 }
             }
             return Y_HOOKS_BREAK_RETURN_1;
@@ -4025,7 +4025,7 @@ static stock Internal_HandleEntBuilderDialog(playerid, dialogid, response, listi
                 {
                     if (targetId <= 0 || !Organizations_IsValidId(targetId))
                     {
-                        SendClientMessage(playerid, COLOR_UI_ERROR, "Invalid Organization ID.");
+                        SendClientMessage(playerid, COLOR_UI_ERROR, "Невірний ID організації.");
                         sAdminEntEditor[playerid][E_AEE_OWNERSHIP] = ENTERPRISE_OWN_STATE;
                         sAdminEntEditor[playerid][E_AEE_OWNER_ORG_ID] = 1;
                     }
@@ -4040,7 +4040,7 @@ static stock Internal_HandleEntBuilderDialog(playerid, dialogid, response, listi
                 {
                     if (targetId <= 0)
                     {
-                        SendClientMessage(playerid, COLOR_UI_ERROR, "Character DB ID must be a positive integer.");
+                        SendClientMessage(playerid, COLOR_UI_ERROR, "DB ID персонажа має бути додатним цілим числом.");
                         sAdminEntEditor[playerid][E_AEE_OWNERSHIP] = ENTERPRISE_OWN_STATE;
                     }
                     else
@@ -4076,7 +4076,7 @@ static stock Internal_HandleEntBuilderDialog(playerid, dialogid, response, listi
                 }
                 if (reserveUsd < 0 || reserveUsd > 500000000 || auctionUsd < 0 || auctionUsd > 500000000)
                 {
-                    SendClientMessage(playerid, COLOR_UI_ERROR, "Reserve and Auction Price must be between 0 and $500,000,000.");
+                    SendClientMessage(playerid, COLOR_UI_ERROR, "Резерв та ціна аукціону мають бути від 0 до $500,000,000.");
                 }
                 else
                 {
@@ -4096,7 +4096,7 @@ static stock Internal_HandleEntBuilderDialog(playerid, dialogid, response, listi
                 new const wage = strval(inputtext);
                 if (wage < 1 || wage > 1000)
                 {
-                    SendClientMessage(playerid, COLOR_UI_ERROR, "Wage per kg must be between $1 and $1,000.");
+                    SendClientMessage(playerid, COLOR_UI_ERROR, "Оплата за 1 кг має бути від $1 до $1,000.");
                 }
                 else
                 {
@@ -4133,7 +4133,7 @@ static stock Internal_HandleEntBuilderDialog(playerid, dialogid, response, listi
                 }
                 if (weightKg < 100 || weightKg > 2000000 || volumeL < 100 || volumeL > 2000000)
                 {
-                    SendClientMessage(playerid, COLOR_UI_ERROR, "Warehouse limits must be between 100 and 2,000,000 kg/L.");
+                    SendClientMessage(playerid, COLOR_UI_ERROR, "Ліміти складу мають бути від 100 до 2,000,000 кг/л.");
                 }
                 else
                 {
@@ -4199,7 +4199,7 @@ static stock Internal_HandleEntBuilderDialog(playerid, dialogid, response, listi
                 if (!Item_IsValid(itemDef) || minG < 1 || maxG < minG || maxG > 500)
                 {
                     SendClientMessage(playerid, COLOR_UI_ERROR,
-                        "Invalid item ID or yield range. Format: [item_def_id 1..114] [min 1..500] [max >= min].");
+                        "Невірний ID товару або діапазон видобутку. Формат: [item_def_id 1..114] [мін 1..500] [макс >= мін].");
                 }
                 else
                 {
@@ -4220,7 +4220,7 @@ static stock Internal_HandleEntBuilderDialog(playerid, dialogid, response, listi
                 new const dur = strval(inputtext);
                 if (dur < 2 || dur > 30)
                 {
-                    SendClientMessage(playerid, COLOR_UI_ERROR, "Harvest duration must be between 2 and 30 seconds.");
+                    SendClientMessage(playerid, COLOR_UI_ERROR, "Тривалість роботи має бути від 2 до 30 секунд.");
                 }
                 else
                 {
@@ -4239,7 +4239,7 @@ static stock Internal_HandleEntBuilderDialog(playerid, dialogid, response, listi
                 new const cd = strval(inputtext);
                 if (cd < 5 || cd > 600)
                 {
-                    SendClientMessage(playerid, COLOR_UI_ERROR, "Work node cooldown must be between 5 and 600 seconds.");
+                    SendClientMessage(playerid, COLOR_UI_ERROR, "Кулдаун робочого вузла має бути від 5 до 600 секунд.");
                 }
                 else
                 {
@@ -4249,7 +4249,7 @@ static stock Internal_HandleEntBuilderDialog(playerid, dialogid, response, listi
                         new const updatedNodes = WorkPoint_SetCooldownForEnterprise(sAdminEntEditor[playerid][E_AEE_ENT_DB_ID], cd);
                         new msg[160], details[144];
                         format(msg, sizeof(msg),
-                            "[Work Zone Editor]: Work node cooldown set to %d sec (%d active node(s) updated).",
+                            "[Редактор робочої зони]: Кулдаун вузлів встановлено на %d сек (оновлено %d вузлів).",
                             cd, updatedNodes);
                         SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
                         format(details, sizeof(details),
@@ -4283,10 +4283,10 @@ static stock Internal_HandleEntBuilderDialog(playerid, dialogid, response, listi
                 sAdminEntEditor[playerid][E_AEE_PLACEMENT_MODE] = true;
                 new msg[240];
                 format(msg, sizeof(msg),
-                    "[Work Zone Editor]: Interactive placement enabled for \"%s\" (#%d). Run to each spot and press [Y] (/act) or /addworkpoint. Type /enteditdone when finished.",
+                    "[Редактор робочої зони]: Інтерактивне розміщення для \"%s\" (#%d) увімкнено. Станьте на точку та тисніть [Y] (/act) або /addworkpoint. Завершити: /enteditdone.",
                     sAdminEntEditor[playerid][E_AEE_NAME], entDbId);
                 SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
-                GameTextForPlayer(playerid, "~y~PRESS ~w~[Y] ~y~TO PLACE NODES", 4000, 3);
+                GameTextForPlayer(playerid, "~y~ТИСНІТЬ ~w~[Y] ~y~ЩОБ СТАВИТИ ВУЗЛИ", 4000, 3);
                 return Y_HOOKS_BREAK_RETURN_1;
             }
             if (mapped == ENT_WP_ROW_ADD_HERE)
@@ -4301,7 +4301,7 @@ static stock Internal_HandleEntBuilderDialog(playerid, dialogid, response, listi
                 if (nearWp == INVALID_WORK_POINT_SLOT)
                 {
                     SendClientMessage(playerid, COLOR_UI_WARNING,
-                        "[Work Zone Editor]: No work checkpoint found within 6.0m.");
+                        "[Редактор робочої зони]: У межах 6 м не знайдено робочого вузла.");
                 }
                 else
                 {
@@ -4311,7 +4311,7 @@ static stock Internal_HandleEntBuilderDialog(playerid, dialogid, response, listi
                     new details[144];
                     format(details, sizeof(details), "Deleted nearest work point #%d (node #%d)", dbId, nodeIdx);
                     Admin_AuditEnterpriseAction(playerid, wpEntId, "ADMIN_WORKPOINT_DELETE", nodeIdx, details);
-                    SendClientMessage(playerid, COLOR_UI_SUCCESS, "[Work Zone Editor]: Nearest work checkpoint removed.");
+                    SendClientMessage(playerid, COLOR_UI_SUCCESS, "[Редактор робочої зони]: Найближчий робочий вузол видалено.");
                 }
                 Internal_ShowWorkPointsManager(playerid);
                 return Y_HOOKS_BREAK_RETURN_1;
@@ -4322,17 +4322,17 @@ static stock Internal_HandleEntBuilderDialog(playerid, dialogid, response, listi
                     playerid,
                     DIALOG_ENT_BUILDER_COOLDOWN,
                     DIALOG_STYLE_INPUT,
-                    "{FFC800}Set Work Node Cooldown (5..600 sec)",
-                    "Enter the per-node replenishment cooldown in seconds after each harvest (5..600, default: 30 or 60):",
-                    "Save",
-                    "Back");
+                    "{FFC800}Кулдаун робочого вузла (5..600 сек)",
+                    "Введіть час відновлення вузла в секундах після видобутку (5..600, за замовч.: 30 або 60):",
+                    "Зберегти",
+                    "Назад");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
             if (mapped == ENT_WP_ROW_CLEAR_ALL)
             {
                 new const removed = WorkPoint_DeleteAllForEnterprise(entDbId);
                 new msg[160], details[144];
-                format(msg, sizeof(msg), "[Work Zone Editor]: Cleared %d work checkpoint(s) for Enterprise #%d.",
+                format(msg, sizeof(msg), "[Редактор робочої зони]: Очищено %d робочих вузлів підприємства #%d.",
                     removed, entDbId);
                 SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
                 format(details, sizeof(details), "Cleared all (%d) work points for enterprise #%d", removed, entDbId);
@@ -4347,7 +4347,7 @@ static stock Internal_HandleEntBuilderDialog(playerid, dialogid, response, listi
                 if (WorkPoint_GetInfo(mapped, dbId, wpEntId, nodeIdx, cdSec) && WorkPoint_DeleteNode(mapped))
                 {
                     new msg[160], details[144];
-                    format(msg, sizeof(msg), "[Work Zone Editor]: Deleted Node #%d (DB #%d).", nodeIdx, dbId);
+                    format(msg, sizeof(msg), "[Редактор робочої зони]: Видалено вузол #%d (DB #%d).", nodeIdx, dbId);
                     SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
                     format(details, sizeof(details), "Deleted work point #%d (node #%d)", dbId, nodeIdx);
                     Admin_AuditEnterpriseAction(playerid, wpEntId, "ADMIN_WORKPOINT_DELETE", nodeIdx, details);
@@ -4553,22 +4553,22 @@ static stock Internal_ShowFoundBizDialog(playerid)
 
     if (wMode == ENT_WORK_CARRY_PROP)
     {
-        format(modeTitle, sizeof(modeTitle), "CARRY_PROP (3D Carry to Warehouse)");
+        format(modeTitle, sizeof(modeTitle), "CARRY_PROP (3D-перенесення на склад)");
     }
     else
     {
-        format(modeTitle, sizeof(modeTitle), "MANUAL_EXTRACT (Into Layer 1)");
+        format(modeTitle, sizeof(modeTitle), "MANUAL_EXTRACT (У Шар 1)");
     }
 
     if (forOrg && Character_GetOrgId(playerid) > 0)
     {
         new orgName[40];
         Organizations_CopyName(Character_GetOrgId(playerid), orgName, sizeof(orgName));
-        format(ownerLabel, sizeof(ownerLabel), "Organization (%s #%d) [Max 3]", orgName, Character_GetOrgId(playerid));
+        format(ownerLabel, sizeof(ownerLabel), "Організація (%s #%d) [Макс. 3]", orgName, Character_GetOrgId(playerid));
     }
     else
     {
-        format(ownerLabel, sizeof(ownerLabel), "Personal Character (#%d) [Max 2]", Character_GetId(playerid));
+        format(ownerLabel, sizeof(ownerLabel), "Особистий персонаж (#%d) [Макс. 2]", Character_GetId(playerid));
     }
 
     new const feeUsd = isReg ? Internal_GetLegalRegFeeUsd(playerid) : PLAYER_ENT_CLANDESTINE_FEE_USD;
@@ -4576,63 +4576,63 @@ static stock Internal_ShowFoundBizDialog(playerid)
 
     if (isReg)
     {
-        format(costLabel, sizeof(costLabel), "$%d Fee + $%d Reserve = $%d USD",
+        format(costLabel, sizeof(costLabel), "$%d збір + $%d резерв = $%d USD",
             feeUsd, sFoundBizBuilder[playerid][E_FBB_RESERVE_USD], totalCash);
     }
     else
     {
         new const bool:isOutdoorType = (eType == ENTERPRISE_FARM || eType == ENTERPRISE_SAWMILL);
-        format(costLabel, sizeof(costLabel), "$%d + %s + $%d Reserve",
+        format(costLabel, sizeof(costLabel), "$%d + %s + $%d резерв",
             feeUsd,
-            isOutdoorType ? ("2x Planks + 2x Raw Water") : ("2x Steel Sheet + 2x Synthetic Plastic"),
+            isOutdoorType ? ("2x Дошки + 2x Сира вода") : ("2x Лист сталі + 2x Синтетичний пластик"),
             sFoundBizBuilder[playerid][E_FBB_RESERVE_USD]);
     }
 
     static body[2048];
     body[0] = EOS;
-    strcat(body, "Parameter\tConfigured Value\tRequirement / Rule\n", sizeof(body));
+    strcat(body, "Параметр\tНалаштоване значення\tВимога / Правило\n", sizeof(body));
 
     new row[224];
     format(row, sizeof(row),
-        "{66CC66}[>>] FOUND & ESTABLISH ENTERPRISE\t{66CC66}%s\t{FFFFFF}Spawn Warehouse & Save to DB\n",
+        "{66CC66}[>>] ЗАСНУВАТИ ПІДПРИЄМСТВО\t{66CC66}%s\t{FFFFFF}Створити склад і зберегти в БД\n",
         costLabel);
     strcat(body, row, sizeof(body));
 
     format(row, sizeof(row),
-        "1. Registration Status\t%s\t%s\n",
-        isReg ? ("{66CC66}Legal State-Registered (Mode 1)") : ("{FF6666}Clandestine / Underground (Mode 2)"),
-        isReg ? ("Requires CITIZEN + SSN, notifies Gov/FBI") : ("Open to IMMIGRANT, off state registry"));
+        "1. Статус реєстрації\t%s\t%s\n",
+        isReg ? ("{66CC66}Легальне з держреєстрацією (Режим 1)") : ("{FF6666}Підпільне / Нелегальне (Режим 2)"),
+        isReg ? ("Потрібно CITIZEN + SSN, сповіщає Уряд/FBI") : ("Доступно IMMIGRANT, поза держреєстром"));
     strcat(body, row, sizeof(body));
 
     format(row, sizeof(row),
-        "2. Ownership Mode\t%s\t%s\n",
+        "2. Форма власності\t%s\t%s\n",
         ownerLabel,
-        "Click to toggle Character vs. Organization");
+        "Натисніть для перемикання: Персонаж / Організація");
     strcat(body, row, sizeof(body));
 
     format(row, sizeof(row),
-        "3. Enterprise Type\t%s\t%s\n",
+        "3. Тип підприємства\t%s\t%s\n",
         typeTitle,
         isReg ? ("FARM/SAWMILL/MINE/OIL/FACTORY/SHOP/etc.") : ("FACTORY/REFINERY/CHEM/CHOP/FARM/SAWMILL"));
     strcat(body, row, sizeof(body));
 
     format(row, sizeof(row),
-        "4. Enterprise Name\t%s\tCustom 3D label title (3..60 chars)\n",
+        "4. Назва підприємства\t%s\tНазва для 3D-мітки (3..60 символів)\n",
         sFoundBizBuilder[playerid][E_FBB_NAME]);
     strcat(body, row, sizeof(body));
 
     format(row, sizeof(row),
-        "5. Main Pickup Model\t%s\tCurated GTA SA pickup icon\n",
+        "5. Модель головного пікапу\t%s\tІконка пікапу GTA SA\n",
         pickupTitle);
     strcat(body, row, sizeof(body));
 
     format(row, sizeof(row),
-        "6. Initial Work Mode\t%s\tMANUAL_EXTRACT vs. CARRY_PROP\n",
+        "6. Початковий режим роботи\t%s\tMANUAL_EXTRACT або CARRY_PROP\n",
         modeTitle);
     strcat(body, row, sizeof(body));
 
     format(row, sizeof(row),
-        "7. Initial Working Reserve ($ USD)\t$%d USD\tFunded from your physical pocket cash\n",
+        "7. Стартовий обіговий резерв ($ USD)\t$%d USD\tВноситься з вашої готівки в кишенях\n",
         sFoundBizBuilder[playerid][E_FBB_RESERVE_USD]);
     strcat(body, row, sizeof(body));
 
@@ -4640,10 +4640,10 @@ static stock Internal_ShowFoundBizDialog(playerid)
         playerid,
         DIALOG_FOUNDBIZ_MAIN,
         DIALOG_STYLE_TABLIST_HEADERS,
-        "{FFC800}Player Enterprise Constructor {FFFFFF}| Found Business (/foundbiz)",
+        "{FFC800}Конструктор підприємств {FFFFFF}| Заснувати бізнес (/foundbiz)",
         body,
-        "Select",
-        "Close");
+        "Обрати",
+        "Закрити");
     return 1;
 }
 
@@ -4655,7 +4655,7 @@ static stock Internal_ValidateAndCommitFoundBiz(playerid)
     }
     if (IsPlayerInAnyVehicle(playerid) || Survival_IsCuffed(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Found Business]: Exit your vehicle and ensure your hands are free.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Заснування бізнесу]: Вийдіть із транспорту та звільніть руки.");
         return 0;
     }
 
@@ -4679,14 +4679,14 @@ static stock Internal_ValidateAndCommitFoundBiz(playerid)
         if (orgId <= 0 || !Organizations_CanManageEnterprise(playerid, orgId))
         {
             SendClientMessage(playerid, COLOR_UI_ERROR,
-                "[Found Business]: You must be an authorized faction leader/officer to found an enterprise for your organization.");
+                "[Заснування бізнесу]: Ви маєте бути уповноваженим лідером/офіцером фракції, щоб заснувати бізнес організації.");
             return 0;
         }
         if (Enterprise_CountOwnedByOrg(orgId) >= MAX_ORG_ENTERPRISES)
         {
             new msg[160];
             format(msg, sizeof(msg),
-                "[Found Business]: Your organization has reached the limit of %d enterprises.",
+                "[Заснування бізнесу]: Ваша організація досягла ліміту в %d підприємств.",
                 MAX_ORG_ENTERPRISES);
             SendClientMessage(playerid, COLOR_UI_ERROR, msg);
             return 0;
@@ -4701,7 +4701,7 @@ static stock Internal_ValidateAndCommitFoundBiz(playerid)
         {
             new msg[160];
             format(msg, sizeof(msg),
-                "[Found Business]: You have reached the personal limit of %d enterprises per character.",
+                "[Заснування бізнесу]: Ви досягли особистого ліміту в %d підприємств на персонажа.",
                 MAX_PLAYER_ENTERPRISES);
             SendClientMessage(playerid, COLOR_UI_ERROR, msg);
             return 0;
@@ -4717,7 +4717,7 @@ static stock Internal_ValidateAndCommitFoundBiz(playerid)
     if (!Enterprise_CheckClearance(px, py, pz, pInt, pVw, PLAYER_ENT_MIN_CLEARANCE_M, INVALID_ENTERPRISE_ID))
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Found Business]: Too close to an existing enterprise or work node (minimum 25.0m clearance required).");
+            "[Заснування бізнесу]: Занадто близько до іншого підприємства або робочої точки (мін. 25.0 м).");
         return 0;
     }
 
@@ -4732,14 +4732,14 @@ static stock Internal_ValidateAndCommitFoundBiz(playerid)
         if (Character_GetCitizenship(playerid) != CITIZENSHIP_CITIZEN || ssnBuf[0] == EOS || !strcmp(ssnBuf, "NONE", true))
         {
             SendClientMessage(playerid, COLOR_UI_ERROR,
-                "[Found Business]: Legal state registration requires US CITIZEN status with a valid SSN. Switch to Clandestine Mode if undocumented.");
+                "[Заснування бізнесу]: Легальна реєстрація вимагає статус CITIZEN та SSN. Без документів оберіть підпільний режим.");
             return 0;
         }
 
         if (eType == ENTERPRISE_CHOP_SHOP || eType == ENTERPRISE_WORKBENCH_CHEM)
         {
             SendClientMessage(playerid, COLOR_UI_ERROR,
-                "[Found Business]: Chop Shops and Clandestine Chemical Labs cannot be registered legally with the State.");
+                "[Заснування бізнесу]: Розбірки авто та підпільні хімлабораторії не можна зареєструвати легально.");
             return 0;
         }
 
@@ -4751,7 +4751,7 @@ static stock Internal_ValidateAndCommitFoundBiz(playerid)
             if (!Properties_IsOwner(playerid, insidePropDbId))
             {
                 SendClientMessage(playerid, COLOR_UI_ERROR,
-                    "[Found Business]: You must own or rent this property (or manage it for your faction) to register an enterprise inside.");
+                    "[Заснування бізнесу]: Ви маєте володіти або орендувати цю нерухомість (або керувати нею для фракції).");
                 return 0;
             }
             new const E_PROPERTY_TYPE:pType = Properties_GetType(insidePropDbId);
@@ -4759,7 +4759,7 @@ static stock Internal_ValidateAndCommitFoundBiz(playerid)
                 pType != PROPERTY_TYPE_GARAGE && pType != PROPERTY_TYPE_ORG_HQ)
             {
                 SendClientMessage(playerid, COLOR_UI_ERROR,
-                    "[Found Business]: Legal indoor enterprises must be placed inside an owned/rented COMMERCIAL, WAREHOUSE, GARAGE, or ORG_HQ property.");
+                    "[Заснування бізнесу]: Легальні внутрішні бізнеси розміщуються у власному/орендованому COMMERCIAL, WAREHOUSE, GARAGE або ORG_HQ.");
                 return 0;
             }
             linkedPropId = insidePropDbId;
@@ -4769,7 +4769,7 @@ static stock Internal_ValidateAndCommitFoundBiz(playerid)
             if (!isRuralType)
             {
                 SendClientMessage(playerid, COLOR_UI_ERROR,
-                    "[Found Business]: Legal factories, refineries, shops, and stations must be placed inside an owned/rented COMMERCIAL, WAREHOUSE, GARAGE, or ORG_HQ property.");
+                    "[Заснування бізнесу]: Легальні заводи, НПЗ, крамниці й станції розміщуються у COMMERCIAL, WAREHOUSE, GARAGE або ORG_HQ.");
                 return 0;
             }
             if (pInt != 0 || pVw != 0 ||
@@ -4777,7 +4777,7 @@ static stock Internal_ValidateAndCommitFoundBiz(playerid)
                 Internal_IsNearSensitivePoint(px, py, pz, PLAYER_ENT_RURAL_CLEARANCE_M))
             {
                 SendClientMessage(playerid, COLOR_UI_ERROR,
-                    "[Found Business]: Rural extraction enterprises (FARM, SAWMILL, MINE_ORE, OIL_RIG) must be founded at least 60.0m outside city centers and civic hubs.");
+                    "[Заснування бізнесу]: Сировинні підприємства (FARM, SAWMILL, MINE_ORE, OIL_RIG) мають бути за 60.0 м від центрів міст.");
                 return 0;
             }
         }
@@ -4792,7 +4792,7 @@ static stock Internal_ValidateAndCommitFoundBiz(playerid)
         if (!isIndoorLab && !isOutdoorPlant)
         {
             SendClientMessage(playerid, COLOR_UI_ERROR,
-                "[Found Business]: Clandestine operations only support Indoor Labs (FACTORY, REFINERY, WORKBENCH_CHEM, CHOP_SHOP) or Outdoor Plantations (FARM, SAWMILL).");
+                "[Заснування бізнесу]: Підпільні об'єкти підтримують лише лабораторії/розбірки в приміщенні або відкриті плантації (FARM, SAWMILL).");
             return 0;
         }
 
@@ -4801,13 +4801,13 @@ static stock Internal_ValidateAndCommitFoundBiz(playerid)
             if (insidePropDbId <= 0 || pVw <= 0)
             {
                 SendClientMessage(playerid, COLOR_UI_ERROR,
-                    "[Found Business]: Clandestine indoor labs/chop shops must be placed inside an owned or rented GARAGE, TRAILER, HOUSE, WAREHOUSE, or APARTMENT (virtual_world > 0).");
+                    "[Заснування бізнесу]: Підпільні лабораторії/розбірки мають бути у GARAGE, TRAILER, HOUSE, WAREHOUSE або APARTMENT (virtual_world > 0).");
                 return 0;
             }
             if (!Properties_IsOwner(playerid, insidePropDbId))
             {
                 SendClientMessage(playerid, COLOR_UI_ERROR,
-                    "[Found Business]: You must own or rent this property (or have faction authority) to establish a clandestine lab inside.");
+                    "[Заснування бізнесу]: Ви маєте володіти або орендувати це приміщення, щоб облаштувати підпільну лабораторію.");
                 return 0;
             }
             new const E_PROPERTY_TYPE:pType = Properties_GetType(insidePropDbId);
@@ -4816,7 +4816,7 @@ static stock Internal_ValidateAndCommitFoundBiz(playerid)
                 pType != PROPERTY_TYPE_APARTMENT && pType != PROPERTY_TYPE_ORG_HQ)
             {
                 SendClientMessage(playerid, COLOR_UI_ERROR,
-                    "[Found Business]: Clandestine indoor labs must be inside a GARAGE, TRAILER, HOUSE, WAREHOUSE, or APARTMENT property.");
+                    "[Заснування бізнесу]: Підпільні лабораторії мають розташовуватися у GARAGE, TRAILER, HOUSE, WAREHOUSE або APARTMENT.");
                 return 0;
             }
             linkedPropId = insidePropDbId;
@@ -4827,13 +4827,13 @@ static stock Internal_ValidateAndCommitFoundBiz(playerid)
             if (pInt != 0 || pVw != 0)
             {
                 SendClientMessage(playerid, COLOR_UI_ERROR,
-                    "[Found Business]: Outdoor clandestine plantations (FARM / SAWMILL) must be placed outdoors (interior 0, virtual_world 0).");
+                    "[Заснування бізнесу]: Підпільні плантації (FARM / SAWMILL) мають бути просто неба (interior 0, virtual_world 0).");
                 return 0;
             }
             if (Internal_IsNearSensitivePoint(px, py, pz, PLAYER_ENT_CLANDESTINE_SAFE_M))
             {
                 SendClientMessage(playerid, COLOR_UI_ERROR,
-                    "[Found Business]: Clandestine outdoor operations must be at least 80.0m away from any Government, Police, Hospital, Bank, or Port facility.");
+                    "[Заснування бізнесу]: Підпільні відкриті об'єкти мають бути щонайменше за 80.0 м від держустанов, поліції, лікарень, банків і портів.");
                 return 0;
             }
         }
@@ -4843,7 +4843,7 @@ static stock Internal_ValidateAndCommitFoundBiz(playerid)
     new const layer1Slot = Character_GetLayer1Slot(playerid);
     if (!Storage_IsValidSlot(layer1Slot) || !Storage_AreItemsReady(layer1Slot))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Found Business]: Your Layer 1 inventory is not ready.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Заснування бізнесу]: Ваш інвентар Шару 1 ще не готовий.");
         return 0;
     }
 
@@ -4854,7 +4854,7 @@ static stock Internal_ValidateAndCommitFoundBiz(playerid)
     {
         new msg[192];
         format(msg, sizeof(msg),
-            "[Found Business]: Insufficient physical cash. Required: $%d USD ($%d setup/registration fee + $%d initial reserve).",
+            "[Заснування бізнесу]: Недостатньо готівки. Потрібно: $%d USD ($%d збір + $%d стартовий резерв).",
             totalCashRequired, feeUsd, reserveUsd);
         SendClientMessage(playerid, COLOR_UI_ERROR, msg);
         return 0;
@@ -4885,7 +4885,7 @@ static stock Internal_ValidateAndCommitFoundBiz(playerid)
             Item_GetName(matItem1, matName1, sizeof(matName1));
             Item_GetName(matItem2, matName2, sizeof(matName2));
             format(msg, sizeof(msg),
-                "[Found Business]: Missing physical building materials in Layer 1: requires %dx %s (#%d) and %dx %s (#%d).",
+                "[Заснування бізнесу]: Не вистачає будматеріалів у Шарі 1: потрібно %dx %s (#%d) та %dx %s (#%d).",
                 matQty1, matName1, matItem1, matQty2, matName2, matItem2);
             SendClientMessage(playerid, COLOR_UI_ERROR, msg);
             return 0;
@@ -4894,7 +4894,7 @@ static stock Internal_ValidateAndCommitFoundBiz(playerid)
 
     if (!Storage_AcquireMutex(layer1Slot, playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Found Business]: Your inventory is currently busy with another operation.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Заснування бізнесу]: Ваш інвентар зараз зайнятий іншою операцією.");
         return 0;
     }
 
@@ -4904,7 +4904,7 @@ static stock Internal_ValidateAndCommitFoundBiz(playerid)
             Storage_CountItemInTree(layer1Slot, matItem2) < matQty2)
         {
             Storage_ReleaseMutex(layer1Slot);
-            SendClientMessage(playerid, COLOR_UI_ERROR, "[Found Business]: Building materials are no longer in your Layer 1 inventory.");
+            SendClientMessage(playerid, COLOR_UI_ERROR, "[Заснування бізнесу]: Будматеріали зникли з вашого інвентарю Шару 1.");
             return 0;
         }
     }
@@ -4912,7 +4912,7 @@ static stock Internal_ValidateAndCommitFoundBiz(playerid)
     if (!Character_RemovePhysicalCashUsd(playerid, totalCashRequired))
     {
         Storage_ReleaseMutex(layer1Slot);
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Found Business]: Failed to debit cash from your inventory.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Заснування бізнесу]: Не вдалося списати готівку з вашого інвентарю.");
         return 0;
     }
 
@@ -5035,8 +5035,8 @@ static stock Internal_ValidateAndCommitFoundBiz(playerid)
 
     new confirmMsg[240];
     format(confirmMsg, sizeof(confirmMsg),
-        "[Found Business]: Established %s enterprise \"%s\" (#%d | Type: %s | Reserve: $%d USD). Use /editbiz to place work nodes and /biz to manage operations.",
-        isReg ? ("State-Registered") : ("Clandestine"),
+        "[Заснування бізнесу]: Створено %s підприємство \"%s\" (#%d | Тип: %s | Резерв: $%d USD). Використовуйте /editbiz та /biz.",
+        isReg ? ("легальне") : ("підпільне"),
         sFoundBizBuilder[playerid][E_FBB_NAME],
         entDbId,
         typeTitle,
@@ -5051,22 +5051,22 @@ stock Economy_OpenFoundBizConstructor(playerid)
 {
     if (!Character_IsLoaded(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Found Business]: Complete character login first.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Заснування бізнесу]: Спочатку завершіть вхід за персонажа.");
         return 0;
     }
     if (!Character_IsAlive(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Found Business]: A dead character cannot establish an enterprise.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Заснування бізнесу]: Мертвий персонаж не може заснувати підприємство.");
         return 0;
     }
     if (IsPlayerInAnyVehicle(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Found Business]: Exit your vehicle before founding an enterprise.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Заснування бізнесу]: Вийдіть із транспорту перед заснуванням підприємства.");
         return 0;
     }
     if (Survival_IsCuffed(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Found Business]: You cannot found an enterprise while handcuffed.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Заснування бізнесу]: Ви не можете заснувати підприємство в кайданках.");
         return 0;
     }
 
@@ -5076,13 +5076,13 @@ stock Economy_OpenFoundBizConstructor(playerid)
     {
         sFoundBizBuilder[playerid][E_FBB_IS_REGISTERED] = false;
         sFoundBizBuilder[playerid][E_FBB_TYPE] = ENTERPRISE_WORKBENCH_CHEM;
-        format(sFoundBizBuilder[playerid][E_FBB_NAME], 64, "Underground Workshop");
+        format(sFoundBizBuilder[playerid][E_FBB_NAME], 64, "Підпільна майстерня");
     }
     else
     {
         sFoundBizBuilder[playerid][E_FBB_IS_REGISTERED] = true;
         sFoundBizBuilder[playerid][E_FBB_TYPE] = ENTERPRISE_FACTORY;
-        format(sFoundBizBuilder[playerid][E_FBB_NAME], 64, "San Andreas Industrial Co.");
+        format(sFoundBizBuilder[playerid][E_FBB_NAME], 64, "Промислова компанія Сан-Андреас");
     }
 
     Internal_ShowFoundBizDialog(playerid);
@@ -5098,7 +5098,7 @@ static stock Internal_ShowEditBizMainDialog(playerid, enterprise_slot)
     if (!Enterprise_IsOwnedByPlayer(playerid, enterprise_slot))
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Business Editor]: Only the enterprise owner or authorized faction leader can configure this enterprise.");
+            "[Редактор бізнесу]: Лише власник або уповноважений лідер фракції може налаштовувати це підприємство.");
         return 0;
     }
 
@@ -5111,11 +5111,11 @@ static stock Internal_ShowEditBizMainDialog(playerid, enterprise_slot)
     new const E_ENTERPRISE_WORK_MODE:wMode = Enterprise_GetWorkMode(enterprise_slot);
     if (wMode == ENT_WORK_CARRY_PROP)
     {
-        format(modeTitle, sizeof(modeTitle), "CARRY_PROP (3D Carry to Warehouse)");
+        format(modeTitle, sizeof(modeTitle), "CARRY_PROP (3D-перенесення на склад)");
     }
     else
     {
-        format(modeTitle, sizeof(modeTitle), "MANUAL_EXTRACT (Into Layer 1)");
+        format(modeTitle, sizeof(modeTitle), "MANUAL_EXTRACT (У Шар 1)");
     }
 
     new const nodeCount = WorkPoint_CountForEnterprise(entDbId);
@@ -5127,12 +5127,12 @@ static stock Internal_ShowEditBizMainDialog(playerid, enterprise_slot)
 
     new body[1024];
     format(body, sizeof(body),
-        "1. Rename Enterprise (Current: %s)\n" \
-        "2. Relocate Main Pickup to My Position (>= 25.0m clearance)\n" \
-        "3. Change Main Pickup Model (Current: %s)\n" \
-        "4. Configure Work Mode (Current: %s)\n" \
-        "5. Manage Work Nodes (%d / %d Active Nodes)\n" \
-        "6. Upgrade Warehouse Storage Capacity (%d kg / %d L -> +250 kg / +250 L for $2,500 + 2x Steel Sheet)",
+        "1. Перейменувати підприємство (Зараз: %s)\n" \
+        "2. Перемістити головний пікап на мою позицію (>= 25.0 м дистанції)\n" \
+        "3. Змінити модель головного пікапу (Зараз: %s)\n" \
+        "4. Налаштувати режим роботи (Зараз: %s)\n" \
+        "5. Керування робочими точками (%d / %d активних)\n" \
+        "6. Розширити склад (%d кг / %d л -> +250 кг / +250 л за $2,500 + 2x Лист сталі)",
         entName,
         pickupTitle,
         modeTitle,
@@ -5143,10 +5143,10 @@ static stock Internal_ShowEditBizMainDialog(playerid, enterprise_slot)
 
     new title[128];
     format(title, sizeof(title),
-        "{FFC800}Enterprise Configurator {FFFFFF}| %s (#%d) [%s]",
+        "{FFC800}Конфігуратор підприємства {FFFFFF}| %s (#%d) [%s]",
         entName,
         entDbId,
-        Enterprise_IsRegistered(enterprise_slot) ? ("Legal") : ("Clandestine"));
+        Enterprise_IsRegistered(enterprise_slot) ? ("Легальне") : ("Підпільне"));
 
     ShowPlayerDialog(
         playerid,
@@ -5154,8 +5154,8 @@ static stock Internal_ShowEditBizMainDialog(playerid, enterprise_slot)
         DIALOG_STYLE_LIST,
         title,
         body,
-        "Select",
-        "Close");
+        "Обрати",
+        "Закрити");
     return 1;
 }
 
@@ -5175,17 +5175,17 @@ static stock Internal_ShowEditBizNodesSubMenu(playerid, enterprise_slot)
 
     new body[640];
     format(body, sizeof(body),
-        "1. Add Work Node at My Position (%d / %d nodes | Within 45.0m | Costs $250 USD)\n" \
-        "2. Move Existing Node to My Position\n" \
-        "3. Change Node Object Model & Output Item\n" \
-        "4. Set Node Cooldown (15..300 sec)\n" \
-        "5. Delete Work Node",
+        "1. Додати робочу точку на моїй позиції (%d / %d точок | До 45.0 м | $250 USD)\n" \
+        "2. Перемістити наявну точку на мою позицію\n" \
+        "3. Змінити 3D-модель та ресурс видобутку\n" \
+        "4. Задати час відновлення точки (15..300 сек)\n" \
+        "5. Видалити робочу точку",
         nodeCount,
         maxNodes);
 
     new title[128];
     format(title, sizeof(title),
-        "{FFC800}Manage Work Nodes {FFFFFF}| %s (#%d) [%d/%d]",
+        "{FFC800}Робочі точки {FFFFFF}| %s (#%d) [%d/%d]",
         entName, entDbId, nodeCount, maxNodes);
 
     ShowPlayerDialog(
@@ -5194,8 +5194,8 @@ static stock Internal_ShowEditBizNodesSubMenu(playerid, enterprise_slot)
         DIALOG_STYLE_LIST,
         title,
         body,
-        "Select",
-        "Back");
+        "Обрати",
+        "Назад");
     return 1;
 }
 
@@ -5212,7 +5212,7 @@ static stock Internal_ShowEditBizNodeSelector(playerid, enterprise_slot, E_EDITB
 
     static body[1536];
     body[0] = EOS;
-    strcat(body, "Node\tCoordinates\tOutput Item & Model\tCooldown\n", sizeof(body));
+    strcat(body, "Точка\tКоординати\tРесурс та модель\tПерезарядка\n", sizeof(body));
 
     new orderIdx = 0;
     while (sEditBizNodeCount[playerid] < 16)
@@ -5241,13 +5241,13 @@ static stock Internal_ShowEditBizNodeSelector(playerid, enterprise_slot, E_EDITB
         }
         else
         {
-            format(itemName, sizeof(itemName), "Default Resource");
+            format(itemName, sizeof(itemName), "Базовий ресурс");
         }
 
         new const objModel = WorkPoint_GetObjectModel(wpSlot);
         new line[192];
         format(line, sizeof(line),
-            "Node #%d (DB #%d)\t(%.1f, %.1f, %.1f)\t%s (Model %d)\t%d sec\n",
+            "Точка #%d (БД #%d)\t(%.1f, %.1f, %.1f)\t%s (Модель %d)\t%d сек\n",
             nodeIdx, wpDbId, wx, wy, wz, itemName, objModel, cdSec);
         strcat(body, line, sizeof(body));
 
@@ -5257,7 +5257,7 @@ static stock Internal_ShowEditBizNodeSelector(playerid, enterprise_slot, E_EDITB
     if (sEditBizNodeCount[playerid] == 0)
     {
         SendClientMessage(playerid, COLOR_UI_WARNING,
-            "[Business Editor]: This enterprise has no work nodes yet. Select '1. Add Work Node at My Position' first.");
+            "[Редактор бізнесу]: У підприємства ще немає робочих точок. Спочатку додайте точку.");
         Internal_ShowEditBizNodesSubMenu(playerid, enterprise_slot);
         return 0;
     }
@@ -5266,10 +5266,10 @@ static stock Internal_ShowEditBizNodeSelector(playerid, enterprise_slot, E_EDITB
         playerid,
         DIALOG_EDITBIZ_NODE_SELECT,
         DIALOG_STYLE_TABLIST_HEADERS,
-        "{FFC800}Select Work Node",
+        "{FFC800}Оберіть робочу точку",
         body,
-        "Select",
-        "Back");
+        "Обрати",
+        "Назад");
     return 1;
 }
 
@@ -5351,7 +5351,7 @@ static stock Internal_ShowEditBizNodeOutputSelect(playerid, enterprise_slot)
         }
         new itemName[64], line[96];
         Item_GetName(defId, itemName, sizeof(itemName));
-        format(line, sizeof(line), "%d. %s (Item ID #%d)\n", sEditBizOutputCount[playerid] + 1, itemName, defId);
+        format(line, sizeof(line), "%d. %s (ID предмета #%d)\n", sEditBizOutputCount[playerid] + 1, itemName, defId);
         strcat(body, line, sizeof(body));
         sEditBizOutputMap[playerid][sEditBizOutputCount[playerid]++] = defId;
     }
@@ -5360,10 +5360,10 @@ static stock Internal_ShowEditBizNodeOutputSelect(playerid, enterprise_slot)
         playerid,
         DIALOG_EDITBIZ_NODE_OUTPUT,
         DIALOG_STYLE_LIST,
-        "{FFC800}Select Node Output Resource",
+        "{FFC800}Оберіть ресурс видобутку",
         body,
-        "Apply",
-        "Back");
+        "Застосувати",
+        "Назад");
     return 1;
 }
 
@@ -5371,12 +5371,12 @@ stock Economy_OpenPlayerEditBiz(playerid, enterprise_slot = INVALID_ENTERPRISE_I
 {
     if (!Character_IsLoaded(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Business Editor]: Complete character login first.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Редактор бізнесу]: Спочатку завершіть вхід за персонажа.");
         return 0;
     }
     if (!Character_IsAlive(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Business Editor]: A dead character cannot configure an enterprise.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Редактор бізнесу]: Мертвий персонаж не може налаштовувати підприємство.");
         return 0;
     }
 
@@ -5387,13 +5387,13 @@ stock Economy_OpenPlayerEditBiz(playerid, enterprise_slot = INVALID_ENTERPRISE_I
     if (!Enterprise_IsValid(enterprise_slot))
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Business Editor]: Stand within 45.0m of your enterprise pickup to open /editbiz.");
+            "[Редактор бізнесу]: Підійдіть на відстань до 45.0 м від пікапу підприємства для /editbiz.");
         return 0;
     }
     if (!Enterprise_IsOwnedByPlayer(playerid, enterprise_slot))
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Business Editor]: You do not own this enterprise (or lack organization permission ORG_PERM_MANAGE_POINTS).");
+            "[Редактор бізнесу]: Ви не є власником цього підприємства (або немає права ORG_PERM_MANAGE_POINTS).");
         return 0;
     }
 
@@ -5424,13 +5424,13 @@ stock Economy_RaidClandestineEnterprise(playerid)
     }
     if (IsPlayerInAnyVehicle(playerid) || Survival_IsCuffed(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Law Raid]: You must be on foot and uncuffed to execute a raid.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Рейд]: Для проведення рейду ви маєте бути пішки та без кайданок.");
         return 0;
     }
     if (!Internal_IsAuthorizedLawRaidOfficer(playerid))
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Law Raid]: Only authorized LSPD, SFPD, LVPD, SASD, and FBI officers can execute /raidbiz.");
+            "[Рейд]: Лише уповноважені офіцери LSPD, SFPD, LVPD, SASD та FBI можуть виконати /raidbiz.");
         return 0;
     }
 
@@ -5438,13 +5438,13 @@ stock Economy_RaidClandestineEnterprise(playerid)
     if (!Enterprise_IsValid(entSlot))
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Law Raid]: Stand within 4.0m of an unregistered clandestine enterprise pickup to execute /raidbiz.");
+            "[Рейд]: Підійдіть на 4.0 м до пікапу незареєстрованого підпільного бізнесу для /raidbiz.");
         return 0;
     }
     if (Enterprise_IsRegistered(entSlot))
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Law Raid]: This enterprise is legally registered with the State and cannot be dismantled without a court seizure order.");
+            "[Рейд]: Це підприємство легально зареєстроване і не може бути ліквідоване без рішення суду.");
         return 0;
     }
 
@@ -5505,7 +5505,7 @@ stock Economy_RaidClandestineEnterprise(playerid)
 
     new dispatchMsg[240];
     format(dispatchMsg, sizeof(dispatchMsg),
-        "[Law Enforcement Raid]: %s Officer %s raided and dismantled clandestine operation '%s' (%s #%d) — seized %d contraband units (%d stacks) and $%d USD.",
+        "[Рейд правоохоронців]: Офіцер %s %s ліквідував підпільний об'єкт '%s' (%s #%d) — вилучено %d од. контрабанди (%d пакунків) та $%d USD.",
         orgTag, officerName, entName, typeTitle, entDbId, seizedTotalUnits, seizedStacks, seizedReserveUsd);
 
     foreach (new p : Player)
@@ -5589,17 +5589,17 @@ static stock Internal_HandleFoundAndEditBizDialog(playerid, dialogid, response, 
                     new const feeUsd = Internal_GetLegalRegFeeUsd(playerid);
                     new body[512];
                     format(body, sizeof(body),
-                        "1. {66CC66}Mode 1: Legal State-Registered Enterprise{FFFFFF} (Fee: $%d USD | Citizen + SSN | Notifies Gov/FBI)\n" \
-                        "2. {FF6666}Mode 2: Clandestine / Underground Operation{FFFFFF} (Fee: $2,500 + Materials | Open to Immigrants | Off-Grid)",
+                        "1. {66CC66}Режим 1: Легальне підприємство{FFFFFF} (Збір: $%d USD | Citizen + SSN | Сповіщає Уряд/FBI)\n" \
+                        "2. {FF6666}Режим 2: Підпільний об'єкт{FFFFFF} (Збір: $2,500 + Матеріали | Доступно іммігрантам | Поза реєстром)",
                         feeUsd);
                     ShowPlayerDialog(
                         playerid,
                         DIALOG_FOUNDBIZ_REG_MODE,
                         DIALOG_STYLE_LIST,
-                        "{FFC800}Select Enterprise Registration Mode",
+                        "{FFC800}Оберіть режим реєстрації підприємства",
                         body,
-                        "Select",
-                        "Back");
+                        "Обрати",
+                        "Назад");
                 }
                 case 2: // Ownership Mode
                 {
@@ -5607,11 +5607,11 @@ static stock Internal_HandleFoundAndEditBizDialog(playerid, dialogid, response, 
                         playerid,
                         DIALOG_FOUNDBIZ_OWNER_MODE,
                         DIALOG_STYLE_LIST,
-                        "{FFC800}Select Enterprise Ownership",
-                        "1. Personal Character Ownership (Max 2 enterprises per character)\n" \
-                        "2. Organization / Faction Ownership (Max 3 enterprises per organization — requires leader/officer)",
-                        "Select",
-                        "Back");
+                        "{FFC800}Оберіть форму власності",
+                        "1. Особиста власність персонажа (Макс. 2 підприємства на персонажа)\n" \
+                        "2. Власність організації / фракції (Макс. 3 підприємства — потрібен лідер/офіцер)",
+                        "Обрати",
+                        "Назад");
                 }
                 case 3: // Enterprise Type
                 {
@@ -5661,8 +5661,8 @@ static stock Internal_HandleFoundAndEditBizDialog(playerid, dialogid, response, 
                                 i + 1,
                                 tTitle,
                                 (illegalTypes[i] == ENTERPRISE_FARM || illegalTypes[i] == ENTERPRISE_SAWMILL)
-                                    ? ("Outdoor Plantation")
-                                    : ("Indoor Garage/Basement Lab"));
+                                    ? ("Відкрита плантація")
+                                    : ("Лабораторія в гаражі/приміщенні"));
                             strcat(body, line, sizeof(body));
                             sFoundBizTypeMap[playerid][sFoundBizTypeCount[playerid]++] = illegalTypes[i];
                         }
@@ -5672,10 +5672,10 @@ static stock Internal_HandleFoundAndEditBizDialog(playerid, dialogid, response, 
                         playerid,
                         DIALOG_FOUNDBIZ_TYPE,
                         DIALOG_STYLE_LIST,
-                        "{FFC800}Select Enterprise Type",
+                        "{FFC800}Оберіть тип підприємства",
                         body,
-                        "Select",
-                        "Back");
+                        "Обрати",
+                        "Назад");
                 }
                 case 4: // Enterprise Name
                 {
@@ -5683,10 +5683,10 @@ static stock Internal_HandleFoundAndEditBizDialog(playerid, dialogid, response, 
                         playerid,
                         DIALOG_FOUNDBIZ_NAME,
                         DIALOG_STYLE_INPUT,
-                        "{FFC800}Set Enterprise Name",
-                        "Enter the custom display name for your enterprise (3..60 characters):",
-                        "Save",
-                        "Back");
+                        "{FFC800}Вкажіть назву підприємства",
+                        "Введіть відображувану назву підприємства (3..60 символів):",
+                        "Зберегти",
+                        "Назад");
                 }
                 case 5: // Pickup Model
                 {
@@ -5694,15 +5694,15 @@ static stock Internal_HandleFoundAndEditBizDialog(playerid, dialogid, response, 
                         playerid,
                         DIALOG_FOUNDBIZ_PICKUP,
                         DIALOG_STYLE_LIST,
-                        "{FFC800}Select Main Pickup Model",
-                        "1. Dollar Icon ($ - Model 1274)\n" \
-                        "2. Industrial Crate (Model 1271)\n" \
-                        "3. Executive Briefcase (Model 1210)\n" \
-                        "4. Mechanic Wrench (Model 3096)\n" \
-                        "5. Industrial Barrel (Model 1225)\n" \
-                        "6. Plant / Bush (Model 804)",
-                        "Select",
-                        "Back");
+                        "{FFC800}Оберіть модель головного пікапу",
+                        "1. Знак долара ($ - Модель 1274)\n" \
+                        "2. Промисловий ящик (Модель 1271)\n" \
+                        "3. Діловий кейс (Модель 1210)\n" \
+                        "4. Гайковий ключ (Модель 3096)\n" \
+                        "5. Промислова бочка (Модель 1225)\n" \
+                        "6. Рослина / Кущ (Модель 804)",
+                        "Обрати",
+                        "Назад");
                 }
                 case 6: // Work Mode
                 {
@@ -5710,11 +5710,11 @@ static stock Internal_HandleFoundAndEditBizDialog(playerid, dialogid, response, 
                         playerid,
                         DIALOG_FOUNDBIZ_WORK_MODE,
                         DIALOG_STYLE_LIST,
-                        "{FFC800}Select Initial Work Mode",
-                        "1. MANUAL_EXTRACT (Harvest resources directly into Layer 1 inventory)\n" \
-                        "2. CARRY_PROP (Attach 3D prop to hands and carry to warehouse checkpoint)",
-                        "Select",
-                        "Back");
+                        "{FFC800}Оберіть початковий режим роботи",
+                        "1. MANUAL_EXTRACT (Видобуток ресурсів одразу в інвентар Шару 1)\n" \
+                        "2. CARRY_PROP (Перенесення 3D-вантажу в руках до чекпойнта складу)",
+                        "Обрати",
+                        "Назад");
                 }
                 case 7: // Initial Reserve
                 {
@@ -5722,10 +5722,10 @@ static stock Internal_HandleFoundAndEditBizDialog(playerid, dialogid, response, 
                         playerid,
                         DIALOG_FOUNDBIZ_RESERVE,
                         DIALOG_STYLE_INPUT,
-                        "{FFC800}Fund Initial Working Reserve ($ USD)",
-                        "Enter the initial working capital (reserve_usd) to fund from your pocket cash (0..5000000):",
-                        "Save",
-                        "Back");
+                        "{FFC800}Стартовий обіговий резерв ($ USD)",
+                        "Введіть стартовий обіговий капітал (reserve_usd) з готівки в кишенях (0..5000000):",
+                        "Зберегти",
+                        "Назад");
                 }
             }
             return Y_HOOKS_BREAK_RETURN_1;
@@ -5772,7 +5772,7 @@ static stock Internal_HandleFoundAndEditBizDialog(playerid, dialogid, response, 
                     if (orgId <= 0 || !Organizations_CanManageEnterprise(playerid, orgId))
                     {
                         SendClientMessage(playerid, COLOR_UI_ERROR,
-                            "[Found Business]: You do not have organization management authority to found an enterprise for a faction.");
+                            "[Заснування бізнесу]: У вас немає прав керівника організації для заснування фракційного бізнесу.");
                     }
                     else
                     {
@@ -5806,7 +5806,7 @@ static stock Internal_HandleFoundAndEditBizDialog(playerid, dialogid, response, 
                 if (len < 3 || len > 60)
                 {
                     SendClientMessage(playerid, COLOR_UI_ERROR,
-                        "[Found Business]: Enterprise name must be between 3 and 60 characters.");
+                        "[Заснування бізнесу]: Назва підприємства має містити від 3 до 60 символів.");
                 }
                 else
                 {
@@ -5846,7 +5846,7 @@ static stock Internal_HandleFoundAndEditBizDialog(playerid, dialogid, response, 
                 if (val < 0 || val > 5000000)
                 {
                     SendClientMessage(playerid, COLOR_UI_ERROR,
-                        "[Found Business]: Reserve amount must be between $0 and $5,000,000 USD.");
+                        "[Заснування бізнесу]: Сума резерву має бути від $0 до $5,000,000 USD.");
                 }
                 else
                 {
@@ -5866,7 +5866,7 @@ static stock Internal_HandleFoundAndEditBizDialog(playerid, dialogid, response, 
             new const entSlot = sEditBizEntSlot[playerid];
             if (!Enterprise_IsValid(entSlot) || !Enterprise_IsOwnedByPlayer(playerid, entSlot))
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "[Business Editor]: You no longer have access to this enterprise.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "[Редактор бізнесу]: У вас більше немає доступу до цього підприємства.");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
 
@@ -5878,10 +5878,10 @@ static stock Internal_HandleFoundAndEditBizDialog(playerid, dialogid, response, 
                         playerid,
                         DIALOG_EDITBIZ_RENAME,
                         DIALOG_STYLE_INPUT,
-                        "{FFC800}Rename Enterprise",
-                        "Enter the new display name for your enterprise (3..60 characters):",
-                        "Save",
-                        "Back");
+                        "{FFC800}Перейменувати підприємство",
+                        "Введіть нову назву для вашого підприємства (3..60 символів):",
+                        "Зберегти",
+                        "Назад");
                 }
                 case 1: // 2. Relocate Main Pickup to My Position
                 {
@@ -5890,7 +5890,7 @@ static stock Internal_HandleFoundAndEditBizDialog(playerid, dialogid, response, 
                     if (pInt != Enterprise_GetInterior(entSlot) || pVw != Enterprise_GetVirtualWorld(entSlot))
                     {
                         SendClientMessage(playerid, COLOR_UI_ERROR,
-                            "[Business Editor]: You must remain inside the same property/world zone as the enterprise to relocate its main pickup.");
+                            "[Редактор бізнесу]: Ви маєте перебувати в тому самому приміщенні/світі для переміщення пікапу.");
                         Internal_ShowEditBizMainDialog(playerid, entSlot);
                         return Y_HOOKS_BREAK_RETURN_1;
                     }
@@ -5901,7 +5901,7 @@ static stock Internal_HandleFoundAndEditBizDialog(playerid, dialogid, response, 
                     if (!Enterprise_CheckClearance(px, py, pz, pInt, pVw, PLAYER_ENT_MIN_CLEARANCE_M, entSlot))
                     {
                         SendClientMessage(playerid, COLOR_UI_ERROR,
-                            "[Business Editor]: Cannot relocate here: minimum 25.0m clearance from other enterprises is required.");
+                            "[Редактор бізнесу]: Неможливо перемістити сюди: мінімальна дистанція до інших підприємств — 25.0 м.");
                         Internal_ShowEditBizMainDialog(playerid, entSlot);
                         return Y_HOOKS_BREAK_RETURN_1;
                     }
@@ -5910,14 +5910,14 @@ static stock Internal_HandleFoundAndEditBizDialog(playerid, dialogid, response, 
                         Internal_IsNearSensitivePoint(px, py, pz, PLAYER_ENT_CLANDESTINE_SAFE_M))
                     {
                         SendClientMessage(playerid, COLOR_UI_ERROR,
-                            "[Business Editor]: Clandestine outdoor pickup must remain at least 80.0m away from civic/police/port hubs.");
+                            "[Редактор бізнесу]: Підпільний пікап має бути щонайменше за 80.0 м від держустанов, поліції та портів.");
                         Internal_ShowEditBizMainDialog(playerid, entSlot);
                         return Y_HOOKS_BREAK_RETURN_1;
                     }
 
                     Enterprise_SetPosition(entSlot, px, py, pz, pInt, pVw);
                     SendClientMessage(playerid, COLOR_UI_SUCCESS,
-                        "[Business Editor]: Relocated main enterprise pickup and 3D label to your current position.");
+                        "[Редактор бізнесу]: Головний пікап та 3D-мітку переміщено на вашу поточну позицію.");
 
                     new auditDetails[160];
                     format(auditDetails, sizeof(auditDetails),
@@ -5934,15 +5934,15 @@ static stock Internal_HandleFoundAndEditBizDialog(playerid, dialogid, response, 
                         playerid,
                         DIALOG_EDITBIZ_PICKUP_MODEL,
                         DIALOG_STYLE_LIST,
-                        "{FFC800}Change Main Pickup Model",
-                        "1. Dollar Icon ($ - Model 1274)\n" \
-                        "2. Industrial Crate (Model 1271)\n" \
-                        "3. Executive Briefcase (Model 1210)\n" \
-                        "4. Mechanic Wrench (Model 3096)\n" \
-                        "5. Industrial Barrel (Model 1225)\n" \
-                        "6. Plant / Bush (Model 804)",
-                        "Apply",
-                        "Back");
+                        "{FFC800}Змінити модель головного пікапу",
+                        "1. Знак долара ($ - Модель 1274)\n" \
+                        "2. Промисловий ящик (Модель 1271)\n" \
+                        "3. Діловий кейс (Модель 1210)\n" \
+                        "4. Гайковий ключ (Модель 3096)\n" \
+                        "5. Промислова бочка (Модель 1225)\n" \
+                        "6. Рослина / Кущ (Модель 804)",
+                        "Застосувати",
+                        "Назад");
                 }
                 case 3: // 4. Configure Work Mode
                 {
@@ -5950,11 +5950,11 @@ static stock Internal_HandleFoundAndEditBizDialog(playerid, dialogid, response, 
                         playerid,
                         DIALOG_EDITBIZ_WORK_MODE,
                         DIALOG_STYLE_LIST,
-                        "{FFC800}Configure Enterprise Work Mode",
-                        "1. MANUAL_EXTRACT (Workers harvest resources directly into Layer 1 inventory)\n" \
-                        "2. CARRY_PROP (Workers carry 3D cargo prop to warehouse delivery checkpoint)",
-                        "Apply",
-                        "Back");
+                        "{FFC800}Налаштування режиму роботи",
+                        "1. MANUAL_EXTRACT (Працівники добувають ресурси одразу в Шар 1)\n" \
+                        "2. CARRY_PROP (Працівники переносять 3D-вантаж до чекпойнта складу)",
+                        "Застосувати",
+                        "Назад");
                 }
                 case 4: // 5. Manage Work Nodes
                 {
@@ -5965,7 +5965,7 @@ static stock Internal_HandleFoundAndEditBizDialog(playerid, dialogid, response, 
                     new const whSlot = Enterprise_GetWarehouseSlot(entSlot);
                     if (!Storage_IsValidSlot(whSlot))
                     {
-                        SendClientMessage(playerid, COLOR_UI_ERROR, "[Business Editor]: Warehouse storage is unavailable.");
+                        SendClientMessage(playerid, COLOR_UI_ERROR, "[Редактор бізнесу]: Складське сховище недоступне.");
                         Internal_ShowEditBizMainDialog(playerid, entSlot);
                         return Y_HOOKS_BREAK_RETURN_1;
                     }
@@ -5974,19 +5974,19 @@ static stock Internal_HandleFoundAndEditBizDialog(playerid, dialogid, response, 
                     if (curMaxW >= PLAYER_ENT_UPGRADE_MAX_WEIGHT_G)
                     {
                         SendClientMessage(playerid, COLOR_UI_INFO,
-                            "[Business Editor]: This player enterprise warehouse has already reached the 5,000 kg / 5,000 L upgrade cap.");
+                            "[Редактор бізнесу]: Склад цього підприємства вже досяг максимуму 5,000 кг / 5,000 л.");
                         Internal_ShowEditBizMainDialog(playerid, entSlot);
                         return Y_HOOKS_BREAK_RETURN_1;
                     }
 
                     new body[384];
                     format(body, sizeof(body),
-                        "Upgrade Warehouse Storage Capacity for Enterprise #%d?\n\n" \
-                        "Current Capacity: %d kg / %d L\n" \
-                        "New Capacity: %d kg / %d L (+250 kg / +250 L)\n\n" \
-                        "Zero-Faucet Upgrade Cost:\n" \
-                        "- $2,500 USD (from enterprise reserve or pocket cash)\n" \
-                        "- 2x Steel Sheet (Item ID #82 in Layer 1)",
+                        "Розширити місткість складу для підприємства #%d?\n\n" \
+                        "Поточна місткість: %d кг / %d л\n" \
+                        "Нова місткість: %d кг / %d л (+250 кг / +250 л)\n\n" \
+                        "Вартість покращення (Zero-Faucet):\n" \
+                        "- $2,500 USD (із резерву підприємства або готівкою)\n" \
+                        "- 2x Лист сталі (ID #82 у Шарі 1)",
                         Enterprise_GetDbId(entSlot),
                         curMaxW / 1000, curMaxV / 1000,
                         (curMaxW + PLAYER_ENT_UPGRADE_STEP_WEIGHT_G) / 1000,
@@ -5996,10 +5996,10 @@ static stock Internal_HandleFoundAndEditBizDialog(playerid, dialogid, response, 
                         playerid,
                         DIALOG_EDITBIZ_UPGRADE_CONFIRM,
                         DIALOG_STYLE_MSGBOX,
-                        "{FFC800}Upgrade Warehouse Storage Capacity",
+                        "{FFC800}Розширення місткості складу",
                         body,
-                        "Upgrade",
-                        "Back");
+                        "Покращити",
+                        "Назад");
                 }
             }
             return Y_HOOKS_BREAK_RETURN_1;
@@ -6018,13 +6018,13 @@ static stock Internal_HandleFoundAndEditBizDialog(playerid, dialogid, response, 
                 if (len < 3 || len > 60)
                 {
                     SendClientMessage(playerid, COLOR_UI_ERROR,
-                        "[Business Editor]: Enterprise name must be between 3 and 60 characters.");
+                        "[Редактор бізнесу]: Назва підприємства має містити від 3 до 60 символів.");
                 }
                 else
                 {
                     Enterprise_SetName(entSlot, inputtext);
                     new msg[160];
-                    format(msg, sizeof(msg), "[Business Editor]: Enterprise renamed to \"%s\".", inputtext);
+                    format(msg, sizeof(msg), "[Редактор бізнесу]: Підприємство перейменовано на \"%s\".", inputtext);
                     SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
 
                     new auditDetails[160];
@@ -6052,7 +6052,7 @@ static stock Internal_HandleFoundAndEditBizDialog(playerid, dialogid, response, 
 
                 new modelTitle[48], msg[160];
                 Internal_GetPickupModelTitle(modelId, modelTitle, sizeof(modelTitle));
-                format(msg, sizeof(msg), "[Business Editor]: Updated main pickup model to %s.", modelTitle);
+                format(msg, sizeof(msg), "[Редактор бізнесу]: Модель головного пікапу змінено на %s.", modelTitle);
                 SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
             }
             Internal_ShowEditBizMainDialog(playerid, entSlot);
@@ -6073,8 +6073,8 @@ static stock Internal_HandleFoundAndEditBizDialog(playerid, dialogid, response, 
                 Enterprise_SetWorkMode(entSlot, newMode);
                 SendClientMessage(playerid, COLOR_UI_SUCCESS,
                     (newMode == ENT_WORK_CARRY_PROP)
-                        ? ("[Business Editor]: Work mode set to CARRY_PROP (3D prop carry to warehouse).")
-                        : ("[Business Editor]: Work mode set to MANUAL_EXTRACT (direct Layer 1 extraction)."));
+                        ? ("[Редактор бізнесу]: Режим роботи змінено на CARRY_PROP (перенесення 3D-вантажу).")
+                        : ("[Редактор бізнесу]: Режим роботи змінено на MANUAL_EXTRACT (видобуток у Шар 1)."));
             }
             Internal_ShowEditBizMainDialog(playerid, entSlot);
             return Y_HOOKS_BREAK_RETURN_1;
@@ -6104,7 +6104,7 @@ static stock Internal_HandleFoundAndEditBizDialog(playerid, dialogid, response, 
                     {
                         new msg[160];
                         format(msg, sizeof(msg),
-                            "[Business Editor]: Maximum work nodes reached (%d / %d).",
+                            "[Редактор бізнесу]: Досягнуто максимум робочих точок (%d / %d).",
                             currentNodes, maxNodes);
                         SendClientMessage(playerid, COLOR_UI_ERROR, msg);
                         Internal_ShowEditBizNodesSubMenu(playerid, entSlot);
@@ -6116,7 +6116,7 @@ static stock Internal_HandleFoundAndEditBizDialog(playerid, dialogid, response, 
                     if (pInt != Enterprise_GetInterior(entSlot) || pVw != Enterprise_GetVirtualWorld(entSlot))
                     {
                         SendClientMessage(playerid, COLOR_UI_ERROR,
-                            "[Business Editor]: Work nodes must be placed inside the same interior and virtual world as the enterprise.");
+                            "[Редактор бізнесу]: Робочі точки мають бути в тому самому інтер'єрі та віртуальному світі.");
                         Internal_ShowEditBizNodesSubMenu(playerid, entSlot);
                         return Y_HOOKS_BREAK_RETURN_1;
                     }
@@ -6128,7 +6128,7 @@ static stock Internal_HandleFoundAndEditBizDialog(playerid, dialogid, response, 
                     if (Utils_GetDistance3D(px, py, pz, ex, ey, ez) > PLAYER_ENT_NODE_MAX_RADIUS_M)
                     {
                         SendClientMessage(playerid, COLOR_UI_ERROR,
-                            "[Business Editor]: Work nodes must be placed within 45.0m of the enterprise main pickup.");
+                            "[Редактор бізнесу]: Робочі точки мають розташовуватися в радіусі 45.0 м від головного пікапу.");
                         Internal_ShowEditBizNodesSubMenu(playerid, entSlot);
                         return Y_HOOKS_BREAK_RETURN_1;
                     }
@@ -6148,7 +6148,7 @@ static stock Internal_HandleFoundAndEditBizDialog(playerid, dialogid, response, 
                     else
                     {
                         SendClientMessage(playerid, COLOR_UI_ERROR,
-                            "[Business Editor]: Adding a work node costs $250 USD (from enterprise reserve or pocket cash).");
+                            "[Редактор бізнесу]: Додавання робочої точки коштує $250 USD (з резерву або готівкою).");
                         Internal_ShowEditBizNodesSubMenu(playerid, entSlot);
                         return Y_HOOKS_BREAK_RETURN_1;
                     }
@@ -6171,7 +6171,7 @@ static stock Internal_HandleFoundAndEditBizDialog(playerid, dialogid, response, 
                             Character_AddPhysicalCashUsd(playerid, PLAYER_ENT_NODE_ADD_COST_USD, CASH_FLAG_CLEAN);
                         }
                         SendClientMessage(playerid, COLOR_UI_ERROR,
-                            "[Business Editor]: Failed to spawn work node (server work point pool full).");
+                            "[Редактор бізнесу]: Не вдалося створити робочу точку (пул робочих точок заповнено).");
                         Internal_ShowEditBizNodesSubMenu(playerid, entSlot);
                         return Y_HOOKS_BREAK_RETURN_1;
                     }
@@ -6181,9 +6181,9 @@ static stock Internal_HandleFoundAndEditBizDialog(playerid, dialogid, response, 
 
                     new msg[224];
                     format(msg, sizeof(msg),
-                        "[Business Editor]: Added Work Node #%d at (%.1f, %.1f, %.1f) for $%d USD (%s).",
+                        "[Редактор бізнесу]: Додано робочу точку #%d у (%.1f, %.1f, %.1f) за $%d USD (%s).",
                         nodeIdx, px, py, pz, PLAYER_ENT_NODE_ADD_COST_USD,
-                        paidFromReserve ? ("paid from enterprise reserve") : ("paid from pocket cash"));
+                        paidFromReserve ? ("оплачено з резерву підприємства") : ("оплачено готівкою"));
                     SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
 
                     Audit_Log(
@@ -6235,7 +6235,7 @@ static stock Internal_HandleFoundAndEditBizDialog(playerid, dialogid, response, 
             if (!WorkPoint_GetInfo(wpSlot, wpDbId, wpEntId, nodeIdx, cdSec) ||
                 wpEntId != Enterprise_GetDbId(entSlot))
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "[Business Editor]: Selected work node is no longer valid.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "[Редактор бізнесу]: Обрана робоча точка більше недійсна.");
                 Internal_ShowEditBizNodesSubMenu(playerid, entSlot);
                 return Y_HOOKS_BREAK_RETURN_1;
             }
@@ -6255,7 +6255,7 @@ static stock Internal_HandleFoundAndEditBizDialog(playerid, dialogid, response, 
                     if (pInt != Enterprise_GetInterior(entSlot) || pVw != Enterprise_GetVirtualWorld(entSlot))
                     {
                         SendClientMessage(playerid, COLOR_UI_ERROR,
-                            "[Business Editor]: You must be inside the same interior and virtual world as the enterprise.");
+                            "[Редактор бізнесу]: Ви маєте перебувати в тому самому інтер'єрі та віртуальному світі.");
                         Internal_ShowEditBizNodesSubMenu(playerid, entSlot);
                         return Y_HOOKS_BREAK_RETURN_1;
                     }
@@ -6267,7 +6267,7 @@ static stock Internal_HandleFoundAndEditBizDialog(playerid, dialogid, response, 
                     if (Utils_GetDistance3D(px, py, pz, ex, ey, ez) > PLAYER_ENT_NODE_MAX_RADIUS_M)
                     {
                         SendClientMessage(playerid, COLOR_UI_ERROR,
-                            "[Business Editor]: Work nodes must remain within 45.0m of the enterprise main pickup.");
+                            "[Редактор бізнесу]: Робочі точки мають залишатися в межах 45.0 м від головного пікапу.");
                         Internal_ShowEditBizNodesSubMenu(playerid, entSlot);
                         return Y_HOOKS_BREAK_RETURN_1;
                     }
@@ -6275,7 +6275,7 @@ static stock Internal_HandleFoundAndEditBizDialog(playerid, dialogid, response, 
                     WorkPoint_MoveNode(wpSlot, px, py, pz, pInt, pVw);
                     new msg[160];
                     format(msg, sizeof(msg),
-                        "[Business Editor]: Moved Work Node #%d to your current position (%.1f, %.1f, %.1f).",
+                        "[Редактор бізнесу]: Робочу точку #%d переміщено на вашу позицію (%.1f, %.1f, %.1f).",
                         nodeIdx, px, py, pz);
                     SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
                     Internal_ShowEditBizNodesSubMenu(playerid, entSlot);
@@ -6286,31 +6286,31 @@ static stock Internal_HandleFoundAndEditBizDialog(playerid, dialogid, response, 
                         playerid,
                         DIALOG_EDITBIZ_NODE_MODEL,
                         DIALOG_STYLE_LIST,
-                        "{FFC800}Select Work Node 3D Object Model",
-                        "1. Ore / Mineral Package (Model 1279)\n" \
-                        "2. Timber / Wood Logs (Model 1463)\n" \
-                        "3. Agricultural Hay Bale (Model 1454)\n" \
-                        "4. Fuel / Oil Canister (Model 1650)\n" \
-                        "5. Industrial Crate (Model 1271)\n" \
-                        "6. Botanical Plant / Bush (Model 804)\n" \
-                        "7. Chemical / Oil Barrel (Model 1225)",
-                        "Next",
-                        "Back");
+                        "{FFC800}Оберіть 3D-модель робочої точки",
+                        "1. Руда / Пакунок мінералів (Модель 1279)\n" \
+                        "2. Колоди / Деревина (Модель 1463)\n" \
+                        "3. Тюк сіна (Модель 1454)\n" \
+                        "4. Каністра пального/нафти (Модель 1650)\n" \
+                        "5. Промисловий ящик (Модель 1271)\n" \
+                        "6. Ботанічна рослина / Кущ (Модель 804)\n" \
+                        "7. Хімічна / Нафтова бочка (Модель 1225)",
+                        "Далі",
+                        "Назад");
                 }
                 case EDITBIZ_NODE_OP_COOLDOWN:
                 {
                     new prompt[192];
                     format(prompt, sizeof(prompt),
-                        "Enter replenishment cooldown in seconds for Work Node #%d (15..300 sec, current: %d sec):",
+                        "Введіть час відновлення в секундах для робочої точки #%d (15..300 сек, зараз: %d сек):",
                         nodeIdx, cdSec);
                     ShowPlayerDialog(
                         playerid,
                         DIALOG_EDITBIZ_NODE_COOLDOWN,
                         DIALOG_STYLE_INPUT,
-                        "{FFC800}Set Work Node Cooldown (15..300 sec)",
+                        "{FFC800}Час відновлення точки (15..300 сек)",
                         prompt,
-                        "Save",
-                        "Back");
+                        "Зберегти",
+                        "Назад");
                 }
                 case EDITBIZ_NODE_OP_DELETE:
                 {
@@ -6318,7 +6318,7 @@ static stock Internal_HandleFoundAndEditBizDialog(playerid, dialogid, response, 
                     {
                         new msg[160];
                         format(msg, sizeof(msg),
-                            "[Business Editor]: Deleted Work Node #%d (DB #%d).",
+                            "[Редактор бізнесу]: Видалено робочу точку #%d (БД #%d).",
                             nodeIdx, wpDbId);
                         SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
 
@@ -6397,7 +6397,7 @@ static stock Internal_HandleFoundAndEditBizDialog(playerid, dialogid, response, 
                 Item_GetName(outDefId, itemName, sizeof(itemName));
                 Internal_GetNodeModelTitle(objModel, modelTitle, sizeof(modelTitle));
                 format(msg, sizeof(msg),
-                    "[Business Editor]: Updated work node to output %s (#%d) with prop %s.",
+                    "[Редактор бізнесу]: Робочу точку оновлено: ресурс %s (#%d), об'єкт %s.",
                     itemName, outDefId, modelTitle);
                 SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
             }
@@ -6418,7 +6418,7 @@ static stock Internal_HandleFoundAndEditBizDialog(playerid, dialogid, response, 
                 if (cdSec < 15 || cdSec > 300)
                 {
                     SendClientMessage(playerid, COLOR_UI_ERROR,
-                        "[Business Editor]: Node cooldown must be between 15 and 300 seconds.");
+                        "[Редактор бізнесу]: Час відновлення точки має бути від 15 до 300 секунд.");
                 }
                 else
                 {
@@ -6427,7 +6427,7 @@ static stock Internal_HandleFoundAndEditBizDialog(playerid, dialogid, response, 
                     {
                         new msg[160];
                         format(msg, sizeof(msg),
-                            "[Business Editor]: Updated work node cooldown to %d seconds.",
+                            "[Редактор бізнесу]: Час відновлення робочої точки змінено на %d сек.",
                             cdSec);
                         SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
                     }
@@ -6463,7 +6463,7 @@ static stock Internal_HandleFoundAndEditBizDialog(playerid, dialogid, response, 
             if (curMaxW >= PLAYER_ENT_UPGRADE_MAX_WEIGHT_G)
             {
                 SendClientMessage(playerid, COLOR_UI_INFO,
-                    "[Business Editor]: Warehouse capacity is already at the 5,000 kg maximum.");
+                    "[Редактор бізнесу]: Місткість складу вже на максимумі 5,000 кг.");
                 Internal_ShowEditBizMainDialog(playerid, entSlot);
                 return Y_HOOKS_BREAK_RETURN_1;
             }
@@ -6471,14 +6471,14 @@ static stock Internal_HandleFoundAndEditBizDialog(playerid, dialogid, response, 
             if (Storage_CountItemInTree(layer1Slot, ITEM_ID_STEEL_SHEET) < 2)
             {
                 SendClientMessage(playerid, COLOR_UI_ERROR,
-                    "[Business Editor]: Warehouse expansion requires 2x Steel Sheet (ID #82) in your Layer 1 inventory.");
+                    "[Редактор бізнесу]: Для розширення складу потрібно 2x Лист сталі (ID #82) у Шарі 1.");
                 Internal_ShowEditBizMainDialog(playerid, entSlot);
                 return Y_HOOKS_BREAK_RETURN_1;
             }
 
             if (!Storage_AcquireMutex(layer1Slot, playerid))
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "[Business Editor]: Your inventory is currently busy.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "[Редактор бізнесу]: Ваш інвентар зараз зайнятий.");
                 Internal_ShowEditBizMainDialog(playerid, entSlot);
                 return Y_HOOKS_BREAK_RETURN_1;
             }
@@ -6486,7 +6486,7 @@ static stock Internal_HandleFoundAndEditBizDialog(playerid, dialogid, response, 
             if (Storage_CountItemInTree(layer1Slot, ITEM_ID_STEEL_SHEET) < 2)
             {
                 Storage_ReleaseMutex(layer1Slot);
-                SendClientMessage(playerid, COLOR_UI_ERROR, "[Business Editor]: Missing 2x Steel Sheet in Layer 1.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "[Редактор бізнесу]: Відсутні 2x Лист сталі у Шарі 1.");
                 Internal_ShowEditBizMainDialog(playerid, entSlot);
                 return Y_HOOKS_BREAK_RETURN_1;
             }
@@ -6506,7 +6506,7 @@ static stock Internal_HandleFoundAndEditBizDialog(playerid, dialogid, response, 
             {
                 Storage_ReleaseMutex(layer1Slot);
                 SendClientMessage(playerid, COLOR_UI_ERROR,
-                    "[Business Editor]: Warehouse upgrade requires $2,500 USD (in enterprise reserve or pocket cash).");
+                    "[Редактор бізнесу]: Розширення складу коштує $2,500 USD (у резерві або готівкою).");
                 Internal_ShowEditBizMainDialog(playerid, entSlot);
                 return Y_HOOKS_BREAK_RETURN_1;
             }
@@ -6524,9 +6524,9 @@ static stock Internal_HandleFoundAndEditBizDialog(playerid, dialogid, response, 
 
             new msg[224];
             format(msg, sizeof(msg),
-                "[Business Editor]: Upgraded warehouse capacity to %d kg / %d L (spent $2,500 USD %s + 2x Steel Sheet).",
+                "[Редактор бізнесу]: Місткість складу збільшено до %d кг / %d л (витрачено $2,500 USD %s + 2x Лист сталі).",
                 newMaxW / 1000, newMaxV / 1000,
-                paidReserve ? ("from reserve") : ("from pocket cash"));
+                paidReserve ? ("з резерву") : ("готівкою"));
             SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
 
             Audit_Log(
@@ -6596,19 +6596,19 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 {
                     if (Enterprise_GetOwnership(enterpriseId) != ENTERPRISE_OWN_UNOWNED)
                     {
-                        SendClientMessage(playerid, COLOR_UI_ERROR, "[Auction]: This enterprise already has an owner.");
+                        SendClientMessage(playerid, COLOR_UI_ERROR, "[Аукціон]: У цього підприємства вже є власник.");
                         return Y_HOOKS_BREAK_RETURN_1;
                     }
                     new const price = Enterprise_GetAuctionPrice(enterpriseId);
                     if (price <= 0)
                     {
-                        SendClientMessage(playerid, COLOR_UI_ERROR, "[Auction]: This enterprise is not up for auction.");
+                        SendClientMessage(playerid, COLOR_UI_ERROR, "[Аукціон]: Це підприємство не виставлено на аукціон.");
                         return Y_HOOKS_BREAK_RETURN_1;
                     }
                     new enterpriseName[64], body[512];
                     Enterprise_GetName(enterpriseId, enterpriseName);
                     format(body, sizeof(body),
-                        "Enterprise: %s\nBuyout price: $%d\nYour cash: $%d\n\nConfirm your purchase. The funds will go to the state treasury.",
+                        "Підприємство: %s\nЦіна викупу: $%d\nВаша готівка: $%d\n\nПідтвердьте купівлю. Кошти надійдуть до державної скарбниці.",
                         enterpriseName,
                         price,
                         Character_GetPhysicalCashUsd(playerid));
@@ -6616,17 +6616,17 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                         playerid,
                         DIALOG_ECONOMY_AUCTION,
                         DIALOG_STYLE_MSGBOX,
-                        "Auction of enterprises",
+                        "Аукціон підприємств",
                         body,
-                        "Redeem",
-                        "Cancel");
+                        "Викупити",
+                        "Скасувати");
                 }
                 case ECON_ACTION_MARKET_TRADE:
                 {
                     if (!Enterprise_IsPlayerNearWarehouse(playerid, enterpriseId))
                     {
                         SendClientMessage(playerid, COLOR_UI_ERROR,
-                            "[Trading floor]: Come close to the enterprise warehouse.");
+                            "[Торговий зал]: Підійдіть ближче до складу підприємства.");
                         return Y_HOOKS_BREAK_RETURN_1;
                     }
                     Internal_ShowMarket(playerid, enterpriseId);
@@ -6635,14 +6635,14 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 {
                     if (!Enterprise_IsOwnedByPlayer(playerid, enterpriseId))
                     {
-                        SendClientMessage(playerid, COLOR_UI_ERROR, "[Business]: You are not the owner of this business.");
+                        SendClientMessage(playerid, COLOR_UI_ERROR, "[Підприємство]: Ви не є власником цього підприємства.");
                         return Y_HOOKS_BREAK_RETURN_1;
                     }
                     if ((action == ECON_ACTION_WITHDRAW_GOODS || action == ECON_ACTION_DEPOSIT_GOODS) &&
                         !Enterprise_IsPlayerNearWarehouse(playerid, enterpriseId))
                     {
                         SendClientMessage(playerid, COLOR_UI_ERROR,
-                            "[Enterprise]: Move close to the warehouse to transfer goods.");
+                            "[Підприємство]: Підійдіть ближче до складу для передачі товарів.");
                         return Y_HOOKS_BREAK_RETURN_1;
                     }
                     Internal_ShowItemSelection(playerid, enterpriseId, action);
@@ -6651,7 +6651,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 {
                     if (!Enterprise_IsOwnedByPlayer(playerid, enterpriseId))
                     {
-                        SendClientMessage(playerid, COLOR_UI_ERROR, "[Business]: You are not the owner of this business.");
+                        SendClientMessage(playerid, COLOR_UI_ERROR, "[Підприємство]: Ви не є власником цього підприємства.");
                         return Y_HOOKS_BREAK_RETURN_1;
                     }
                     sEconomyPendingAction[playerid] = action;
@@ -6659,15 +6659,15 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     new title[96];
                     if (action == ECON_ACTION_DEPOSIT)
                     {
-                        format(title, sizeof(title), "Deposit Working Capital ($ USD)");
+                        format(title, sizeof(title), "Поповнити обіговий капітал ($ USD)");
                     }
                     else if (action == ECON_ACTION_WITHDRAW)
                     {
-                        format(title, sizeof(title), "Withdraw Working Capital ($ USD)");
+                        format(title, sizeof(title), "Зняти обіговий капітал ($ USD)");
                     }
                     else
                     {
-                        format(title, sizeof(title), "Worker Wage per 1 kg ($ USD)");
+                        format(title, sizeof(title), "Зарплата працівникам за 1 кг ($ USD)");
                     }
 
                     ShowPlayerDialog(
@@ -6675,15 +6675,15 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                         DIALOG_ECONOMY_INPUT_AMOUNT,
                         DIALOG_STYLE_INPUT,
                         title,
-                        "Enter a positive integer:",
-                        "Confirm",
-                        "Cancel");
+                        "Введіть додатне ціле число:",
+                        "Підтвердити",
+                        "Скасувати");
                 }
                 case ECON_ACTION_MANAGE_ORDERS:
                 {
                     if (!Enterprise_IsOwnedByPlayer(playerid, enterpriseId))
                     {
-                        SendClientMessage(playerid, COLOR_UI_ERROR, "[Business]: You are not the owner of this business.");
+                        SendClientMessage(playerid, COLOR_UI_ERROR, "[Підприємство]: Ви не є власником цього підприємства.");
                         return Y_HOOKS_BREAK_RETURN_1;
                     }
                     Internal_ShowOrdersManagement(playerid, enterpriseId);
@@ -6692,23 +6692,23 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 {
                     if (!Enterprise_IsOwnedByPlayer(playerid, enterpriseId))
                     {
-                        SendClientMessage(playerid, COLOR_UI_ERROR, "[Business]: You are not the owner of this business.");
+                        SendClientMessage(playerid, COLOR_UI_ERROR, "[Підприємство]: Ви не є власником цього підприємства.");
                         return Y_HOOKS_BREAK_RETURN_1;
                     }
                     ShowPlayerDialog(
                         playerid,
                         DIALOG_ECONOMY_TRANSFER_INPUT,
                         DIALOG_STYLE_INPUT,
-                        "Transfer Enterprise Ownership",
-                        "Enter the Server Player ID of the character standing near you (within 8.0m) to transfer ownership:",
-                        "Transfer",
-                        "Cancel");
+                        "Передати право власності",
+                        "Введіть ID гравця, що стоїть поруч із вами (до 8.0 м), для передачі права власності:",
+                        "Передати",
+                        "Скасувати");
                 }
                 case ECON_ACTION_EDIT_BIZ:
                 {
                     if (!Enterprise_IsOwnedByPlayer(playerid, enterpriseId))
                     {
-                        SendClientMessage(playerid, COLOR_UI_ERROR, "[Business]: You are not the owner of this enterprise.");
+                        SendClientMessage(playerid, COLOR_UI_ERROR, "[Бізнес]: Ви не є власником цього підприємства.");
                         return Y_HOOKS_BREAK_RETURN_1;
                     }
                     Economy_OpenPlayerEditBiz(playerid, enterpriseId);
@@ -6717,7 +6717,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 {
                     if (!Enterprise_IsOwnedByPlayer(playerid, enterpriseId))
                     {
-                        SendClientMessage(playerid, COLOR_UI_ERROR, "[Business]: You are not the owner of this business.");
+                        SendClientMessage(playerid, COLOR_UI_ERROR, "[Підприємство]: Ви не є власником цього підприємства.");
                         return Y_HOOKS_BREAK_RETURN_1;
                     }
                     new const reserveUsd = Enterprise_GetReserve(enterpriseId);
@@ -6726,16 +6726,16 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     new const payout = (basePrice / 2) + reserveUsd;
                     new body[320];
                     format(body, sizeof(body),
-                        "Are you sure you want to liquidate and sell this enterprise back to the State Auction Fund?\n\nBase Auction Value: $%d USD\n50%% Liquidation Value: $%d USD\nCurrent Working Reserve: $%d USD\nTotal Payout to You: $%d USD",
+                        "Ви впевнені, що хочете ліквідувати та продати підприємство державі?\n\nБазова вартість: $%d USD\n50%% ліквідаційної вартості: $%d USD\nПоточний обіговий резерв: $%d USD\nЗагальна виплата вам: $%d USD",
                         basePrice, (basePrice / 2), reserveUsd, payout);
                     ShowPlayerDialog(
                         playerid,
                         DIALOG_ECONOMY_SELL_CONFIRM,
                         DIALOG_STYLE_MSGBOX,
-                        "Sell Enterprise to State Auction",
+                        "Продати підприємство на держаукціон",
                         body,
-                        "Liquidate",
-                        "Cancel");
+                        "Ліквідувати",
+                        "Скасувати");
                 }
                 case ECON_ACTION_NONE:
                 {
@@ -6753,14 +6753,14 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             }
             if (listitem < 0 || listitem >= sEconomyRowCount[playerid])
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "[Enterprise]: Incorrect product selection.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "[Підприємство]: Некоректний вибір товару.");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
 
             new const enterpriseId = sEconomyPendingEnterprise[playerid];
             if (!Enterprise_IsValid(enterpriseId) || !Enterprise_IsOwnedByPlayer(playerid, enterpriseId))
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "[Business]: You are not the owner of this business.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "[Підприємство]: Ви не є власником цього підприємства.");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
 
@@ -6777,10 +6777,10 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     playerid,
                     DIALOG_ECONOMY_INPUT_AMOUNT,
                     DIALOG_STYLE_INPUT,
-                    "Contract of carriage",
-                    "Enter the number of cargo units to be transported:",
-                    "Next",
-                    "Cancel");
+                    "Контракт перевезення",
+                    "Введіть кількість одиниць вантажу для перевезення:",
+                    "Далі",
+                    "Скасувати");
             }
             else if (sEconomyPendingAction[playerid] == ECON_ACTION_WITHDRAW_GOODS)
             {
@@ -6788,10 +6788,10 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     playerid,
                     DIALOG_ECONOMY_INPUT_AMOUNT,
                     DIALOG_STYLE_INPUT,
-                    "Withdraw Goods from Warehouse",
-                    "Enter the number of product units to withdraw:",
-                    "Withdraw",
-                    "Cancel");
+                    "Забрати товар зі складу",
+                    "Введіть кількість одиниць товару для зняття:",
+                    "Забрати",
+                    "Скасувати");
             }
             else if (sEconomyPendingAction[playerid] == ECON_ACTION_DEPOSIT_GOODS)
             {
@@ -6799,24 +6799,24 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     playerid,
                     DIALOG_ECONOMY_INPUT_AMOUNT,
                     DIALOG_STYLE_INPUT,
-                    "Deposit Goods into Warehouse",
-                    "Enter the number of product units to deposit from your pockets:",
-                    "Deposit",
-                    "Cancel");
+                    "Покласти товар на склад",
+                    "Введіть кількість одиниць товару для перенесення з кишень:",
+                    "Покласти",
+                    "Скасувати");
             }
             else
             {
                 new itemName[64], title[128];
                 Item_GetName(itemDefId, itemName);
-                format(title, sizeof(title), "%s: unit price", itemName);
+                format(title, sizeof(title), "%s: ціна за одиницю", itemName);
                 ShowPlayerDialog(
                     playerid,
                     DIALOG_ECONOMY_INPUT_PRICE,
                     DIALOG_STYLE_INPUT,
                     title,
-                    "Enter the price per unit in USD:",
-                    "Next",
-                    "Cancel");
+                    "Введіть ціну за одиницю в USD:",
+                    "Далі",
+                    "Скасувати");
             }
             return Y_HOOKS_BREAK_RETURN_1;
         }
@@ -6831,7 +6831,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             new price = 0;
             if (!Internal_ParsePositiveInt(inputtext, price) || price <= 0 || price > 1000000)
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "[Enterprise]: Price must be an integer between 1 and 1,000,000.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "[Підприємство]: Ціна має бути цілим числом від 1 до 1,000,000.");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
 
@@ -6840,9 +6840,9 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 playerid,
                 DIALOG_ECONOMY_INPUT_TARGET,
                 DIALOG_STYLE_INPUT,
-                "Target quantity",
-                "Enter how many units of the product you want to buy or sell:",
-                "Create order",
+                "Цільова кількість",
+                "Введіть кількість одиниць товару для купівлі або продажу:",
+                "Створити ордер",
                 "Cancel");
             return Y_HOOKS_BREAK_RETURN_1;
         }
@@ -6857,7 +6857,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             new target = 0;
             if (!Internal_ParsePositiveInt(inputtext, target) || target <= 0 || target > 1000000)
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "[Enterprise]: Quantity must be between 1 and 1,000,000.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "[Підприємство]: Кількість має бути від 1 до 1,000,000.");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
 
@@ -6875,7 +6875,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             new amount = 0;
             if (!Internal_ParsePositiveInt(inputtext, amount) || amount <= 0)
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "[Enterprise]: Enter a positive integer.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "[Підприємство]: Введіть додатне ціле число.");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
 
@@ -6897,7 +6897,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             new const enterpriseId = sEconomyPendingEnterprise[playerid];
             if (!Enterprise_IsValid(enterpriseId) || !Enterprise_IsOwnedByPlayer(playerid, enterpriseId))
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "[Business]: You are not the owner of this business.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "[Підприємство]: Ви не є власником цього підприємства.");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
 
@@ -6908,14 +6908,14 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             }
             if (sMarketOrders[orderSlot][E_ORDER_ENTERPRISE_ID] != enterpriseId)
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "[Enterprise]: This order belongs to another enterprise.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "[Підприємство]: Цей ордер належить іншому підприємству.");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
 
             sEconomyPendingOrderSlot[playerid] = orderSlot;
             new itemName[64], title[128];
             Item_GetName(sMarketOrders[orderSlot][E_ORDER_ITEM_DEF_ID], itemName);
-            format(title, sizeof(title), "Order #%d: %s ($%d | %d/%d)",
+            format(title, sizeof(title), "Ордер #%d: %s ($%d | %d/%d)",
                 sMarketOrders[orderSlot][E_ORDER_DB_ID],
                 itemName,
                 sMarketOrders[orderSlot][E_ORDER_PRICE_PER_UNIT_USD],
@@ -6927,9 +6927,9 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 DIALOG_ECONOMY_ORDER_ACTION,
                 DIALOG_STYLE_LIST,
                 title,
-                "1. Edit Order Price & Target Quantity\n2. {FF6666}Cancel / Delete Order",
-                "Select",
-                "Back");
+                "1. Змінити ціну та цільову кількість\n2. {FF6666}Скасувати / Видалити ордер",
+                "Обрати",
+                "Назад");
             return Y_HOOKS_BREAK_RETURN_1;
         }
 
@@ -6946,7 +6946,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             }
             if (!Enterprise_IsValid(enterpriseId) || !Enterprise_IsOwnedByPlayer(playerid, enterpriseId))
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "[Business]: You are not the owner of this business.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "[Підприємство]: Ви не є власником цього підприємства.");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
 
@@ -6955,7 +6955,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 !sMarketOrders[orderSlot][E_ORDER_VALID] ||
                 sMarketOrders[orderSlot][E_ORDER_ENTERPRISE_ID] != enterpriseId)
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "[Enterprise]: Order is no longer active.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "[Підприємство]: Ордер більше не активний.");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
 
@@ -6968,16 +6968,16 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 
                 new itemName[64], title[128];
                 Item_GetName(sEconomyPendingItem[playerid], itemName);
-                format(title, sizeof(title), "%s: New Unit Price (Current: $%d)",
+                format(title, sizeof(title), "%s: Нова ціна за одиницю (Зараз: $%d)",
                     itemName, sMarketOrders[orderSlot][E_ORDER_PRICE_PER_UNIT_USD]);
                 ShowPlayerDialog(
                     playerid,
                     DIALOG_ECONOMY_INPUT_PRICE,
                     DIALOG_STYLE_INPUT,
                     title,
-                    "Enter the updated price per unit in USD:",
-                    "Next",
-                    "Cancel");
+                    "Введіть оновлену ціну за одиницю в USD:",
+                    "Далі",
+                    "Скасувати");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
 
@@ -7006,7 +7006,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 
             Iter_Remove(MarketOrderIter, orderSlot);
             Internal_ResetMarketOrder(orderSlot);
-            SendClientMessage(playerid, COLOR_UI_SUCCESS, "[Enterprise]: The order has been canceled and deleted.");
+            SendClientMessage(playerid, COLOR_UI_SUCCESS, "[Підприємство]: Ордер скасовано та видалено.");
             return Y_HOOKS_BREAK_RETURN_1;
         }
 
@@ -7019,13 +7019,13 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             new const enterpriseId = sEconomyPendingEnterprise[playerid];
             if (!Enterprise_IsValid(enterpriseId) || !Enterprise_IsOwnedByPlayer(playerid, enterpriseId))
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "[Business]: You are not the owner of this business.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "[Підприємство]: Ви не є власником цього підприємства.");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
             new targetId = -1;
             if (!Internal_ParsePositiveInt(inputtext, targetId) && strcmp(inputtext, "0", true) != 0)
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "[Enterprise]: Enter a valid player ID (0..999).");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "[Підприємство]: Введіть коректний ID гравця (0..999).");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
             if (!strcmp(inputtext, "0", true))
@@ -7045,7 +7045,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             new const enterpriseId = sEconomyPendingEnterprise[playerid];
             if (!Enterprise_IsValid(enterpriseId) || !Enterprise_IsOwnedByPlayer(playerid, enterpriseId))
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "[Business]: You are not the owner of this business.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "[Підприємство]: Ви не є власником цього підприємства.");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
             Internal_ExecuteSellEnterpriseToState(playerid, enterpriseId);
@@ -7074,7 +7074,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             }
             if (!Enterprise_IsPlayerNearWarehouse(playerid, enterpriseId))
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "[Trading floor]: You are too far from the warehouse.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "[Торговий майданчик]: Ви занадто далеко від складу.");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
 
@@ -7084,7 +7084,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             new itemName[64], body[256];
             Item_GetName(sMarketOrders[orderSlot][E_ORDER_ITEM_DEF_ID], itemName);
             format(body, sizeof(body),
-                "Product: %s\nPrice: $%d per unit\nEnter quantity:",
+                "Товар: %s\nЦіна: $%d за од.\nВведіть кількість:",
                 itemName,
                 sMarketOrders[orderSlot][E_ORDER_PRICE_PER_UNIT_USD]);
 
@@ -7092,10 +7092,10 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 playerid,
                 DIALOG_ECONOMY_INPUT_AMOUNT,
                 DIALOG_STYLE_INPUT,
-                "Trading room",
+                "Торговий майданчик",
                 body,
-                "Confirm",
-                "Cancel");
+                "Підтвердити",
+                "Скасувати");
             return Y_HOOKS_BREAK_RETURN_1;
         }
 
@@ -7114,7 +7114,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             new const enterpriseId = sEconomyPendingEnterprise[playerid];
             if (!Enterprise_IsValid(enterpriseId) || !Enterprise_IsOwnedByPlayer(playerid, enterpriseId))
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "[Business]: You are not the owner of this business.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "[Підприємство]: Ви не є власником цього підприємства.");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
 

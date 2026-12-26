@@ -37,7 +37,7 @@
 #include <YSI_Coding\y_timers>
 #include <YSI_Coding\y_hooks>
 
-#define SERVER_GAMEMODE_TEXT                    "SAN ANDREAS RP | English World"
+#define SERVER_GAMEMODE_TEXT                    "SAN ANDREAS RP | Український світ"
 #define SERVER_VERSION_STRING                   "1.2.0-phase16"
 #define SERVER_LOG_PREFIX                       "[SA:RP]"
 
@@ -313,9 +313,9 @@ hook OnPlayerConnect(playerid)
 {
     #if !defined _mod_account_included
         SendClientMessage(playerid, COLOR_SERVER_GOLD,
-            "Welcome to SAN ANDREAS RP! Free market, honest physics and survival.");
+            "Ласкаво просимо до SAN ANDREAS RP! Вільний ринок, чесна фізика та виживання.");
         SendClientMessage(playerid, COLOR_SERVER_INFO,
-            "Use /serverinfo to check the status of server systems.");
+            "Використовуйте /serverinfo, щоб перевірити стан систем сервера.");
     #endif
     return 1;
 }
@@ -384,7 +384,7 @@ CMD:serverinfo(playerid, params[])
     #pragma unused params
     new msg[144];
     format(msg, sizeof(msg),
-        "SAN ANDREAS RP server (version %s) | Uptime: %d sec.",
+        "Сервер SAN ANDREAS RP (версія %s) | Час роботи: %d сек.",
         SERVER_VERSION_STRING, sServerBootState[E_BOOT_UPTIME_SECONDS]);
     SendClientMessage(playerid, COLOR_SERVER_SUCCESS, msg);
     return 1;

@@ -131,61 +131,61 @@ static stock sAdminSqlBuffer[768];
 
 static stock const sAdminPermMeta[ADMIN_PERM_TOTAL][E_ADMIN_PERM_META] =
 {
-    { "", "No right", "Official" },
-    { "ADMIN_PANEL_ACCESS", "Access to the admin panel", "Access" },
-    { "ADMIN_HELP_ACCESS", "Access help /ahelp", "Access" },
-    { "MANAGE_ADMINS", "Appointment and removal of administrators", "Access" },
-    { "MANAGE_ROLES", "Creating and setting up admin roles", "Access" },
-    { "VIEW_AUDIT", "Viewing the Audit Log", "Access" },
-    { "VIEW_ANTICHEAT", "View anti-cheat statistics", "Access" },
-    { "PLAYER_TELEPORT", "Teleport to player (/goto)", "Players" },
-    { "PLAYER_GET_HERE", "Teleport player to yourself (/gethere)", "Players" },
-    { "PLAYER_SPECTATE", "Player tracking (/sp)", "Players" },
-    { "PLAYER_FREEZE", "Freezing and unfreezing a player", "Players" },
-    { "PLAYER_SLAP", "Player slap", "Players" },
-    { "PLAYER_SET_STATS", "HP, Armor and Physiology Changes", "Players" },
-    { "PLAYER_SET_SKIN", "Changing player skin", "Players" },
-    { "PLAYER_KICK", "Kick and quiet kick", "Players" },
-    { "PLAYER_BAN", "Temporary and permanent ban", "Players" },
-    { "PLAYER_UNBAN", "Unban account", "Players" },
-    { "PLAYER_MUTE", "Mute player", "Players" },
-    { "PLAYER_WARN", "Issuing a warning", "Players" },
-    { "PLAYER_JAIL", "Admin jail (demorgan)", "Players" },
-    { "PLAYER_SET_WANTED", "Changing your wanted level", "Players" },
-    { "ORG_SET_LEADER", "Appointment of an organization leader", "Factions" },
-    { "ORG_SET_MEMBER", "Appointment of an organization member", "Factions" },
-    { "ORG_MANAGE_RANKS", "Organization rank management", "Factions" },
-    { "CHAR_SET_LEVEL", "Changing Character Level", "Character" },
-    { "CHAR_SET_EXP", "Changing Character Experience", "Character" },
-    { "CHAR_SET_SKILLS", "Changing Character Skills", "Character" },
-    { "CHAR_SET_LICENSES", "License management", "Character" },
-    { "CHAR_SET_STATUS", "Changing a Character's Status", "Character" },
-    { "ECON_GIVE_CASH", "Cash issuance and withdrawal", "Economics" },
-    { "ECON_SET_BANK", "Change in bank balance", "Economics" },
-    { "ECON_CLEAR_DEBT", "Repay bank debt", "Economics" },
-    { "ECON_ISSUE_DEBT", "Give bank debt", "Economics" },
-    { "INV_VIEW", "View Inventory and Storage", "Inventory" },
-    { "INV_GIVE_ITEM", "Issue of items", "Inventory" },
-    { "INV_EDIT_ITEM", "Editing Items", "Inventory" },
-    { "INV_CLEAR", "Clearing Inventory", "Inventory" },
-    { "PROP_GIVE", "Give property", "Property" },
-    { "PROP_REMOVE", "Confiscate property", "Property" },
-    { "PROP_CREATE", "Create property (/createprop)", "Property" },
-    { "PROP_EDIT", "Edit and delete property (/editprop, /delprop)", "Property" },
-    { "ENT_CREATE", "Create enterprises and work zones (/createent)", "Economics" },
-    { "ENT_EDIT", "Edit and delete enterprises (/editent, /delent)", "Economics" },
-    { "VEH_SPAWN", "Vehicle spawn", "Vehicle" },
-    { "VEH_DELETE", "Removing and respawning vehicles", "Vehicle" },
-    { "VEH_KEYS", "Give vehicle keys", "Vehicle" },
-    { "VEH_REFUEL", "Refueling vehicles", "Vehicle" },
-    { "VEH_REPAIR", "Vehicle repair", "Vehicle" },
-    { "VEH_TELEPORT", "Vehicle teleport", "Vehicle" },
-    { "WORLD_TELEPORT", "Teleport by coordinates and worlds", "world" },
-    { "WORLD_WEATHER", "Change of weather", "world" },
-    { "WORLD_TIME", "Change of time of day", "world" },
-    { "WORLD_ANNOUNCE", "Global announcements", "world" },
-    { "SERVER_SAVE", "Emergency database saving", "Server" },
-    { "SERVER_RESTART", "Restarting the server", "Server" }
+    { "", "Без права", "Службове" },
+    { "ADMIN_PANEL_ACCESS", "Доступ до адмін-панелі", "Доступ" },
+    { "ADMIN_HELP_ACCESS", "Доступ до довідки /ahelp", "Доступ" },
+    { "MANAGE_ADMINS", "Призначення та зняття адміністраторів", "Доступ" },
+    { "MANAGE_ROLES", "Створення та налаштування адмін-ролей", "Доступ" },
+    { "VIEW_AUDIT", "Перегляд журналу аудиту", "Доступ" },
+    { "VIEW_ANTICHEAT", "Перегляд статистики античиту", "Доступ" },
+    { "PLAYER_TELEPORT", "Телепорт до гравця (/goto)", "Гравці" },
+    { "PLAYER_GET_HERE", "Телепорт гравця до себе (/gethere)", "Гравці" },
+    { "PLAYER_SPECTATE", "Стеження за гравцем (/sp)", "Гравці" },
+    { "PLAYER_FREEZE", "Заморожування та розморожування гравця", "Гравці" },
+    { "PLAYER_SLAP", "Ляпас гравцю (slap)", "Гравці" },
+    { "PLAYER_SET_STATS", "Зміна HP, броні та фізіології", "Гравці" },
+    { "PLAYER_SET_SKIN", "Зміна скіна гравця", "Гравці" },
+    { "PLAYER_KICK", "Кік та тихий кік", "Гравці" },
+    { "PLAYER_BAN", "Тимчасовий та перманентний бан", "Гравці" },
+    { "PLAYER_UNBAN", "Розбан акаунта", "Гравці" },
+    { "PLAYER_MUTE", "Мут гравця", "Гравці" },
+    { "PLAYER_WARN", "Видача попередження (warn)", "Гравці" },
+    { "PLAYER_JAIL", "Адмін-в'язниця (деморган)", "Гравці" },
+    { "PLAYER_SET_WANTED", "Зміна рівня розшуку", "Гравці" },
+    { "ORG_SET_LEADER", "Призначення лідера організації", "Фракції" },
+    { "ORG_SET_MEMBER", "Призначення учасника організації", "Фракції" },
+    { "ORG_MANAGE_RANKS", "Керування рангами організації", "Фракції" },
+    { "CHAR_SET_LEVEL", "Зміна рівня персонажа", "Персонаж" },
+    { "CHAR_SET_EXP", "Зміна досвіду персонажа", "Персонаж" },
+    { "CHAR_SET_SKILLS", "Зміна навичок персонажа", "Персонаж" },
+    { "CHAR_SET_LICENSES", "Керування ліцензіями", "Персонаж" },
+    { "CHAR_SET_STATUS", "Зміна статусу персонажа", "Персонаж" },
+    { "ECON_GIVE_CASH", "Видача та вилучення готівки", "Економіка" },
+    { "ECON_SET_BANK", "Зміна банківського балансу", "Економіка" },
+    { "ECON_CLEAR_DEBT", "Погашення банківського боргу", "Економіка" },
+    { "ECON_ISSUE_DEBT", "Видача банківського боргу", "Економіка" },
+    { "INV_VIEW", "Перегляд інвентарю та сховищ", "Інвентар" },
+    { "INV_GIVE_ITEM", "Видача предметів", "Інвентар" },
+    { "INV_EDIT_ITEM", "Редагування предметів", "Інвентар" },
+    { "INV_CLEAR", "Очищення інвентарю", "Інвентар" },
+    { "PROP_GIVE", "Видача нерухомості", "Нерухомість" },
+    { "PROP_REMOVE", "Вилучення нерухомості", "Нерухомість" },
+    { "PROP_CREATE", "Створення нерухомості (/createprop)", "Нерухомість" },
+    { "PROP_EDIT", "Редагування нерухомості (/editprop, /delprop)", "Нерухомість" },
+    { "ENT_CREATE", "Створення підприємств і робочих зон (/createent)", "Економіка" },
+    { "ENT_EDIT", "Редагування підприємств (/editent, /delent)", "Економіка" },
+    { "VEH_SPAWN", "Спавн транспорту", "Транспорт" },
+    { "VEH_DELETE", "Видалення та респавн транспорту", "Транспорт" },
+    { "VEH_KEYS", "Видача ключів від транспорту", "Транспорт" },
+    { "VEH_REFUEL", "Заправка транспорту", "Транспорт" },
+    { "VEH_REPAIR", "Ремонт транспорту", "Транспорт" },
+    { "VEH_TELEPORT", "Телепорт транспорту", "Транспорт" },
+    { "WORLD_TELEPORT", "Телепорт за координатами та світами", "Світ" },
+    { "WORLD_WEATHER", "Зміна погоди", "Світ" },
+    { "WORLD_TIME", "Зміна часу доби", "Світ" },
+    { "WORLD_ANNOUNCE", "Глобальні оголошення", "Світ" },
+    { "SERVER_SAVE", "Аварійне збереження бази даних", "Сервер" },
+    { "SERVER_RESTART", "Перезапуск сервера", "Сервер" }
 };
 
 // =============================================================================
@@ -364,7 +364,7 @@ stock Admin_LoadRoles()
         {
             rootRoleId = sNextAdminRoleDbId++;
         }
-        Internal_AddRoleToPool(rootRoleId, "Root Administrator", 100, true, true);
+        Internal_AddRoleToPool(rootRoleId, "Root-адміністратор", 100, true, true);
     }
 
     printf("%s [Systems/Admin] Loaded admin roles: %d (Root: %s).",
@@ -640,8 +640,8 @@ stock Admin_Unmute(playerid, target_playerid)
             target_account_id);
         Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/admin/unpunish", sAdminSqlBuffer);
     }
-    SendClientMessage(target_playerid, COLOR_UI_INFO, "The administrator has removed the mutt from you.");
-    Admin_Audit(playerid, target_account_id, Character_GetId(target_playerid), "ADMIN_UNMUTE", 0, 0, "Mute removal");
+    SendClientMessage(target_playerid, COLOR_UI_INFO, "Адміністратор зняв із вас мут.");
+    Admin_Audit(playerid, target_account_id, Character_GetId(target_playerid), "ADMIN_UNMUTE", 0, 0, "Зняття муту");
     return 1;
 }
 
@@ -687,13 +687,13 @@ stock bool:Admin_BanAccount(playerid, target_account_id, minutes, const reason[]
         {
             new msg[192];
             format(msg, sizeof(msg),
-                "You are banned for %d minutes. Reason: %s", minutes, reason);
+                "Вас заблоковано на %d хв. Причина: %s", minutes, reason);
             SendClientMessage(target_playerid, COLOR_UI_ERROR, msg);
         }
         else
         {
             SendClientMessage(target_playerid, COLOR_UI_ERROR,
-                "You are banned forever. The reason is indicated in the administration log.");
+                "Вас заблоковано назавжди. Причину вказано в журналі адміністрації.");
         }
         defer Admin_DelayedKick(target_playerid, Config_GetPlayerSessionToken(target_playerid));
     }
@@ -719,7 +719,7 @@ stock bool:Admin_UnbanAccount(playerid, target_account_id)
         Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/admin/unpunish", sAdminSqlBuffer);
     }
 
-    Admin_Audit(playerid, target_account_id, 0, "ADMIN_UNBAN", 0, 0, "Removing a ban");
+    Admin_Audit(playerid, target_account_id, 0, "ADMIN_UNBAN", 0, 0, "Зняття бану");
     return true;
 }
 
@@ -751,13 +751,13 @@ stock Admin_Punish(playerid, target_playerid, E_PUNISHMENT_TYPE:type, const reas
     if (type == PUNISHMENT_MUTE)
     {
         sPlayerMuteUntil[target_playerid] = gettime() + ((duration_sec > 0) ? duration_sec : 300);
-        SendClientMessage(target_playerid, COLOR_UI_ERROR, "You have been issued a mute. The reason was given by the administrator.");
+        SendClientMessage(target_playerid, COLOR_UI_ERROR, "Вам видано мут. Причину вказав адміністратор.");
     }
     else if (type == PUNISHMENT_WARN)
     {
         sPlayerWarnCount[target_playerid]++;
         new msg[160];
-        format(msg, sizeof(msg), "You have received a warning (%d). Reason: %s",
+        format(msg, sizeof(msg), "Ви отримали попередження (%d). Причина: %s",
             sPlayerWarnCount[target_playerid], reason);
         SendClientMessage(target_playerid, COLOR_UI_WARNING, msg);
     }
@@ -797,7 +797,7 @@ stock Admin_CreateRole(playerid, const name[], level)
 {
     if (!Admin_HasPermission(playerid, ADMIN_PERM_MANAGE_ROLES))
     {
-        Admin_LogDenied(playerid, "ADMIN_ROLE_CREATE", "Insufficient MANAGE_ROLES rights");
+        Admin_LogDenied(playerid, "ADMIN_ROLE_CREATE", "Недостатньо прав MANAGE_ROLES");
         return 0;
     }
     if (strlen(name) < 2 || level < 1 || level > 99 || Internal_FindRoleIndexByName(name) != ADMIN_INVALID_ROLE)
@@ -806,7 +806,7 @@ stock Admin_CreateRole(playerid, const name[], level)
     }
     if (!Admin_IsRoot(playerid) && level >= Admin_GetRoleLevel(playerid))
     {
-        Admin_LogDenied(playerid, "ADMIN_ROLE_CREATE", "You cannot create a role at your level or higher");
+        Admin_LogDenied(playerid, "ADMIN_ROLE_CREATE", "Не можна створити роль свого рівня або вище");
         return 0;
     }
     if (sAdminRoleCount >= MAX_ADMIN_ROLES)
@@ -836,7 +836,7 @@ stock Admin_CreateRole(playerid, const name[], level)
     }
 
     new details[160];
-    format(details, sizeof(details), "The admin role \"%s\" has been created (level %d)", name, level);
+    format(details, sizeof(details), "Створено адмін-роль \"%s\" (рівень %d)", name, level);
     Admin_Audit(playerid, 0, 0, "ADMIN_ROLE_CREATE", 0, level, details);
     return role_db_id;
 }
@@ -845,7 +845,7 @@ stock Admin_DeleteRole(playerid, role_db_id)
 {
     if (!Admin_HasPermission(playerid, ADMIN_PERM_MANAGE_ROLES))
     {
-        Admin_LogDenied(playerid, "ADMIN_ROLE_DELETE", "Insufficient MANAGE_ROLES rights");
+        Admin_LogDenied(playerid, "ADMIN_ROLE_DELETE", "Недостатньо прав MANAGE_ROLES");
         return 0;
     }
     new const index = Internal_FindRoleIndexByDbId(role_db_id);
@@ -855,7 +855,7 @@ stock Admin_DeleteRole(playerid, role_db_id)
     }
     if (!Admin_IsRoot(playerid) && sAdminRoles[index][E_AR_LEVEL] >= Admin_GetRoleLevel(playerid))
     {
-        Admin_LogDenied(playerid, "ADMIN_ROLE_DELETE", "You cannot delete a role at your level or higher");
+        Admin_LogDenied(playerid, "ADMIN_ROLE_DELETE", "Не можна видалити роль свого рівня або вище");
         return 0;
     }
 
@@ -886,7 +886,7 @@ stock Admin_DeleteRole(playerid, role_db_id)
     }
 
     new details[160];
-    format(details, sizeof(details), "Administrator role \"%s\" (id %d) was deleted", roleName, role_db_id);
+    format(details, sizeof(details), "Видалено адмін-роль \"%s\" (id %d)", roleName, role_db_id);
     Admin_Audit(playerid, 0, 0, "ADMIN_ROLE_DELETE", 0, role_db_id, details);
     return 1;
 }
@@ -895,7 +895,7 @@ stock Admin_SetRolePermission(playerid, role_db_id, E_ADMIN_PERM:perm, bool:allo
 {
     if (!Admin_HasPermission(playerid, ADMIN_PERM_MANAGE_ROLES))
     {
-        Admin_LogDenied(playerid, "ADMIN_ROLE_PERM", "Insufficient MANAGE_ROLES rights");
+        Admin_LogDenied(playerid, "ADMIN_ROLE_PERM", "Недостатньо прав MANAGE_ROLES");
         return 0;
     }
     new const index = Internal_FindRoleIndexByDbId(role_db_id);
@@ -911,12 +911,12 @@ stock Admin_SetRolePermission(playerid, role_db_id, E_ADMIN_PERM:perm, bool:allo
     {
         if (sAdminRoles[index][E_AR_LEVEL] >= Admin_GetRoleLevel(playerid))
         {
-            Admin_LogDenied(playerid, "ADMIN_ROLE_PERM", "You cannot change the permissions of a role of your level or higher.");
+            Admin_LogDenied(playerid, "ADMIN_ROLE_PERM", "Не можна змінювати права ролі свого рівня або вище.");
             return 0;
         }
         if (allowed && !Admin_HasPermission(playerid, perm))
         {
-            Admin_LogDenied(playerid, "ADMIN_ROLE_PERM", "You cannot give away a right that you do not have yourself.");
+            Admin_LogDenied(playerid, "ADMIN_ROLE_PERM", "Не можна видати право, якого немає у вас.");
             return 0;
         }
     }
@@ -939,8 +939,8 @@ stock Admin_SetRolePermission(playerid, role_db_id, E_ADMIN_PERM:perm, bool:allo
 
     new details[160];
     new const permIndex = _:perm;
-    format(details, sizeof(details), "Role %d: right %s = %s", role_db_id,
-        sAdminPermMeta[permIndex][E_APM_KEY], allowed ? ("allowed") : ("prohibited"));
+    format(details, sizeof(details), "Роль %d: право %s = %s", role_db_id,
+        sAdminPermMeta[permIndex][E_APM_KEY], allowed ? ("дозволено") : ("заборонено"));
     Admin_Audit(playerid, 0, 0, "ADMIN_ROLE_PERM", 0, _:perm, details);
     return 1;
 }
@@ -949,7 +949,7 @@ stock Admin_AssignRole(playerid, target_account_id, role_db_id)
 {
     if (!Admin_HasPermission(playerid, ADMIN_PERM_MANAGE_ADMINS))
     {
-        Admin_LogDenied(playerid, "ADMIN_ROLE_ASSIGN", "Insufficient MANAGE_ADMINS rights");
+        Admin_LogDenied(playerid, "ADMIN_ROLE_ASSIGN", "Недостатньо прав MANAGE_ADMINS");
         return 0;
     }
     if (target_account_id <= 0)
@@ -962,7 +962,7 @@ stock Admin_AssignRole(playerid, target_account_id, role_db_id)
         new const target_playerid = Internal_FindPlayerByAccountId(target_account_id);
         if (target_playerid != INVALID_PLAYER_ID && Admin_IsRoot(target_playerid))
         {
-            Admin_LogDenied(playerid, "ADMIN_ROLE_ASSIGN", "The root role cannot be removed through the admin panel");
+            Admin_LogDenied(playerid, "ADMIN_ROLE_ASSIGN", "Роль Root не можна зняти через адмін-панель");
             return 0;
         }
     }
@@ -976,12 +976,12 @@ stock Admin_AssignRole(playerid, target_account_id, role_db_id)
         }
         if (sAdminRoles[index][E_AR_IS_ROOT] && !Admin_IsRoot(playerid))
         {
-            Admin_LogDenied(playerid, "ADMIN_ROLE_ASSIGN", "Only Root can assign the Root role");
+            Admin_LogDenied(playerid, "ADMIN_ROLE_ASSIGN", "Призначати роль Root може лише Root");
             return 0;
         }
         if (!Admin_IsRoot(playerid) && sAdminRoles[index][E_AR_LEVEL] > Admin_GetRoleLevel(playerid))
         {
-            Admin_LogDenied(playerid, "ADMIN_ROLE_ASSIGN", "You cannot assign a role higher than your level");
+            Admin_LogDenied(playerid, "ADMIN_ROLE_ASSIGN", "Не можна призначити роль вище за свій рівень");
             return 0;
         }
     }
@@ -1000,7 +1000,7 @@ stock Admin_AssignRole(playerid, target_account_id, role_db_id)
     Internal_ApplyRoleToOnline(target_account_id, (role_db_id > 0) ? role_db_id : 0);
 
     new details[160];
-    format(details, sizeof(details), "Account %d: assigned admin role %d", target_account_id, role_db_id);
+    format(details, sizeof(details), "Акаунт %d: призначено адмін-роль %d", target_account_id, role_db_id);
     Admin_Audit(playerid, target_account_id, 0, "ADMIN_ROLE_ASSIGN", 0, role_db_id, details);
     return 1;
 }
@@ -1041,7 +1041,7 @@ stock bool:Admin_BanOffline(playerid, const field[], const value[], minutes, con
     }
 
     new details[192];
-    format(details, sizeof(details), "Offline ban by %s \"%s\" on %d min.: %s", field, value, minutes, reason);
+    format(details, sizeof(details), "Офлайн-бан за %s \"%s\" на %d хв: %s", field, value, minutes, reason);
     Admin_Audit(playerid, 0, 0, "ADMIN_BAN_OFFLINE", 0, minutes, details);
     return true;
 }
@@ -1066,7 +1066,7 @@ stock bool:Admin_UnbanByUsername(playerid, const username[])
     }
 
     new details[128];
-    format(details, sizeof(details), "Unban account \"%s\"", username);
+    format(details, sizeof(details), "Розбан акаунта \"%s\"", username);
     Admin_Audit(playerid, 0, 0, "ADMIN_UNBAN_OFFLINE", 0, 0, details);
     return true;
 }
@@ -1156,8 +1156,8 @@ public bool:Admin_CheckPropCreatePerm(playerid, const action[])
     {
         return true;
     }
-    SendClientMessage(playerid, COLOR_UI_ERROR, "Insufficient permissions for this action (PROP_CREATE required).");
-    Admin_LogDenied(playerid, action, "RBAC failure: PROP_CREATE required");
+    SendClientMessage(playerid, COLOR_UI_ERROR, "Недостатньо прав для цієї дії (потрібне право PROP_CREATE).");
+    Admin_LogDenied(playerid, action, "Відмова RBAC: потрібне право PROP_CREATE");
     return false;
 }
 
@@ -1168,8 +1168,8 @@ public bool:Admin_CheckPropEditPerm(playerid, const action[])
     {
         return true;
     }
-    SendClientMessage(playerid, COLOR_UI_ERROR, "Insufficient permissions for this action (PROP_EDIT required).");
-    Admin_LogDenied(playerid, action, "RBAC failure: PROP_EDIT required");
+    SendClientMessage(playerid, COLOR_UI_ERROR, "Недостатньо прав для цієї дії (потрібне право PROP_EDIT).");
+    Admin_LogDenied(playerid, action, "Відмова RBAC: потрібне право PROP_EDIT");
     return false;
 }
 
@@ -1187,8 +1187,8 @@ public bool:Admin_CheckEntCreatePerm(playerid, const action[])
     {
         return true;
     }
-    SendClientMessage(playerid, COLOR_UI_ERROR, "Insufficient permissions for this action (ENT_CREATE required).");
-    Admin_LogDenied(playerid, action, "RBAC failure: ENT_CREATE required");
+    SendClientMessage(playerid, COLOR_UI_ERROR, "Недостатньо прав для цієї дії (потрібне право ENT_CREATE).");
+    Admin_LogDenied(playerid, action, "Відмова RBAC: потрібне право ENT_CREATE");
     return false;
 }
 
@@ -1199,8 +1199,8 @@ public bool:Admin_CheckEntEditPerm(playerid, const action[])
     {
         return true;
     }
-    SendClientMessage(playerid, COLOR_UI_ERROR, "Insufficient permissions for this action (ENT_EDIT required).");
-    Admin_LogDenied(playerid, action, "RBAC failure: ENT_EDIT required");
+    SendClientMessage(playerid, COLOR_UI_ERROR, "Недостатньо прав для цієї дії (потрібне право ENT_EDIT).");
+    Admin_LogDenied(playerid, action, "Відмова RBAC: потрібне право ENT_EDIT");
     return false;
 }
 
@@ -1270,7 +1270,7 @@ hook OnPlayerText(playerid, text[])
     {
         new msg[192];
         format(msg, sizeof(msg),
-            "You are deprived of the right to write to the chat for another %d seconds. The reason for the mute was specified by the administrator.",
+            "Ви позбавлені права писати в чат ще на %d сек. Причину муту вказав адміністратор.",
             Admin_GetMuteSecondsLeft(playerid));
         SendClientMessage(playerid, COLOR_UI_ERROR, msg);
         return Y_HOOKS_BREAK_RETURN_0;

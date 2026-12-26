@@ -107,55 +107,55 @@ enum E_SKILL_META_INFO
 static stock const sSkillMetaTable[TOTAL_SKILL_TYPES][E_SKILL_META_INFO] =
 {
     // 1. Оружейные навыки (0..17)
-    { SKILL_MELEE_BLUNT,        "melee_blunt",      "Blunt Weapons",              "Weapons",       0,   -1 },
-    { SKILL_MELEE_BLADED,       "melee_bladed",     "Bladed Weapons",             "Weapons",       0,   -1 },
-    { SKILL_HEAVY_TOOLS,        "heavy_tools",      "Heavy Tools",           "Weapons",       0,   -1 },
-    { SKILL_PISTOL,             "pistol",           "9mm Pistol",                 "Weapons",       0,   0  },
-    { SKILL_PISTOL_SILENCED,    "pistol_silenced",  "Silenced Pistol",        "Weapons",       0,   1  },
-    { SKILL_DESERT_EAGLE,       "desert_eagle",     "Desert Eagle",        "Weapons",       0,   2  },
-    { SKILL_SHOTGUN,            "shotgun",          "Pump Shotgun",            "Weapons",       0,   3  },
-    { SKILL_SAWNOFF_SHOTGUN,    "sawnoff_shotgun",  "Sawed-off Shotgun",             "Weapons",       0,   4  },
-    { SKILL_SPAS12_SHOTGUN,     "spas12_shotgun",   "Combat Shotgun SPAS-12",      "Weapons",       0,   5  },
-    { SKILL_MICRO_UZI,          "micro_uzi",        "Micro Uzi",   "Weapons",       0,   6  },
-    { SKILL_TEC9,               "tec9_skill",       "Tec-9",       "Weapons",       0,   -1 },
-    { SKILL_MP5,                "mp5",              "MP5",         "Weapons",       0,   7  },
-    { SKILL_AK47,               "ak47",             "AK-47",                "Weapons",       0,   8  },
-    { SKILL_M4,                 "m4",               "M4",        "Weapons",       0,   9  },
-    { SKILL_COUNTRY_RIFLE,      "country_rifle",    "Hunting Rifle",           "Weapons",       0,   -1 },
-    { SKILL_SNIPER_RIFLE,       "sniper_rifle",     "Sniper Rifle",         "Weapons",       0,   10 },
-    { SKILL_HEAVY_ORDNANCE,     "heavy_ordnance",   "Heavy Ordnance",           "Weapons",       0,   -1 },
-    { SKILL_THROWABLES,         "throwables",       "Throwables & Tactical Gear",   "Weapons",       0,   -1 },
+    { SKILL_MELEE_BLUNT,        "melee_blunt",      "Дробильна зброя",              "Зброя",       0,   -1 },
+    { SKILL_MELEE_BLADED,       "melee_bladed",     "Холодна зброя",             "Зброя",       0,   -1 },
+    { SKILL_HEAVY_TOOLS,        "heavy_tools",      "Важкі інструменти",           "Зброя",       0,   -1 },
+    { SKILL_PISTOL,             "pistol",           "Пістолет 9мм",                 "Зброя",       0,   0  },
+    { SKILL_PISTOL_SILENCED,    "pistol_silenced",  "Пістолет з глушником",        "Зброя",       0,   1  },
+    { SKILL_DESERT_EAGLE,       "desert_eagle",     "Desert Eagle",        "Зброя",       0,   2  },
+    { SKILL_SHOTGUN,            "shotgun",          "Помпова рушниця",            "Зброя",       0,   3  },
+    { SKILL_SAWNOFF_SHOTGUN,    "sawnoff_shotgun",  "Обріз",             "Зброя",       0,   4  },
+    { SKILL_SPAS12_SHOTGUN,     "spas12_shotgun",   "Бойова рушниця SPAS-12",      "Зброя",       0,   5  },
+    { SKILL_MICRO_UZI,          "micro_uzi",        "Micro Uzi",   "Зброя",       0,   6  },
+    { SKILL_TEC9,               "tec9_skill",       "Tec-9",       "Зброя",       0,   -1 },
+    { SKILL_MP5,                "mp5",              "MP5",         "Зброя",       0,   7  },
+    { SKILL_AK47,               "ak47",             "AK-47",                "Зброя",       0,   8  },
+    { SKILL_M4,                 "m4",               "M4",        "Зброя",       0,   9  },
+    { SKILL_COUNTRY_RIFLE,      "country_rifle",    "Мисливська гвинтівка",           "Зброя",       0,   -1 },
+    { SKILL_SNIPER_RIFLE,       "sniper_rifle",     "Снайперська гвинтівка",         "Зброя",       0,   10 },
+    { SKILL_HEAVY_ORDNANCE,     "heavy_ordnance",   "Важке озброєння",           "Зброя",       0,   -1 },
+    { SKILL_THROWABLES,         "throwables",       "Метальна та тактична зброя",   "Зброя",       0,   -1 },
 
     // 2. Физические и транспортные навыки (18..24)
-    { SKILL_STAMINA,            "stamina",          "Stamina",                 "Physiology",   100, -1 },
-    { SKILL_MUSCLE,             "muscle",           "Muscle",           "Physiology",   100, -1 },
-    { SKILL_DRIVING,            "driving_skill",    "Driving",          "Vehicle",    100, -1 },
-    { SKILL_BIKE,               "bike_skill",       "Motorcycle",        "Vehicle",    100, -1 },
-    { SKILL_CYCLING,            "cycling_skill",    "Cycling",       "Vehicle",    100, -1 },
-    { SKILL_FLYING,             "flying_skill",     "Flying",        "Vehicle",    0,   -1 },
-    { SKILL_LUNG_CAPACITY,      "lung_capacity",    "Lung Capacity",       "Physiology",   100, -1 },
+    { SKILL_STAMINA,            "stamina",          "Витривалість",                 "Фізіологія",   100, -1 },
+    { SKILL_MUSCLE,             "muscle",           "Сила м'язів",           "Фізіологія",   100, -1 },
+    { SKILL_DRIVING,            "driving_skill",    "Водіння авто",          "Транспорт",    100, -1 },
+    { SKILL_BIKE,               "bike_skill",       "Водіння мотоцикла",        "Транспорт",    100, -1 },
+    { SKILL_CYCLING,            "cycling_skill",    "Їзда на велосипеді",       "Транспорт",    100, -1 },
+    { SKILL_FLYING,             "flying_skill",     "Пілотування",        "Транспорт",    0,   -1 },
+    { SKILL_LUNG_CAPACITY,      "lung_capacity",    "Об'єм легень",       "Фізіологія",   100, -1 },
 
     // 3. Криминальные навыки (25..30)
-    { SKILL_LOCKPICKING,        "lockpicking",      "Lockpicking",       "Criminal",     0,   -1 },
-    { SKILL_HOTWIRING,          "hotwiring",        "Hotwiring",      "Criminal",     0,   -1 },
-    { SKILL_SAFE_CRACKING,      "safe_cracking",    "Safe Cracking",   "Criminal",     0,   -1 },
-    { SKILL_PICKPOCKETING,      "pickpocketing",    "Pickpocketing",              "Criminal",     0,   -1 },
-    { SKILL_DEMOLITIONS,        "demolitions",      "Demolitions",         "Criminal",     0,   -1 },
-    { SKILL_STEALTH,            "stealth",          "Stealth",      "Criminal",     0,   -1 },
+    { SKILL_LOCKPICKING,        "lockpicking",      "Злам замків",       "Кримінал",     0,   -1 },
+    { SKILL_HOTWIRING,          "hotwiring",        "Викрадення авто",      "Кримінал",     0,   -1 },
+    { SKILL_SAFE_CRACKING,      "safe_cracking",    "Злам сейфів",   "Кримінал",     0,   -1 },
+    { SKILL_PICKPOCKETING,      "pickpocketing",    "Кишенькові крадіжки",              "Кримінал",     0,   -1 },
+    { SKILL_DEMOLITIONS,        "demolitions",      "Саперна справа",         "Кримінал",     0,   -1 },
+    { SKILL_STEALTH,            "stealth",          "Скритність",      "Кримінал",     0,   -1 },
 
     // 4. Ремесло и техника (31..35)
-    { SKILL_MECHANICS,          "mechanics",        "Mechanics",        "Crafting",      0,   -1 },
-    { SKILL_GUNSMITHING,        "gunsmithing",      "Gunsmithing",            "Crafting",      0,   -1 },
-    { SKILL_CHEMISTRY,          "chemistry",        "Chemistry",         "Crafting",      0,   -1 },
-    { SKILL_MINING_LOGGING,     "mining_logging",   "Mining & Logging",      "Crafting",      0,   -1 },
-    { SKILL_METALLURGY,         "metallurgy",       "Metallurgy",         "Crafting",      0,   -1 },
+    { SKILL_MECHANICS,          "mechanics",        "Механіка",        "Ремесло",      0,   -1 },
+    { SKILL_GUNSMITHING,        "gunsmithing",      "Зброярство",            "Ремесло",      0,   -1 },
+    { SKILL_CHEMISTRY,          "chemistry",        "Хімія",         "Ремесло",      0,   -1 },
+    { SKILL_MINING_LOGGING,     "mining_logging",   "Видобуток та лісозаготівля",      "Ремесло",      0,   -1 },
+    { SKILL_METALLURGY,         "metallurgy",       "Металургія",         "Ремесло",      0,   -1 },
 
     // 5. Медицина и выживание (36..40)
-    { SKILL_FIRST_AID,          "first_aid",        "First Aid",    "Medical",     0,   -1 },
-    { SKILL_SURGERY,            "surgery",          "Surgery",             "Medical",     0,   -1 },
-    { SKILL_SURVIVALISM,        "survivalism",      "Survivalism",         "Survival",    0,   -1 },
-    { SKILL_FORENSICS,          "forensics",        "Forensics",       "Investigation",    0,   -1 },
-    { SKILL_CHARISMA_BARTER,    "charisma_barter",  "Charisma & Barter",           "Social",       0,   -1 }
+    { SKILL_FIRST_AID,          "first_aid",        "Перша допомога",    "Медицина",     0,   -1 },
+    { SKILL_SURGERY,            "surgery",          "Хірургія",             "Медицина",     0,   -1 },
+    { SKILL_SURVIVALISM,        "survivalism",      "Виживання",         "Виживання",    0,   -1 },
+    { SKILL_FORENSICS,          "forensics",        "Криміналістика",       "Розслідування",    0,   -1 },
+    { SKILL_CHARISMA_BARTER,    "charisma_barter",  "Харизма та торгівля",           "Соціальне",       0,   -1 }
 };
 
 static stock sPlayerSkills[MAX_PLAYERS][TOTAL_SKILL_TYPES];
@@ -194,12 +194,12 @@ static stock Internal_FormatFightingStyleRu(FIGHT_STYLE:style, output[], len = s
 {
     switch (style)
     {
-        case FIGHT_STYLE_BOXING:    format(output, len, "Boxing");
-        case FIGHT_STYLE_KUNGFU:    format(output, len, "Kung Fu");
-        case FIGHT_STYLE_KNEEHEAD:  format(output, len, "Street Clinch (Knee Strike)");
-        case FIGHT_STYLE_GRABKICK:  format(output, len, "Grab Kick");
-        case FIGHT_STYLE_ELBOW:     format(output, len, "Elbow Strikes");
-        default:                    format(output, len, "Standard Street Fighting");
+        case FIGHT_STYLE_BOXING:    format(output, len, "Бокс");
+        case FIGHT_STYLE_KUNGFU:    format(output, len, "Кунг-фу");
+        case FIGHT_STYLE_KNEEHEAD:  format(output, len, "Вуличний клінч (удар коліном)");
+        case FIGHT_STYLE_GRABKICK:  format(output, len, "Захоплення з ударом ногою");
+        case FIGHT_STYLE_ELBOW:     format(output, len, "Удари ліктями");
+        default:                    format(output, len, "Стандартний вуличний бій");
     }
 }
 
@@ -468,7 +468,7 @@ stock Skills_Add(playerid, E_SKILL_TYPE:skill, delta)
     {
         new msg[144];
         format(msg, sizeof(msg),
-            "The skill \"%s\" has been increased to %d / %d units.",
+            "Навичку \"%s\" підвищено до %d / %d од.",
             sSkillMetaTable[_:skill][E_SMETA_NAME_RU],
             newVal,
             maxCap);
@@ -516,7 +516,7 @@ stock Skills_GetNameRu(E_SKILL_TYPE:skill, output[], len = sizeof(output))
 {
     if (_:skill < 0 || _:skill >= _:MAX_SKILL_TYPES)
     {
-        format(output, len, "Unknown Skill");
+        format(output, len, "Невідома навичка");
         return 0;
     }
     format(output, len, "%s", sSkillMetaTable[_:skill][E_SMETA_NAME_RU]);
@@ -527,7 +527,7 @@ stock Skills_GetCategoryRu(E_SKILL_TYPE:skill, output[], len = sizeof(output))
 {
     if (_:skill < 0 || _:skill >= _:MAX_SKILL_TYPES)
     {
-        format(output, len, "General");
+        format(output, len, "Загальне");
         return 0;
     }
     format(output, len, "%s", sSkillMetaTable[_:skill][E_SMETA_CATEGORY_RU]);
@@ -648,7 +648,7 @@ stock Skills_BuildDialogBody(playerid, output[], len = sizeof(output))
     }
 
     new used = format(output, len,
-        "Character Skill\tCategory\tLevel/Ceiling\n");
+        "Навичка персонажа\tКатегорія\tРівень / Максимум\n");
 
     new rowLine[192];
     new addedRows = 0;
@@ -710,7 +710,7 @@ stock Skills_ShowDialog(playerid)
         printf("%s [Entities/Skills] [ERROR] The /skills dialog is not fully formed: %d from %d lines.",
             SERVER_LOG_PREFIX, rows, TOTAL_SKILL_TYPES);
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "It was not possible to generate a complete list of skills. Notify the administration.");
+            "Не вдалося сформувати повний список навичок. Повідомте адміністрацію.");
         return 0;
     }
 
@@ -718,9 +718,9 @@ stock Skills_ShowDialog(playerid)
         playerid,
         DIALOG_SKILLS_OVERVIEW,
         DIALOG_STYLE_TABLIST_HEADERS,
-        "{FFC800}SAN ANDREAS RP {FFFFFF}| Character Skills",
+        "{FFC800}SAN ANDREAS RP {FFFFFF}| Навички персонажа",
         sSkillsDialogBuffer,
-        "Close",
+        "Закрити",
         "");
     return 1;
 }
@@ -797,13 +797,13 @@ CMD:skills(playerid, params[])
     if (!Account_IsLogged(playerid))
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "To view the skills matrix, you must log in to the server.");
+            "Для перегляду навичок необхідно увійти на сервер.");
         return 1;
     }
     if (!Character_IsLoaded(playerid))
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "First, complete character creation and uploading.");
+            "Спочатку завершіть створення та завантаження персонажа.");
         return 1;
     }
     Skills_ShowDialog(playerid);

@@ -239,28 +239,28 @@ enum E_BUILTIN_PROPERTY
 
 static stock const gInteriorPresets[MAX_INTERIOR_PRESETS][E_INTERIOR_PRESET] =
 {
-    { 1,  "Rustic Country Trailer",         PROPERTY_TYPE_TRAILER,    1,  244.41,   305.03,   999.14  },
-    { 2,  "Compact Motel Room",             PROPERTY_TYPE_TRAILER,    12, 446.32,   509.96,   1001.41 },
-    { 3,  "Economy Studio Apartment",       PROPERTY_TYPE_APARTMENT,  2,  225.75,   1022.50,  1084.00 },
-    { 4,  "Ganton Low-Rent Flat",           PROPERTY_TYPE_APARTMENT,  4,  260.98,   1284.29,  1080.25 },
-    { 5,  "San Fierro Modern Loft",         PROPERTY_TYPE_APARTMENT,  10, 2262.83,  -1137.71, 1050.63 },
-    { 6,  "Downtown High-Rise Condo",       PROPERTY_TYPE_APARTMENT,  9,  2317.82,  -1026.75, 1050.21 },
-    { 7,  "Suburban Two-Story House",       PROPERTY_TYPE_HOUSE,      1,  223.04,   1287.26,  1082.14 },
-    { 8,  "Ryder's Ganton Bungalow",        PROPERTY_TYPE_HOUSE,      2,  2468.84,  -1698.38, 1013.50 },
-    { 9,  "Sweet's Family Residence",       PROPERTY_TYPE_HOUSE,      1,  2526.45,  -1679.08, 1015.49 },
-    { 10, "Colonel Fuhrberger's House",     PROPERTY_TYPE_HOUSE,      8,  2807.61,  -1174.09, 1025.57 },
-    { 11, "Palomino Creek Family Home",     PROPERTY_TYPE_HOUSE,      5,  2233.69,  -1115.26, 1050.88 },
-    { 12, "Vinewood Luxury Villa",          PROPERTY_TYPE_MANSION,    5,  140.17,   1366.58,  1083.86 },
-    { 13, "Madd Dogg's Vinewood Mansion",   PROPERTY_TYPE_MANSION,    5,  1261.11,  -785.38,  1091.90 },
-    { 14, "Verdant Bluffs Executive Estate",PROPERTY_TYPE_MANSION,    3,  235.50,   1186.68,  1080.25 },
-    { 15, "24/7 Retail Storefront",         PROPERTY_TYPE_COMMERCIAL, 17, -25.88,   -187.82,  1003.54 },
-    { 16, "Corporate Executive Office",     PROPERTY_TYPE_COMMERCIAL, 3,  389.87,   173.80,   1008.38 },
-    { 17, "Industrial Freight Warehouse",   PROPERTY_TYPE_WAREHOUSE,  1,  1412.63,  -1.78,    1000.92 },
-    { 18, "Doherty Service Garage Bay",     PROPERTY_TYPE_GARAGE,     18, 1302.51,  -1.78,    1001.02 },
-    { 19, "LSPD Precinct Headquarters",     PROPERTY_TYPE_ORG_HQ,     6,  246.78,   63.90,    1003.64 },
-    { 20, "SFPD Precinct Headquarters",     PROPERTY_TYPE_ORG_HQ,     10, 246.37,   109.24,   1003.21 },
-    { 21, "LVPD Precinct Headquarters",     PROPERTY_TYPE_ORG_HQ,     3,  288.74,   169.35,   1007.17 },
-    { 22, "FBI / Federal Command Center",   PROPERTY_TYPE_ORG_HQ,     3,  384.80,   173.80,   1008.38 }
+    { 1,  "Сільський трейлер",         PROPERTY_TYPE_TRAILER,    1,  244.41,   305.03,   999.14  },
+    { 2,  "Компактний номер мотелю",             PROPERTY_TYPE_TRAILER,    12, 446.32,   509.96,   1001.41 },
+    { 3,  "Економ-студія",       PROPERTY_TYPE_APARTMENT,  2,  225.75,   1022.50,  1084.00 },
+    { 4,  "Недорога квартира в Гентоні",           PROPERTY_TYPE_APARTMENT,  4,  260.98,   1284.29,  1080.25 },
+    { 5,  "Сучасний лофт у Сан-Фієрро",         PROPERTY_TYPE_APARTMENT,  10, 2262.83,  -1137.71, 1050.63 },
+    { 6,  "Апартаменти в центрі міста",       PROPERTY_TYPE_APARTMENT,  9,  2317.82,  -1026.75, 1050.21 },
+    { 7,  "Двоповерховий приміський будинок",       PROPERTY_TYPE_HOUSE,      1,  223.04,   1287.26,  1082.14 },
+    { 8,  "Бунгало Райдера в Гентоні",        PROPERTY_TYPE_HOUSE,      2,  2468.84,  -1698.38, 1013.50 },
+    { 9,  "Сімейний дім Світа",       PROPERTY_TYPE_HOUSE,      1,  2526.45,  -1679.08, 1015.49 },
+    { 10, "Будинок полковника Фюрбергера",     PROPERTY_TYPE_HOUSE,      8,  2807.61,  -1174.09, 1025.57 },
+    { 11, "Сімейний будинок у Паломіно-Крік",     PROPERTY_TYPE_HOUSE,      5,  2233.69,  -1115.26, 1050.88 },
+    { 12, "Розкішна вілла у Вайнвуді",          PROPERTY_TYPE_MANSION,    5,  140.17,   1366.58,  1083.86 },
+    { 13, "Особняк Медд Догга у Вайнвуді",   PROPERTY_TYPE_MANSION,    5,  1261.11,  -785.38,  1091.90 },
+    { 14, "Маєток у Вердант-Блаффс",PROPERTY_TYPE_MANSION,    3,  235.50,   1186.68,  1080.25 },
+    { 15, "Магазин 24/7",         PROPERTY_TYPE_COMMERCIAL, 17, -25.88,   -187.82,  1003.54 },
+    { 16, "Корпоративний офіс",     PROPERTY_TYPE_COMMERCIAL, 3,  389.87,   173.80,   1008.38 },
+    { 17, "Промисловий вантажний склад",   PROPERTY_TYPE_WAREHOUSE,  1,  1412.63,  -1.78,    1000.92 },
+    { 18, "Сервісний гараж у Доерті",     PROPERTY_TYPE_GARAGE,     18, 1302.51,  -1.78,    1001.02 },
+    { 19, "Штаб-квартира LSPD",     PROPERTY_TYPE_ORG_HQ,     6,  246.78,   63.90,    1003.64 },
+    { 20, "Штаб-квартира SFPD",     PROPERTY_TYPE_ORG_HQ,     10, 246.37,   109.24,   1003.21 },
+    { 21, "Штаб-квартира LVPD",     PROPERTY_TYPE_ORG_HQ,     3,  288.74,   169.35,   1007.17 },
+    { 22, "Командний центр FBI",   PROPERTY_TYPE_ORG_HQ,     3,  384.80,   173.80,   1008.38 }
 };
 
 static stock sProperties[MAX_PROPERTIES][E_PROPERTY_DATA];
@@ -349,15 +349,15 @@ stock Properties_GetTypeTitleRu(E_PROPERTY_TYPE:propType, output[], len = sizeof
 {
     switch (propType)
     {
-        case PROPERTY_TYPE_TRAILER:    format(output, len, "Trailer");
-        case PROPERTY_TYPE_APARTMENT:  format(output, len, "Apartment");
-        case PROPERTY_TYPE_HOUSE:      format(output, len, "House");
-        case PROPERTY_TYPE_MANSION:    format(output, len, "Mansion");
-        case PROPERTY_TYPE_COMMERCIAL: format(output, len, "Commercial Space");
-        case PROPERTY_TYPE_WAREHOUSE:  format(output, len, "Warehouse");
-        case PROPERTY_TYPE_GARAGE:     format(output, len, "Garage");
-        case PROPERTY_TYPE_ORG_HQ:     format(output, len, "Organization Headquarters");
-        default:                       format(output, len, "Property");
+        case PROPERTY_TYPE_TRAILER:    format(output, len, "Трейлер");
+        case PROPERTY_TYPE_APARTMENT:  format(output, len, "Квартира");
+        case PROPERTY_TYPE_HOUSE:      format(output, len, "Будинок");
+        case PROPERTY_TYPE_MANSION:    format(output, len, "Особняк");
+        case PROPERTY_TYPE_COMMERCIAL: format(output, len, "Комерційне приміщення");
+        case PROPERTY_TYPE_WAREHOUSE:  format(output, len, "Склад");
+        case PROPERTY_TYPE_GARAGE:     format(output, len, "Гараж");
+        case PROPERTY_TYPE_ORG_HQ:     format(output, len, "Штаб організації");
+        default:                       format(output, len, "Нерухомість");
     }
     return 1;
 }
@@ -398,7 +398,7 @@ static stock Internal_GetPresetName(presetId, output[], len = sizeof(output))
     new idx = presetId - 1;
     if (idx < 0 || idx >= MAX_INTERIOR_PRESETS)
     {
-        format(output, len, "Custom Interior");
+        format(output, len, "Власний інтер'єр");
         return 0;
     }
     format(output, len, "%s", gInteriorPresets[idx][E_IP_NAME]);
@@ -446,28 +446,28 @@ static stock Internal_GetPropertyLabelText(property_db_id, output[], len = sizeo
         Organizations_CopyName(sProperties[slot][E_PROP_OWNER_ORG_ID], orgName, sizeof(orgName));
         if (orgName[0] == EOS)
         {
-            format(orgName, sizeof(orgName), "Organization #%d", sProperties[slot][E_PROP_OWNER_ORG_ID]);
+            format(orgName, sizeof(orgName), "Організація #%d", sProperties[slot][E_PROP_OWNER_ORG_ID]);
         }
         format(output, len,
-            "%s\nOrganization: %s\nPress [Y] (/act) or /property",
+            "%s\nОрганізація: %s\nНатисніть [Y] (/act) або /property",
             titleLine, orgName);
     }
     else if (sProperties[slot][E_PROP_OWNERSHIP] == PROPERTY_OWN_PRIVATE)
     {
         format(output, len,
-            "%s\nPrivate Property (Owner ID #%d)\nPress [Y] (/act) or /property",
+            "%s\nПриватна власність (Власник #%d)\nНатисніть [Y] (/act) або /property",
             titleLine, sProperties[slot][E_PROP_OWNER_CHAR_ID]);
     }
     else if (sProperties[slot][E_PROP_OWNERSHIP] == PROPERTY_OWN_STATE_FOR_RENT)
     {
         format(output, len,
-            "%s\nFor Rent: %s / day\nPress [Y] (/act) or /property",
+            "%s\nОренда: %s / добу\nНатисніть [Y] (/act) або /property",
             titleLine, rentStr);
     }
     else
     {
         format(output, len,
-            "%s\nFor Sale: %s\nPress [Y] (/act) or /property",
+            "%s\nПродається: %s\nНатисніть [Y] (/act) або /property",
             titleLine, priceStr);
     }
     return 1;
@@ -1006,7 +1006,7 @@ static stock Internal_LoadPropertiesSync()
         Bridge_RespArrayGetString("properties", r, "name", propName, sizeof(propName));
         if (propName[0] == '\0')
         {
-            format(propName, sizeof(propName), "Property #%d", dbId);
+            format(propName, sizeof(propName), "Нерухомість #%d", dbId);
         }
         Bridge_RespArrayGetString("properties", r, "prop_type", typeStr, sizeof(typeStr));
         Bridge_RespArrayGetString("properties", r, "ownership", ownershipStr, sizeof(ownershipStr));
@@ -1307,7 +1307,7 @@ static stock bool:Internal_CommandAllowed(playerid)
     if ((nowTick - sPropertyLastCommandTick[playerid]) < PROPERTY_COMMAND_COOLDOWN_MS)
     {
         SendClientMessage(playerid, COLOR_UI_WARNING,
-            "Not so fast: wait for the previous operation to complete.");
+            "Не так швидко: дочекайтеся завершення попередньої операції.");
         return false;
     }
     sPropertyLastCommandTick[playerid] = nowTick;
@@ -1406,7 +1406,7 @@ static stock Internal_OpenPropertyMenu(playerid, property_db_id)
     new const slot = Properties_FindByDbId(property_db_id);
     if (slot < 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "The property was not found.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Нерухомість не знайдено.");
         return 0;
     }
 
@@ -1416,39 +1416,39 @@ static stock Internal_OpenPropertyMenu(playerid, property_db_id)
 
     if (sPropertyInsideDbId[playerid] == property_db_id)
     {
-        strcat(body, "Property Information\n", sizeof(body));
+        strcat(body, "Інформація про нерухомість\n", sizeof(body));
         sPropertyMenuAction[playerid][count++] = PROPERTY_MENU_INFO;
-        strcat(body, "Open Property Storage\n", sizeof(body));
+        strcat(body, "Відкрити сховище нерухомості\n", sizeof(body));
         sPropertyMenuAction[playerid][count++] = PROPERTY_MENU_STORAGE;
-        strcat(body, "Pay Utility Bills\n", sizeof(body));
+        strcat(body, "Сплатити комунальні послуги\n", sizeof(body));
         sPropertyMenuAction[playerid][count++] = PROPERTY_MENU_PAY_UTILS;
-        strcat(body, "Lock / Unlock Door\n", sizeof(body));
+        strcat(body, "Замкнути / Відімкнути двері\n", sizeof(body));
         sPropertyMenuAction[playerid][count++] = PROPERTY_MENU_LOCK;
         if (sProperties[slot][E_PROP_GARAGE_CAPACITY] > 0)
         {
-            strcat(body, "Garage Management (/vpark, /vunpark)\n", sizeof(body));
+            strcat(body, "Керування гаражем (/vpark, /vunpark)\n", sizeof(body));
             sPropertyMenuAction[playerid][count++] = PROPERTY_MENU_GARAGE;
         }
-        strcat(body, "Exit Outside\n", sizeof(body));
+        strcat(body, "Вийти на вулицю\n", sizeof(body));
         sPropertyMenuAction[playerid][count++] = PROPERTY_MENU_EXIT;
     }
     else
     {
-        strcat(body, "Property Information\n", sizeof(body));
+        strcat(body, "Інформація про нерухомість\n", sizeof(body));
         sPropertyMenuAction[playerid][count++] = PROPERTY_MENU_INFO;
-        strcat(body, "Enter Property\n", sizeof(body));
+        strcat(body, "Увійти всередину\n", sizeof(body));
         sPropertyMenuAction[playerid][count++] = PROPERTY_MENU_ENTER;
         if (sProperties[slot][E_PROP_OWNERSHIP] == PROPERTY_OWN_STATE_FOR_SALE)
         {
-            strcat(body, "Purchase Property\n", sizeof(body));
+            strcat(body, "Купити нерухомість\n", sizeof(body));
             sPropertyMenuAction[playerid][count++] = PROPERTY_MENU_BUY;
         }
         else if (sProperties[slot][E_PROP_OWNERSHIP] == PROPERTY_OWN_STATE_FOR_RENT)
         {
-            strcat(body, "Rent Property\n", sizeof(body));
+            strcat(body, "Орендувати нерухомість\n", sizeof(body));
             sPropertyMenuAction[playerid][count++] = PROPERTY_MENU_RENT;
         }
-        strcat(body, "Check Door Lock Status\n", sizeof(body));
+        strcat(body, "Перевірити стан замка\n", sizeof(body));
         sPropertyMenuAction[playerid][count++] = PROPERTY_MENU_LOCK;
     }
 
@@ -1461,7 +1461,7 @@ static stock Internal_OpenPropertyMenu(playerid, property_db_id)
         "{FFC800}%s #%d {FFFFFF}| %s", typeName, property_db_id, sProperties[slot][E_PROP_NAME]);
 
     ShowPlayerDialog(playerid, DIALOG_PROPERTY_MAIN, DIALOG_STYLE_LIST, caption, body,
-        "Select", "Close");
+        "Обрати", "Закрити");
     return 1;
 }
 
@@ -1485,39 +1485,39 @@ static stock Internal_ShowPropertyInfo(playerid, property_db_id)
         new orgName[64];
         Organizations_CopyName(sProperties[slot][E_PROP_OWNER_ORG_ID], orgName, sizeof(orgName));
         if (orgName[0] == EOS)
-            format(ownerText, sizeof(ownerText), "Organization #%d", sProperties[slot][E_PROP_OWNER_ORG_ID]);
+            format(ownerText, sizeof(ownerText), "Організація #%d", sProperties[slot][E_PROP_OWNER_ORG_ID]);
         else
-            format(ownerText, sizeof(ownerText), "Organization: %s (#%d)", orgName, sProperties[slot][E_PROP_OWNER_ORG_ID]);
+            format(ownerText, sizeof(ownerText), "Організація: %s (#%d)", orgName, sProperties[slot][E_PROP_OWNER_ORG_ID]);
     }
     else if (sProperties[slot][E_PROP_OWNERSHIP] == PROPERTY_OWN_PRIVATE)
     {
         if (sProperties[slot][E_PROP_IS_RENTED])
-            format(ownerText, sizeof(ownerText), "Rented by Character #%d", sProperties[slot][E_PROP_OWNER_CHAR_ID]);
+            format(ownerText, sizeof(ownerText), "Орендар: персонаж #%d", sProperties[slot][E_PROP_OWNER_CHAR_ID]);
         else
-            format(ownerText, sizeof(ownerText), "Owned by Character #%d", sProperties[slot][E_PROP_OWNER_CHAR_ID]);
+            format(ownerText, sizeof(ownerText), "Власник: персонаж #%d", sProperties[slot][E_PROP_OWNER_CHAR_ID]);
     }
     else if (sProperties[slot][E_PROP_OWNERSHIP] == PROPERTY_OWN_STATE_FOR_RENT)
     {
-        format(ownerText, sizeof(ownerText), "State Lease (Available for Rent)");
+        format(ownerText, sizeof(ownerText), "Державна оренда (доступно для оренди)");
     }
     else
     {
-        format(ownerText, sizeof(ownerText), "State Sale (Available for Purchase)");
+        format(ownerText, sizeof(ownerText), "Державний продаж (доступно для купівлі)");
     }
 
     new body[1024];
     format(body, sizeof(body),
-        "{FFC800}Title / Address:{FFFFFF} %s\n" \
-        "{FFC800}Property Type:{FFFFFF} %s\n" \
-        "{FFC800}Interior Preset:{FFFFFF} #%d (%s | Int %d | VW %d)\n" \
-        "{FFC800}Ownership Status:{FFFFFF} %s\n" \
-        "{FFC800}Purchase Price:{FFFFFF} %s\n" \
-        "{FFC800}Daily Rent:{FFFFFF} %s\n" \
-        "{FFC800}Utility Debt:{FFFFFF} %s\n" \
-        "{FFC800}Utilities:{FFFFFF} %s\n" \
-        "{FFC800}Door Lock:{FFFFFF} Level %d (%s)\n" \
-        "{FFC800}Garage Capacity:{FFFFFF} %d vehicle(s)\n" \
-        "{FFC800}Exterior Coordinates:{FFFFFF} %.1f, %.1f, %.1f",
+        "{FFC800}Назва / Адреса:{FFFFFF} %s\n" \
+        "{FFC800}Тип нерухомості:{FFFFFF} %s\n" \
+        "{FFC800}Інтер'єр:{FFFFFF} #%d (%s | Int %d | VW %d)\n" \
+        "{FFC800}Статус володіння:{FFFFFF} %s\n" \
+        "{FFC800}Ціна купівлі:{FFFFFF} %s\n" \
+        "{FFC800}Оренда за добу:{FFFFFF} %s\n" \
+        "{FFC800}Борг за комунальні:{FFFFFF} %s\n" \
+        "{FFC800}Комунальні послуги:{FFFFFF} %s\n" \
+        "{FFC800}Дверний замок:{FFFFFF} Рівень %d (%s)\n" \
+        "{FFC800}Місткість гаража:{FFFFFF} %d авто\n" \
+        "{FFC800}Зовнішні координати:{FFFFFF} %.1f, %.1f, %.1f",
         sProperties[slot][E_PROP_NAME],
         typeName,
         sProperties[slot][E_PROP_PRESET_ID],
@@ -1528,16 +1528,16 @@ static stock Internal_ShowPropertyInfo(playerid, property_db_id)
         priceStr,
         rentStr,
         debtStr,
-        sProperties[slot][E_PROP_UTILITIES_ACTIVE] ? ("Active") : ("Disconnected for non-payment"),
+        sProperties[slot][E_PROP_UTILITIES_ACTIVE] ? ("Активні") : ("Відключено за несплату"),
         sProperties[slot][E_PROP_LOCK_LEVEL],
-        sProperties[slot][E_PROP_IS_LOCKED] ? ("Locked") : ("Unlocked"),
+        sProperties[slot][E_PROP_IS_LOCKED] ? ("Замкнено") : ("Відімкнено"),
         sProperties[slot][E_PROP_GARAGE_CAPACITY],
         sProperties[slot][E_PROP_EXT_X],
         sProperties[slot][E_PROP_EXT_Y],
         sProperties[slot][E_PROP_EXT_Z]);
 
     ShowPlayerDialog(playerid, DIALOG_PROPERTY_INFO, DIALOG_STYLE_MSGBOX,
-        "{FFC800}Property Information", body, "Back", "Close");
+        "{FFC800}Інформація про нерухомість", body, "Назад", "Закрити");
     return 1;
 }
 
@@ -1573,7 +1573,7 @@ static stock Internal_AcquireProperty(playerid, property_db_id, bool:rent)
     if (sProperties[slot][E_PROP_OWNERSHIP] == PROPERTY_OWN_PRIVATE ||
         sProperties[slot][E_PROP_OWNERSHIP] == PROPERTY_OWN_ORG_OWNED)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "This property is already owned.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Ця нерухомість уже має власника.");
         return 0;
     }
 
@@ -1587,17 +1587,17 @@ static stock Internal_AcquireProperty(playerid, property_db_id, bool:rent)
     }
     if (cost <= 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "The price of this property has not been configured.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Ціну цієї нерухомості ще не встановлено.");
         return 0;
     }
     if (!Internal_PlayerCanAfford(playerid, cost))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "Insufficient funds to complete the real estate transaction.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Недостатньо коштів для оформлення угоди з нерухомістю.");
         return 0;
     }
-    if (!Internal_ChargePlayer(playerid, cost, "Buying or renting property"))
+    if (!Internal_ChargePlayer(playerid, cost, "Купівля або оренда нерухомості"))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "Failed to process payment for the transaction.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Не вдалося провести оплату угоди.");
         return 0;
     }
 
@@ -1616,8 +1616,8 @@ static stock Internal_AcquireProperty(playerid, property_db_id, bool:rent)
     Properties_GetTypeTitleRu(sProperties[slot][E_PROP_TYPE], typeName, sizeof(typeName));
     Utils_FormatMoney(cost, costStr);
     format(msg, sizeof(msg),
-        "Transaction complete: %s #%d %s for %s. Physical keys have been placed in your inventory.",
-        typeName, property_db_id, rent ? ("rented") : ("purchased"), costStr);
+        "Угоду завершено: %s #%d (%s) за %s. Фізичні ключі додано до інвентарю.",
+        typeName, property_db_id, rent ? ("оренда") : ("купівля"), costStr);
     SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
 
     Audit_Log(Character_GetId(playerid),
@@ -1637,7 +1637,7 @@ static stock Internal_EnterProperty(playerid, property_db_id)
     if (sProperties[slot][E_PROP_IS_LOCKED] && !Internal_PlayerHasPropertyKeyOrOwner(playerid, property_db_id))
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "The door is locked. You need a key, lockpicking (/lockpick), or breaching (/kickdoor).");
+            "Двері замкнено. Потрібен ключ, злам (/lockpick) або вибивання (/kickdoor).");
         return 0;
     }
 
@@ -1652,7 +1652,7 @@ static stock Internal_EnterProperty(playerid, property_db_id)
 
     new typeName[PROPERTY_TYPE_NAME_LEN], msg[192];
     Properties_GetTypeTitleRu(sProperties[slot][E_PROP_TYPE], typeName, sizeof(typeName));
-    format(msg, sizeof(msg), "You entered \"%s\" (%s #%d).",
+    format(msg, sizeof(msg), "Ви увійшли до \"%s\" (%s #%d).",
         sProperties[slot][E_PROP_NAME], typeName, property_db_id);
     SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
     return 1;
@@ -1663,7 +1663,7 @@ static stock Internal_ExitProperty(playerid)
     new const propertyDbId = sPropertyInsideDbId[playerid];
     if (propertyDbId <= 0)
     {
-        SendClientMessage(playerid, COLOR_UI_WARNING, "You are not inside a property.");
+        SendClientMessage(playerid, COLOR_UI_WARNING, "Ви не перебуваєте всередині нерухомості.");
         return 0;
     }
     new const slot = Properties_FindByDbId(propertyDbId);
@@ -1681,7 +1681,7 @@ static stock Internal_ExitProperty(playerid)
         sProperties[slot][E_PROP_EXT_Z]);
     SetCameraBehindPlayer(playerid);
     sPropertyInsideDbId[playerid] = 0;
-    SendClientMessage(playerid, COLOR_UI_INFO, "You stepped outside.");
+    SendClientMessage(playerid, COLOR_UI_INFO, "Ви вийшли на вулицю.");
     return 1;
 }
 
@@ -1689,12 +1689,12 @@ static stock Internal_OpenPropertyStorage(playerid, property_db_id)
 {
     if (sPropertyInsideDbId[playerid] != property_db_id)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "Property storage is only accessible from inside the interior.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Сховище нерухомості доступне лише зсередини інтер'єру.");
         return 0;
     }
     if (!Internal_PlayerHasPropertyKeyOrOwner(playerid, property_db_id))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "You do not have access to this property's storage.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "У вас немає доступу до сховища цієї нерухомості.");
         return 0;
     }
 
@@ -1711,7 +1711,7 @@ static stock Internal_OpenPropertyStorage(playerid, property_db_id)
     }
     if (!Storage_IsValidSlot(storageSlot))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "Property storage is unavailable.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Сховище нерухомості недоступне.");
         return 0;
     }
 
@@ -1728,30 +1728,30 @@ static stock Internal_PayUtilities(playerid, property_db_id)
     }
     if (!Internal_PlayerHasPropertyKeyOrOwner(playerid, property_db_id))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "Only the owner, tenant, or faction member can pay utility bills.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Сплатити комунальні послуги може лише власник, орендар або учасник фракції.");
         return 0;
     }
 
     new const debt = sProperties[slot][E_PROP_UTILITY_DEBT_USD];
     if (debt <= 0)
     {
-        SendClientMessage(playerid, COLOR_UI_INFO, "There is no outstanding utility debt.");
+        SendClientMessage(playerid, COLOR_UI_INFO, "Заборгованості за комунальні послуги немає.");
         if (!sProperties[slot][E_PROP_UTILITIES_ACTIVE])
         {
             sProperties[slot][E_PROP_UTILITIES_ACTIVE] = true;
             Internal_UpdatePropertyDb(slot);
-            SendClientMessage(playerid, COLOR_UI_SUCCESS, "Utilities have been reconnected.");
+            SendClientMessage(playerid, COLOR_UI_SUCCESS, "Комунальні послуги відновлено.");
         }
         return 1;
     }
     if (!Internal_PlayerCanAfford(playerid, debt))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "Insufficient funds to pay off the utility debt.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Недостатньо коштів для погашення комунального боргу.");
         return 0;
     }
-    if (!Internal_ChargePlayer(playerid, debt, "Payment of utilities"))
+    if (!Internal_ChargePlayer(playerid, debt, "Оплата комунальних послуг"))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "Failed to pay utility bills.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Не вдалося сплатити комунальні послуги.");
         return 0;
     }
 
@@ -1761,7 +1761,7 @@ static stock Internal_PayUtilities(playerid, property_db_id)
 
     new debtStr[32], msg[192];
     Utils_FormatMoney(debt, debtStr);
-    format(msg, sizeof(msg), "Utility debt of %s has been paid in full. Utilities are active.", debtStr);
+    format(msg, sizeof(msg), "Комунальний борг %s повністю сплачено. Послуги активні.", debtStr);
     SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
 
     Audit_Log(Character_GetId(playerid), "PROPERTY_UTILITIES", "BANK", "PROPERTY", 0, debt,
@@ -1799,7 +1799,7 @@ static stock Internal_ConfiscateProperty(slot)
         if (Character_IsLoaded(playerid) && Character_GetId(playerid) == oldOwner)
         {
             SendClientMessage(playerid, COLOR_UI_ERROR,
-                "Your property has been repossessed by the state due to unpaid utility bills.");
+                "Вашу нерухомість конфісковано державою через несплачені комунальні рахунки.");
             break;
         }
     }
@@ -1954,7 +1954,7 @@ static stock Internal_ResetBuilder(playerid)
     sPropBuilder[playerid][E_PB_ACTIVE] = false;
     sPropBuilder[playerid][E_PB_EDIT_MODE] = false;
     sPropBuilder[playerid][E_PB_EDIT_DB_ID] = 0;
-    format(sPropBuilder[playerid][E_PB_NAME], PROPERTY_ADDRESS_LEN, "Suburban Residence");
+    format(sPropBuilder[playerid][E_PB_NAME], PROPERTY_ADDRESS_LEN, "Приміський будинок");
     sPropBuilder[playerid][E_PB_TYPE] = PROPERTY_TYPE_HOUSE;
     sPropBuilder[playerid][E_PB_OWNERSHIP] = PROPERTY_OWN_STATE_FOR_SALE;
     sPropBuilder[playerid][E_PB_OWNER_CHAR_ID] = 0;
@@ -1995,7 +1995,7 @@ static stock Internal_EndPreviewIfActive(playerid)
             sPropBuilder[playerid][E_PB_SAVED_Z]);
         SetCameraBehindPlayer(playerid);
         SendClientMessage(playerid, COLOR_UI_INFO,
-            "[Property Constructor]: Returned to your exterior position from interior preview.");
+            "[Конструктор нерухомості]: Ви повернулися на вулицю з перегляду інтер'єру.");
     }
     return 1;
 }
@@ -2025,7 +2025,7 @@ static stock Internal_StartPresetPreview(playerid)
     new presetName[48], msg[192];
     Internal_GetPresetName(sPropBuilder[playerid][E_PB_PRESET_ID], presetName, sizeof(presetName));
     format(msg, sizeof(msg),
-        "[Preview]: Viewing preset #%d (%s | Int %d). Run /createprop or /editprop to return & continue.",
+        "[Перегляд]: Пресет #%d (%s | Int %d). Введіть /createprop або /editprop для повернення.",
         sPropBuilder[playerid][E_PB_PRESET_ID], presetName, interiorId);
     SendClientMessage(playerid, COLOR_UI_INFO, msg);
     return 1;
@@ -2046,22 +2046,22 @@ static stock Internal_ShowBuilderDialog(playerid)
 
     switch (sPropBuilder[playerid][E_PB_OWNERSHIP])
     {
-        case PROPERTY_OWN_STATE_FOR_SALE: format(ownStr, sizeof(ownStr), "STATE_FOR_SALE (Green Pickup 1273)");
-        case PROPERTY_OWN_STATE_FOR_RENT: format(ownStr, sizeof(ownStr), "STATE_FOR_RENT (Green Pickup 1273)");
-        case PROPERTY_OWN_PRIVATE:        format(ownStr, sizeof(ownStr), "PRIVATE (Char ID #%d | Blue Pickup 1272)", sPropBuilder[playerid][E_PB_OWNER_CHAR_ID]);
-        case PROPERTY_OWN_ORG_OWNED:      format(ownStr, sizeof(ownStr), "ORG_OWNED (Org ID #%d | Blue Pickup 1272)", sPropBuilder[playerid][E_PB_OWNER_ORG_ID]);
+        case PROPERTY_OWN_STATE_FOR_SALE: format(ownStr, sizeof(ownStr), "STATE_FOR_SALE (Зелений пікап 1273)");
+        case PROPERTY_OWN_STATE_FOR_RENT: format(ownStr, sizeof(ownStr), "STATE_FOR_RENT (Зелений пікап 1273)");
+        case PROPERTY_OWN_PRIVATE:        format(ownStr, sizeof(ownStr), "PRIVATE (Персонаж #%d | Синій 1272)", sPropBuilder[playerid][E_PB_OWNER_CHAR_ID]);
+        case PROPERTY_OWN_ORG_OWNED:      format(ownStr, sizeof(ownStr), "ORG_OWNED (Орг. #%d | Синій 1272)", sPropBuilder[playerid][E_PB_OWNER_ORG_ID]);
     }
 
     if (sPropBuilder[playerid][E_PB_GARAGE_X] != 0.0 || sPropBuilder[playerid][E_PB_GARAGE_Y] != 0.0)
     {
-        format(garageStr, sizeof(garageStr), "%d veh (Custom spawn %.1f, %.1f)",
+        format(garageStr, sizeof(garageStr), "%d авто (Точка %.1f, %.1f)",
             sPropBuilder[playerid][E_PB_GARAGE_CAP],
             sPropBuilder[playerid][E_PB_GARAGE_X],
             sPropBuilder[playerid][E_PB_GARAGE_Y]);
     }
     else
     {
-        format(garageStr, sizeof(garageStr), "%d veh (Default exterior offset)",
+        format(garageStr, sizeof(garageStr), "%d авто (Стандартний виїзд)",
             sPropBuilder[playerid][E_PB_GARAGE_CAP]);
     }
 
@@ -2069,23 +2069,23 @@ static stock Internal_ShowBuilderDialog(playerid)
     if (!sPropBuilder[playerid][E_PB_EDIT_MODE])
     {
         format(body, sizeof(body),
-            "Parameter\tCurrent Value\n" \
-            "1. Title / Street Address\t%s\n" \
-            "2. Property Type\t%s\n" \
-            "3. Ownership Mode\t%s\n" \
-            "4. Interior Preset (1..22)\t#%d: %s\n" \
-            "5. Live Preview Interior\t%s\n" \
-            "6. Purchase Price / Daily Rent\tSale: %s | Rent: %s/day\n" \
-            "7. Storage Capacity (Weight / Volume)\t%d g (%d kg) / %d mL (%d L)\n" \
-            "8. Door Lock Level (0..5)\tLevel %d\n" \
-            "9. Garage Capacity & Spawn\t%s\n" \
-            "10. Set Garage Spawn to My Position\tCapture current XYZ & angle\n" \
-            "{66BB6A}11. [Confirm & Create Property]\tSpawn pickup, storage & save to sarpEngine",
+            "Параметр\tПоточне значення\n" \
+            "1. Назва / Адреса\t%s\n" \
+            "2. Тип нерухомості\t%s\n" \
+            "3. Режим володіння\t%s\n" \
+            "4. Пресет інтер'єру (1..22)\t#%d: %s\n" \
+            "5. Перегляд інтер'єру\t%s\n" \
+            "6. Ціна купівлі / Оренда за добу\tПродаж: %s | Оренда: %s/добу\n" \
+            "7. Сховище (Вага / Об'єм)\t%d г (%d кг) / %d мл (%d л)\n" \
+            "8. Рівень замка (0..5)\tРівень %d\n" \
+            "9. Гараж та точка спавну\t%s\n" \
+            "10. Задати спавн гаража тут\tЗберегти поточні XYZ і кут\n" \
+            "{66BB6A}11. [Підтвердити та створити]\tСтворити пікап, сховище і зберегти",
             sPropBuilder[playerid][E_PB_NAME],
             typeName,
             ownStr,
             sPropBuilder[playerid][E_PB_PRESET_ID], presetName,
-            sPropBuilder[playerid][E_PB_PREVIEWING] ? ("Return from Preview") : ("Teleport into Preset"),
+            sPropBuilder[playerid][E_PB_PREVIEWING] ? ("Повернутися з перегляду") : ("Телепортуватися в пресет"),
             priceStr, rentStr,
             sPropBuilder[playerid][E_PB_WEIGHT_G], sPropBuilder[playerid][E_PB_WEIGHT_G] / 1000,
             sPropBuilder[playerid][E_PB_VOLUME_ML], sPropBuilder[playerid][E_PB_VOLUME_ML] / 1000,
@@ -2093,7 +2093,7 @@ static stock Internal_ShowBuilderDialog(playerid)
             garageStr);
 
         ShowPlayerDialog(playerid, DIALOG_PROP_CREATE_MAIN, DIALOG_STYLE_TABLIST_HEADERS,
-            "{FFC800}Real Estate Constructor (/createprop)", body, "Select", "Cancel");
+            "{FFC800}Конструктор нерухомості (/createprop)", body, "Обрати", "Скасувати");
     }
     else
     {
@@ -2103,38 +2103,38 @@ static stock Internal_ShowBuilderDialog(playerid)
         new const debtUsd = (slot >= 0) ? sProperties[slot][E_PROP_UTILITY_DEBT_USD] : 0;
 
         format(body, sizeof(body),
-            "Parameter\tCurrent Value\n" \
-            "1. Title / Street Address\t%s\n" \
-            "2. Property Type\t%s\n" \
-            "3. Ownership Mode\t%s\n" \
-            "4. Interior Preset (1..22)\t#%d: %s\n" \
-            "5. Live Preview Interior\t%s\n" \
-            "6. Purchase Price / Daily Rent\tSale: %s | Rent: %s/day\n" \
-            "7. Storage Capacity (Weight / Volume)\t%d g (%d kg) / %d mL (%d L)\n" \
-            "8. Door Lock Level (0..5)\tLevel %d\n" \
-            "9. Garage Capacity & Spawn\t%s\n" \
-            "10. Relocate Exterior Entrance Here\tMove pickup & 3D label to my position\n" \
-            "11. Relocate Interior Exit Here\tSet custom interior exit at my position\n" \
-            "12. Reset Utility Debt & Reconnect\tDebt: $%d | Active: %s\n" \
-            "{EF5350}13. [Delete Property #%d]\tRemove from world & sarpEngine",
+            "Параметр\tПоточне значення\n" \
+            "1. Назва / Адреса\t%s\n" \
+            "2. Тип нерухомості\t%s\n" \
+            "3. Режим володіння\t%s\n" \
+            "4. Пресет інтер'єру (1..22)\t#%d: %s\n" \
+            "5. Перегляд інтер'єру\t%s\n" \
+            "6. Ціна купівлі / Оренда за добу\tПродаж: %s | Оренда: %s/добу\n" \
+            "7. Сховище (Вага / Об'єм)\t%d г (%d кг) / %d мл (%d л)\n" \
+            "8. Рівень замка (0..5)\tРівень %d\n" \
+            "9. Гараж та точка спавну\t%s\n" \
+            "10. Перенести вхід сюди\tПеремістити пікап і 3D-текст сюди\n" \
+            "11. Перенести вихід всередині сюди\tЗадати вихід інтер'єру тут\n" \
+            "12. Списати борг і відновити послуги\tБорг: $%d | Активні: %s\n" \
+            "{EF5350}13. [Видалити нерухомість #%d]\tВидалити зі світу та бази",
             sPropBuilder[playerid][E_PB_NAME],
             typeName,
             ownStr,
             sPropBuilder[playerid][E_PB_PRESET_ID], presetName,
-            sPropBuilder[playerid][E_PB_PREVIEWING] ? ("Return from Preview") : ("Teleport into Preset"),
+            sPropBuilder[playerid][E_PB_PREVIEWING] ? ("Повернутися з перегляду") : ("Телепортуватися в пресет"),
             priceStr, rentStr,
             sPropBuilder[playerid][E_PB_WEIGHT_G], sPropBuilder[playerid][E_PB_WEIGHT_G] / 1000,
             sPropBuilder[playerid][E_PB_VOLUME_ML], sPropBuilder[playerid][E_PB_VOLUME_ML] / 1000,
             sPropBuilder[playerid][E_PB_LOCK_LEVEL],
             garageStr,
-            debtUsd, utilsActive ? ("Yes") : ("No"),
+            debtUsd, utilsActive ? ("Так") : ("Ні"),
             propDbId);
 
         new title[128];
-        format(title, sizeof(title), "{FFC800}Property Editor (/editprop #%d | VW %d)",
+        format(title, sizeof(title), "{FFC800}Редактор нерухомості (/editprop #%d | VW %d)",
             propDbId, PROPERTY_VIRTUAL_WORLD_BASE + propDbId);
         ShowPlayerDialog(playerid, DIALOG_PROP_EDIT_MAIN, DIALOG_STYLE_TABLIST_HEADERS,
-            title, body, "Apply", "Close");
+            title, body, "Застосувати", "Закрити");
     }
     return 1;
 }
@@ -2143,7 +2143,7 @@ static stock Internal_ShowPresetSelector(playerid)
 {
     new body[1792];
     body[0] = '\0';
-    strcat(body, "#\tInterior Preset Name\tRecommended Type\tInterior ID\n", sizeof(body));
+    strcat(body, "#\tНазва пресету\tРекомендований тип\tID інтер'єру\n", sizeof(body));
 
     for (new i = 0; i < MAX_INTERIOR_PRESETS; i++)
     {
@@ -2158,7 +2158,7 @@ static stock Internal_ShowPresetSelector(playerid)
     }
 
     ShowPlayerDialog(playerid, DIALOG_PROP_CREATE_PRESET, DIALOG_STYLE_TABLIST_HEADERS,
-        "{FFC800}Select GTA SA Interior Preset (1..22)", body, "Select", "Back");
+        "{FFC800}Вибір пресету інтер'єру GTA SA (1..22)", body, "Обрати", "Назад");
     return 1;
 }
 
@@ -2229,7 +2229,7 @@ static stock Internal_FinalizeCreateProperty(playerid)
 
     if (Iter_Free(PropertyIter) == INVALID_ITERATOR_SLOT)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "The server property pool is full (MAX_PROPERTIES reached).");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Ліміт нерухомості на сервері вичерпано (досягнуто MAX_PROPERTIES).");
         return 0;
     }
 
@@ -2268,7 +2268,7 @@ static stock Internal_FinalizeCreateProperty(playerid)
 
     if (slot < 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "Failed to allocate property slot.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Не вдалося виділити слот для нерухомості.");
         return 0;
     }
 
@@ -2296,7 +2296,7 @@ static stock Internal_FinalizeCreateProperty(playerid)
     new typeName[PROPERTY_TYPE_NAME_LEN], msg[256], details[160];
     Properties_GetTypeTitleRu(sProperties[slot][E_PROP_TYPE], typeName, sizeof(typeName));
     format(msg, sizeof(msg),
-        "[Property Constructor]: Created %s #%d \"%s\" (Preset #%d | VW %d | Pickup %d).",
+        "[Конструктор нерухомості]: Створено %s #%d \"%s\" (Пресет #%d | VW %d | Пікап %d).",
         typeName, dbId, sProperties[slot][E_PROP_NAME],
         sProperties[slot][E_PROP_PRESET_ID],
         sProperties[slot][E_PROP_VIRTUAL_WORLD],
@@ -2315,7 +2315,7 @@ static stock bool:Internal_DeletePropertyById(playerid, property_db_id)
     new const slot = Properties_FindByDbId(property_db_id);
     if (slot < 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "Property not found.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Нерухомість не знайдено.");
         return false;
     }
 
@@ -2333,7 +2333,7 @@ static stock bool:Internal_DeletePropertyById(playerid, property_db_id)
                 sProperties[slot][E_PROP_EXT_Z]);
             sPropertyInsideDbId[p] = 0;
             SendClientMessage(p, COLOR_UI_WARNING,
-                "The property you were inside was removed by an administrator.");
+                "Нерухомість, у якій ви перебували, була видалена адміністратором.");
         }
     }
 
@@ -2365,7 +2365,7 @@ static stock bool:Internal_DeletePropertyById(playerid, property_db_id)
     Iter_Remove(PropertyIter, slot);
 
     new msg[192], details[160];
-    format(msg, sizeof(msg), "[Property Constructor]: Deleted property #%d (\"%s\") from the world and database.",
+    format(msg, sizeof(msg), "[Конструктор нерухомості]: Видалено нерухомість #%d (\"%s\") зі світу та бази.",
         property_db_id, propName);
     SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
 
@@ -2407,7 +2407,7 @@ static stock Internal_RunPropertyBilling()
                     Character_GetId(playerid) == sProperties[slot][E_PROP_OWNER_CHAR_ID])
                 {
                     SendClientMessage(playerid, COLOR_UI_ERROR,
-                        "Utilities have been disconnected due to unpaid debt. Pay your bill via /property.");
+                        "Комунальні послуги відключено за борг. Сплатіть рахунок через /property.");
                     break;
                 }
             }
@@ -2427,17 +2427,17 @@ public bool:Properties_TryLockpickNearest(playerid)
     new const slot = Properties_GetNearestProperty(playerid, PROPERTY_INTERACT_RADIUS, propertyDbId);
     if (slot < 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "There is no door or vehicle nearby to lockpick.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Поруч немає дверей або транспорту для зламу.");
         return false;
     }
     if (!sProperties[slot][E_PROP_IS_LOCKED])
     {
-        SendClientMessage(playerid, COLOR_UI_WARNING, "The door to this property is already unlocked.");
+        SendClientMessage(playerid, COLOR_UI_WARNING, "Двері цієї нерухомості вже відімкнено.");
         return false;
     }
     if (Internal_PlayerHasPropertyKeyOrOwner(playerid, propertyDbId))
     {
-        SendClientMessage(playerid, COLOR_UI_WARNING, "You already have a key or access to this door.");
+        SendClientMessage(playerid, COLOR_UI_WARNING, "У вас уже є ключ або доступ до цих дверей.");
         return false;
     }
 
@@ -2456,7 +2456,7 @@ public bool:Properties_TryLockpickNearest(playerid)
         Internal_UpdatePropertyDb(slot);
         Skills_Add(playerid, SKILL_LOCKPICKING, 2);
         SendClientMessage(playerid, COLOR_UI_SUCCESS,
-            "The door lock has been picked! You can now enter via /property.");
+            "Замок дверей зламано! Тепер ви можете увійти через /property.");
         Audit_Log(Character_GetId(playerid), "PROPERTY_LOCKPICK", "PROPERTY", "CHARACTER",
             0, 1, "Successfully picked a property door lock");
         return true;
@@ -2469,7 +2469,7 @@ public bool:Properties_TryLockpickNearest(playerid)
         0, 0);
     Skills_Add(playerid, SKILL_LOCKPICKING, 1);
     SendClientMessage(playerid, COLOR_UI_ERROR,
-        "The lock held firm, leaving characteristic tool scratches on the cylinder.");
+        "Замок не піддався, на личинці залишилися характерні подряпини від відмички.");
     return false;
 }
 
@@ -2519,12 +2519,12 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     Utils_FormatMoney(sProperties[slot][E_PROP_PRICE_USD], priceStr);
                     new body[256];
                     format(body, sizeof(body),
-                        "Do you want to purchase this property for %s?\nPhysical keys will be issued to your inventory upon purchase.",
+                        "Бажаєте придбати цю нерухомість за %s?\nПісля купівлі фізичні ключі буде видано у ваш інвентар.",
                         priceStr);
                     sPropertyConfirmAction[playerid] = PROPERTY_CONFIRM_BUY;
                     sPropertyPendingDbId[playerid] = propertyDbId;
                     ShowPlayerDialog(playerid, DIALOG_PROPERTY_CONFIRM, DIALOG_STYLE_MSGBOX,
-                        "{FFC800}Purchase Confirmation", body, "Buy", "Cancel");
+                        "{FFC800}Підтвердження купівлі", body, "Купити", "Скасувати");
                 }
                 case PROPERTY_MENU_RENT:
                 {
@@ -2537,12 +2537,12 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     Utils_FormatMoney(sProperties[slot][E_PROP_RENT_PER_DAY_USD], rentStr);
                     new body[256];
                     format(body, sizeof(body),
-                        "Daily rent for this property is %s per day.\nThe first day's payment will be charged immediately.",
+                        "Добова оренда цієї нерухомості становить %s на добу.\nОплата за першу добу спишеться одразу.",
                         rentStr);
                     sPropertyConfirmAction[playerid] = PROPERTY_CONFIRM_RENT;
                     sPropertyPendingDbId[playerid] = propertyDbId;
                     ShowPlayerDialog(playerid, DIALOG_PROPERTY_CONFIRM, DIALOG_STYLE_MSGBOX,
-                        "{FFC800}Rental Confirmation", body, "Rent", "Cancel");
+                        "{FFC800}Підтвердження оренди", body, "Орендувати", "Скасувати");
                 }
                 case PROPERTY_MENU_STORAGE:
                 {
@@ -2561,20 +2561,20 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     }
                     if (!Internal_PlayerHasPropertyKeyOrOwner(playerid, propertyDbId))
                     {
-                        SendClientMessage(playerid, COLOR_UI_ERROR, "You need a physical key or ownership to operate the door lock.");
+                        SendClientMessage(playerid, COLOR_UI_ERROR, "Для керування замком потрібен фізичний ключ або право власності.");
                         return Y_HOOKS_BREAK_RETURN_1;
                     }
                     sProperties[slot][E_PROP_IS_LOCKED] = !sProperties[slot][E_PROP_IS_LOCKED];
                     Internal_UpdatePropertyDb(slot);
                     if (sProperties[slot][E_PROP_IS_LOCKED])
-                        SendClientMessage(playerid, COLOR_UI_SUCCESS, "The door is now locked.");
+                        SendClientMessage(playerid, COLOR_UI_SUCCESS, "Двері замкнено.");
                     else
-                        SendClientMessage(playerid, COLOR_UI_SUCCESS, "The door is now unlocked.");
+                        SendClientMessage(playerid, COLOR_UI_SUCCESS, "Двері відімкнено.");
                 }
                 case PROPERTY_MENU_GARAGE:
                 {
                     SendClientMessage(playerid, COLOR_UI_INFO,
-                        "Garage commands: /vpark to store a vehicle, /vunpark (/garage) to retrieve a vehicle.");
+                        "Команди гаража: /vpark — поставити авто, /vunpark (/garage) — вигнати авто.");
                 }
             }
             return Y_HOOKS_BREAK_RETURN_1;
@@ -2627,33 +2627,33 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 case 0:
                 {
                     ShowPlayerDialog(playerid, DIALOG_PROP_CREATE_NAME, DIALOG_STYLE_INPUT,
-                        "{FFC800}Property Title / Street Address",
-                        "Enter a descriptive title or street address (3..60 characters):",
-                        "Save", "Back");
+                        "{FFC800}Назва / Адреса нерухомості",
+                        "Введіть назву або адресу нерухомості (3..60 символів):",
+                        "Зберегти", "Назад");
                 }
                 case 1:
                 {
                     ShowPlayerDialog(playerid, DIALOG_PROP_CREATE_TYPE, DIALOG_STYLE_LIST,
-                        "{FFC800}Select Property Type",
-                        "1. Trailer (TRAILER)\n" \
-                        "2. Apartment (APARTMENT)\n" \
-                        "3. House (HOUSE)\n" \
-                        "4. Mansion (MANSION)\n" \
-                        "5. Commercial Space (COMMERCIAL)\n" \
-                        "6. Warehouse (WAREHOUSE)\n" \
-                        "7. Garage (GARAGE)\n" \
-                        "8. Organization Headquarters (ORG_HQ)",
-                        "Select", "Back");
+                        "{FFC800}Вибір типу нерухомості",
+                        "1. Трейлер (TRAILER)\n" \
+                        "2. Квартира (APARTMENT)\n" \
+                        "3. Будинок (HOUSE)\n" \
+                        "4. Особняк (MANSION)\n" \
+                        "5. Комерційне приміщення (COMMERCIAL)\n" \
+                        "6. Склад (WAREHOUSE)\n" \
+                        "7. Гараж (GARAGE)\n" \
+                        "8. Штаб організації (ORG_HQ)",
+                        "Обрати", "Назад");
                 }
                 case 2:
                 {
                     ShowPlayerDialog(playerid, DIALOG_PROP_CREATE_OWNERSHIP, DIALOG_STYLE_LIST,
-                        "{FFC800}Select Ownership Mode",
-                        "1. STATE_FOR_SALE (Available for Purchase | Green House Pickup 1273)\n" \
-                        "2. STATE_FOR_RENT (Available for Daily Rent | Green House Pickup 1273)\n" \
-                        "3. PRIVATE (Assign to Character DB ID | Blue House Pickup 1272)\n" \
-                        "4. ORG_OWNED (Assign to Organization ID 1..21+ | Blue House Pickup 1272)",
-                        "Select", "Back");
+                        "{FFC800}Вибір режиму володіння",
+                        "1. STATE_FOR_SALE (Продаж | Зелений пікап 1273)\n" \
+                        "2. STATE_FOR_RENT (Оренда | Зелений пікап 1273)\n" \
+                        "3. PRIVATE (Призначити персонажу за ID | Синій пікап 1272)\n" \
+                        "4. ORG_OWNED (Призначити організації 1..21+ | Синій пікап 1272)",
+                        "Обрати", "Назад");
                 }
                 case 3:
                 {
@@ -2674,30 +2674,30 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 case 5:
                 {
                     ShowPlayerDialog(playerid, DIALOG_PROP_CREATE_PRICE, DIALOG_STYLE_INPUT,
-                        "{FFC800}Purchase Price & Daily Rent (USD)",
-                        "Enter purchase_price_usd and rent_per_day_usd separated by space:\nExample (for sale): 250000 0\nExample (for rent): 0 1500",
-                        "Save", "Back");
+                        "{FFC800}Ціна купівлі та добова оренда (USD)",
+                        "Введіть ціну купівлі та оренду за добу через пробіл:\nПриклад (продаж): 250000 0\nПриклад (оренда): 0 1500",
+                        "Зберегти", "Назад");
                 }
                 case 6:
                 {
                     ShowPlayerDialog(playerid, DIALOG_PROP_CREATE_STORAGE, DIALOG_STYLE_INPUT,
-                        "{FFC800}Storage Weight (g) & Volume (mL)",
-                        "Enter max_weight_g and max_volume_ml separated by space:\nExample (180 kg / 260 L): 180000 260000",
-                        "Save", "Back");
+                        "{FFC800}Вага (г) та об'єм (мл) сховища",
+                        "Введіть max_weight_g та max_volume_ml через пробіл:\nПриклад (180 кг / 260 л): 180000 260000",
+                        "Зберегти", "Назад");
                 }
                 case 7:
                 {
                     ShowPlayerDialog(playerid, DIALOG_PROP_CREATE_LOCK, DIALOG_STYLE_INPUT,
-                        "{FFC800}Door Lock Level (0..5)",
-                        "Enter door lock security level from 0 (no lock) to 5 (high-security vault door):",
-                        "Save", "Back");
+                        "{FFC800}Рівень дверного замка (0..5)",
+                        "Введіть рівень захисту замка від 0 (без замка) до 5 (сейфові двері):",
+                        "Зберегти", "Назад");
                 }
                 case 8:
                 {
                     ShowPlayerDialog(playerid, DIALOG_PROP_CREATE_GARAGE, DIALOG_STYLE_INPUT,
-                        "{FFC800}Garage Vehicle Capacity (0..10)",
-                        "Enter the number of vehicle spaces in the property garage (0..10):",
-                        "Save", "Back");
+                        "{FFC800}Місткість гаража (0..10 авто)",
+                        "Введіть кількість паркомісць у гаражі (0..10):",
+                        "Зберегти", "Назад");
                 }
                 case 9:
                 {
@@ -2707,7 +2707,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                         sPropBuilder[playerid][E_PB_GARAGE_Z]);
                     GetPlayerFacingAngle(playerid, sPropBuilder[playerid][E_PB_GARAGE_A]);
                     SendClientMessage(playerid, COLOR_UI_SUCCESS,
-                        "[Property Constructor]: Custom garage vehicle spawn point captured at your current position.");
+                        "[Конструктор нерухомості]: Точку спавну гаража збережено на вашій поточній позиції.");
                     Internal_ShowBuilderDialog(playerid);
                 }
                 case 10:
@@ -2735,7 +2735,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             new const slot = Properties_FindByDbId(propDbId);
             if (slot < 0)
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "The edited property no longer exists.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "Редагована нерухомість більше не існує.");
                 Internal_ResetBuilder(playerid);
                 return Y_HOOKS_BREAK_RETURN_1;
             }
@@ -2745,33 +2745,33 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 case 0:
                 {
                     ShowPlayerDialog(playerid, DIALOG_PROP_CREATE_NAME, DIALOG_STYLE_INPUT,
-                        "{FFC800}Edit Property Title / Address",
-                        "Enter a new descriptive title or street address (3..60 characters):",
-                        "Save", "Back");
+                        "{FFC800}Змінити назву / адресу",
+                        "Введіть нову назву або адресу нерухомості (3..60 символів):",
+                        "Зберегти", "Назад");
                 }
                 case 1:
                 {
                     ShowPlayerDialog(playerid, DIALOG_PROP_CREATE_TYPE, DIALOG_STYLE_LIST,
-                        "{FFC800}Change Property Type",
-                        "1. Trailer (TRAILER)\n" \
-                        "2. Apartment (APARTMENT)\n" \
-                        "3. House (HOUSE)\n" \
-                        "4. Mansion (MANSION)\n" \
-                        "5. Commercial Space (COMMERCIAL)\n" \
-                        "6. Warehouse (WAREHOUSE)\n" \
-                        "7. Garage (GARAGE)\n" \
-                        "8. Organization Headquarters (ORG_HQ)",
-                        "Select", "Back");
+                        "{FFC800}Змінити тип нерухомості",
+                        "1. Трейлер (TRAILER)\n" \
+                        "2. Квартира (APARTMENT)\n" \
+                        "3. Будинок (HOUSE)\n" \
+                        "4. Особняк (MANSION)\n" \
+                        "5. Комерційне приміщення (COMMERCIAL)\n" \
+                        "6. Склад (WAREHOUSE)\n" \
+                        "7. Гараж (GARAGE)\n" \
+                        "8. Штаб організації (ORG_HQ)",
+                        "Обрати", "Назад");
                 }
                 case 2:
                 {
                     ShowPlayerDialog(playerid, DIALOG_PROP_CREATE_OWNERSHIP, DIALOG_STYLE_LIST,
-                        "{FFC800}Change Ownership Mode",
-                        "1. STATE_FOR_SALE (Available for Purchase | Green House Pickup 1273)\n" \
-                        "2. STATE_FOR_RENT (Available for Daily Rent | Green House Pickup 1273)\n" \
-                        "3. PRIVATE (Assign to Character DB ID | Blue House Pickup 1272)\n" \
-                        "4. ORG_OWNED (Assign to Organization ID 1..21+ | Blue House Pickup 1272)",
-                        "Select", "Back");
+                        "{FFC800}Змінити режим володіння",
+                        "1. STATE_FOR_SALE (Продаж | Зелений пікап 1273)\n" \
+                        "2. STATE_FOR_RENT (Оренда | Зелений пікап 1273)\n" \
+                        "3. PRIVATE (Призначити персонажу за ID | Синій пікап 1272)\n" \
+                        "4. ORG_OWNED (Призначити організації 1..21+ | Синій пікап 1272)",
+                        "Обрати", "Назад");
                 }
                 case 3:
                 {
@@ -2792,30 +2792,30 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 case 5:
                 {
                     ShowPlayerDialog(playerid, DIALOG_PROP_CREATE_PRICE, DIALOG_STYLE_INPUT,
-                        "{FFC800}Edit Purchase Price & Daily Rent (USD)",
-                        "Enter purchase_price_usd and rent_per_day_usd separated by space:\nExample: 250000 0",
-                        "Save", "Back");
+                        "{FFC800}Змінити ціну купівлі та оренду (USD)",
+                        "Введіть ціну купівлі та оренду за добу через пробіл:\nПриклад: 250000 0",
+                        "Зберегти", "Назад");
                 }
                 case 6:
                 {
                     ShowPlayerDialog(playerid, DIALOG_PROP_CREATE_STORAGE, DIALOG_STYLE_INPUT,
-                        "{FFC800}Edit Storage Weight (g) & Volume (mL)",
-                        "Enter max_weight_g and max_volume_ml separated by space:\nExample: 180000 260000",
-                        "Save", "Back");
+                        "{FFC800}Змінити вагу (г) та об'єм (мл) сховища",
+                        "Введіть max_weight_g та max_volume_ml через пробіл:\nПриклад: 180000 260000",
+                        "Зберегти", "Назад");
                 }
                 case 7:
                 {
                     ShowPlayerDialog(playerid, DIALOG_PROP_CREATE_LOCK, DIALOG_STYLE_INPUT,
-                        "{FFC800}Edit Door Lock Level (0..5)",
-                        "Enter door lock security level from 0 to 5:",
-                        "Save", "Back");
+                        "{FFC800}Змінити рівень замка (0..5)",
+                        "Введіть рівень захисту замка від 0 до 5:",
+                        "Зберегти", "Назад");
                 }
                 case 8:
                 {
                     ShowPlayerDialog(playerid, DIALOG_PROP_CREATE_GARAGE, DIALOG_STYLE_INPUT,
-                        "{FFC800}Edit Garage Vehicle Capacity (0..10)",
-                        "Enter the number of vehicle spaces in the garage (0..10):",
-                        "Save", "Back");
+                        "{FFC800}Змінити місткість гаража (0..10 авто)",
+                        "Введіть кількість паркомісць у гаражі (0..10):",
+                        "Зберегти", "Назад");
                 }
                 case 9:
                 {
@@ -2833,7 +2833,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     Internal_RefreshVisuals(propDbId);
                     Admin_AuditPropertyAction(playerid, propDbId, "ADMIN_PROP_RELOCATE_EXT", propDbId, "Relocated property exterior entrance");
                     SendClientMessage(playerid, COLOR_UI_SUCCESS,
-                        "[Property Editor]: Exterior entrance pickup & 3D label relocated to your position.");
+                        "[Редактор нерухомості]: Пікап входу та 3D-текст перенесено на вашу позицію.");
                     Internal_ShowBuilderDialog(playerid);
                 }
                 case 10:
@@ -2846,7 +2846,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     Internal_UpdatePropertyDb(slot);
                     Admin_AuditPropertyAction(playerid, propDbId, "ADMIN_PROP_RELOCATE_INT", propDbId, "Relocated property interior exit");
                     SendClientMessage(playerid, COLOR_UI_SUCCESS,
-                        "[Property Editor]: Custom interior spawn/exit coordinates updated to your current position.");
+                        "[Редактор нерухомості]: Координати виходу з інтер'єру оновлено на вашу позицію.");
                     Internal_ShowBuilderDialog(playerid);
                 }
                 case 11:
@@ -2856,17 +2856,17 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     Internal_UpdatePropertyDb(slot);
                     Admin_AuditPropertyAction(playerid, propDbId, "ADMIN_PROP_RESET_UTILS", propDbId, "Cleared utility debt and reconnected utilities");
                     SendClientMessage(playerid, COLOR_UI_SUCCESS,
-                        "[Property Editor]: Utility debt cleared and utilities reconnected.");
+                        "[Редактор нерухомості]: Борг за комунальні списано, послуги відновлено.");
                     Internal_ShowBuilderDialog(playerid);
                 }
                 case 12:
                 {
                     new confirmBody[256];
                     format(confirmBody, sizeof(confirmBody),
-                        "Are you sure you want to permanently delete Property #%d (\"%s\")?\nAny vehicles parked in its garage will be released outside.",
+                        "Ви впевнені, що хочете назавжди видалити нерухомість #%d (\"%s\")?\nУвесь транспорт із її гаража буде вигнано на вулицю.",
                         propDbId, sProperties[slot][E_PROP_NAME]);
                     ShowPlayerDialog(playerid, DIALOG_PROP_DELETE_CONFIRM, DIALOG_STYLE_MSGBOX,
-                        "{EF5350}Confirm Property Deletion", confirmBody, "Delete", "Back");
+                        "{EF5350}Підтвердження видалення", confirmBody, "Видалити", "Назад");
                 }
             }
             return Y_HOOKS_BREAK_RETURN_1;
@@ -2895,7 +2895,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             {
                 if (strlen(inputtext) < 3 || strlen(inputtext) >= PROPERTY_ADDRESS_LEN)
                 {
-                    SendClientMessage(playerid, COLOR_UI_ERROR, "Title must be between 3 and 60 characters.");
+                    SendClientMessage(playerid, COLOR_UI_ERROR, "Назва має містити від 3 до 60 символів.");
                 }
                 else
                 {
@@ -2960,17 +2960,17 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 {
                     sPropBuilder[playerid][E_PB_OWNERSHIP] = PROPERTY_OWN_PRIVATE;
                     ShowPlayerDialog(playerid, DIALOG_PROP_CREATE_OWNER_ID, DIALOG_STYLE_INPUT,
-                        "{FFC800}Assign Private Owner (Character DB ID)",
-                        "Enter the Character Database ID (characters.id) to own this property:",
-                        "Assign", "Back");
+                        "{FFC800}Призначити власника (ID персонажа)",
+                        "Введіть ID персонажа в базі даних (characters.id):",
+                        "Призначити", "Назад");
                 }
                 case 3:
                 {
                     sPropBuilder[playerid][E_PB_OWNERSHIP] = PROPERTY_OWN_ORG_OWNED;
                     ShowPlayerDialog(playerid, DIALOG_PROP_CREATE_OWNER_ID, DIALOG_STYLE_INPUT,
-                        "{FFC800}Assign Organization Owner (Faction DB ID)",
-                        "Enter the Organization ID (e.g., 1=GOV, 2=LSPD, 3=SFPD, 4=LVPD, 9=FBI, 16=GROVE):",
-                        "Assign", "Back");
+                        "{FFC800}Призначити організацію (ID фракції)",
+                        "Введіть ID організації (напр., 1=GOV, 2=LSPD, 3=SFPD, 4=LVPD, 9=FBI, 16=GROVE):",
+                        "Призначити", "Назад");
                 }
             }
             return Y_HOOKS_BREAK_RETURN_1;
@@ -2985,7 +2985,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 {
                     if (targetId <= 0 || !Organizations_IsValidId(targetId))
                     {
-                        SendClientMessage(playerid, COLOR_UI_ERROR, "Invalid Organization ID. Use an existing organization (1..21+).");
+                        SendClientMessage(playerid, COLOR_UI_ERROR, "Некоректний ID організації. Вкажіть існуючу організацію (1..21+).");
                         sPropBuilder[playerid][E_PB_OWNERSHIP] = PROPERTY_OWN_STATE_FOR_SALE;
                     }
                     else
@@ -2999,7 +2999,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 {
                     if (targetId <= 0)
                     {
-                        SendClientMessage(playerid, COLOR_UI_ERROR, "Character DB ID must be a positive integer.");
+                        SendClientMessage(playerid, COLOR_UI_ERROR, "ID персонажа має бути додатним цілим числом.");
                         sPropBuilder[playerid][E_PB_OWNERSHIP] = PROPERTY_OWN_STATE_FOR_SALE;
                     }
                     else
@@ -3046,7 +3046,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 }
                 if (salePrice < 0 || rentPrice < 0 || salePrice > 500000000 || rentPrice > 50000000)
                 {
-                    SendClientMessage(playerid, COLOR_UI_ERROR, "Invalid price or daily rent values.");
+                    SendClientMessage(playerid, COLOR_UI_ERROR, "Некоректне значення ціни або добової оренди.");
                 }
                 else
                 {
@@ -3080,7 +3080,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 }
                 if (weightG < 1000 || volumeMl < 1000 || weightG > 50000000 || volumeMl > 50000000)
                 {
-                    SendClientMessage(playerid, COLOR_UI_ERROR, "Weight (g) and volume (mL) must be between 1,000 and 50,000,000.");
+                    SendClientMessage(playerid, COLOR_UI_ERROR, "Вага (г) та об'єм (мл) мають бути від 1 000 до 50 000 000.");
                 }
                 else
                 {
@@ -3100,7 +3100,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 new const lockLvl = strval(inputtext);
                 if (lockLvl < 0 || lockLvl > 5)
                 {
-                    SendClientMessage(playerid, COLOR_UI_ERROR, "Lock level must be between 0 and 5.");
+                    SendClientMessage(playerid, COLOR_UI_ERROR, "Рівень замка має бути від 0 до 5.");
                 }
                 else
                 {
@@ -3119,7 +3119,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 new const cap = strval(inputtext);
                 if (cap < 0 || cap > 10)
                 {
-                    SendClientMessage(playerid, COLOR_UI_ERROR, "Garage capacity must be between 0 and 10 vehicles.");
+                    SendClientMessage(playerid, COLOR_UI_ERROR, "Місткість гаража має бути від 0 до 10 авто.");
                 }
                 else
                 {
@@ -3181,7 +3181,7 @@ hook OnPlayerSpawn(playerid)
         {
             sPropertyInsideDbId[playerid] = sProperties[slot][E_PROP_DB_ID];
             SendClientMessage(playerid, COLOR_UI_INFO,
-                "You are inside a property. Use /property (or press [Y]) to exit.");
+                "Ви всередині нерухомості. Використайте /property (або [Y]) для виходу.");
             break;
         }
     }
@@ -3249,7 +3249,7 @@ CMD:property(playerid, params[])
     if (slot < 0)
     {
         SendClientMessage(playerid, COLOR_UI_INFO,
-            "There is no property entrance nearby. Stand near a house pickup or 3D marker.");
+            "Поруч немає входу до нерухомості. Підійдіть до пікапа або 3D-маркера.");
         return 1;
     }
 
@@ -3276,7 +3276,7 @@ CMD:payutils(playerid, params[])
         new const slot = Properties_GetNearestProperty(playerid, PROPERTY_INTERACT_RADIUS, propertyDbId);
         if (slot < 0)
         {
-            SendClientMessage(playerid, COLOR_UI_ERROR, "Stand near or inside a property.");
+            SendClientMessage(playerid, COLOR_UI_ERROR, "Підійдіть до нерухомості або зайдіть усередину.");
             return 1;
         }
     }
@@ -3299,7 +3299,7 @@ CMD:kickdoor(playerid, params[])
     if (Character_GetRoleId(playerid) != ROLE_ID_EX_SWAT)
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "Only a Former SWAT Operative can breach locked doors with a single kick.");
+            "Лише колишній боєць SWAT може вибити замкнені двері одним ударом ноги.");
         return 1;
     }
 
@@ -3307,19 +3307,19 @@ CMD:kickdoor(playerid, params[])
     new const slot = Properties_GetNearestProperty(playerid, PROPERTY_INTERACT_RADIUS, propertyDbId);
     if (slot < 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "There is no property door nearby.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Поруч немає дверей нерухомості.");
         return 1;
     }
     if (!sProperties[slot][E_PROP_IS_LOCKED])
     {
-        SendClientMessage(playerid, COLOR_UI_WARNING, "This door is already unlocked.");
+        SendClientMessage(playerid, COLOR_UI_WARNING, "Ці двері вже відімкнено.");
         return 1;
     }
 
     sProperties[slot][E_PROP_IS_LOCKED] = false;
     Internal_UpdatePropertyDb(slot);
     SendClientMessage(playerid, COLOR_UI_SUCCESS,
-        "You breached the door with a single tactical kick! The property is now open.");
+        "Ви вибили двері одним тактичним ударом! Приміщення тепер відчинено.");
     Audit_Log(Character_GetId(playerid), "PROPERTY_KICK_DOOR", "CHARACTER", "PROPERTY", 0, 1,
         "Breaching a property door as Former SWAT");
     return 1;
@@ -3343,13 +3343,13 @@ CMD:plock(playerid, params[])
         new const slot = Properties_GetNearestProperty(playerid, PROPERTY_INTERACT_RADIUS, propertyDbId);
         if (slot < 0)
         {
-            SendClientMessage(playerid, COLOR_UI_ERROR, "Stand near or inside a property.");
+            SendClientMessage(playerid, COLOR_UI_ERROR, "Підійдіть до нерухомості або зайдіть усередину.");
             return 1;
         }
     }
     if (!Internal_PlayerHasPropertyKeyOrOwner(playerid, propertyDbId))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "You need a physical key or ownership to operate the lock.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Для керування замком потрібен фізичний ключ або право власності.");
         return 1;
     }
 
@@ -3361,9 +3361,9 @@ CMD:plock(playerid, params[])
     sProperties[slot][E_PROP_IS_LOCKED] = !sProperties[slot][E_PROP_IS_LOCKED];
     Internal_UpdatePropertyDb(slot);
     if (sProperties[slot][E_PROP_IS_LOCKED])
-        SendClientMessage(playerid, COLOR_UI_SUCCESS, "The property door is now locked.");
+        SendClientMessage(playerid, COLOR_UI_SUCCESS, "Двері нерухомості замкнено.");
     else
-        SendClientMessage(playerid, COLOR_UI_SUCCESS, "The property door is now unlocked.");
+        SendClientMessage(playerid, COLOR_UI_SUCCESS, "Двері нерухомості відімкнено.");
     return 1;
 }
 
@@ -3385,33 +3385,33 @@ CMD:propertykey(playerid, params[])
         new const slot = Properties_GetNearestProperty(playerid, PROPERTY_INTERACT_RADIUS, propertyDbId);
         if (slot < 0)
         {
-            SendClientMessage(playerid, COLOR_UI_ERROR, "Stand near or inside a property.");
+            SendClientMessage(playerid, COLOR_UI_ERROR, "Підійдіть до нерухомості або зайдіть усередину.");
             return 1;
         }
     }
     if (!Properties_IsOwner(playerid, propertyDbId))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "Only the property owner can order a duplicate key.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Замовити дублікат ключа може лише власник нерухомості.");
         return 1;
     }
     if (Character_GetPhysicalCashUsd(playerid) < PROPERTY_KEY_COPY_COST_USD)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "Insufficient physical cash for duplicate keys ($150 required).");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Недостатньо готівки для дубліката ключів (потрібно $150).");
         return 1;
     }
     if (!Character_RemovePhysicalCashUsd(playerid, PROPERTY_KEY_COPY_COST_USD))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "Failed to pay for duplicate keys.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Не вдалося оплатити виготовлення дубліката ключів.");
         return 1;
     }
     if (!Internal_IssuePropertyKey(playerid, propertyDbId))
     {
         Character_AddPhysicalCashUsd(playerid, PROPERTY_KEY_COPY_COST_USD);
-        SendClientMessage(playerid, COLOR_UI_ERROR, "There is not enough room in your inventory for the key.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "В інвентарі недостатньо місця для ключа.");
         return 1;
     }
 
-    SendClientMessage(playerid, COLOR_UI_SUCCESS, "A duplicate key for this property has been issued.");
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, "Дублікат ключа від цієї нерухомості видано.");
     Audit_Log(Character_GetId(playerid), "PROPERTY_KEY_COPY", "CHARACTER", "PROPERTY",
         0, PROPERTY_KEY_COPY_COST_USD, "Making a duplicate of property keys");
     return 1;
@@ -3450,7 +3450,7 @@ CMD:createprop(playerid, params[])
     if (GetPlayerInterior(playerid) != 0 || GetPlayerVirtualWorld(playerid) != 0)
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "Stand outside in the main world (Interior 0, Virtual World 0) at the exterior door to run /createprop.");
+            "Станьте на вулиці (Interior 0, Virtual World 0) біля входу, щоб використати /createprop.");
         return 1;
     }
 
@@ -3505,7 +3505,7 @@ CMD:editprop(playerid, params[])
     if (slot < 0)
     {
         SendClientMessage(playerid, COLOR_UI_INFO,
-            "Usage: /editprop [property_id] (or stand within 5.0m of a property pickup / inside a property).");
+            "Використання: /editprop [ID] (або станьте за 5 м від пікапа / всередині нерухомості).");
         return 1;
     }
 
@@ -3581,7 +3581,7 @@ CMD:delprop(playerid, params[])
     if (slot < 0)
     {
         SendClientMessage(playerid, COLOR_UI_INFO,
-            "Usage: /delprop [property_id] (or stand within 5.0m of a property pickup).");
+            "Використання: /delprop [ID] (або станьте за 5 м від пікапа нерухомості).");
         return 1;
     }
 
@@ -3615,7 +3615,7 @@ CMD:setpropgarage(playerid, params[])
     if (slot < 0)
     {
         SendClientMessage(playerid, COLOR_UI_INFO,
-            "Usage: /setpropgarage [property_id] (or stand within 25.0m of the property).");
+            "Використання: /setpropgarage [ID] (або станьте в радіусі 25 м від нерухомості).");
         return 1;
     }
 
@@ -3632,7 +3632,7 @@ CMD:setpropgarage(playerid, params[])
 
     new msg[192], details[160];
     format(msg, sizeof(msg),
-        "[Property Editor]: Set garage spawn point for Property #%d (\"%s\") to (%.2f, %.2f, %.2f, angle %.1f).",
+        "[Редактор нерухомості]: Точку спавну гаража #%d (\"%s\") задано: (%.2f, %.2f, %.2f, кут %.1f).",
         propDbId, sProperties[slot][E_PROP_NAME],
         sProperties[slot][E_PROP_GARAGE_X],
         sProperties[slot][E_PROP_GARAGE_Y],

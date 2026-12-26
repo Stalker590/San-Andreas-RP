@@ -94,34 +94,34 @@ enum E_ADMIN_REPORT_ENTRY
 static stock const sGpsCatalog[MAX_GPS_POINTS][E_GPS_POINT_DATA] =
 {
     // 1. Государственные учреждения, банки и автосалоны (GPS_CAT_GOV_CIVIC)
-    { GPS_CAT_GOV_CIVIC,      "State Capitol & City Hall (Los Santos)", "/org /showpass",  1481.0,  -1771.0, 18.8 },
-    { GPS_CAT_GOV_CIVIC,      "Central Bank of Los Santos",             "/bank /atm",      1461.5,  -1012.5, 26.8 },
-    { GPS_CAT_GOV_CIVIC,      "San Fierro Financial Bank Branch",       "/bank /atm",     -1981.5,    137.3, 27.7 },
-    { GPS_CAT_GOV_CIVIC,      "Las Venturas Commercial Bank Branch",    "/bank /atm",      2134.2,   1990.1, 10.8 },
-    { GPS_CAT_GOV_CIVIC,      "Los Santos Auto Dealership",             "/vbuy /cars",     2135.0,   1398.0, 10.8 },
-    { GPS_CAT_GOV_CIVIC,      "San Fierro Auto Showroom",               "/vbuy /cars",    -1980.0,    120.0, 27.7 },
+    { GPS_CAT_GOV_CIVIC,      "Капітолій та Мерія штату (Лос-Сантос)", "/org /showpass",  1481.0,  -1771.0, 18.8 },
+    { GPS_CAT_GOV_CIVIC,      "Центральний банк Лос-Сантоса",             "/bank /atm",      1461.5,  -1012.5, 26.8 },
+    { GPS_CAT_GOV_CIVIC,      "Фінансовий банк Сан-Фієрро",       "/bank /atm",     -1981.5,    137.3, 27.7 },
+    { GPS_CAT_GOV_CIVIC,      "Комерційний банк Лас-Вентураса",    "/bank /atm",      2134.2,   1990.1, 10.8 },
+    { GPS_CAT_GOV_CIVIC,      "Автосалон Лос-Сантоса",             "/vbuy /cars",     2135.0,   1398.0, 10.8 },
+    { GPS_CAT_GOV_CIVIC,      "Автосалон Сан-Фієрро",               "/vbuy /cars",    -1980.0,    120.0, 27.7 },
 
     // 2. Экстренные службы и правоохранительные органы (GPS_CAT_LAW_EMERGENCY)
-    { GPS_CAT_LAW_EMERGENCY,  "All Saints General Hospital (EMS LS)",   "/triage /treat",  1172.8,  -1323.4, 15.4 },
-    { GPS_CAT_LAW_EMERGENCY,  "Los Santos Police Department (LSPD HQ)", "/arrest /warrant",1554.9,  -1675.6, 16.2 },
-    { GPS_CAT_LAW_EMERGENCY,  "San Fierro Police Department (SFPD HQ)", "/arrest /warrant",-1605.5,   710.8, 13.9 },
-    { GPS_CAT_LAW_EMERGENCY,  "Las Venturas Police Dept (LVPD HQ)",     "/arrest /warrant",2287.0,   2431.8, 10.8 },
-    { GPS_CAT_LAW_EMERGENCY,  "County Sheriff's Department (SASD)",     "/arrest /warrant", 627.6,   -571.8, 17.9 },
-    { GPS_CAT_LAW_EMERGENCY,  "FBI Field Office (San Fierro)",          "/wiretap /ev",   -2442.2,    502.3, 30.1 },
+    { GPS_CAT_LAW_EMERGENCY,  "Лікарня All Saints (Швидка LS)",   "/triage /treat",  1172.8,  -1323.4, 15.4 },
+    { GPS_CAT_LAW_EMERGENCY,  "Поліція Лос-Сантоса (Штаб LSPD)", "/arrest /warrant",1554.9,  -1675.6, 16.2 },
+    { GPS_CAT_LAW_EMERGENCY,  "Поліція Сан-Фієрро (Штаб SFPD)", "/arrest /warrant",-1605.5,   710.8, 13.9 },
+    { GPS_CAT_LAW_EMERGENCY,  "Поліція Лас-Вентураса (Штаб LVPD)",     "/arrest /warrant",2287.0,   2431.8, 10.8 },
+    { GPS_CAT_LAW_EMERGENCY,  "Департамент шерифа округу (SASD)",     "/arrest /warrant", 627.6,   -571.8, 17.9 },
+    { GPS_CAT_LAW_EMERGENCY,  "Польовий офіс ФБР (Сан-Фієрро)",          "/wiretap /ev",   -2442.2,    502.3, 30.1 },
 
     // 3. Торговые порты и логистические терминалы (GPS_CAT_PORTS_TRADE)
-    { GPS_CAT_PORTS_TRADE,    "Port of Los Santos (Ocean Docks)",       "/port /contracts",2746.1,  -2437.2, 13.6 },
-    { GPS_CAT_PORTS_TRADE,    "Port of San Fierro (Easter Basin)",      "/port /contracts",-1510.0,   490.0,  7.1 },
-    { GPS_CAT_PORTS_TRADE,    "Las Venturas Freight Terminal",          "/port /contracts",2115.2,    920.1, 10.8 },
+    { GPS_CAT_PORTS_TRADE,    "Порт Лос-Сантоса (Ocean Docks)",       "/port /contracts",2746.1,  -2437.2, 13.6 },
+    { GPS_CAT_PORTS_TRADE,    "Порт Сан-Фієрро (Easter Basin)",      "/port /contracts",-1510.0,   490.0,  7.1 },
+    { GPS_CAT_PORTS_TRADE,    "Вантажний термінал Лас-Вентураса",          "/port /contracts",2115.2,    920.1, 10.8 },
 
     // 4. Первичная добыча сырья: шахта, нефтевышка, лесопилка, ферма (GPS_CAT_PRIMARY_JOBS)
-    { GPS_CAT_PRIMARY_JOBS,   "Hunter Quarry Iron Mine",                "/mine /deliver",   595.4,    872.6,-42.5 },
-    { GPS_CAT_PRIMARY_JOBS,   "Octane Springs Oil Field",               "/mine /deliver",   261.2,   1411.8, 10.6 },
-    { GPS_CAT_PRIMARY_JOBS,   "Angel Pine Logging Complex",             "/mine /deliver",  -533.8,   -179.4, 78.4 },
-    { GPS_CAT_PRIMARY_JOBS,   "Flint County Grain Farm",                "/mine /deliver",  -382.1,  -1426.3, 25.7 },
+    { GPS_CAT_PRIMARY_JOBS,   "Залізорудний кар'єр Hunter Quarry",                "/mine /deliver",   595.4,    872.6,-42.5 },
+    { GPS_CAT_PRIMARY_JOBS,   "Нафтове родовище Octane Springs",               "/mine /deliver",   261.2,   1411.8, 10.6 },
+    { GPS_CAT_PRIMARY_JOBS,   "Лісопилка Angel Pine",             "/mine /deliver",  -533.8,   -179.4, 78.4 },
+    { GPS_CAT_PRIMARY_JOBS,   "Зернова ферма Flint County",                "/mine /deliver",  -382.1,  -1426.3, 25.7 },
 
     // 5. Заводы, переработка и торговля (GPS_CAT_INDUSTRY_SHOPS)
-    { GPS_CAT_INDUSTRY_SHOPS, "Ocean Docks Steel Mill & Foundry",       "/craft /market",  2180.5,  -2253.8, 13.5 }
+    { GPS_CAT_INDUSTRY_SHOPS, "Металургійний завод Ocean Docks",       "/craft /market",  2180.5,  -2253.8, 13.5 }
 };
 
 static stock sAdminReports[MAX_ADMIN_REPORTS][E_ADMIN_REPORT_ENTRY];
@@ -214,14 +214,14 @@ static stock Internal_NotifyAdminsNewReport(slot)
 
     new alert1[192], alert2[192];
     format(alert1, sizeof(alert1),
-        "{FFAA00}[Report #%d] {FFFFFF}From %s [ID %d | Char #%d]: {FFF59D}%s",
+        "{FFAA00}[Репорт #%d] {FFFFFF}Від %s [ID %d | Перс. #%d]: {FFF59D}%s",
         sAdminReports[slot][E_REP_ID],
         sAdminReports[slot][E_REP_SENDER_NAME],
         sAdminReports[slot][E_REP_SENDER_PLAYERID],
         sAdminReports[slot][E_REP_SENDER_CHAR_ID],
         sAdminReports[slot][E_REP_TEXT]);
     format(alert2, sizeof(alert2),
-        "{FFAA00}[Report Queue] {88CCFF}Active tickets: %d. Use /reports, /ans [id] [reply] or /apanel -> Reports.",
+        "{FFAA00}[Черга репортів] {88CCFF}Активних звернень: %d. Використовуйте /reports, /ans [id] [відповідь] або /apanel -> Репорти.",
         Internal_GetActiveReportCount());
 
     foreach (new adminId : Player)
@@ -250,7 +250,7 @@ stock MainMenu_ShowCharacterStats(playerid)
 {
     if (!Character_IsLoaded(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Stats]: Your character has not yet been loaded.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Статистика]: Ваш персонаж ще не завантажений.");
         return 0;
     }
 
@@ -260,12 +260,12 @@ stock MainMenu_ShowCharacterStats(playerid)
     Character_GetSSN(playerid, ssnBuf, sizeof(ssnBuf));
     if (ssnBuf[0] == '\0')
     {
-        format(ssnBuf, sizeof(ssnBuf), "Not Assigned");
+        format(ssnBuf, sizeof(ssnBuf), "Не призначено");
     }
     Character_GetBankIban(playerid, ibanBuf, sizeof(ibanBuf));
     if (ibanBuf[0] == '\0')
     {
-        format(ibanBuf, sizeof(ibanBuf), "No Bank Account");
+        format(ibanBuf, sizeof(ibanBuf), "Немає рахунку");
     }
 
     new orgName[64], rankTitle[48];
@@ -282,13 +282,13 @@ stock MainMenu_ShowCharacterStats(playerid)
         }
         else
         {
-            format(rankTitle, sizeof(rankTitle), "Member");
+            format(rankTitle, sizeof(rankTitle), "Учасник");
         }
     }
     else
     {
-        format(orgName, sizeof(orgName), "None (Unaffiliated Civilian)");
-        format(rankTitle, sizeof(rankTitle), "N/A");
+        format(orgName, sizeof(orgName), "Немає (Цивільний)");
+        format(rankTitle, sizeof(rankTitle), "Н/Д");
     }
 
     new const cleanUsd = Banking_GetPhysicalCash(playerid, CURRENCY_USD, CASH_FLAG_CLEAN);
@@ -320,25 +320,25 @@ stock MainMenu_ShowCharacterStats(playerid)
 
     static body[2048];
     format(body, sizeof(body),
-        "{FFC800}1. Identity & Legal Profile:{FFFFFF}\n" \
-        "- RP Name: {88CCFF}%s{FFFFFF} | Account ID: {88CCFF}#%d{FFFFFF} | Character ID: {88CCFF}#%d{FFFFFF}\n" \
-        "- Level: {66CC66}%d{FFFFFF} (Active Playtime: %d / 36000 sec) | Formula Age: {66CC66}%d years{FFFFFF} (17 + Level)\n" \
-        "- Citizenship: %s | Social Security Number (SSN): {88CCFF}%s{FFFFFF}\n" \
-        "- Starting Archetype: {FFC800}%s (#%d){FFFFFF}\n" \
-        "- Faction / Organization: {88CCFF}%s{FFFFFF} | Rank: {FFFFFF}%s\n" \
-        "- Wanted Level: {FF4444}%d / 100{FFFFFF} (Next active decay -1 in: %d sec) | Jail Left: %d sec\n\n" \
-        "{FFC800}2. Multi-Currency Cash & Banking:{FFFFFF}\n" \
-        "- Clean Cash (USD): {66CC66}%s{FFFFFF} | Unmarked / Dirty Cash (USD): {FF8A65}%s{FFFFFF}\n" \
-        "- Foreign Banknotes: {81D4FA}%d EUR{FFFFFF} | {FFD54F}%d CNY{FFFFFF}\n" \
-        "- Bank Account (IBAN): {88CCFF}%s{FFFFFF} | Balance: {66CC66}%s{FFFFFF} | Credit Debt: {FFAA00}%s{FFFFFF}\n\n" \
-        "{FFC800}3. Physiology & Dual-Layer Storage Physics:{FFFFFF}\n" \
-        "- Health: {66CC66}%.1f HP{FFFFFF} | Armor: {81D4FA}%.1f%%{FFFFFF} | Stamina: {66CC66}%.1f%%{FFFFFF}\n" \
-        "- Hunger: {FFD54F}%.1f%%{FFFFFF} | Thirst: {81D4FA}%.1f%%{FFFFFF} | Stress: {FFAB91}%.1f%%{FFFFFF} | Addiction: {CE93D8}%.1f%%{FFFFFF}\n" \
-        "- Layer 1 (Outer Gear): {88CCFF}%d.%02d / %d.%02d kg{FFFFFF} | Volume: {88CCFF}%d.%02d / %d.%02d L{FFFFFF}\n" \
-        "- Layer 2 (Concealed): {88CCFF}%d.%02d / %d.%02d kg{FFFFFF} | Volume: {88CCFF}%d.%02d / %d.%02d L{FFFFFF}",
+        "{FFC800}1. Особа та правовий профіль:{FFFFFF}\n" \
+        "- RP-ім'я: {88CCFF}%s{FFFFFF} | Акаунт: {88CCFF}#%d{FFFFFF} | Персонаж: {88CCFF}#%d{FFFFFF}\n" \
+        "- Рівень: {66CC66}%d{FFFFFF} (Активний час: %d / 36000 сек) | Вік: {66CC66}%d р.{FFFFFF} (17 + Рівень)\n" \
+        "- Громадянство: %s | Номер соцстрахування (SSN): {88CCFF}%s{FFFFFF}\n" \
+        "- Стартова роль: {FFC800}%s (#%d){FFFFFF}\n" \
+        "- Фракція / Організація: {88CCFF}%s{FFFFFF} | Ранг: {FFFFFF}%s\n" \
+        "- Рівень розшуку: {FF4444}%d / 100{FFFFFF} (Спад -1 через: %d сек) | В'язниця: %d сек\n\n" \
+        "{FFC800}2. Готівка та банківський рахунок:{FFFFFF}\n" \
+        "- Чиста готівка (USD): {66CC66}%s{FFFFFF} | Брудна готівка (USD): {FF8A65}%s{FFFFFF}\n" \
+        "- Іноземна валюта: {81D4FA}%d EUR{FFFFFF} | {FFD54F}%d CNY{FFFFFF}\n" \
+        "- Банківський рахунок (IBAN): {88CCFF}%s{FFFFFF} | Баланс: {66CC66}%s{FFFFFF} | Кредитний борг: {FFAA00}%s{FFFFFF}\n\n" \
+        "{FFC800}3. Фізіологія та двошаровий інвентар:{FFFFFF}\n" \
+        "- Здоров'я: {66CC66}%.1f HP{FFFFFF} | Броня: {81D4FA}%.1f%%{FFFFFF} | Витривалість: {66CC66}%.1f%%{FFFFFF}\n" \
+        "- Голод: {FFD54F}%.1f%%{FFFFFF} | Спрага: {81D4FA}%.1f%%{FFFFFF} | Стрес: {FFAB91}%.1f%%{FFFFFF} | Залежність: {CE93D8}%.1f%%{FFFFFF}\n" \
+        "- Шар 1 (Зовнішній): {88CCFF}%d.%02d / %d.%02d кг{FFFFFF} | Об'єм: {88CCFF}%d.%02d / %d.%02d л{FFFFFF}\n" \
+        "- Шар 2 (Прихований): {88CCFF}%d.%02d / %d.%02d кг{FFFFFF} | Об'єм: {88CCFF}%d.%02d / %d.%02d л{FFFFFF}",
         rpName, Account_GetId(playerid), Character_GetId(playerid),
         Character_GetLevel(playerid), Character_GetExpSeconds(playerid), Character_GetAge(playerid),
-        (Character_GetCitizenship(playerid) == CITIZENSHIP_CITIZEN) ? ("{66CC66}US Citizen{FFFFFF}") : ("{FFAA00}Immigrant{FFFFFF}"),
+        (Character_GetCitizenship(playerid) == CITIZENSHIP_CITIZEN) ? ("{66CC66}Громадянин США{FFFFFF}") : ("{FFAA00}Іммігрант{FFFFFF}"),
         ssnBuf,
         roleName, Character_GetRoleId(playerid),
         orgName, rankTitle,
@@ -358,10 +358,10 @@ stock MainMenu_ShowCharacterStats(playerid)
         playerid,
         DIALOG_MM_STATS_CARD,
         DIALOG_STYLE_MSGBOX,
-        "{FFC800}SAN ANDREAS RP {FFFFFF}| Character Statistics (/stats)",
+        "{FFC800}SAN ANDREAS RP {FFFFFF}| Статистика персонажа (/stats)",
         body,
-        "Main Menu",
-        "Close"
+        "Головне меню",
+        "Закрити"
     );
     return 1;
 }
@@ -381,17 +381,17 @@ stock MainMenu_ShowSkillsHub(playerid)
 
     static body[768];
     body[0] = '\0';
-    strcat(body, "Category\tSkills Count\tScale\n", sizeof(body));
-    strcat(body, "1. {FFD54F}Full 41-Skill Matrix (All Categories)\t41 Skills\t0..1000\n", sizeof(body));
-    strcat(body, "2. Weapon & Combat Mastery\t18 Skills\t0..1000\n", sizeof(body));
-    strcat(body, "3. Physical Conditioning & Vehicles\t7 Skills\t0..1000\n", sizeof(body));
-    strcat(body, "4. Criminal & Subterfuge Arts\t6 Skills\t0..1000\n", sizeof(body));
-    strcat(body, "5. Industrial Crafting & Extraction\t5 Skills\t0..1000\n", sizeof(body));
-    strcat(body, "6. Medicine, Forensics & Survival\t5 Skills\t0..1000\n", sizeof(body));
+    strcat(body, "Категорія\tКількість\tШкала\n", sizeof(body));
+    strcat(body, "1. {FFD54F}Повна матриця (усі категорії)\t41 навичка\t0..1000\n", sizeof(body));
+    strcat(body, "2. Володіння зброєю та бій\t18 навичок\t0..1000\n", sizeof(body));
+    strcat(body, "3. Фізична підготовка та транспорт\t7 навичок\t0..1000\n", sizeof(body));
+    strcat(body, "4. Кримінал та приховані дії\t6 навичок\t0..1000\n", sizeof(body));
+    strcat(body, "5. Промисловий крафт і видобуток\t5 навичок\t0..1000\n", sizeof(body));
+    strcat(body, "6. Медицина, криміналістика та виживання\t5 навичок\t0..1000\n", sizeof(body));
 
     new roleRow[160];
     format(roleRow, sizeof(roleRow),
-        "7. {81D4FA}Starting Role Archetype & Perks (%s)\tRole #%d\tPerks / Debuffs\n",
+        "7. {81D4FA}Стартова роль та перки (%s)\tРоль #%d\tПерки / Дебафи\n",
         roleName, Character_GetRoleId(playerid));
     strcat(body, roleRow, sizeof(body));
 
@@ -404,10 +404,10 @@ stock MainMenu_ShowSkillsHub(playerid)
         playerid,
         DIALOG_MM_SKILLS_CATEGORIES,
         DIALOG_STYLE_TABLIST_HEADERS,
-        "{FFC800}SAN ANDREAS RP {FFFFFF}| Skills & Role Perks (/skills)",
+        "{FFC800}SAN ANDREAS RP {FFFFFF}| Навички та перки ролі (/skills)",
         body,
-        "View",
-        "Main Menu"
+        "Переглянути",
+        "Головне меню"
     );
     return 1;
 }
@@ -427,10 +427,10 @@ static stock Internal_ShowSkillCategorySlice(playerid, categoryIdx)
             playerid,
             DIALOG_MM_SKILLS_LIST,
             DIALOG_STYLE_MSGBOX,
-            "{FFC800}SAN ANDREAS RP {FFFFFF}| Starting Role Perks & Modifiers (/roleinfo)",
+            "{FFC800}SAN ANDREAS RP {FFFFFF}| Стартова роль та модифікатори (/roleinfo)",
             card,
-            "Back",
-            "Close"
+            "Назад",
+            "Закрити"
         );
         return 1;
     }
@@ -439,16 +439,16 @@ static stock Internal_ShowSkillCategorySlice(playerid, categoryIdx)
     new catTitle[64];
     switch (categoryIdx)
     {
-        case 1: { firstIdx = 0;  lastIdx = 17; format(catTitle, sizeof(catTitle), "Weapon & Combat Mastery (18 Skills)"); }
-        case 2: { firstIdx = 18; lastIdx = 24; format(catTitle, sizeof(catTitle), "Physical & Vehicle Skills (7 Skills)"); }
-        case 3: { firstIdx = 25; lastIdx = 30; format(catTitle, sizeof(catTitle), "Criminal & Subterfuge Skills (6 Skills)"); }
-        case 4: { firstIdx = 31; lastIdx = 35; format(catTitle, sizeof(catTitle), "Industrial & Crafting Skills (5 Skills)"); }
-        case 5: { firstIdx = 36; lastIdx = 40; format(catTitle, sizeof(catTitle), "Medical, Forensics & Survival (5 Skills)"); }
+        case 1: { firstIdx = 0;  lastIdx = 17; format(catTitle, sizeof(catTitle), "Зброя та бій (18 навичок)"); }
+        case 2: { firstIdx = 18; lastIdx = 24; format(catTitle, sizeof(catTitle), "Фізика та транспорт (7 навичок)"); }
+        case 3: { firstIdx = 25; lastIdx = 30; format(catTitle, sizeof(catTitle), "Кримінал та скритність (6 навичок)"); }
+        case 4: { firstIdx = 31; lastIdx = 35; format(catTitle, sizeof(catTitle), "Виробництво та крафт (5 навичок)"); }
+        case 5: { firstIdx = 36; lastIdx = 40; format(catTitle, sizeof(catTitle), "Медицина та виживання (5 навичок)"); }
     }
 
     static body[2048];
     body[0] = '\0';
-    strcat(body, "Skill Name\tDomain\tCurrent / Max Ceiling\n", sizeof(body));
+    strcat(body, "Назва навички\tСфера\tПоточна / Межа\n", sizeof(body));
 
     new skName[48], skCat[32], row[160];
     for (new s = firstIdx; s <= lastIdx; s++)
@@ -464,7 +464,7 @@ static stock Internal_ShowSkillCategorySlice(playerid, categoryIdx)
     }
 
     new header[128];
-    format(header, sizeof(header), "{FFC800}Skills Matrix {FFFFFF}| %s", catTitle);
+    format(header, sizeof(header), "{FFC800}Матриця навичок {FFFFFF}| %s", catTitle);
 
     ShowPlayerDialog(
         playerid,
@@ -472,8 +472,8 @@ static stock Internal_ShowSkillCategorySlice(playerid, categoryIdx)
         DIALOG_STYLE_TABLIST_HEADERS,
         header,
         body,
-        "Back",
-        "Close"
+        "Назад",
+        "Закрити"
     );
     return 1;
 }
@@ -496,22 +496,22 @@ stock MainMenu_ShowHelpCodex(playerid)
     }
     else
     {
-        format(orgLabel, sizeof(orgLabel), "Civilian / Custom Org");
+        format(orgLabel, sizeof(orgLabel), "Цивільний / Своя орг.");
     }
 
     static body[1024];
     body[0] = '\0';
-    strcat(body, "Section\tPrimary Commands\tFocus\n", sizeof(body));
-    strcat(body, "1. Core Controls & Mobile Hotkeys\t/act (Y), /inv (N), /mm (H/LALT)\tPC & Mobile UX\n", sizeof(body));
-    strcat(body, "2. Roleplay & Proximity Chat\t/me, /do, /try, /todo, /b, /s, /w\tIC/OOC & IDs\n", sizeof(body));
-    strcat(body, "3. Inventory, Survival & Medical\t/inv, /give, /pay, /triage, /treat, /ck\t2-Layer & Trauma\n", sizeof(body));
-    strcat(body, "4. Vehicles & Real Estate\t/engine, /lock, /trunk, /house, /garage\tKeys, Fuel & Theft\n", sizeof(body));
-    strcat(body, "5. Telecom, SIM Cards & Radio\t/phone, /call, /sms, /radio, /sim\tPhones & Walkie-Talkie\n", sizeof(body));
-    strcat(body, "6. Jobs, Crafting, Ports & Economy\t/mine, /craft, /foundbiz, /editbiz, /biz\tZero-Faucet Loop\n", sizeof(body));
+    strcat(body, "Розділ\tОсновні команди\tПризначення\n", sizeof(body));
+    strcat(body, "1. Керування та гарячі клавіші\t/act (Y), /inv (N), /mm (H/LALT)\tПК і мобільні\n", sizeof(body));
+    strcat(body, "2. Рольова гра та чати\t/me, /do, /try, /todo, /b, /s, /w\tIC/OOC та документи\n", sizeof(body));
+    strcat(body, "3. Інвентар, виживання і медицина\t/inv, /give, /pay, /triage, /treat, /ck\t2 шари і травми\n", sizeof(body));
+    strcat(body, "4. Транспорт і нерухомість\t/engine, /lock, /trunk, /house, /garage\tКлючі, паливо, угон\n", sizeof(body));
+    strcat(body, "5. Зв'язок, SIM-картки та рація\t/phone, /call, /sms, /radio, /sim\tТелефони і рації\n", sizeof(body));
+    strcat(body, "6. Робота, крафт, порти та економіка\t/mine, /craft, /foundbiz, /editbiz, /biz\tЗамкнена економіка\n", sizeof(body));
 
     new facRow[160];
     format(facRow, sizeof(facRow),
-        "7. {81D4FA}Your Faction & Law Enforcement (%s)\t/org, /cuff, /search, /arrest, /ev\tDynamic Faction Guide\n",
+        "7. {81D4FA}Ваша фракція та закон (%s)\t/org, /cuff, /search, /arrest, /ev\tДовідник фракцій\n",
         orgLabel);
     strcat(body, facRow, sizeof(body));
 
@@ -524,10 +524,10 @@ stock MainMenu_ShowHelpCodex(playerid)
         playerid,
         DIALOG_MM_HELP_CATEGORIES,
         DIALOG_STYLE_TABLIST_HEADERS,
-        "{FFC800}SAN ANDREAS RP {FFFFFF}| Server Help & Command Codex (/help)",
+        "{FFC800}SAN ANDREAS RP {FFFFFF}| Довідка та кодекс команд (/help)",
         body,
-        "Read",
-        "Main Menu"
+        "Читати",
+        "Головне меню"
     );
     return 1;
 }
@@ -542,129 +542,129 @@ static stock Internal_ShowHelpCategoryPage(playerid, categoryIdx)
     {
         case 0: // 1. Core Controls & Hotkeys
         {
-            format(title, sizeof(title), "{FFC800}Command Codex {FFFFFF}| 1. Core Controls & Hotkeys");
+            format(title, sizeof(title), "{FFC800}Кодекс команд {FFFFFF}| 1. Керування та гарячі клавіші");
             strcat(body,
-                "{FFC800}Command-First & Mobile-Ready Control Architecture:{FFFFFF}\n" \
-                "Every single mechanic on San Andreas RP has a chat command so PC and Mobile (Android/iOS)\n" \
-                "players enjoy 100% feature parity. Hardware keys act as instant shortcuts:\n\n" \
-                "{66CC66}- Key [Y] or /act (/interact):{FFFFFF} Scans 3.0m around you for nearby players, vehicles,\n" \
-                "  dropped items, corpses, doors, workbenches, ports, banks, faction vaults and forensic traces.\n" \
-                "{66CC66}- Key [N] or /inv (/i):{FFFFFF} Opens your Dual-Layer Inventory (Layer 1 Outer + Layer 2 Concealed).\n" \
-                "{66CC66}- Key [H] / [LALT] or /mm (/menu):{FFFFFF} Opens the Character Main Menu, Stats, Skills, GPS & Reports.\n\n" \
-                "{FFC800}Essential Navigation & Utility Commands:{FFFFFF}\n" \
-                "- {88CCFF}/mm{FFFFFF} (or {88CCFF}/menu{FFFFFF}) — Open the Central Character Menu\n" \
-                "- {88CCFF}/act{FFFFFF} (or {88CCFF}/interact{FFFFFF}) — Open Context Environment & Player Interaction Scanner\n" \
-                "- {88CCFF}/inv{FFFFFF} (or {88CCFF}/i{FFFFFF}) — Open Dual-Layer Inventory (grams & milliliters physics)\n" \
-                "- {88CCFF}/stats{FFFFFF} — View full character biography, finances, weights and physiology\n" \
-                "- {88CCFF}/skills{FFFFFF} — View 41-Skill Matrix (0..1000) and starting role perks ({88CCFF}/roleinfo{FFFFFF})\n" \
-                "- {88CCFF}/gps{FFFFFF} — Set a map waypoint to hospitals, police, ports, mines, banks or clear route\n" \
-                "- {88CCFF}/report [text]{FFFFFF} (or {88CCFF}/ask{FFFFFF}) — Submit an inquiry or rule-violation report to staff\n" \
-                "- {88CCFF}/settings{FFFFFF} (or {88CCFF}/hud{FFFFFF}) — Toggle survival text HUD, hints and change account password",
+                "{FFC800}Командне керування (ПК і мобільні пристрої):{FFFFFF}\n" \
+                "Кожна механіка на San Andreas RP має чат-команду, щоб гравці на ПК та мобільних (Android/iOS)\n" \
+                "мали 100% рівні можливості. Гарячі клавіші працюють як швидкий доступ:\n\n" \
+                "{66CC66}- Клавіша [Y] або /act (/interact):{FFFFFF} Сканує 3.0 м навколо: гравці, авто, предмети,\n" \
+                "  тіла, двері, верстаки, порти, банки, сейфи фракцій та криміналістичні сліди.\n" \
+                "{66CC66}- Клавіша [N] або /inv (/i):{FFFFFF} Відкриває двошаровий інвентар (Шар 1 зовнішній + Шар 2 таємний).\n" \
+                "{66CC66}- Клавіша [H] / [LALT] або /mm (/menu):{FFFFFF} Відкриває головне меню, статистику, навички, GPS та репорти.\n\n" \
+                "{FFC800}Основні команди навігації та інтерфейсу:{FFFFFF}\n" \
+                "- {88CCFF}/mm{FFFFFF} (або {88CCFF}/menu{FFFFFF}) — Відкрити головне меню персонажа\n" \
+                "- {88CCFF}/act{FFFFFF} (або {88CCFF}/interact{FFFFFF}) — Контекстний сканер взаємодії з оточенням і гравцями\n" \
+                "- {88CCFF}/inv{FFFFFF} (або {88CCFF}/i{FFFFFF}) — Відкрити двошаровий інвентар (фізика грамів та мілілітрів)\n" \
+                "- {88CCFF}/stats{FFFFFF} — Переглянути повну статистику, фінанси, вагу та фізіологію\n" \
+                "- {88CCFF}/skills{FFFFFF} — Матриця 41 навички (0..1000) та перки стартової ролі ({88CCFF}/roleinfo{FFFFFF})\n" \
+                "- {88CCFF}/gps{FFFFFF} — Прокласти маршрут до лікарень, поліції, портів, шахт, банків або скинути мітку\n" \
+                "- {88CCFF}/report [текст]{FFFFFF} (або {88CCFF}/ask{FFFFFF}) — Поставити запитання або повідомити про порушення\n" \
+                "- {88CCFF}/settings{FFFFFF} (або {88CCFF}/hud{FFFFFF}) — Перемкнути текстовий HUD, підказки та змінити пароль акаунту",
                 sizeof(body));
         }
         case 1: // 2. Roleplay & Chat Commands
         {
-            format(title, sizeof(title), "{FFC800}Command Codex {FFFFFF}| 2. Roleplay & Chat Commands");
+            format(title, sizeof(title), "{FFC800}Кодекс команд {FFFFFF}| 2. Рольова гра та чат");
             strcat(body,
-                "{FFC800}Proximity Roleplay & Communication Commands:{FFFFFF}\n" \
-                "English is the official language of server UI and state institutions, while players have\n" \
-                "complete freedom to communicate in any language in IC/OOC chats.\n\n" \
-                "- {88CCFF}/me [action]{FFFFFF} — First-person visible physical action (18m radius + 3D bubble)\n" \
-                "- {88CCFF}/do [description]{FFFFFF} — Third-person environment or state description (18m radius)\n" \
-                "- {88CCFF}/try [attempt]{FFFFFF} — Probabilistic action attempt with {66BB6A}[Successful]{FFFFFF} / {EF5350}[Failed]{FFFFFF} outcome\n" \
-                "- {88CCFF}/todo [speech]*[action]{FFFFFF} — Speak a phrase while performing an action simultaneously\n" \
-                "- {88CCFF}/s [text]{FFFFFF} (or {88CCFF}/shout{FFFFFF}) — Shout loudly across a 32m radius\n" \
-                "- {88CCFF}/w [text]{FFFFFF} (or {88CCFF}/whisper{FFFFFF}) — Quiet whisper within a close 4m radius\n" \
-                "- {88CCFF}/b [text]{FFFFFF} — Out-of-Character (OOC) local proximity chat (15m radius)\n\n" \
-                "{FFC800}Personal Documents & Identification:{FFFFFF}\n" \
-                "- {88CCFF}/showpass [id]{FFFFFF} (or {88CCFF}/pass{FFFFFF}) — Present your State of San Andreas Passport & SSN\n" \
-                "- {88CCFF}/showlic [id]{FFFFFF} (or {88CCFF}/lic{FFFFFF}) — Present your Firearms License, Vehicle Title & Bank Card",
+                "{FFC800}Команди рольової гри та спілкування:{FFFFFF}\n" \
+                "Мова інтерфейсу сервера та офіційних повідомлень — українська; у IC/OOC чатах\n" \
+                "дозволено спілкуватися будь-якою мовою.\n\n" \
+                "- {88CCFF}/me [дія]{FFFFFF} — Фізична дія від першої особи (радіус 18 м + 3D-текст)\n" \
+                "- {88CCFF}/do [опис]{FFFFFF} — Опис оточення або стану від третьої особи (радіус 18 м)\n" \
+                "- {88CCFF}/try [спроба]{FFFFFF} — Випадкова перевірка дії з результатом {66BB6A}[Вдало]{FFFFFF} / {EF5350}[Невдало]{FFFFFF}\n" \
+                "- {88CCFF}/todo [фраза]*[дія]{FFFFFF} — Сказати фразу одночасно з виконанням дії\n" \
+                "- {88CCFF}/s [текст]{FFFFFF} (або {88CCFF}/shout{FFFFFF}) — Голосний крик у радіусі 32 м\n" \
+                "- {88CCFF}/w [текст]{FFFFFF} (або {88CCFF}/whisper{FFFFFF}) — Тихий шепіт у радіусі 4 м\n" \
+                "- {88CCFF}/b [текст]{FFFFFF} — Локальний позаігровий (OOC) чат (радіус 15 м)\n\n" \
+                "{FFC800}Особисті документи та посвідчення:{FFFFFF}\n" \
+                "- {88CCFF}/showpass [id]{FFFFFF} (або {88CCFF}/pass{FFFFFF}) — Показати паспорт штату San Andreas та SSN\n" \
+                "- {88CCFF}/showlic [id]{FFFFFF} (або {88CCFF}/lic{FFFFFF}) — Показати ліцензію на зброю, техпаспорт та банк. картку",
                 sizeof(body));
         }
         case 2: // 3. Inventory, Survival & Medical
         {
-            format(title, sizeof(title), "{FFC800}Command Codex {FFFFFF}| 3. Inventory, Survival & Medical");
+            format(title, sizeof(title), "{FFC800}Кодекс команд {FFFFFF}| 3. Інвентар, виживання і медицина");
             strcat(body,
-                "{FFC800}Dual-Layer Inventory & Weapon Ammo Physics:{FFFFFF}\n" \
-                "- {88CCFF}Layer 1 (External):{FFFFFF} Pockets, vests and backpacks ({88CCFF}NESTED_BAG{FFFFFF}, max depth 2). 100% dropped into\n" \
-                "  a lootable {FF8A65}CORPSE_LOOT{FFFFFF} container upon death (PK).\n" \
-                "- {88CCFF}Layer 2 (Concealed):{FFFFFF} Passports, bank cards, keys, phones and equipped outfits. Preserved on PK.\n" \
-                "- {88CCFF}/inv{FFFFFF} (or {88CCFF}/i{FFFFFF}) — Manage items, equip outfits, open backpacks, drop or transfer items\n" \
-                "- {88CCFF}/pay [id] [amount]{FFFFFF} (or {88CCFF}/give [id] [amount]{FFFFFF}) — Hand over physical USD banknotes\n" \
-                "- {88CCFF}/unload{FFFFFF} — Unload or split rounds between firearms (no separate ammo items exist)\n" \
-                "- {88CCFF}/combine{FFFFFF} — Consolidate rounds between two identical firearms (recalculates mass in grams)\n\n" \
-                "{FFC800}Zonal Trauma, Bleeding & PK / CK Medicine:{FFFFFF}\n" \
-                "- {88CCFF}/triage [id]{FFFFFF} — Inspect a patient's head, torso, limb fractures, pain shock and bleeding\n" \
-                "- {88CCFF}/treat [id]{FFFFFF} — Apply Sterile Bandage (venous), Tourniquet (arterial 90s timer), Morphine or Surgery\n" \
-                "- {88CCFF}/frisk [id]{FFFFFF} — Pat down a player's outer Layer 1 gear\n" \
-                "- {88CCFF}/search [id]{FFFFFF} — Full search of Layer 1 + Layer 2 with item seizure (target cuffed or hands up)\n" \
-                "- {88CCFF}/pickpocket [id]{FFFFFF} — Attempt stealth theft from Layer 1 based on {FFC800}PICKPOCKETING{FFFFFF} skill\n" \
-                "- {88CCFF}/ck{FFFFFF} — Voluntary irreversible Character Kill (permanent death of character)",
+                "{FFC800}Двошаровий інвентар та фізика боєприпасів:{FFFFFF}\n" \
+                "- {88CCFF}Шар 1 (Зовнішній):{FFFFFF} Кишені, жилети та рюкзаки ({88CCFF}NESTED_BAG{FFFFFF}, глибина до 2). При смерті (PK)\n" \
+                "  повністю випадає в контейнер {FF8A65}CORPSE_LOOT{FFFFFF}.\n" \
+                "- {88CCFF}Шар 2 (Прихований):{FFFFFF} Паспорти, картки, ключі, телефони та одяг. Зберігається при PK.\n" \
+                "- {88CCFF}/inv{FFFFFF} (або {88CCFF}/i{FFFFFF}) — Керувати речами, одягом, рюкзаками, викидати або передавати предмети\n" \
+                "- {88CCFF}/pay [id] [сума]{FFFFFF} (або {88CCFF}/give [id] [сума]{FFFFFF}) — Передати фізичні банкноти USD\n" \
+                "- {88CCFF}/unload{FFFFFF} — Розрядити або розділити набої між зброєю (окремих пачок набоїв немає)\n" \
+                "- {88CCFF}/combine{FFFFFF} — Об'єднати набої двох однакових стволів (із перерахунком маси в грамах)\n\n" \
+                "{FFC800}Зональні травми, кровотеча та медицина PK / CK:{FFFFFF}\n" \
+                "- {88CCFF}/triage [id]{FFFFFF} — Оглянути пацієнта: травми голови, тулуба, переломи, шок і кровотечу\n" \
+                "- {88CCFF}/treat [id]{FFFFFF} — Накласти бинт (венозна), джгут (артеріальна, 90 с), морфін або операцію\n" \
+                "- {88CCFF}/frisk [id]{FFFFFF} — Поверхневий огляд зовнішнього спорядження (Шар 1)\n" \
+                "- {88CCFF}/search [id]{FFFFFF} — Повний обшук Шару 1 + Шару 2 з вилученням (ціль у кайданках або з піднятими руками)\n" \
+                "- {88CCFF}/pickpocket [id]{FFFFFF} — Спроба непомітної крадіжки з Шару 1 (навичка {FFC800}PICKPOCKETING{FFFFFF})\n" \
+                "- {88CCFF}/ck{FFFFFF} — Добровільна незворотна смерть персонажа (Character Kill)",
                 sizeof(body));
         }
         case 3: // 4. Vehicles & Real Estate
         {
-            format(title, sizeof(title), "{FFC800}Command Codex {FFFFFF}| 4. Vehicles & Real Estate");
+            format(title, sizeof(title), "{FFC800}Кодекс команд {FFFFFF}| 4. Транспорт і нерухомість");
             strcat(body,
-                "{FFC800}Vehicles, Physical Keys, Fuel Types & Grand Theft Auto:{FFFFFF}\n" \
-                "- {88CCFF}/engine{FFFFFF} (or {88CCFF}/vengine{FFFFFF}, {88CCFF}/en{FFFFFF}) — Start or stop vehicle engine (requires physical key or hotwire)\n" \
-                "- {88CCFF}/lock{FFFFFF} (or {88CCFF}/vlock{FFFFFF}) — Lock or unlock vehicle doors with a matching physical key\n" \
-                "- {88CCFF}/trunk{FFFFFF} — Open vehicle trunk storage (300L cars up to 100+ tons for freight trucks)\n" \
-                "- {88CCFF}/glovebox{FFFFFF} — Open vehicle cabin glove compartment (5-10L)\n" \
-                "- {88CCFF}/refuel{FFFFFF} — Refuel at a gas station or from a 20L canister ({88CCFF}REGULAR{FFFFFF}, {88CCFF}DIESEL{FFFFFF}, {88CCFF}JET_FUEL{FFFFFF})\n" \
-                "- {88CCFF}/repair{FFFFFF} — Repair engine & body using a Mechanic's Wrench Kit\n" \
-                "- {88CCFF}/vstats{FFFFFF} — Inspect vehicle plate, fuel level, engine & body condition\n" \
-                "- {88CCFF}/vkey{FFFFFF} — Craft a duplicate physical vehicle key | {88CCFF}/vbuy{FFFFFF} ({88CCFF}/cars{FFFFFF}) — Buy at dealership\n" \
-                "- {88CCFF}/lockpick{FFFFFF} — Pick vehicle or property door lock | {88CCFF}/breakwindow{FFFFFF} — Smash car window (leaves DNA/glass)\n" \
-                "- {88CCFF}/hotwire{FFFFFF} — Hotwire ignition wires | {88CCFF}/chopshop{FFFFFF} ({88CCFF}/chop{FFFFFF}) — Dismantle stolen car for parts\n\n" \
-                "{FFC800}Real Estate, Utilities & Garages:{FFFFFF}\n" \
-                "- {88CCFF}/house{FFFFFF} (or {88CCFF}/property{FFFFFF}, {88CCFF}/prop{FFFFFF}, {88CCFF}/rent{FFFFFF}) — Enter/exit property, buy, rent or open home stash\n" \
-                "- {88CCFF}/plock{FFFFFF} — Lock or unlock property door | {88CCFF}/propertykey{FFFFFF} — Order duplicate house key\n" \
-                "- {88CCFF}/paybills{FFFFFF} (or {88CCFF}/payutils{FFFFFF}) — Pay electricity & water utility bills\n" \
-                "- {88CCFF}/vpark{FFFFFF} — Store vehicle in property garage | {88CCFF}/garage{FFFFFF} ({88CCFF}/vunpark{FFFFFF}) — Retrieve vehicle from garage\n" \
-                "- {88CCFF}/kickdoor{FFFFFF} — Breach locked property door with one kick (Ex-SWAT role perk)",
+                "{FFC800}Транспорт, фізичні ключі, типи палива та викрадення:{FFFFFF}\n" \
+                "- {88CCFF}/engine{FFFFFF} (або {88CCFF}/vengine{FFFFFF}, {88CCFF}/en{FFFFFF}) — Завести/заглушити двигун (потрібен ключ або злам)\n" \
+                "- {88CCFF}/lock{FFFFFF} (або {88CCFF}/vlock{FFFFFF}) — Замкнути/відімкнути двері авто відповідним фізичним ключем\n" \
+                "- {88CCFF}/trunk{FFFFFF} — Відкрити багажник (від 300 л у легкових до 100+ тонн у вантажівках)\n" \
+                "- {88CCFF}/glovebox{FFFFFF} — Відкрити бардачок у салоні авто (5-10 л)\n" \
+                "- {88CCFF}/refuel{FFFFFF} — Заправитися на АЗС або з каністри 20 л ({88CCFF}REGULAR{FFFFFF}, {88CCFF}DIESEL{FFFFFF}, {88CCFF}JET_FUEL{FFFFFF})\n" \
+                "- {88CCFF}/repair{FFFFFF} — Відремонтувати двигун і кузов за допомогою набору механіка\n" \
+                "- {88CCFF}/vstats{FFFFFF} — Перевірити номер, паливо та стан двигуна й кузова авто\n" \
+                "- {88CCFF}/vkey{FFFFFF} — Зробити дублікат ключа авто | {88CCFF}/vbuy{FFFFFF} ({88CCFF}/cars{FFFFFF}) — Купити авто в салоні\n" \
+                "- {88CCFF}/lockpick{FFFFFF} — Зламати замок авто або дверей | {88CCFF}/breakwindow{FFFFFF} — Розбити скло (залишає ДНК/скло)\n" \
+                "- {88CCFF}/hotwire{FFFFFF} — Замкнути дроти запалювання | {88CCFF}/chopshop{FFFFFF} ({88CCFF}/chop{FFFFFF}) — Розібрати викрадене авто\n\n" \
+                "{FFC800}Нерухомість, комунальні послуги та гаражі:{FFFFFF}\n" \
+                "- {88CCFF}/house{FFFFFF} (або {88CCFF}/property{FFFFFF}, {88CCFF}/prop{FFFFFF}, {88CCFF}/rent{FFFFFF}) — Вхід/вихід, купівля, оренда або сховок\n" \
+                "- {88CCFF}/plock{FFFFFF} — Замкнути/відімкнути двері житла | {88CCFF}/propertykey{FFFFFF} — Замовити дублікат ключа\n" \
+                "- {88CCFF}/paybills{FFFFFF} (або {88CCFF}/payutils{FFFFFF}) — Сплатити рахунки за світло та воду\n" \
+                "- {88CCFF}/vpark{FFFFFF} — Поставити авто в гараж | {88CCFF}/garage{FFFFFF} ({88CCFF}/vunpark{FFFFFF}) — Забрати авто з гаража\n" \
+                "- {88CCFF}/kickdoor{FFFFFF} — Вибити замкнені двері одним ударом (перк ролі Ex-SWAT)",
                 sizeof(body));
         }
         case 4: // 5. Telecom & Radio
         {
-            format(title, sizeof(title), "{FFC800}Command Codex {FFFFFF}| 5. Telecom, SIM Cards & Radio");
+            format(title, sizeof(title), "{FFC800}Кодекс команд {FFFFFF}| 5. Зв'язок, SIM-картки та рація");
             strcat(body,
-                "{FFC800}Smartphones, Untraceable Burner Phones & Radio Frequencies:{FFFFFF}\n" \
-                "- Legal SIM cards are registered to the buyer's {88CCFF}SSN{FFFFFF} upon purchase. Disposable {FFAB91}Burner Phones{FFFFFF}\n" \
-                "  have no SSN registration and keep callers anonymous from standard billing lookups.\n\n" \
-                "- {88CCFF}/phone{FFFFFF} (or {88CCFF}/tel{FFFFFF}) — Open mobile phone terminal (check number, call, SMS, SIM status)\n" \
-                "- {88CCFF}/call [number]{FFFFFF} — Dial a phone number or answer/hang up an active call\n" \
-                "- {88CCFF}/sms [number] [text]{FFFFFF} — Send an instant text message to another phone number\n" \
-                "- {88CCFF}/sim{FFFFFF} — Purchase a new SIM card at a retail store\n" \
-                "- {88CCFF}/insertsim [slot]{FFFFFF} — Insert a SIM card into your phone | {88CCFF}/ejectsim{FFFFFF} — Remove active SIM card\n" \
-                "- {88CCFF}/radio [freq kHz]{FFFFFF} — Tune your Walkie-Talkie frequency (e.g. {88CCFF}104500{FFFFFF} for 104.500 MHz, 0 = OFF)\n" \
-                "- {88CCFF}/r [message]{FFFFFF} — Transmit a voice message over your currently tuned radio frequency\n\n" \
-                "{FFC800}Intelligence & Counter-Surveillance (FBI / CIA Charter):{FFFFFF}\n" \
-                "- {88CCFF}/wiretap [number]{FFFFFF} — Place a target phone number under federal wiretap surveillance\n" \
-                "- {88CCFF}/radioscan{FFFFFF} — Scan active Walkie-Talkie frequencies in the area",
+                "{FFC800}Смартфони, одноразові телефони та радіочастоти:{FFFFFF}\n" \
+                "- Легальні SIM-картки реєструються на {88CCFF}SSN{FFFFFF} покупця. Одноразові {FFAB91}Burner-телефони{FFFFFF}\n" \
+                "  не прив'язані до SSN і зберігають анонімність при стандартній перевірці білінгу.\n\n" \
+                "- {88CCFF}/phone{FFFFFF} (або {88CCFF}/tel{FFFFFF}) — Відкрити телефон (номер, дзвінки, SMS, статус SIM)\n" \
+                "- {88CCFF}/call [номер]{FFFFFF} — Набрати номер, відповісти або завершити дзвінок\n" \
+                "- {88CCFF}/sms [номер] [текст]{FFFFFF} — Надіслати SMS на інший номер\n" \
+                "- {88CCFF}/sim{FFFFFF} — Придбати нову SIM-картку в магазині\n" \
+                "- {88CCFF}/insertsim [слот]{FFFFFF} — Вставити SIM у телефон | {88CCFF}/ejectsim{FFFFFF} — Вийняти активну SIM\n" \
+                "- {88CCFF}/radio [кГц]{FFFFFF} — Налаштувати частоту рації (напр. {88CCFF}104500{FFFFFF} = 104.500 МГц, 0 = ВИМК.)\n" \
+                "- {88CCFF}/r [текст]{FFFFFF} — Передати повідомлення на поточній частоті рації\n\n" \
+                "{FFC800}Розвідка та прослуховування (ФБР / ЦРУ):{FFFFFF}\n" \
+                "- {88CCFF}/wiretap [номер]{FFFFFF} — Поставити телефонний номер на федеральне прослуховування\n" \
+                "- {88CCFF}/radioscan{FFFFFF} — Сканувати активні радіочастоти поблизу",
                 sizeof(body));
         }
         case 5: // 6. Jobs, Crafting, Ports & Economy
         {
-            format(title, sizeof(title), "{FFC800}Command Codex {FFFFFF}| 6. Jobs, Crafting, Ports & Economy");
+            format(title, sizeof(title), "{FFC800}Кодекс команд {FFFFFF}| 6. Робота, крафт, порти та економіка");
             strcat(body,
-                "{FFC800}Zero-Faucet Production, Global Ports & Banking:{FFFFFF}\n" \
-                "No items or dollars spawn out of thin air. Workers are paid strictly from the enterprise's\n" \
-                "{66CC66}reserve_usd{FFFFFF}, and port exports split revenue {FFC800}90% Owner / 5% Trucker / 5% State Tariff{FFFFFF}.\n\n" \
-                "- {88CCFF}/mine{FFFFFF} (or {88CCFF}/work{FFFFFF}) — Extract iron ore, crude oil, timber or grain at a primary site\n" \
-                "- {88CCFF}/deliver{FFFFFF} — Deliver extracted raw materials to the enterprise warehouse for cash wages\n" \
-                "- {88CCFF}/craft{FFFFFF} — Smelt steel, refine fuel/plastic or assemble weapons & gear at a workbench\n" \
-                "- {88CCFF}/foundbiz{FFFFFF} — Found a state-registered enterprise or clandestine lab/plantation\n" \
-                "- {88CCFF}/editbiz{FFFFFF} — Configure enterprise layout, pickup models, work nodes & warehouse capacity\n" \
-                "- {88CCFF}/biz{FFFFFF} (or {88CCFF}/enterprise{FFFFFF}) — Manage owned enterprise reserves, wages and retail goods\n" \
-                "- {88CCFF}/market{FFFFFF} — View or post enterprise B2B buy/sell commodity orders\n" \
-                "- {88CCFF}/auction{FFFFFF} — Bid on unowned state enterprises at auction\n" \
-                "- {88CCFF}/port{FFFFFF} — Access Port of LS, SF or LV import/export commodity terminal\n" \
-                "- {88CCFF}/contracts{FFFFFF} (or {88CCFF}/contract{FFFFFF}) — Browse & accept freight trucking logistics contracts\n" \
-                "- {88CCFF}/cargo{FFFFFF} — Load or unload contracted freight boxes into a truck trunk\n" \
-                "- {88CCFF}/bank{FFFFFF} (or {88CCFF}/atm{FFFFFF}) — Open bank account, deposit/withdraw clean USD, transfer by IBAN, exchange EUR/CNY\n" \
-                "- {88CCFF}/cash{FFFFFF} — Inspect clean vs. dirty banknotes in your pockets\n" \
-                "- {88CCFF}/launder{FFFFFF} (or {88CCFF}/wash{FFFFFF}) — Launder dirty cash through a cash-intensive business (15-25% tax)",
+                "{FFC800}Замкнена економіка, світові порти та банки:{FFFFFF}\n" \
+                "Жоден предмет чи долар не з'являється з повітря. Зарплати виплачуються виключно з\n" \
+                "{66CC66}reserve_usd{FFFFFF} підприємства, а експорт ділиться: {FFC800}90% Власник / 5% Водій / 5% Мито{FFFFFF}.\n\n" \
+                "- {88CCFF}/mine{FFFFFF} (або {88CCFF}/work{FFFFFF}) — Видобувати руду, нафту, деревину або зерно на родовищі\n" \
+                "- {88CCFF}/deliver{FFFFFF} — Здати видобуту сировину на склад підприємства за зарплату\n" \
+                "- {88CCFF}/craft{FFFFFF} — Виплавляти сталь, переробляти паливо/пластик або збирати зброю на верстаку\n" \
+                "- {88CCFF}/foundbiz{FFFFFF} — Заснувати легальне підприємство або підпільну лабораторію/плантацію\n" \
+                "- {88CCFF}/editbiz{FFFFFF} — Налаштувати планування, пікапи, робочі точки та місткість складу\n" \
+                "- {88CCFF}/biz{FFFFFF} (або {88CCFF}/enterprise{FFFFFF}) — Керувати резервами, зарплатами та роздрібними товарами\n" \
+                "- {88CCFF}/market{FFFFFF} — Переглянути або розмістити B2B-замовлення на сировину й товари\n" \
+                "- {88CCFF}/auction{FFFFFF} — Торги за державні підприємства без власника на аукціоні\n" \
+                "- {88CCFF}/port{FFFFFF} — Термінал імпорту/експорту в портах LS, SF або LV\n" \
+                "- {88CCFF}/contracts{FFFFFF} (або {88CCFF}/contract{FFFFFF}) — Переглянути та взяти логістичні контракти далекобійника\n" \
+                "- {88CCFF}/cargo{FFFFFF} — Завантажити або розвантажити вантажні ящики у кузов\n" \
+                "- {88CCFF}/bank{FFFFFF} (або {88CCFF}/atm{FFFFFF}) — Рахунок, поповнення/зняття USD, перекази IBAN, обмін EUR/CNY\n" \
+                "- {88CCFF}/cash{FFFFFF} — Перевірити чисті та брудні банкноти у кишенях\n" \
+                "- {88CCFF}/launder{FFFFFF} (або {88CCFF}/wash{FFFFFF}) — Відмити брудну готівку через бізнес (комісія 15-25%)",
                 sizeof(body));
         }
         case 6: // 7. Dynamic Faction & Law Enforcement Commands
@@ -678,35 +678,35 @@ static stock Internal_ShowHelpCategoryPage(playerid, categoryIdx)
             }
             else
             {
-                format(orgName, sizeof(orgName), "No Active Organization");
-                format(orgTag, sizeof(orgTag), "NONE");
+                format(orgName, sizeof(orgName), "Без організації");
+                format(orgTag, sizeof(orgTag), "НЕМАЄ");
             }
 
-            format(title, sizeof(title), "{FFC800}Command Codex {FFFFFF}| 7. Faction & Law Commands (%s)", orgTag);
+            format(title, sizeof(title), "{FFC800}Кодекс команд {FFFFFF}| 7. Фракції та закон (%s)", orgTag);
             new headerBlock[512];
             format(headerBlock, sizeof(headerBlock),
-                "{FFC800}Your Current Affiliation:{FFFFFF} {88CCFF}%s [%s]{FFFFFF}\n\n" \
-                "{FFC800}Universal Organization & Syndicate Commands:{FFFFFF}\n" \
-                "- {88CCFF}/org{FFFFFF} — Open Organization Control Panel (ranks, RBAC permissions, members, create org)\n" \
-                "- {88CCFF}/orginvite [id]{FFFFFF} — Invite a player into your organization | {88CCFF}/orgfire [id]{FFFFFF} — Dismiss member\n" \
-                "- {88CCFF}/orgvault{FFFFFF} — Open your faction's physical treasury safe ({88CCFF}ORG_VAULT{FFFFFF})\n" \
-                "- {88CCFF}/orgbank{FFFFFF} — Manage corporate bank account | {88CCFF}/orgradio{FFFFFF} — Set faction radio frequency\n" \
-                "- {88CCFF}/vaultbreak{FFFFFF} ({88CCFF}/crackvault{FFFFFF}) — Breach a faction safe using satchel charges or lockpicks\n\n",
+                "{FFC800}Ваша поточна організація:{FFFFFF} {88CCFF}%s [%s]{FFFFFF}\n\n" \
+                "{FFC800}Загальні команди організацій та синдикатів:{FFFFFF}\n" \
+                "- {88CCFF}/org{FFFFFF} — Панель керування організацією (ранги, права RBAC, склад, створення)\n" \
+                "- {88CCFF}/orginvite [id]{FFFFFF} — Запросити гравця | {88CCFF}/orgfire [id]{FFFFFF} — Звільнити учасника\n" \
+                "- {88CCFF}/orgvault{FFFFFF} — Відкрити фізичний сейф фракції ({88CCFF}ORG_VAULT{FFFFFF})\n" \
+                "- {88CCFF}/orgbank{FFFFFF} — Корпоративний рахунок | {88CCFF}/orgradio{FFFFFF} — Налаштувати рацію фракції\n" \
+                "- {88CCFF}/vaultbreak{FFFFFF} ({88CCFF}/crackvault{FFFFFF}) — Зламати сейф фракції вибухівкою або відмичками\n\n",
                 orgName, orgTag);
             strcat(body, headerBlock, sizeof(body));
 
             strcat(body,
-                "{FFC800}Law Enforcement, Justice, Forensics & Government Commands:{FFFFFF}\n" \
-                "- {88CCFF}/cuff [id]{FFFFFF} / {88CCFF}/uncuff [id]{FFFFFF} — Apply or remove Steel Handcuffs\n" \
-                "- {88CCFF}/frisk [id]{FFFFFF} — Pat down Layer 1 | {88CCFF}/search [id]{FFFFFF} — Full Layer 1 + Layer 2 search & seizure\n" \
-                "- {88CCFF}/warrant [id] [levels] [reason]{FFFFFF} — Issue wanted level (1..100 scale)\n" \
-                "- {88CCFF}/clearwanted [id]{FFFFFF} — Clear suspect's wanted level\n" \
-                "- {88CCFF}/arrest [id]{FFFFFF} — Book suspect into KPZ (1-5), State Prison (6-25) or Supermax (26-100)\n" \
-                "- {88CCFF}/sentence [id] [minutes]{FFFFFF} — Judicial court sentencing | {88CCFF}/labor{FFFFFF} — Prison mining labor (-sentence)\n" \
-                "- {88CCFF}/raidbiz{FFFFFF} — Raid & dismantle an unregistered clandestine lab or illegal plantation (LSPD/SFPD/LVPD/SASD/FBI)\n" \
-                "- {88CCFF}/evidence{FFFFFF} ({88CCFF}/ev{FFFFFF}) — Scan crime scene for bullet casings, blood DNA, glass & lockpick marks\n" \
-                "- {88CCFF}/wiretap [number]{FFFFFF} & {88CCFF}/radioscan{FFFFFF} — FBI / CIA communications interception\n" \
-                "- {88CCFF}/orgcharter{FFFFFF}, {88CCFF}/orgstatus{FFFFFF}, {88CCFF}/orgfreeze{FFFFFF} — State Government charter & treasury regulation",
+                "{FFC800}Правоохоронці, суд, криміналістика та уряд:{FFFFFF}\n" \
+                "- {88CCFF}/cuff [id]{FFFFFF} / {88CCFF}/uncuff [id]{FFFFFF} — Одягнути або зняти сталеві кайданки\n" \
+                "- {88CCFF}/frisk [id]{FFFFFF} — Огляд Шару 1 | {88CCFF}/search [id]{FFFFFF} — Повний обшук Шару 1 + Шару 2 з вилученням\n" \
+                "- {88CCFF}/warrant [id] [рівень] [причина]{FFFFFF} — Оголосити в розшук (шкала 1..100)\n" \
+                "- {88CCFF}/clearwanted [id]{FFFFFF} — Зняти рівень розшуку\n" \
+                "- {88CCFF}/arrest [id]{FFFFFF} — Заарештувати: ІТТ (1-5), в'язниця штату (6-25) або суворий режим (26-100)\n" \
+                "- {88CCFF}/sentence [id] [хв]{FFFFFF} — Вирок суду | {88CCFF}/labor{FFFFFF} — Виправні роботи у в'язниці (-строк)\n" \
+                "- {88CCFF}/raidbiz{FFFFFF} — Рейд та ліквідація підпільної лабораторії чи плантації (LSPD/SFPD/LVPD/SASD/FBI)\n" \
+                "- {88CCFF}/evidence{FFFFFF} ({88CCFF}/ev{FFFFFF}) — Сканувати місце злочину на гільзи, ДНК крові, скло та сліди зламу\n" \
+                "- {88CCFF}/wiretap [номер]{FFFFFF} та {88CCFF}/radioscan{FFFFFF} — Перехоплення зв'язку ФБР / ЦРУ\n" \
+                "- {88CCFF}/orgcharter{FFFFFF}, {88CCFF}/orgstatus{FFFFFF}, {88CCFF}/orgfreeze{FFFFFF} — Урядове регулювання статутів і рахунків",
                 sizeof(body));
         }
     }
@@ -717,8 +717,8 @@ static stock Internal_ShowHelpCategoryPage(playerid, categoryIdx)
         DIALOG_STYLE_MSGBOX,
         title,
         body,
-        "Back to Codex",
-        "Close"
+        "До кодексу",
+        "Закрити"
     );
     return 1;
 }
@@ -739,7 +739,7 @@ stock MainMenu_ShowReportDialog(playerid)
         new const waitSec = REPORT_SUBMIT_COOLDOWN_SEC - (nowUnix - sPlayerLastReportUnix[playerid]);
         new msg[144];
         format(msg, sizeof(msg),
-            "[Report]: Please wait %d sec. before submitting another ticket to the administration.",
+            "[Репорт]: Зачекайте %d сек. перед надсиланням наступного звернення адміністрації.",
             waitSec);
         SendClientMessage(playerid, COLOR_UI_WARNING, msg);
         return 0;
@@ -749,11 +749,11 @@ stock MainMenu_ShowReportDialog(playerid)
         playerid,
         DIALOG_MM_REPORT_INPUT,
         DIALOG_STYLE_INPUT,
-        "{FFC800}SAN ANDREAS RP {FFFFFF}| Contact Administration (/report)",
-        "{FFFFFF}Describe your question, technical issue, or rule-violation report in detail:\n" \
-        "{AFAFAF}(Include target player IDs and circumstances. Cooldown: 60 seconds){FFFFFF}",
-        "Submit",
-        "Back"
+        "{FFC800}SAN ANDREAS RP {FFFFFF}| Зв'язок з адміністрацією (/report)",
+        "{FFFFFF}Детально опишіть ваше запитання, технічну проблему або порушення правил:\n" \
+        "{AFAFAF}(Вкажіть ID гравців та обставини. Перезарядка: 60 секунд){FFFFFF}",
+        "Надіслати",
+        "Назад"
     );
     return 1;
 }
@@ -771,7 +771,7 @@ static stock Internal_SubmitPlayerReport(playerid, const rawText[])
         new const waitSec = REPORT_SUBMIT_COOLDOWN_SEC - (nowUnix - sPlayerLastReportUnix[playerid]);
         new msg[144];
         format(msg, sizeof(msg),
-            "[Report]: You can send a new report in %d seconds.",
+            "[Репорт]: Ви зможете надіслати новий репорт через %d сек.",
             waitSec);
         SendClientMessage(playerid, COLOR_UI_WARNING, msg);
         return 0;
@@ -789,7 +789,7 @@ static stock Internal_SubmitPlayerReport(playerid, const rawText[])
     if (textLen < 4 || textLen > 130)
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Report]: Report text must be between 4 and 130 characters long.");
+            "[Репорт]: Текст звернення має містити від 4 до 130 символів.");
         return 0;
     }
 
@@ -830,7 +830,7 @@ static stock Internal_SubmitPlayerReport(playerid, const rawText[])
 
     new confirmMsg[192];
     format(confirmMsg, sizeof(confirmMsg),
-        "[Report #%d]: Your ticket has been sent to the administration: \"%s\"",
+        "[Репорт #%d]: Ваше звернення надіслано адміністрації: \"%s\"",
         repId, cleanText);
     SendClientMessage(playerid, COLOR_UI_SUCCESS, confirmMsg);
 
@@ -860,31 +860,31 @@ stock MainMenu_ShowSettings(playerid)
 
     static body[512];
     body[0] = '\0';
-    strcat(body, "Setting Option\tCurrent Status\n", sizeof(body));
+    strcat(body, "Параметр\tПоточний стан\n", sizeof(body));
 
     new row[144];
-    format(row, sizeof(row), "1. Survival Text HUD Display (/hud)\t%s\n",
-        HUD_IsVisible(playerid) ? ("{66CC66}ENABLED{FFFFFF}") : ("{FF4444}HIDDEN{FFFFFF}"));
+    format(row, sizeof(row), "1. Текстовий HUD виживання (/hud)\t%s\n",
+        HUD_IsVisible(playerid) ? ("{66CC66}УВІМКНЕНО{FFFFFF}") : ("{FF4444}ПРИХОВАНО{FFFFFF}"));
     strcat(body, row, sizeof(body));
 
-    format(row, sizeof(row), "2. Context Interaction Hints for Newcomers\t%s\n",
-        sPlayerHintsEnabled[playerid] ? ("{66CC66}ENABLED{FFFFFF}") : ("{AFAFAF}DISABLED{FFFFFF}"));
+    format(row, sizeof(row), "2. Контекстні підказки для новачків\t%s\n",
+        sPlayerHintsEnabled[playerid] ? ("{66CC66}УВІМКНЕНО{FFFFFF}") : ("{AFAFAF}ВИМКНЕНО{FFFFFF}"));
     strcat(body, row, sizeof(body));
 
-    format(row, sizeof(row), "3. Chat Timestamp & Layout Advice\t%s\n",
-        sPlayerTimestampHint[playerid] ? ("{81D4FA}ACTIVE{FFFFFF}") : ("{AFAFAF}MUTED{FFFFFF}"));
+    format(row, sizeof(row), "3. Поради щодо часу та рядків чату\t%s\n",
+        sPlayerTimestampHint[playerid] ? ("{81D4FA}АКТИВНО{FFFFFF}") : ("{AFAFAF}ВИМКНЕНО{FFFFFF}"));
     strcat(body, row, sizeof(body));
 
-    strcat(body, "4. {FFD54F}Change Account Password (bcrypt cost = 12)\tSecurity >>\n", sizeof(body));
+    strcat(body, "4. {FFD54F}Змінити пароль акаунту (bcrypt cost = 12)\tБезпека >>\n", sizeof(body));
 
     ShowPlayerDialog(
         playerid,
         DIALOG_MM_SETTINGS_LIST,
         DIALOG_STYLE_TABLIST_HEADERS,
-        "{FFC800}SAN ANDREAS RP {FFFFFF}| Interface & Account Settings (/settings)",
+        "{FFC800}SAN ANDREAS RP {FFFFFF}| Налаштування інтерфейсу та акаунту (/settings)",
         body,
-        "Toggle / Open",
-        "Main Menu"
+        "Змінити / Відкрити",
+        "Головне меню"
     );
     return 1;
 }
@@ -901,22 +901,22 @@ stock MainMenu_ShowGpsCategories(playerid)
 
     static body[640];
     body[0] = '\0';
-    strcat(body, "Location Category\tDestinations\n", sizeof(body));
-    strcat(body, "1. Civic Centers, Banks & Auto Dealerships\tCity Hall, LS/SF/LV Banks, Showrooms\n", sizeof(body));
-    strcat(body, "2. Hospitals, Police & Federal Agencies\tEMS Hospital, LSPD, SFPD, LVPD, SASD, FBI\n", sizeof(body));
-    strcat(body, "3. Global Trade Ports & Freight Hubs\tPort of LS, Port of SF, LV Freight Terminal\n", sizeof(body));
-    strcat(body, "4. Primary Extraction Sites (Jobs)\tIron Quarry, Oil Field, Sawmill, Grain Farm\n", sizeof(body));
-    strcat(body, "5. Industrial Plants & Metallurgy\tOcean Docks Steel Mill & Processing\n", sizeof(body));
-    strcat(body, "6. {FF8A65}Disable Active GPS Waypoint\tClear Map Checkpoint\n", sizeof(body));
+    strcat(body, "Категорія локацій\tОб'єкти\n", sizeof(body));
+    strcat(body, "1. Державні установи, банки та автосалони\tМерія, банки LS/SF/LV, автосалони\n", sizeof(body));
+    strcat(body, "2. Лікарні, поліція та федеральні служби\tЛікарня, LSPD, SFPD, LVPD, SASD, ФБР\n", sizeof(body));
+    strcat(body, "3. Торгові порти та вантажні хаби\tПорт LS, Порт SF, термінал LV\n", sizeof(body));
+    strcat(body, "4. Родовища та первинна робота\tКар'єр, нафта, лісопилка, ферма\n", sizeof(body));
+    strcat(body, "5. Промислові заводи та металургія\tМеталургійний завод Ocean Docks\n", sizeof(body));
+    strcat(body, "6. {FF8A65}Вимкнути активну мітку GPS\tОчистити маршрут\n", sizeof(body));
 
     ShowPlayerDialog(
         playerid,
         DIALOG_MM_GPS_CATEGORIES,
         DIALOG_STYLE_TABLIST_HEADERS,
-        "{FFC800}SAN ANDREAS RP {FFFFFF}| State GPS Navigator (/gps)",
+        "{FFC800}SAN ANDREAS RP {FFFFFF}| Навігатор штату (/gps)",
         body,
-        "Select",
-        "Main Menu"
+        "Обрати",
+        "Головне меню"
     );
     return 1;
 }
@@ -927,7 +927,7 @@ static stock Internal_ShowGpsCategoryPoints(playerid, E_GPS_CATEGORY:cat)
     {
         DisablePlayerCheckpoint(playerid);
         sPlayerGpsActive[playerid] = false;
-        SendClientMessage(playerid, COLOR_UI_INFO, "[GPS]: Active route waypoint has been cleared from your radar.");
+        SendClientMessage(playerid, COLOR_UI_INFO, "[GPS]: Активну точку маршруту видалено з радара.");
         return 1;
     }
 
@@ -937,7 +937,7 @@ static stock Internal_ShowGpsCategoryPoints(playerid, E_GPS_CATEGORY:cat)
 
     static body[1536];
     body[0] = '\0';
-    strcat(body, "Destination\tCommands\tDistance\n", sizeof(body));
+    strcat(body, "Пункт призначення\tКоманди\tВідстань\n", sizeof(body));
 
     for (new i = 0; i < MAX_GPS_POINTS; i++)
     {
@@ -953,7 +953,7 @@ static stock Internal_ShowGpsCategoryPoints(playerid, E_GPS_CATEGORY:cat)
             sGpsCatalog[i][E_GPS_Z]);
 
         new row[160];
-        format(row, sizeof(row), "%s\t{88CCFF}%s{FFFFFF}\t%.0f m\n",
+        format(row, sizeof(row), "%s\t{88CCFF}%s{FFFFFF}\t%.0f м\n",
             sGpsCatalog[i][E_GPS_NAME],
             sGpsCatalog[i][E_GPS_CMD_HINT],
             dist);
@@ -966,10 +966,10 @@ static stock Internal_ShowGpsCategoryPoints(playerid, E_GPS_CATEGORY:cat)
         playerid,
         DIALOG_MM_GPS_LOCATIONS,
         DIALOG_STYLE_TABLIST_HEADERS,
-        "{FFC800}State GPS Navigator {FFFFFF}| Select Destination",
+        "{FFC800}Навігатор штату {FFFFFF}| Оберіть пункт призначення",
         body,
-        "Set Route",
-        "Back"
+        "Прокласти",
+        "Назад"
     );
     return 1;
 }
@@ -982,7 +982,7 @@ stock MainMenu_Open(playerid)
 {
     if (!Character_IsLoaded(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Menu]: Complete character login before opening the Main Menu.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Меню]: Завершіть вхід персонажа перед відкриттям головного меню.");
         return 0;
     }
 
@@ -990,36 +990,36 @@ stock MainMenu_Open(playerid)
 
     static body[1024];
     body[0] = '\0';
-    strcat(body, "Section\tShortcut Command\tDescription\n", sizeof(body));
+    strcat(body, "Розділ\tКоманда\tОпис\n", sizeof(body));
 
     sPlayerMmRootMap[playerid][sPlayerMmRootCount[playerid]++] = MM_ROOT_STATS;
-    strcat(body, "1. Character Statistics\t/stats\tBiography, SSN, cash, bank, weights & vitals\n", sizeof(body));
+    strcat(body, "1. Статистика персонажа\t/stats\tБіографія, SSN, гроші, вага та стан\n", sizeof(body));
 
     sPlayerMmRootMap[playerid][sPlayerMmRootCount[playerid]++] = MM_ROOT_SKILLS;
-    strcat(body, "2. Skills & Role Perks\t/skills\t41-skill matrix (0..1000) & archetype perks\n", sizeof(body));
+    strcat(body, "2. Навички та перки ролі\t/skills\tМатриця 41 навички (0..1000) та перки\n", sizeof(body));
 
     sPlayerMmRootMap[playerid][sPlayerMmRootCount[playerid]++] = MM_ROOT_HELP;
-    strcat(body, "3. Server Help & Command Codex\t/help\tComplete handbook of commands & faction guides\n", sizeof(body));
+    strcat(body, "3. Довідка та кодекс команд\t/help\tПовний довідник команд і фракцій\n", sizeof(body));
 
     sPlayerMmRootMap[playerid][sPlayerMmRootCount[playerid]++] = MM_ROOT_REPORT;
-    strcat(body, "4. Contact Administration\t/report\tAsk a question or report a rule violation\n", sizeof(body));
+    strcat(body, "4. Зв'язок з адміністрацією\t/report\tПоставити питання або поскаржитися\n", sizeof(body));
 
     sPlayerMmRootMap[playerid][sPlayerMmRootCount[playerid]++] = MM_ROOT_SETTINGS;
-    strcat(body, "5. Interface & Account Settings\t/settings\tToggle HUD, hints & change account password\n", sizeof(body));
+    strcat(body, "5. Налаштування інтерфейсу\t/settings\tHUD, підказки та зміна пароля\n", sizeof(body));
 
     sPlayerMmRootMap[playerid][sPlayerMmRootCount[playerid]++] = MM_ROOT_GPS;
-    strcat(body, "6. GPS & Key Locations\t/gps\tSet radar waypoint to jobs, ports, banks & HQ\n", sizeof(body));
+    strcat(body, "6. GPS та ключові локації\t/gps\tМаршрут до робіт, портів, банків і штабів\n", sizeof(body));
 
     sPlayerMmRootMap[playerid][sPlayerMmRootCount[playerid]++] = MM_ROOT_ACT;
-    strcat(body, "7. {81D4FA}Context Interaction Scanner\t/act (Key Y)\tInteract with nearby players, vehicles & world\n", sizeof(body));
+    strcat(body, "7. {81D4FA}Контекстний сканер взаємодії\t/act (Клавіша Y)\tВзаємодія з гравцями, авто та світом\n", sizeof(body));
 
     sPlayerMmRootMap[playerid][sPlayerMmRootCount[playerid]++] = MM_ROOT_INV;
-    strcat(body, "8. {FFD54F}Dual-Layer Inventory\t/inv (Key N)\tOpen Layer 1 (Outer) & Layer 2 (Secret Pocket)\n", sizeof(body));
+    strcat(body, "8. {FFD54F}Двошаровий інвентар\t/inv (Клавіша N)\tШар 1 (зовнішній) та Шар 2 (таємний)\n", sizeof(body));
 
     new rpName[MAX_PLAYER_NAME + 1], header[128];
     Character_GetRpName(playerid, rpName, sizeof(rpName));
     format(header, sizeof(header),
-        "{FFC800}SAN ANDREAS RP {FFFFFF}| Main Menu — %s [ID %d]",
+        "{FFC800}SAN ANDREAS RP {FFFFFF}| Головне меню — %s [ID %d]",
         rpName, playerid);
 
     ShowPlayerDialog(
@@ -1028,8 +1028,8 @@ stock MainMenu_Open(playerid)
         DIALOG_STYLE_TABLIST_HEADERS,
         header,
         body,
-        "Select",
-        "Close"
+        "Обрати",
+        "Закрити"
     );
     return 1;
 }
@@ -1043,7 +1043,7 @@ stock AdminReports_OpenQueueDialog(playerid)
 {
     if (!Admin_HasPermission(playerid, ADMIN_PERM_PANEL_ACCESS) && !Admin_IsRoot(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "Insufficient permissions to view the report queue.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Недостатньо прав для перегляду черги репортів.");
         Admin_LogDenied(playerid, "ADMIN_REPORTS_VIEW", "RBAC failure: insufficient rights");
         return 0;
     }
@@ -1052,7 +1052,7 @@ stock AdminReports_OpenQueueDialog(playerid)
 
     static body[3072];
     body[0] = '\0';
-    strcat(body, "Ticket #\tPlayer [ID]\tAge (sec)\tMessage Preview\n", sizeof(body));
+    strcat(body, "Тікет #\tГравець [ID]\tЧас (сек)\tПовідомлення\n", sizeof(body));
 
     new const nowUnix = gettime();
     for (new i = 0; i < MAX_ADMIN_REPORTS; i++)
@@ -1064,7 +1064,7 @@ stock AdminReports_OpenQueueDialog(playerid)
 
         new const ageSec = nowUnix - sAdminReports[i][E_REP_CREATED_UNIX];
         new row[224];
-        format(row, sizeof(row), "#%d\t%s [%d]\t%ds ago\t%.64s\n",
+        format(row, sizeof(row), "#%d\t%s [%d]\t%dс тому\t%.64s\n",
             sAdminReports[i][E_REP_ID],
             sAdminReports[i][E_REP_SENDER_NAME],
             sAdminReports[i][E_REP_SENDER_PLAYERID],
@@ -1077,13 +1077,13 @@ stock AdminReports_OpenQueueDialog(playerid)
 
     if (sAdminReportListCount[playerid] == 0)
     {
-        SendClientMessage(playerid, COLOR_UI_INFO, "[Reports]: The player report queue is currently empty.");
+        SendClientMessage(playerid, COLOR_UI_INFO, "[Репорти]: Черга звернень гравців наразі порожня.");
         return 0;
     }
 
     new title[128];
     format(title, sizeof(title),
-        "{FFC800}Admin Panel {FFFFFF}| Active Player Reports (%d)",
+        "{FFC800}Адмін-панель {FFFFFF}| Активні репорти гравців (%d)",
         sAdminReportListCount[playerid]);
 
     ShowPlayerDialog(
@@ -1092,8 +1092,8 @@ stock AdminReports_OpenQueueDialog(playerid)
         DIALOG_STYLE_TABLIST_HEADERS,
         title,
         body,
-        "Manage",
-        "Close"
+        "Керувати",
+        "Закрити"
     );
     return 1;
 }
@@ -1102,7 +1102,7 @@ static stock Internal_ShowAdminReportActions(playerid, slot)
 {
     if (slot < 0 || slot >= MAX_ADMIN_REPORTS || !sAdminReports[slot][E_REP_ACTIVE])
     {
-        SendClientMessage(playerid, COLOR_UI_WARNING, "[Reports]: This ticket has already been handled or closed.");
+        SendClientMessage(playerid, COLOR_UI_WARNING, "[Репорти]: Це звернення вже оброблено або закрито.");
         AdminReports_OpenQueueDialog(playerid);
         return 0;
     }
@@ -1111,17 +1111,17 @@ static stock Internal_ShowAdminReportActions(playerid, slot)
 
     new title[128];
     format(title, sizeof(title),
-        "Report #%d from %s [ID %d]",
+        "Репорт #%d від %s [ID %d]",
         sAdminReports[slot][E_REP_ID],
         sAdminReports[slot][E_REP_SENDER_NAME],
         sAdminReports[slot][E_REP_SENDER_PLAYERID]);
 
     new body[512];
     format(body, sizeof(body),
-        "1. {66CC66}Reply to Player & Resolve Ticket (/ans){FFFFFF}\n" \
-        "2. {81D4FA}Spectate Sender (/sp %d){FFFFFF}\n" \
-        "3. {FFD54F}Teleport to Sender (/goto %d){FFFFFF}\n" \
-        "4. {EF5350}Close / Dismiss Ticket Without Reply{FFFFFF}",
+        "1. {66CC66}Відповісти гравцю та закрити тікет (/ans){FFFFFF}\n" \
+        "2. {81D4FA}Стежити за відправником (/sp %d){FFFFFF}\n" \
+        "3. {FFD54F}Телепортуватися до гравця (/goto %d){FFFFFF}\n" \
+        "4. {EF5350}Закрити тікет без відповіді{FFFFFF}",
         sAdminReports[slot][E_REP_SENDER_PLAYERID],
         sAdminReports[slot][E_REP_SENDER_PLAYERID]);
 
@@ -1131,8 +1131,8 @@ static stock Internal_ShowAdminReportActions(playerid, slot)
         DIALOG_STYLE_LIST,
         title,
         body,
-        "Select",
-        "Back"
+        "Обрати",
+        "Назад"
     );
     return 1;
 }
@@ -1151,7 +1151,7 @@ public OnMmOldPasswordVerified(playerid, bool:success, sessionToken)
     if (!success)
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Security]: Current password verification failed! Password change aborted.");
+            "[Безпека]: Неправильний поточний пароль! Зміну пароля скасовано.");
         Audit_Log(Character_GetId(playerid), "ACCOUNT_PASS_CHANGE_FAIL", "ACCOUNT", "SECURITY",
             0, Account_GetId(playerid), "Failed current password check in /settings");
         return 1;
@@ -1161,11 +1161,11 @@ public OnMmOldPasswordVerified(playerid, bool:success, sessionToken)
         playerid,
         DIALOG_MM_PASS_NEW,
         DIALOG_STYLE_PASSWORD,
-        "{FFC800}Account Security {FFFFFF}| Enter New Password (Step 2/2)",
-        "{66CC66}Current password verified.{FFFFFF}\n\n" \
-        "Enter a new password for your account (6 to 32 characters, no spaces):",
-        "Update",
-        "Cancel"
+        "{FFC800}Безпека акаунту {FFFFFF}| Новий пароль (Крок 2/2)",
+        "{66CC66}Поточний пароль підтверджено.{FFFFFF}\n\n" \
+        "Введіть новий пароль для вашого акаунту (від 6 до 32 символів, без пробілів):",
+        "Оновити",
+        "Скасувати"
     );
     return 1;
 }
@@ -1185,12 +1185,12 @@ public OnMmNewPasswordHashed(playerid, sessionToken)
     if (!Account_UpdatePasswordHash(playerid, newHash))
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Security]: Failed to update password hash. Please try again.");
+            "[Безпека]: Не вдалося оновити хеш пароля. Спробуйте ще раз.");
         return 1;
     }
 
     SendClientMessage(playerid, COLOR_UI_SUCCESS,
-        "[Security]: Your account password has been successfully updated (bcrypt cost = 12).");
+        "[Безпека]: Пароль вашого акаунту успішно оновлено (bcrypt cost = 12).");
     Audit_Log(Character_GetId(playerid), "ACCOUNT_PASS_CHANGED", "ACCOUNT", "SECURITY",
         0, Account_GetId(playerid), "Player changed account password via /settings");
     return 1;
@@ -1249,8 +1249,8 @@ hook OnPlayerEnterCheckpoint(playerid)
     {
         DisablePlayerCheckpoint(playerid);
         sPlayerGpsActive[playerid] = false;
-        GameTextForPlayer(playerid, "~g~DESTINATION REACHED", 2500, 3);
-        SendClientMessage(playerid, COLOR_UI_SUCCESS, "[GPS]: You have arrived at your destination.");
+        GameTextForPlayer(playerid, "~g~ПУНКТ ПРИЗНАЧЕННЯ", 2500, 3);
+        SendClientMessage(playerid, COLOR_UI_SUCCESS, "[GPS]: Ви прибули до пункту призначення.");
     }
     return 1;
 }
@@ -1364,15 +1364,15 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     sPlayerHintsEnabled[playerid] = !sPlayerHintsEnabled[playerid];
                     SendClientMessage(playerid, COLOR_UI_INFO,
                         sPlayerHintsEnabled[playerid]
-                            ? ("[Settings]: Context interaction hints for newcomers are now ENABLED.")
-                            : ("[Settings]: Context interaction hints for newcomers are now DISABLED."));
+                            ? ("[Налаштування]: Контекстні підказки для новачків УВІМКНЕНО.")
+                            : ("[Налаштування]: Контекстні підказки для новачків ВИМКНЕНО."));
                     MainMenu_ShowSettings(playerid);
                 }
                 case 2:
                 {
                     sPlayerTimestampHint[playerid] = !sPlayerTimestampHint[playerid];
                     SendClientMessage(playerid, COLOR_UI_INFO,
-                        "[Settings]: Use client command /timestamp and /pagesize [10-20] to customize chat timestamps and line count.");
+                        "[Налаштування]: Використовуйте /timestamp та /pagesize [10-20], щоб налаштувати час і кількість рядків чату.");
                     MainMenu_ShowSettings(playerid);
                 }
                 case 3:
@@ -1381,10 +1381,10 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                         playerid,
                         DIALOG_MM_PASS_OLD,
                         DIALOG_STYLE_PASSWORD,
-                        "{FFC800}Account Security {FFFFFF}| Verify Current Password (Step 1/2)",
-                        "{FFFFFF}Enter your current account password to authorize a password change:",
-                        "Verify",
-                        "Back"
+                        "{FFC800}Безпека акаунту {FFFFFF}| Підтвердження пароля (Крок 1/2)",
+                        "{FFFFFF}Введіть поточний пароль акаунту для підтвердження зміни:",
+                        "Підтвердити",
+                        "Назад"
                     );
                 }
             }
@@ -1399,7 +1399,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             }
             if (strlen(inputtext) < 1)
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "[Security]: Current password cannot be empty.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "[Безпека]: Поточний пароль не може бути порожнім.");
                 MainMenu_ShowSettings(playerid);
                 return Y_HOOKS_BREAK_RETURN_1;
             }
@@ -1425,14 +1425,14 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             new const passLen = strlen(inputtext);
             if (passLen < 6 || passLen > 32)
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "[Security]: New password must be between 6 and 32 characters.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "[Безпека]: Новий пароль має містити від 6 до 32 символів.");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
             for (new i = 0; i < passLen; i++)
             {
                 if (inputtext[i] < 33 || inputtext[i] == '%')
                 {
-                    SendClientMessage(playerid, COLOR_UI_ERROR, "[Security]: Password must not contain spaces or control characters.");
+                    SendClientMessage(playerid, COLOR_UI_ERROR, "[Безпека]: Пароль не може містити пробілів або керуючих символів.");
                     return Y_HOOKS_BREAK_RETURN_1;
                 }
             }
@@ -1489,7 +1489,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 
             new msg[160];
             format(msg, sizeof(msg),
-                "[GPS]: Waypoint set to \"%s\". Useful commands on arrival: %s",
+                "[GPS]: Маршрут прокладено до \"%s\". Корисні команди на місці: %s",
                 sGpsCatalog[gpsIdx][E_GPS_NAME],
                 sGpsCatalog[gpsIdx][E_GPS_CMD_HINT]);
             SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
@@ -1518,7 +1518,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             new const slot = sAdminSelectedReportSlot[playerid];
             if (slot < 0 || slot >= MAX_ADMIN_REPORTS || !sAdminReports[slot][E_REP_ACTIVE])
             {
-                SendClientMessage(playerid, COLOR_UI_WARNING, "[Reports]: Ticket is no longer active.");
+                SendClientMessage(playerid, COLOR_UI_WARNING, "[Репорти]: Звернення вже не активне.");
                 AdminReports_OpenQueueDialog(playerid);
                 return Y_HOOKS_BREAK_RETURN_1;
             }
@@ -1530,7 +1530,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 {
                     new prompt[384];
                     format(prompt, sizeof(prompt),
-                        "{FFC800}Ticket #%d from %s [ID %d]:{FFFFFF}\n\"%s\"\n\nEnter your official response to the player:",
+                        "{FFC800}Тікет #%d від %s [ID %d]:{FFFFFF}\n\"%s\"\n\nВведіть офіційну відповідь гравцю:",
                         sAdminReports[slot][E_REP_ID],
                         sAdminReports[slot][E_REP_SENDER_NAME],
                         senderId,
@@ -1539,10 +1539,10 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                         playerid,
                         DIALOG_ADMIN_REPORT_REPLY,
                         DIALOG_STYLE_INPUT,
-                        "Reply to Player Report (/ans)",
+                        "Відповідь на репорт (/ans)",
                         prompt,
-                        "Send Reply",
-                        "Back"
+                        "Надіслати",
+                        "Назад"
                     );
                 }
                 case 1:
@@ -1569,7 +1569,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     {
                         new notice[144];
                         format(notice, sizeof(notice),
-                            "[Report #%d]: Your ticket was reviewed and closed by an administrator.",
+                            "[Репорт #%d]: Ваше звернення розглянуто та закрито адміністратором.",
                             repId);
                         SendClientMessage(senderId, COLOR_UI_INFO, notice);
                     }
@@ -1577,7 +1577,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     new details[128];
                     format(details, sizeof(details), "Closed report #%d", repId);
                     Admin_Audit(playerid, targetAcc, targetChar, "ADMIN_REPORT_CLOSE", 0, repId, details);
-                    SendClientMessage(playerid, COLOR_UI_SUCCESS, "[Reports]: Ticket closed.");
+                    SendClientMessage(playerid, COLOR_UI_SUCCESS, "[Репорти]: Тікет закрито.");
                     AdminReports_OpenQueueDialog(playerid);
                 }
             }
@@ -1596,12 +1596,12 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             }
             if (slot < 0 || slot >= MAX_ADMIN_REPORTS || !sAdminReports[slot][E_REP_ACTIVE])
             {
-                SendClientMessage(playerid, COLOR_UI_WARNING, "[Reports]: Ticket is no longer active.");
+                SendClientMessage(playerid, COLOR_UI_WARNING, "[Репорти]: Звернення вже не активне.");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
             if (strlen(inputtext) < 2)
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "[Reports]: Reply text is too short.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "[Репорти]: Текст відповіді занадто короткий.");
                 Internal_ShowAdminReportActions(playerid, slot);
                 return Y_HOOKS_BREAK_RETURN_1;
             }
@@ -1620,14 +1620,14 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             {
                 new replyMsg[224];
                 format(replyMsg, sizeof(replyMsg),
-                    "{66CC66}[Admin Reply to Report #%d] %s [%d]: {FFFFFF}%s",
+                    "{66CC66}[Відповідь на репорт #%d] %s [%d]: {FFFFFF}%s",
                     repId, adminName, playerid, inputtext);
                 SendClientMessage(senderId, COLOR_UI_SUCCESS, replyMsg);
             }
 
             new confirmAdmin[224];
             format(confirmAdmin, sizeof(confirmAdmin),
-                "{66CC66}[Report #%d Resolved] {FFFFFF}You replied to %s [%d]: %s",
+                "{66CC66}[Репорт #%d вирішено] {FFFFFF}Ви відповіли %s [%d]: %s",
                 repId, sAdminReports[slot][E_REP_SENDER_NAME], senderId, inputtext);
             SendClientMessage(playerid, COLOR_UI_SUCCESS, confirmAdmin);
 
@@ -1676,7 +1676,7 @@ CMD:report(playerid, params[])
     }
     if (!Character_IsLoaded(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Report]: Complete character login first.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Репорт]: Спочатку завершіть вхід персонажа.");
         return 1;
     }
 
@@ -1742,7 +1742,7 @@ CMD:ans(playerid, params[])
 {
     if (!Admin_HasPermission(playerid, ADMIN_PERM_PANEL_ACCESS) && !Admin_IsRoot(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "Insufficient permissions for this command.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Недостатньо прав для цієї команди.");
         Admin_LogDenied(playerid, "ADMIN_ANS", "RBAC failure: insufficient rights");
         return 1;
     }
@@ -1755,7 +1755,7 @@ CMD:ans(playerid, params[])
     while (params[i] == ' ' || params[i] == '\t') i++;
     if (params[i] < '0' || params[i] > '9')
     {
-        SendClientMessage(playerid, COLOR_UI_INFO, "Usage: /ans [player_id or report_id] [response text]");
+        SendClientMessage(playerid, COLOR_UI_INFO, "Використання: /ans [ID гравця або ID репорту] [текст відповіді]");
         return 1;
     }
 
@@ -1770,7 +1770,7 @@ CMD:ans(playerid, params[])
     while (params[i] == ' ' || params[i] == '\t') i++;
     if (params[i] == '\0')
     {
-        SendClientMessage(playerid, COLOR_UI_INFO, "Usage: /ans [player_id or report_id] [response text]");
+        SendClientMessage(playerid, COLOR_UI_INFO, "Використання: /ans [ID гравця або ID репорту] [текст відповіді]");
         return 1;
     }
 
@@ -1803,14 +1803,14 @@ CMD:ans(playerid, params[])
         {
             new msg[224];
             format(msg, sizeof(msg),
-                "{66CC66}[Admin Reply to Report #%d] %s [%d]: {FFFFFF}%s",
+                "{66CC66}[Відповідь на репорт #%d] %s [%d]: {FFFFFF}%s",
                 repId, adminName, playerid, params[i]);
             SendClientMessage(senderId, COLOR_UI_SUCCESS, msg);
         }
 
         new confirm[224];
         format(confirm, sizeof(confirm),
-            "{66CC66}[Report #%d Resolved] {FFFFFF}Replied to %s [%d]: %s",
+            "{66CC66}[Репорт #%d вирішено] {FFFFFF}Відповідь гравцю %s [%d]: %s",
             repId, sAdminReports[slot][E_REP_SENDER_NAME], senderId, params[i]);
         SendClientMessage(playerid, COLOR_UI_SUCCESS, confirm);
 
@@ -1823,20 +1823,20 @@ CMD:ans(playerid, params[])
     // Если активного тикета нет — прямой ответ онлайн-игроку по ID
     if (numId < 0 || numId >= MAX_PLAYERS || !IsPlayerConnected(numId) || !Character_IsLoaded(numId))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Reports]: Active ticket or online player with that ID was not found.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Репорти]: Активний тікет або гравця онлайн із таким ID не знайдено.");
         return 1;
     }
 
     new directMsg[224];
     format(directMsg, sizeof(directMsg),
-        "{66CC66}[Message from Administrator %s (%d)]: {FFFFFF}%s",
+        "{66CC66}[Повідомлення від адміністратора %s (%d)]: {FFFFFF}%s",
         adminName, playerid, params[i]);
     SendClientMessage(numId, COLOR_UI_SUCCESS, directMsg);
 
     new targetName[MAX_PLAYER_NAME + 1];
     Character_GetRpName(numId, targetName, sizeof(targetName));
     format(directMsg, sizeof(directMsg),
-        "{66CC66}[Admin PM to %s (%d)]: {FFFFFF}%s",
+        "{66CC66}[Адмін-ПМ гравцю %s (%d)]: {FFFFFF}%s",
         targetName, numId, params[i]);
     SendClientMessage(playerid, COLOR_UI_SUCCESS, directMsg);
 

@@ -151,10 +151,10 @@ stock Ports_GetPortNameRu(port_id, output[], len = sizeof(output))
 {
     switch (port_id)
     {
-        case 1: format(output, len, "Port of Los Santos");
-        case 2: format(output, len, "Port of San Fierro");
-        case 3: format(output, len, "Las Venturas Freight Hub");
-        default: format(output, len, "Commercial port");
+        case 1: format(output, len, "Порт Лос-Сантоса");
+        case 2: format(output, len, "Порт Сан-Фієрро");
+        case 3: format(output, len, "Вантажний хаб Лас-Вентураса");
+        default: format(output, len, "Торговий порт");
     }
     return 1;
 }
@@ -431,7 +431,7 @@ static stock Internal_DropCashToWorld(playerid, amountUsd)
     }
 
     SendClientMessage(playerid, COLOR_UI_WARNING,
-        "The cash did not fit into inventory and was issued in a separate bundle on the ground.");
+        "Готівка не вмістилася в інвентар і була видана окремою пачкою на землю.");
     return 1;
 }
 
@@ -456,7 +456,7 @@ static stock Internal_ExecutePortImport(playerid, port_id, item_def_id, requeste
     new const quoteSlot = Internal_FindQuoteSlot(port_id, item_def_id);
     if (quoteSlot < 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Port]: This item is not traded in this port.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Порт]: Цей товар не торгується в цьому порту.");
         return 0;
     }
 
@@ -468,21 +468,21 @@ static stock Internal_ExecutePortImport(playerid, port_id, item_def_id, requeste
     }
     if (amount <= 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Port]: The port warehouse does not have this item.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Порт]: На складі порту немає цього товару.");
         return 0;
     }
 
     new const buyPrice = sPortQuotes[quoteSlot][E_QUOTE_BUY_PRICE_USD];
     if (buyPrice <= 0 || amount > (2000000000 / buyPrice))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Port]: The transaction amount is too large.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Порт]: Сума угоди занадто велика.");
         return 0;
     }
     new const totalCost = buyPrice * amount;
     if (Character_GetPhysicalCashUsd(playerid) < totalCost)
     {
         new msg[160];
-        format(msg, sizeof(msg), "[Port]: Not enough cash. Requires $%d.", totalCost);
+        format(msg, sizeof(msg), "[Порт]: Недостатньо готівки. Потрібно $%d.", totalCost);
         SendClientMessage(playerid, COLOR_UI_ERROR, msg);
         return 0;
     }
@@ -490,7 +490,7 @@ static stock Internal_ExecutePortImport(playerid, port_id, item_def_id, requeste
     new const layer1Slot = Character_GetLayer1Slot(playerid);
     if (!Storage_IsValidSlot(layer1Slot))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Port]: Inventory unavailable.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Порт]: Інвентар недоступний.");
         return 0;
     }
 
@@ -515,13 +515,13 @@ static stock Internal_ExecutePortImport(playerid, port_id, item_def_id, requeste
         finalVolumeMl > Storage_GetMaxVolume(layer1Slot))
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Port]: The batch does not fit into inventory. Reduce the quantity.");
+            "[Порт]: Партія не вміщається в інвентар. Зменште кількість.");
         return 0;
     }
 
     if (!Character_RemovePhysicalCashUsd(playerid, totalCost))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Port]: Cash debit failed.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Порт]: Не вдалося списати готівку.");
         return 0;
     }
 
@@ -541,7 +541,7 @@ static stock Internal_ExecutePortImport(playerid, port_id, item_def_id, requeste
     {
         Character_AddPhysicalCashUsd(playerid, totalCost, CASH_FLAG_CLEAN);
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Port]: Failed to issue the item. The money has been returned.");
+            "[Порт]: Не вдалося видати товар. Гроші повернено.");
         return 0;
     }
 
@@ -555,7 +555,7 @@ static stock Internal_ExecutePortImport(playerid, port_id, item_def_id, requeste
 
     new msg[192];
     format(msg, sizeof(msg),
-        "[Port]: Import completed: %s (quantity: %d) for $%d. Balance in port: %d.",
+        "[Порт]: Імпорт виконано: %s (кількість: %d) за $%d. Залишок у порту: %d.",
         itemName, amount, totalCost, sPortQuotes[quoteSlot][E_QUOTE_CURRENT_STOCK]);
     SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
 
@@ -660,7 +660,7 @@ stock Ports_SellCargoToPort(playerid, port_id, item_def_id, amount, source_ent_i
     new const quoteSlot = Internal_FindQuoteSlot(port_id, item_def_id);
     if (quoteSlot < 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Port]: This item is not accepted at this port.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Порт]: Цей товар не приймається в цьому порту.");
         return 0;
     }
 
@@ -743,7 +743,7 @@ stock Ports_SellCargoToPort(playerid, port_id, item_def_id, amount, source_ent_i
 
     new msg[224];
     format(msg, sizeof(msg),
-        "[Port]: Export %s (quantity: %d) via %s. Revenue: $%d (owner $%d, driver $%d, toll $%d).",
+        "[Порт]: Експорт %s (кількість: %d) через %s. Виручка: $%d (власник $%d, водій $%d, мито $%d).",
         itemName, amount, portName, totalRevenue, ownerShare, truckerShare, taxShare);
     SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
 
@@ -808,7 +808,7 @@ static stock Internal_ShowPortQuotes(playerid, port_id)
         new itemName[64], rowLine[192];
         Item_GetName(sPortQuotes[quoteSlot][E_QUOTE_ITEM_DEF_ID], itemName);
         format(rowLine, sizeof(rowLine),
-            "%s | purchase: $%d | sale: $%d | stock: %d / target: %d",
+            "%s | закупівля: $%d | продаж: $%d | склад: %d / ціль: %d",
             itemName,
             sPortQuotes[quoteSlot][E_QUOTE_BUY_PRICE_USD],
             sPortQuotes[quoteSlot][E_QUOTE_SELL_PRICE_USD],
@@ -822,12 +822,12 @@ static stock Internal_ShowPortQuotes(playerid, port_id)
 
     if (quoteCount <= 0)
     {
-        format(sPortDialogBuffer, sizeof(sPortDialogBuffer), "The port \"%s\" currently has no active quotes.", portName);
+        format(sPortDialogBuffer, sizeof(sPortDialogBuffer), "У порту \"%s\" зараз немає активних котирувань.", portName);
     }
 
     new title[96];
-    format(title, sizeof(title), "Quotes: %s", portName);
-    ShowPlayerDialog(playerid, DIALOG_PORT_QUOTES, DIALOG_STYLE_MSGBOX, title, sPortDialogBuffer, "Understood", "");
+    format(title, sizeof(title), "Котирування: %s", portName);
+    ShowPlayerDialog(playerid, DIALOG_PORT_QUOTES, DIALOG_STYLE_MSGBOX, title, sPortDialogBuffer, "Зрозуміло", "");
     return 1;
 }
 
@@ -854,7 +854,7 @@ static stock Internal_ShowPortImportItems(playerid, port_id)
         new itemName[64], rowLine[160];
         Item_GetName(sPortQuotes[quoteSlot][E_QUOTE_ITEM_DEF_ID], itemName);
         format(rowLine, sizeof(rowLine),
-            "%s | import price: $%d | in stock: %d",
+            "%s | ціна імпорту: $%d | у наявності: %d",
             itemName,
             sPortQuotes[quoteSlot][E_QUOTE_BUY_PRICE_USD],
             sPortQuotes[quoteSlot][E_QUOTE_CURRENT_STOCK]);
@@ -867,21 +867,21 @@ static stock Internal_ShowPortImportItems(playerid, port_id)
 
     if (sPortDialogRowCount[playerid] <= 0)
     {
-        SendClientMessage(playerid, COLOR_UI_WARNING, "[Port]: The port warehouse is empty.");
+        SendClientMessage(playerid, COLOR_UI_WARNING, "[Порт]: Склад порту порожній.");
         return 0;
     }
 
     sPortPendingPort[playerid] = port_id;
     new title[96];
-    format(title, sizeof(title), "Import via %s", portName);
+    format(title, sizeof(title), "Імпорт через %s", portName);
     ShowPlayerDialog(
         playerid,
         DIALOG_PORT_IMPORT_ITEM,
         DIALOG_STYLE_LIST,
         title,
         sPortDialogBuffer,
-        "Select",
-        "Cancel");
+        "Обрати",
+        "Скасувати");
     return 1;
 }
 
@@ -890,12 +890,12 @@ static stock Internal_ShowPortMenu(playerid, port_id)
     new portName[48], body[512];
     Ports_GetPortNameRu(port_id, portName, sizeof(portName));
     format(body, sizeof(body),
-        "1. Port quotes \n2. Import of goods\n3. Hand over cargo from a truck (export)\n4. Port information");
+        "1. Котирування порту\n2. Імпорт товарів\n3. Здати вантаж із вантажівки (експорт)\n4. Інформація про порт");
 
     sPortPendingPort[playerid] = port_id;
     new title[96];
     format(title, sizeof(title), "%s", portName);
-    ShowPlayerDialog(playerid, DIALOG_PORT_MENU, DIALOG_STYLE_LIST, title, body, "Select", "Close");
+    ShowPlayerDialog(playerid, DIALOG_PORT_MENU, DIALOG_STYLE_LIST, title, body, "Обрати", "Закрити");
     return 1;
 }
 
@@ -909,12 +909,12 @@ CMD:port(playerid, params[])
 
     if (!Character_IsLoaded(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Port]: Your character has not yet been loaded.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Порт]: Вашого персонажа ще не завантажено.");
         return 1;
     }
     if (!Character_IsAlive(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Port]: A dead character cannot handle cargo.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Порт]: Мертвий персонаж не може оформлювати вантажі.");
         return 1;
     }
 
@@ -929,7 +929,7 @@ CMD:port(playerid, params[])
     if (portId <= 0)
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Port]: Go to the port terminal in Los Santos, San Fierro or Las Venturas.");
+            "[Порт]: Підійдіть до портового термінала в Лос-Сантосі, Сан-Фієрро або Лас-Вентурасі.");
         return 1;
     }
 
@@ -979,9 +979,9 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     new portName[48], body[512];
                     Ports_GetPortNameRu(portId, portName, sizeof(portName));
                     format(body, sizeof(body),
-                        "Port: %s\n\nExport cargo is accepted here.\nImport is paid in cash, export proceeds are divided 90%% / 5%% / 5%%.\nFor export, load the cargo under the contract and drive the truck to the terminal.",
+                        "Порт: %s\n\nТут приймаються експортні вантажі.\nІмпорт оплачується готівкою, виручка від експорту ділиться 90%% / 5%% / 5%%.\nДля експорту завантажте товар за контрактом і підженіть вантажівку до термінала.",
                         portName);
-                    ShowPlayerDialog(playerid, DIALOG_PORT_QUOTES, DIALOG_STYLE_MSGBOX, "Port information", body, "Understood", "");
+                    ShowPlayerDialog(playerid, DIALOG_PORT_QUOTES, DIALOG_STYLE_MSGBOX, "Інформація про порт", body, "Зрозуміло", "");
                 }
             }
             return Y_HOOKS_BREAK_RETURN_1;
@@ -1010,7 +1010,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             new itemName[64], body[256];
             Item_GetName(itemDefId, itemName);
             format(body, sizeof(body),
-                "Product: %s\nImport price: $%d per unit\nEnter quantity:",
+                "Товар: %s\nЦіна імпорту: $%d за од.\nВведіть кількість:",
                 itemName,
                 Ports_GetBuyPrice(portId, itemDefId));
 
@@ -1018,10 +1018,10 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 playerid,
                 DIALOG_PORT_IMPORT_AMOUNT,
                 DIALOG_STYLE_INPUT,
-                "Import of goods",
+                "Імпорт товарів",
                 body,
-                "Buy",
-                "Cancel");
+                "Купити",
+                "Скасувати");
             return Y_HOOKS_BREAK_RETURN_1;
         }
 
@@ -1040,7 +1040,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             }
             if (inputtext[idx] < '0' || inputtext[idx] > '9')
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "[Port]: Enter a positive integer.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "[Порт]: Введіть додатне ціле число.");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
             while (inputtext[idx] >= '0' && inputtext[idx] <= '9')
@@ -1048,7 +1048,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 amount = (amount * 10) + (inputtext[idx] - '0');
                 if (amount > 2000000000)
                 {
-                    SendClientMessage(playerid, COLOR_UI_ERROR, "[Port]: Number too large.");
+                    SendClientMessage(playerid, COLOR_UI_ERROR, "[Порт]: Занадто велике число.");
                     return Y_HOOKS_BREAK_RETURN_1;
                 }
                 idx++;
@@ -1059,7 +1059,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             }
             if (amount <= 0 || inputtext[idx] != '\0')
             {
-                SendClientMessage(playerid, COLOR_UI_ERROR, "[Port]: Enter a positive integer.");
+                SendClientMessage(playerid, COLOR_UI_ERROR, "[Порт]: Введіть додатне ціле число.");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
 
@@ -1081,7 +1081,7 @@ static stock Internal_CreatePortLabels()
     {
         Ports_GetPortNameRu(portIndex + 1, portName, sizeof(portName));
         format(labelText, sizeof(labelText),
-            "%s\nImport and Export Terminal\nEnter /port to open",
+            "%s\nТермінал імпорту та експорту\nВведіть /port, щоб відкрити",
             portName);
 
         sPortLabel[portIndex] = CreateDynamic3DTextLabel(

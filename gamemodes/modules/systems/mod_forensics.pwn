@@ -126,12 +126,12 @@ static stock Internal_GetEvidenceTitleRu(E_EVIDENCE_TYPE:type, output[], len = s
 {
     switch (type)
     {
-        case EVIDENCE_BULLET_CASING:    format(output, len, "Spent cartridge case");
-        case EVIDENCE_BLOOD_DNA:        format(output, len, "Blood stain");
-        case EVIDENCE_BROKEN_GLASS:     format(output, len, "Shards of broken glass");
-        case EVIDENCE_LOCKPICK_SCRATCH: format(output, len, "Scratches from a pick");
-        case EVIDENCE_FINGERPRINT:      format(output, len, "Fingerprint");
-        default:                        format(output, len, "Unknown evidence");
+        case EVIDENCE_BULLET_CASING:    format(output, len, "Стріляна гільза");
+        case EVIDENCE_BLOOD_DNA:        format(output, len, "Пляма крові");
+        case EVIDENCE_BROKEN_GLASS:     format(output, len, "Уламки розбитого скла");
+        case EVIDENCE_LOCKPICK_SCRATCH: format(output, len, "Подряпини від відмички");
+        case EVIDENCE_FINGERPRINT:      format(output, len, "Відбиток пальця");
+        default:                        format(output, len, "Невідомий доказ");
     }
     return 1;
 }
@@ -158,44 +158,44 @@ static stock Internal_BuildEvidenceDetails(E_EVIDENCE_TYPE:type, suspect_char_id
         {
             if (weapon_serial > 0)
             {
-                format(output, len, "Ser. No. %d", weapon_serial);
+                format(output, len, "Сер. № %d", weapon_serial);
             }
             else
             {
-                format(output, len, "Serial number erased");
+                format(output, len, "Серійний номер стерто");
             }
         }
         case EVIDENCE_BLOOD_DNA:
         {
             if (suspect_char_id > 0)
             {
-                format(output, len, "Suspect DNA #%d", suspect_char_id);
+                format(output, len, "ДНК підозрюваного #%d", suspect_char_id);
             }
             else
             {
-                format(output, len, "DNA not established");
+                format(output, len, "ДНК не встановлено");
             }
         }
         case EVIDENCE_LOCKPICK_SCRATCH:
         {
             if (suspect_char_id > 0)
             {
-                format(output, len, "The trail was left by the character #%d", suspect_char_id);
+                format(output, len, "Слід залишив персонаж #%d", suspect_char_id);
             }
             else
             {
-                format(output, len, "Tool mark");
+                format(output, len, "Слід від інструмента");
             }
         }
         default:
         {
             if (suspect_char_id > 0)
             {
-                format(output, len, "Suspect #%d", suspect_char_id);
+                format(output, len, "Підозрюваний #%d", suspect_char_id);
             }
             else
             {
-                format(output, len, "Data not installed");
+                format(output, len, "Дані не встановлено");
             }
         }
     }
@@ -264,7 +264,7 @@ static stock Internal_SpawnEvidenceVisuals(slot_id)
     }
 
     format(labelText, sizeof(labelText),
-        "Evidence: %s\n%s\nRetention period: %d min.\nInspection: /evidence",
+        "Доказ: %s\n%s\nЗберігається ще: %d хв.\nОгляд: /evidence",
         title, details, (remainingSec + 59) / 60);
 
     sEvidence[slot_id][E_FE_LABEL] = CreateDynamic3DTextLabel(
@@ -637,15 +637,15 @@ static stock Internal_OpenEvidenceMenu(playerid)
 
     new body[512];
     format(body, sizeof(body),
-        "1. Examine the evidence nearby (%d)\n" \
-        "2. Package of material evidence (%d cartridges, %d others)\n" \
-        "3. Check the serial numbers of the barrels",
+        "1. Оглянути докази поруч (%d)\n" \
+        "2. Пакет речових доказів (%d гільз, %d інших)\n" \
+        "3. Звірити серійні номери зброї",
         nearCount,
         sCollectedCount[playerid],
         sCollectedOtherCount[playerid]);
 
     ShowPlayerDialog(playerid, DIALOG_FORENSICS_MENU, DIALOG_STYLE_LIST,
-        "Forensic terminal", body, "Select", "Close");
+        "Криміналістичний термінал", body, "Вибрати", "Закрити");
     return 1;
 }
 
@@ -657,7 +657,7 @@ static stock Internal_OpenEvidenceScan(playerid)
     GetPlayerPos(playerid, px, py, pz);
 
     new body[4096];
-    format(body, sizeof(body), "Evidence\tDistance\tData\n");
+    format(body, sizeof(body), "Доказ\tВідстань\tДані\n");
     sEvidenceRowCount[playerid] = 0;
 
     foreach (new slot : sEvidenceIter)
@@ -689,7 +689,7 @@ static stock Internal_OpenEvidenceScan(playerid)
             sEvidence[slot][E_FE_WEAPON_SERIAL],
             details, sizeof(details));
 
-        format(line, sizeof(line), "%s\t%.1f m\t%s\n", title, distance, details);
+        format(line, sizeof(line), "%s\t%.1f м\t%s\n", title, distance, details);
         strcat(body, line, sizeof(body));
 
         sEvidenceRowMap[playerid][sEvidenceRowCount[playerid]] = slot;
@@ -699,13 +699,13 @@ static stock Internal_OpenEvidenceScan(playerid)
     if (sEvidenceRowCount[playerid] <= 0)
     {
         SendClientMessage(playerid, COLOR_UI_WARNING,
-            "[Forensics]: No physical evidence was found within a 12 meter radius.");
+            "[Криміналістика]: У радіусі 12 метрів речових доказів не виявлено.");
         Internal_OpenEvidenceMenu(playerid);
         return 0;
     }
 
     ShowPlayerDialog(playerid, DIALOG_FORENSICS_SCAN, DIALOG_STYLE_TABLIST_HEADERS,
-        "Inspection of the scene of the incident", body, "Collect", "Back");
+        "Огляд місця події", body, "Вилучити", "Назад");
     return 1;
 }
 
@@ -714,36 +714,36 @@ static stock Internal_OpenCollectedEvidence(playerid)
     if (sCollectedCount[playerid] <= 0 && sCollectedOtherCount[playerid] <= 0)
     {
         SendClientMessage(playerid, COLOR_UI_INFO,
-            "[Forensics]: Your package of evidence is still empty.");
+            "[Криміналістика]: Ваш пакет речових доказів поки що порожній.");
         return 0;
     }
 
     new body[2048];
     format(body, sizeof(body),
-        "{FFC800}Package of material evidence:{FFFFFF}\n" \
-        "- Sleeves with serial numbers: %d\n" \
-        "- Other evidence: %d\n\n" \
-        "{FFC800}Serial numbers of seized cartridges:{FFFFFF}\n",
+        "{FFC800}Пакет речових доказів:{FFFFFF}\n" \
+        "- Гільзи із серійними номерами: %d\n" \
+        "- Інші докази: %d\n\n" \
+        "{FFC800}Серійні номери вилучених гільз:{FFFFFF}\n",
         sCollectedCount[playerid],
         sCollectedOtherCount[playerid]);
 
     if (sCollectedCount[playerid] <= 0)
     {
-        strcat(body, "- Serial numbers are not recorded\n", sizeof(body));
+        strcat(body, "- Серійні номери не зафіксовано\n", sizeof(body));
     }
     else
     {
         for (new idx = 0; idx < sCollectedCount[playerid]; idx++)
         {
             new line[64];
-            format(line, sizeof(line), "- Serial number: %d\n", sCollectedSerials[playerid][idx]);
+            format(line, sizeof(line), "- Серійний номер: %d\n", sCollectedSerials[playerid][idx]);
             strcat(body, line, sizeof(body));
         }
     }
 
-    strcat(body, "\n{90A4AE}Checking with removed barrels: item 3 of the main menu.{FFFFFF}", sizeof(body));
+    strcat(body, "\n{90A4AE}Звірка з вилученою зброєю: пункт 3 головного меню.{FFFFFF}", sizeof(body));
     ShowPlayerDialog(playerid, DIALOG_FORENSICS_COLLECTED, DIALOG_STYLE_MSGBOX,
-        "Package of material evidence", body, "Understood", "");
+        "Пакет речових доказів", body, "Зрозуміло", "");
     return 1;
 }
 
@@ -752,19 +752,19 @@ static stock Internal_OpenBallisticsCheck(playerid)
     if (sCollectedCount[playerid] <= 0)
     {
         SendClientMessage(playerid, COLOR_UI_WARNING,
-            "[Forensics]: The package of evidence does not contain cartridges with serial numbers for verification.");
+            "[Криміналістика]: У пакеті доказів немає гільз із серійними номерами для звірки.");
         return 0;
     }
 
     new const layer1Slot = Character_GetLayer1Slot(playerid);
     if (!Storage_IsValidSlot(layer1Slot))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Forensics]: Error accessing your inventory.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Криміналістика]: Помилка доступу до вашого інвентарю.");
         return 0;
     }
 
     new body[2048];
-    format(body, sizeof(body), "{FFC800}Ballistic verification:{FFFFFF}\n\n");
+    format(body, sizeof(body), "{FFC800}Балістична звірка:{FFFFFF}\n\n");
 
     new matches = 0;
     new checkedWeapons = 0;
@@ -784,7 +784,7 @@ static stock Internal_OpenBallisticsCheck(playerid)
                     new line[192];
                     Item_GetName(defId, itemName, sizeof(itemName));
                     format(line, sizeof(line),
-                        "{FF4444}MATCH:{FFFFFF} Barrel \"%s\" (Serial No. %d) matches the recovered cartridge case.\n",
+                        "{FF4444}ЗБІГ:{FFFFFF} Зброя \"%s\" (сер. № %d) відповідає вилученій гільзі.\n",
                         itemName, serial);
                     strcat(body, line, sizeof(body));
                     matches++;
@@ -797,21 +797,21 @@ static stock Internal_OpenBallisticsCheck(playerid)
     if (checkedWeapons <= 0)
     {
         SendClientMessage(playerid, COLOR_UI_WARNING,
-            "[Forensics]: There are no weapons with a readable serial number in your inventory.");
+            "[Криміналістика]: У вашому інвентарі немає зброї з читабельним серійним номером.");
         return 0;
     }
 
     if (matches <= 0)
     {
-        strcat(body, "{66CC66}No matches found.{FFFFFF}\n", sizeof(body));
+        strcat(body, "{66CC66}Збігів не виявлено.{FFFFFF}\n", sizeof(body));
     }
 
     new summary[96];
-    format(summary, sizeof(summary), "\nTrunks tested: %d. Matches: %d.", checkedWeapons, matches);
+    format(summary, sizeof(summary), "\nПеревірено одиниць зброї: %d. Збігів: %d.", checkedWeapons, matches);
     strcat(body, summary, sizeof(body));
 
     ShowPlayerDialog(playerid, DIALOG_FORENSICS_BALLISTICS, DIALOG_STYLE_MSGBOX,
-        "Ballistic examination", body, "Understood", "");
+        "Балістична експертиза", body, "Зрозуміло", "");
     return 1;
 }
 
@@ -819,14 +819,14 @@ static stock Internal_CollectEvidence(playerid, slot_id)
 {
     if (slot_id < 0 || slot_id >= MAX_FORENSIC_EVIDENCE || !sEvidence[slot_id][E_FE_VALID])
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Forensics]: The evidence is no longer available.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Криміналістика]: Доказ більше недоступний.");
         return 0;
     }
 
     if (sEvidence[slot_id][E_FE_VW] != GetPlayerVirtualWorld(playerid) ||
         sEvidence[slot_id][E_FE_INTERIOR] != GetPlayerInterior(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Forensics]: The evidence is in another dimension.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Криміналістика]: Доказ знаходиться в іншому вимірі.");
         return 0;
     }
 
@@ -836,7 +836,7 @@ static stock Internal_CollectEvidence(playerid, slot_id)
         sEvidence[slot_id][E_FE_X], sEvidence[slot_id][E_FE_Y], sEvidence[slot_id][E_FE_Z]) > FORENSIC_COLLECT_RADIUS)
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Forensics]: Move closer (no more than 5 meters) to collect evidence.");
+            "[Криміналістика]: Підійдіть ближче (не далі 5 метрів), щоб вилучити доказ.");
         return 0;
     }
 
@@ -865,7 +865,7 @@ static stock Internal_CollectEvidence(playerid, slot_id)
 
     new message[224];
     format(message, sizeof(message),
-        "[Forensics]: You have seized evidence \"%s\" (%s) in the evidence package.", title, details);
+        "[Криміналістика]: Ви вилучили доказ \"%s\" (%s) до пакета речових доказів.", title, details);
     SendClientMessage(playerid, COLOR_UI_SUCCESS, message);
 
     // Автоматическая сверка гильзы со стволами, находящимися при криминалисте
@@ -884,7 +884,7 @@ static stock Internal_CollectEvidence(playerid, slot_id)
                     Item_GetName(defId, itemName, sizeof(itemName));
                     new matchMessage[224];
                     format(matchMessage, sizeof(matchMessage),
-                        "[Ballistics]: The serial number of the cartridge matches the barrel \"%s\" in your inventory!",
+                        "[Балістика]: Серійний номер гільзи збігається зі зброєю \"%s\" у вашому інвентарі!",
                         itemName);
                     SendClientMessage(playerid, COLOR_UI_ERROR, matchMessage);
                 }
@@ -1013,7 +1013,7 @@ task Forensics_SecondTask[1000]()
 
             sBloodEvidenceCreated[playerid] = true;
             SendClientMessage(playerid, COLOR_UI_WARNING,
-                "[Forensics]: Bleeding leaves a physical mark on the ground. The evidence will be stored for 30 minutes.");
+                "[Криміналістика]: Кровотеча залишає слід на землі. Доказ зберігатиметься 30 хвилин.");
         }
         else if (!isBleeding)
         {
@@ -1058,14 +1058,14 @@ CMD:evidence(playerid, params[])
 
     if (!Character_IsLoaded(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Forensics]: Your character has not yet been loaded.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Криміналістика]: Ваш персонаж ще не завантажений.");
         return 1;
     }
 
     new const nowTick = GetTickCount();
     if ((nowTick - sLastEvidenceCommandTick[playerid]) < FORENSIC_COMMAND_COOLDOWN_MS)
     {
-        SendClientMessage(playerid, COLOR_UI_WARNING, "[Forensics]: Not so fast.");
+        SendClientMessage(playerid, COLOR_UI_WARNING, "[Криміналістика]: Не так швидко.");
         return 1;
     }
     sLastEvidenceCommandTick[playerid] = nowTick;
@@ -1073,7 +1073,7 @@ CMD:evidence(playerid, params[])
     if (!Internal_CanInvestigate(playerid))
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Forensics]: To examine evidence, you need a forensics kit or a Forensics skill of at least 300.");
+            "[Криміналістика]: Для огляду доказів потрібен набір криміналіста або навичка криміналістики не нижче 300.");
         return 1;
     }
 
@@ -1117,7 +1117,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             if (!Internal_CanInvestigate(playerid))
             {
                 SendClientMessage(playerid, COLOR_UI_ERROR,
-                    "[Forensics]: You no longer have access to forensic equipment.");
+                    "[Криміналістика]: У вас більше немає доступу до криміналістичного обладнання.");
                 return Y_HOOKS_BREAK_RETURN_1;
             }
 

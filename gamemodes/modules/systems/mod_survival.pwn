@@ -324,7 +324,7 @@ stock bool:Survival_UseInventoryItem(playerid, storage_slot, item_slot)
             new Float:gain = Roles_HasPerk(roleId, PERK_NO_POISON) ? 55.0 : 45.0;
             Character_SetThirst(playerid, Character_GetThirst(playerid) + gain);
             ApplyAnimation(playerid, "VENDING", "VEND_Drink2_P", 4.1, false, false, false, false, 0, SYNC_ALL);
-            SendClientMessage(playerid, COLOR_SUCCESS, "[Survival]: Drank drinking water (+45% thirst quencher).");
+            SendClientMessage(playerid, COLOR_SUCCESS, "[Виживання]: Ви випили питної води (+45% до спраги).");
             Survival_RecalculateEncumbrance(playerid);
             return true;
         }
@@ -338,7 +338,7 @@ stock bool:Survival_UseInventoryItem(playerid, storage_slot, item_slot)
             Character_SetHunger(playerid, Character_GetHunger(playerid) + hungerGain);
             Character_SetThirst(playerid, Character_GetThirst(playerid) + 15.0);
             ApplyAnimation(playerid, "FOOD", "EAT_Burger", 4.1, false, false, false, false, 0, SYNC_ALL);
-            SendClientMessage(playerid, COLOR_SUCCESS, "[Survival]: You ate MRE army rations (+60% hunger, +15% water).");
+            SendClientMessage(playerid, COLOR_SUCCESS, "[Виживання]: Ви з'їли армійський сухпайок MRE (+60% ситості, +15% води).");
             Survival_RecalculateEncumbrance(playerid);
             return true;
         }
@@ -351,7 +351,7 @@ stock bool:Survival_UseInventoryItem(playerid, storage_slot, item_slot)
             new Float:hungerGain = Roles_HasPerk(roleId, PERK_NO_POISON) ? 45.0 : 35.0;
             Character_SetHunger(playerid, Character_GetHunger(playerid) + hungerGain);
             ApplyAnimation(playerid, "FOOD", "EAT_Burger", 4.1, false, false, false, false, 0, SYNC_ALL);
-            SendClientMessage(playerid, COLOR_SUCCESS, "[Survival]: You snacked on a hot burger (+35% hunger).");
+            SendClientMessage(playerid, COLOR_SUCCESS, "[Виживання]: Ви перекусили гарячим бургером (+35% ситості).");
             Survival_RecalculateEncumbrance(playerid);
             return true;
         }
@@ -366,7 +366,7 @@ stock bool:Survival_UseInventoryItem(playerid, storage_slot, item_slot)
             new currentDrunk = GetPlayerDrunkLevel(playerid);
             SetPlayerDrunkLevel(playerid, currentDrunk + 3000);
             ApplyAnimation(playerid, "VENDING", "VEND_Drink2_P", 4.1, false, false, false, false, 0, SYNC_ALL);
-            SendClientMessage(playerid, COLOR_INFO, "[Survival]: You drank whiskey (-30% stress, slight intoxication).");
+            SendClientMessage(playerid, COLOR_INFO, "[Виживання]: Ви випили віскі (-30% стресу, легке сп'яніння).");
             Survival_RecalculateEncumbrance(playerid);
             return true;
         }
@@ -378,7 +378,7 @@ stock bool:Survival_UseInventoryItem(playerid, storage_slot, item_slot)
             }
             Character_SetStress(playerid, Character_GetStress(playerid) - 20.0);
             SetPlayerSpecialAction(playerid, SPECIAL_ACTION_SMOKE_CIGGY);
-            SendClientMessage(playerid, COLOR_INFO, "[Survival]: Light a cigarette (-20% stress level).");
+            SendClientMessage(playerid, COLOR_INFO, "[Виживання]: Ви викурили сигарету (-20% рівня стресу).");
             Survival_RecalculateEncumbrance(playerid);
             return true;
         }
@@ -399,7 +399,7 @@ stock bool:Survival_UseInventoryItem(playerid, storage_slot, item_slot)
             if (hp > maxAllowedHp) hp = maxAllowedHp;
             SetPlayerHealth(playerid, hp);
             ApplyAnimation(playerid, "BOMBER", "BOM_Plant", 4.1, false, false, false, false, 0, SYNC_ALL);
-            SendClientMessage(playerid, COLOR_SUCCESS, "[Medicine]: The bleeding has been stopped and the wound has been bandaged.");
+            SendClientMessage(playerid, COLOR_SUCCESS, "[Медицина]: Кровотечу зупинено, рану перев'язано.");
             Survival_RecalculateEncumbrance(playerid);
             return true;
         }
@@ -421,7 +421,7 @@ stock bool:Survival_UseInventoryItem(playerid, storage_slot, item_slot)
             SetPlayerHealth(playerid, hp);
             Skills_Add(playerid, SKILL_FIRST_AID, 5);
             ApplyAnimation(playerid, "BOMBER", "BOM_Plant", 4.1, false, false, false, false, 0, SYNC_ALL);
-            SendClientMessage(playerid, COLOR_SUCCESS, "[Medicine]: You have provided yourself with medical care and restored your health.");
+            SendClientMessage(playerid, COLOR_SUCCESS, "[Медицина]: Ви надали собі медичну допомогу та відновили здоров'я.");
             Survival_RecalculateEncumbrance(playerid);
             return true;
         }
@@ -443,7 +443,7 @@ stock bool:Survival_UseInventoryItem(playerid, storage_slot, item_slot)
 
             Character_SetStress(playerid, Character_GetStress(playerid) - 45.0);
             Character_SetAddiction(playerid, Character_GetAddiction(playerid) + 6.0);
-            SendClientMessage(playerid, COLOR_SUCCESS, "[Medicine]: You administered a syringe tube of morphine. Pain and withdrawal symptoms are relieved.");
+            SendClientMessage(playerid, COLOR_SUCCESS, "[Медицина]: Ви ввели шприц-тюбик морфіну. Біль і симптоми ломки знято.");
             Survival_RecalculateEncumbrance(playerid);
             return true;
         }
@@ -473,11 +473,11 @@ stock bool:Survival_UseInventoryItem(playerid, storage_slot, item_slot)
 
             if (Roles_HasPerk(roleId, PERK_DRUG_BOOST_25X))
             {
-                SendClientMessage(playerid, COLOR_WARNING, "[Chemistry]: The \"Street Junkie\" perk gave 2.5x income! Health increased above normal (up to 135 HP).");
+                SendClientMessage(playerid, COLOR_WARNING, "[Хімія]: Перк \"Вуличний торчок\" дав ефект 2.5x! Здоров'я підвищено понад норму (до 135 HP).");
             }
             else
             {
-                SendClientMessage(playerid, COLOR_WARNING, "[Chemistry]: You have consumed a substance. Withdrawal and stress subsided, but addiction grew.");
+                SendClientMessage(playerid, COLOR_WARNING, "[Хімія]: Ви вжили речовину. Ломка та стрес відступили, але залежність зросла.");
             }
             Survival_RecalculateEncumbrance(playerid);
             return true;
@@ -520,7 +520,7 @@ stock bool:Survival_UseInventoryItem(playerid, storage_slot, item_slot)
                 return true;
             }
             SendClientMessage(playerid, COLOR_INFO,
-                "[Weapon]: Select a firearm in /inv and choose '4. Clean & Oil Weapon' to lubricate it.");
+                "[Зброя]: Оберіть вогнепальну зброю в /inv і пункт '4. Почистити та змастити' для змащення.");
             return false;
         }
         case ITEM_ID_BALACLAVA:
@@ -535,7 +535,7 @@ stock bool:Survival_UseInventoryItem(playerid, storage_slot, item_slot)
                         ShowPlayerNameTagForPlayer(i, playerid, false);
                     }
                 }
-                SendClientMessage(playerid, COLOR_INFO, "[Equipment]: You are wearing a tactical balaclava. Your face is hidden.");
+                SendClientMessage(playerid, COLOR_INFO, "[Спорядження]: Ви одягли тактичну балаклаву. Ваше обличчя приховане.");
             }
             else
             {
@@ -546,7 +546,7 @@ stock bool:Survival_UseInventoryItem(playerid, storage_slot, item_slot)
                         ShowPlayerNameTagForPlayer(i, playerid, true);
                     }
                 }
-                SendClientMessage(playerid, COLOR_INFO, "[Equipment]: You have removed your tactical balaclava.");
+                SendClientMessage(playerid, COLOR_INFO, "[Спорядження]: Ви зняли тактичну балаклаву.");
             }
             Internal_NotifyHudRefresh(playerid);
             return true;
@@ -556,12 +556,12 @@ stock bool:Survival_UseInventoryItem(playerid, storage_slot, item_slot)
             if (sPlayerRadioFreqKhz[playerid] == 0)
             {
                 sPlayerRadioFreqKhz[playerid] = 104500;
-                SendClientMessage(playerid, COLOR_SUCCESS, "[Communication]: The walkie-talkie is on 104.500 MHz (104500 kHz).");
+                SendClientMessage(playerid, COLOR_SUCCESS, "[Зв'язок]: Рацію увімкнено на частоті 104.500 МГц (104500 кГц).");
             }
             else
             {
                 sPlayerRadioFreqKhz[playerid] = 0;
-                SendClientMessage(playerid, COLOR_INFO, "[Communication]: The walkie-talkie is turned off.");
+                SendClientMessage(playerid, COLOR_INFO, "[Зв'язок]: Рацію вимкнено.");
             }
             Internal_NotifyHudRefresh(playerid);
             return true;
@@ -582,11 +582,11 @@ stock bool:Survival_UseInventoryItem(playerid, storage_slot, item_slot)
     if (Item_GetGtaWeaponId(defId) > 0)
     {
         Character_SyncLayer1Weapons(playerid);
-        SendClientMessage(playerid, COLOR_INFO, "[Weapons]: Outer layer weapon equipment is synchronized.");
+        SendClientMessage(playerid, COLOR_INFO, "[Зброя]: Спорядження зброї зовнішнього шару синхронізовано.");
         return true;
     }
 
-    SendClientMessage(playerid, COLOR_GRAY, "[Inventory]: This item is used through special interaction or crafting.");
+    SendClientMessage(playerid, COLOR_GRAY, "[Інвентар]: Цей предмет використовується через спеціальну взаємодію або крафт.");
     return false;
 }
 
@@ -685,28 +685,28 @@ task Survival_MinuteTask[60000]()
         if (Character_GetHunger(playerid) <= 0.0)
         {
             totalHpDamage += SURVIVAL_STARVATION_HP_DAMAGE;
-            SendClientMessage(playerid, COLOR_ERROR, "[Survival]: You are suffering from extreme exhaustion! Find food quickly.");
+            SendClientMessage(playerid, COLOR_ERROR, "[Виживання]: Ви страждаєте від сильного виснаження! Терміново знайдіть їжу.");
         }
         else if (Character_GetHunger(playerid) < 15.0)
         {
-            SendClientMessage(playerid, COLOR_WARNING, "[Survival]: A strong feeling of hunger reminds you.");
+            SendClientMessage(playerid, COLOR_WARNING, "[Виживання]: Сильне відчуття голоду дається взнаки.");
         }
 
         if (Character_GetThirst(playerid) <= 0.0)
         {
             totalHpDamage += SURVIVAL_DEHYDRATION_HP_DAMAGE;
-            SendClientMessage(playerid, COLOR_ERROR, "[Survival]: Critical dehydration! Drink water immediately.");
+            SendClientMessage(playerid, COLOR_ERROR, "[Виживання]: Критичне зневоднення! Негайно випийте води.");
         }
         else if (Character_GetThirst(playerid) < 15.0)
         {
-            SendClientMessage(playerid, COLOR_WARNING, "[Survival]: You are extremely thirsty.");
+            SendClientMessage(playerid, COLOR_WARNING, "[Виживання]: Вас мучить сильна спрага.");
         }
 
         // Кровотечение
         if (sPlayerBleeding[playerid])
         {
             totalHpDamage += SURVIVAL_BLEEDING_HP_DAMAGE;
-            SendClientMessage(playerid, COLOR_ERROR, "[Medicine]: You're losing blood! Use a sterile bandage or tourniquet.");
+            SendClientMessage(playerid, COLOR_ERROR, "[Медицина]: Ви втрачаєте кров! Використайте стерильний бинт або турнікет.");
         }
 
         // Таймер наркотической зависимости и ломки (каждые 40 минут без дозы)
@@ -720,11 +720,11 @@ task Survival_MinuteTask[60000]()
                 totalHpDamage += SURVIVAL_WITHDRAWAL_HP_DAMAGE;
                 Character_SetStress(playerid, Character_GetStress(playerid) + 4.0);
                 SetPlayerDrunkLevel(playerid, 4500);
-                SendClientMessage(playerid, COLOR_ERROR, "[Addiction]: Severe drug withdrawal has begun! Hands are shaking, health is declining.");
+                SendClientMessage(playerid, COLOR_ERROR, "[Залежність]: Почалася сильна ломка! Руки тремтять, здоров'я падає.");
             }
             else if (sMinutesSinceLastDose[playerid] == SURVIVAL_WITHDRAWAL_MINUTES_LIMIT - 5)
             {
-                SendClientMessage(playerid, COLOR_WARNING, "[Addiction]: The body requires a new dose. In 5 minutes withdrawal will begin.");
+                SendClientMessage(playerid, COLOR_WARNING, "[Залежність]: Організм вимагає нову дозу. Через 5 хвилин почнеться ломка.");
             }
         }
         else
@@ -735,7 +735,7 @@ task Survival_MinuteTask[60000]()
         // Уведомление о стрессе в мегаполисе для Реднека
         if (Roles_HasPerk(roleId, PERK_FOREST_RUNNER) && Character_GetStress(playerid) >= 75.0)
         {
-            SendClientMessage(playerid, COLOR_WARNING, "[Psyche]: The noise of the metropolis puts pressure on you (high stress). Get out of the city into the forest or district.");
+            SendClientMessage(playerid, COLOR_WARNING, "[Психіка]: Шум мегаполіса тисне на вас (високий стрес). Виберіться за місто в ліс або округ.");
         }
 
         if (totalHpDamage > 0.0 && hp > 1.0)
@@ -812,7 +812,7 @@ hook OnPlayerKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
                 new maxW = Survival_GetMaxCarryWeightGrams(playerid);
                 new msg[144];
                 format(msg, sizeof(msg),
-                    "[Overload]: Equipment weight (%d.%02d / %d.%02d kg) exceeds the limit! Running is impossible.",
+                    "[Перевантаження]: Вага спорядження (%d.%02d / %d.%02d кг) перевищує ліміт! Біг неможливий.",
                     curW / 1000, (curW % 1000) / 10,
                     maxW / 1000, (maxW % 1000) / 10);
                 SendClientMessage(playerid, COLOR_WARNING, msg);

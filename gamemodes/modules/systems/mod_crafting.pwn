@@ -241,22 +241,22 @@ static stock sCraftDialogBuffer[CRAFT_DIALOG_BUFFER_LEN];
 // Этилонные таблицы для автономного режима (когда MySQL недоступен)
 static stock const sBuiltinEnterprises[TOTAL_BUILTIN_ENTERPRISES][E_ENTERPRISE_DATA] =
 {
-    { true, 1,  "Hunter Quarry Iron Mine",        ENTERPRISE_MINE_ORE,    ENTERPRISE_OWN_STATE,   0, 1,  22, INVALID_STORAGE_SLOT, 1500000, 14, 595.4,   872.6,   -42.5, 0,      ENT_WORK_CARRY_PROP, ENT_VISUAL_PRESET_ORE,    true,  5, 77, 10, 20, true, 0, 6, 0, 0, 1274 },
-    { true, 2,  "Octane Springs Oil Field",       ENTERPRISE_OIL_RIG,     ENTERPRISE_OWN_STATE,   0, 1,  23, INVALID_STORAGE_SLOT, 1500000, 16, 261.2,   1411.8,  10.6,  0,      ENT_WORK_INVENTORY,  ENT_VISUAL_PRESET_OIL,    true,  6, 76, 10, 20, true, 0, 6, 0, 0, 1274 },
-    { true, 3,  "Angel Pine Logging Complex",     ENTERPRISE_SAWMILL,     ENTERPRISE_OWN_STATE,   0, 1,  24, INVALID_STORAGE_SLOT, 1000000, 12, -533.8,  -179.4,  78.4,  0,      ENT_WORK_CARRY_PROP, ENT_VISUAL_PRESET_TIMBER, true,  5, 78, 10, 20, true, 0, 6, 0, 0, 1274 },
-    { true, 4,  "Flint County Grain Farm",        ENTERPRISE_FARM,        ENTERPRISE_OWN_STATE,   0, 1,  25, INVALID_STORAGE_SLOT, 1000000, 10, -382.1,  -1426.3, 25.7,  0,      ENT_WORK_CARRY_PROP, ENT_VISUAL_PRESET_HAY,    false, 4, 80, 10, 20, true, 0, 6, 0, 0, 1274 },
-    { true, 5,  "Green Palms Oil Refinery",       ENTERPRISE_REFINERY,    ENTERPRISE_OWN_STATE,   0, 1,  26, INVALID_STORAGE_SLOT, 2500000, 8,  248.4,   1396.2,  10.6,  0,      ENT_WORK_NONE,       ENT_VISUAL_PRESET_CRATE,  false, 5, 0,  10, 20, true, 0, 6, 0, 0, 1274 },
-    { true, 6,  "Ocean Docks Steel Mill",         ENTERPRISE_METALLURGY,  ENTERPRISE_OWN_STATE,   0, 1,  27, INVALID_STORAGE_SLOT, 2500000, 10, 2180.5,  -2253.8, 13.5,  0,      ENT_WORK_NONE,       ENT_VISUAL_PRESET_CRATE,  false, 5, 0,  10, 20, true, 0, 6, 0, 0, 1274 },
-    { true, 7,  "Easter Basin Assembly Plant",    ENTERPRISE_FACTORY,     ENTERPRISE_OWN_UNOWNED, 0, 0,  28, INVALID_STORAGE_SLOT, 1200000, 12, -1042.6, -664.2,  32.0,  850000, ENT_WORK_NONE,       ENT_VISUAL_PRESET_CRATE,  false, 5, 0,  10, 20, true, 0, 6, 0, 0, 1274 },
-    { true, 8,  "Idlewood 24/7 Supermarket",      ENTERPRISE_RETAIL_SHOP, ENTERPRISE_OWN_UNOWNED, 0, 0,  29, INVALID_STORAGE_SLOT, 400000,  5,  1352.3,  -1759.2, 13.5,  250000, ENT_WORK_NONE,       ENT_VISUAL_PRESET_CRATE,  false, 5, 0,  10, 20, true, 0, 6, 0, 0, 1274 },
-    { true, 9,  "Juniper Hill 24/7 Supermarket",  ENTERPRISE_RETAIL_SHOP, ENTERPRISE_OWN_UNOWNED, 0, 0,  30, INVALID_STORAGE_SLOT, 400000,  5,  -2442.6, 754.8,   35.2,  250000, ENT_WORK_NONE,       ENT_VISUAL_PRESET_CRATE,  false, 5, 0,  10, 20, true, 0, 6, 0, 0, 1274 },
-    { true, 10, "Las Venturas Creek Trading House", ENTERPRISE_RETAIL_SHOP, ENTERPRISE_OWN_UNOWNED, 0, 0, 31, INVALID_STORAGE_SLOT, 400000,  5,  2194.2,  1991.0,  12.3,  275000, ENT_WORK_NONE,       ENT_VISUAL_PRESET_CRATE,  false, 5, 0,  10, 20, true, 0, 6, 0, 0, 1274 },
-    { true, 11, "Idlewood Gas Station",           ENTERPRISE_GAS_STATION, ENTERPRISE_OWN_UNOWNED, 0, 0,  32, INVALID_STORAGE_SLOT, 600000,  5,  1940.1,  -1772.9, 13.4,  350000, ENT_WORK_NONE,       ENT_VISUAL_PRESET_OIL,    false, 5, 0,  10, 20, true, 0, 6, 0, 0, 1274 },
-    { true, 12, "Easter Basin Gas Station",       ENTERPRISE_GAS_STATION, ENTERPRISE_OWN_UNOWNED, 0, 0,  33, INVALID_STORAGE_SLOT, 600000,  5,  -1676.3, 413.2,   7.2,   350000, ENT_WORK_NONE,       ENT_VISUAL_PRESET_OIL,    false, 5, 0,  10, 20, true, 0, 6, 0, 0, 1274 },
-    { true, 13, "Emerald Isle Gas Station",       ENTERPRISE_GAS_STATION, ENTERPRISE_OWN_UNOWNED, 0, 0,  34, INVALID_STORAGE_SLOT, 600000,  5,  2115.2,  920.1,   10.8,  375000, ENT_WORK_NONE,       ENT_VISUAL_PRESET_OIL,    false, 5, 0,  10, 20, true, 0, 6, 0, 0, 1274 },
-    { true, 14, "East Los Santos Chop Shop",      ENTERPRISE_CHOP_SHOP,   ENTERPRISE_OWN_PRIVATE, 0, 19, 35, INVALID_STORAGE_SLOT, 300000,  8,  2403.5,  -1406.2, 24.0,  0,      ENT_WORK_NONE,       ENT_VISUAL_PRESET_CRATE,  false, 5, 0,  10, 20, false, 0, 6, 0, 0, 1274 },
-    { true, 15, "Doherty Underground Garage",     ENTERPRISE_CHOP_SHOP,   ENTERPRISE_OWN_PRIVATE, 0, 20, 36, INVALID_STORAGE_SLOT, 350000,  8,  -2051.8, 178.4,   28.8,  0,      ENT_WORK_NONE,       ENT_VISUAL_PRESET_CRATE,  false, 5, 0,  10, 20, false, 0, 6, 0, 0, 1274 },
-    { true, 16, "Redsands West Chop Shop",        ENTERPRISE_CHOP_SHOP,   ENTERPRISE_OWN_PRIVATE, 0, 21, 37, INVALID_STORAGE_SLOT, 400000,  8,  1658.4,  2196.1,  10.8,  0,      ENT_WORK_NONE,       ENT_VISUAL_PRESET_CRATE,  false, 5, 0,  10, 20, false, 0, 6, 0, 0, 1274 }
+    { true, 1,  "Залізорудний кар'єр Hunter Quarry",        ENTERPRISE_MINE_ORE,    ENTERPRISE_OWN_STATE,   0, 1,  22, INVALID_STORAGE_SLOT, 1500000, 14, 595.4,   872.6,   -42.5, 0,      ENT_WORK_CARRY_PROP, ENT_VISUAL_PRESET_ORE,    true,  5, 77, 10, 20, true, 0, 6, 0, 0, 1274 },
+    { true, 2,  "Нафтове родовище Octane Springs",       ENTERPRISE_OIL_RIG,     ENTERPRISE_OWN_STATE,   0, 1,  23, INVALID_STORAGE_SLOT, 1500000, 16, 261.2,   1411.8,  10.6,  0,      ENT_WORK_INVENTORY,  ENT_VISUAL_PRESET_OIL,    true,  6, 76, 10, 20, true, 0, 6, 0, 0, 1274 },
+    { true, 3,  "Лісопильний комплекс Angel Pine",     ENTERPRISE_SAWMILL,     ENTERPRISE_OWN_STATE,   0, 1,  24, INVALID_STORAGE_SLOT, 1000000, 12, -533.8,  -179.4,  78.4,  0,      ENT_WORK_CARRY_PROP, ENT_VISUAL_PRESET_TIMBER, true,  5, 78, 10, 20, true, 0, 6, 0, 0, 1274 },
+    { true, 4,  "Зернова ферма Flint County",        ENTERPRISE_FARM,        ENTERPRISE_OWN_STATE,   0, 1,  25, INVALID_STORAGE_SLOT, 1000000, 10, -382.1,  -1426.3, 25.7,  0,      ENT_WORK_CARRY_PROP, ENT_VISUAL_PRESET_HAY,    false, 4, 80, 10, 20, true, 0, 6, 0, 0, 1274 },
+    { true, 5,  "Нафтопереробний завод Green Palms",       ENTERPRISE_REFINERY,    ENTERPRISE_OWN_STATE,   0, 1,  26, INVALID_STORAGE_SLOT, 2500000, 8,  248.4,   1396.2,  10.6,  0,      ENT_WORK_NONE,       ENT_VISUAL_PRESET_CRATE,  false, 5, 0,  10, 20, true, 0, 6, 0, 0, 1274 },
+    { true, 6,  "Сталеливарний завод Ocean Docks",         ENTERPRISE_METALLURGY,  ENTERPRISE_OWN_STATE,   0, 1,  27, INVALID_STORAGE_SLOT, 2500000, 10, 2180.5,  -2253.8, 13.5,  0,      ENT_WORK_NONE,       ENT_VISUAL_PRESET_CRATE,  false, 5, 0,  10, 20, true, 0, 6, 0, 0, 1274 },
+    { true, 7,  "Складальний завод Easter Basin",    ENTERPRISE_FACTORY,     ENTERPRISE_OWN_UNOWNED, 0, 0,  28, INVALID_STORAGE_SLOT, 1200000, 12, -1042.6, -664.2,  32.0,  850000, ENT_WORK_NONE,       ENT_VISUAL_PRESET_CRATE,  false, 5, 0,  10, 20, true, 0, 6, 0, 0, 1274 },
+    { true, 8,  "Супермаркет 24/7 Idlewood",      ENTERPRISE_RETAIL_SHOP, ENTERPRISE_OWN_UNOWNED, 0, 0,  29, INVALID_STORAGE_SLOT, 400000,  5,  1352.3,  -1759.2, 13.5,  250000, ENT_WORK_NONE,       ENT_VISUAL_PRESET_CRATE,  false, 5, 0,  10, 20, true, 0, 6, 0, 0, 1274 },
+    { true, 9,  "Супермаркет 24/7 Juniper Hill",  ENTERPRISE_RETAIL_SHOP, ENTERPRISE_OWN_UNOWNED, 0, 0,  30, INVALID_STORAGE_SLOT, 400000,  5,  -2442.6, 754.8,   35.2,  250000, ENT_WORK_NONE,       ENT_VISUAL_PRESET_CRATE,  false, 5, 0,  10, 20, true, 0, 6, 0, 0, 1274 },
+    { true, 10, "Торговий дім Las Venturas Creek", ENTERPRISE_RETAIL_SHOP, ENTERPRISE_OWN_UNOWNED, 0, 0, 31, INVALID_STORAGE_SLOT, 400000,  5,  2194.2,  1991.0,  12.3,  275000, ENT_WORK_NONE,       ENT_VISUAL_PRESET_CRATE,  false, 5, 0,  10, 20, true, 0, 6, 0, 0, 1274 },
+    { true, 11, "АЗС Idlewood",           ENTERPRISE_GAS_STATION, ENTERPRISE_OWN_UNOWNED, 0, 0,  32, INVALID_STORAGE_SLOT, 600000,  5,  1940.1,  -1772.9, 13.4,  350000, ENT_WORK_NONE,       ENT_VISUAL_PRESET_OIL,    false, 5, 0,  10, 20, true, 0, 6, 0, 0, 1274 },
+    { true, 12, "АЗС Easter Basin",       ENTERPRISE_GAS_STATION, ENTERPRISE_OWN_UNOWNED, 0, 0,  33, INVALID_STORAGE_SLOT, 600000,  5,  -1676.3, 413.2,   7.2,   350000, ENT_WORK_NONE,       ENT_VISUAL_PRESET_OIL,    false, 5, 0,  10, 20, true, 0, 6, 0, 0, 1274 },
+    { true, 13, "АЗС Emerald Isle",       ENTERPRISE_GAS_STATION, ENTERPRISE_OWN_UNOWNED, 0, 0,  34, INVALID_STORAGE_SLOT, 600000,  5,  2115.2,  920.1,   10.8,  375000, ENT_WORK_NONE,       ENT_VISUAL_PRESET_OIL,    false, 5, 0,  10, 20, true, 0, 6, 0, 0, 1274 },
+    { true, 14, "Авторозбірка East Los Santos",      ENTERPRISE_CHOP_SHOP,   ENTERPRISE_OWN_PRIVATE, 0, 19, 35, INVALID_STORAGE_SLOT, 300000,  8,  2403.5,  -1406.2, 24.0,  0,      ENT_WORK_NONE,       ENT_VISUAL_PRESET_CRATE,  false, 5, 0,  10, 20, false, 0, 6, 0, 0, 1274 },
+    { true, 15, "Підпільний гараж Doherty",     ENTERPRISE_CHOP_SHOP,   ENTERPRISE_OWN_PRIVATE, 0, 20, 36, INVALID_STORAGE_SLOT, 350000,  8,  -2051.8, 178.4,   28.8,  0,      ENT_WORK_NONE,       ENT_VISUAL_PRESET_CRATE,  false, 5, 0,  10, 20, false, 0, 6, 0, 0, 1274 },
+    { true, 16, "Авторозбірка Redsands West",        ENTERPRISE_CHOP_SHOP,   ENTERPRISE_OWN_PRIVATE, 0, 21, 37, INVALID_STORAGE_SLOT, 400000,  8,  1658.4,  2196.1,  10.8,  0,      ENT_WORK_NONE,       ENT_VISUAL_PRESET_CRATE,  false, 5, 0,  10, 20, false, 0, 6, 0, 0, 1274 }
 };
 
 static stock const sBuiltinWorkPoints[TOTAL_BUILTIN_WORK_POINTS][E_ENT_WORK_POINT] =
@@ -715,18 +715,18 @@ static stock Internal_GetEnterpriseTypeTitleRu(E_ENTERPRISE_TYPE:type, output[],
 {
     switch (type)
     {
-        case ENTERPRISE_MINE_ORE:    format(output, len, "Ore Quarry");
-        case ENTERPRISE_OIL_RIG:     format(output, len, "Oil Field");
-        case ENTERPRISE_SAWMILL:     format(output, len, "Sawmill");
-        case ENTERPRISE_FARM:        format(output, len, "Agricultural Farm");
-        case ENTERPRISE_REFINERY:    format(output, len, "Oil Refinery");
-        case ENTERPRISE_METALLURGY:  format(output, len, "Steel Mill");
-        case ENTERPRISE_FACTORY:     format(output, len, "Assembly Plant");
-        case ENTERPRISE_RETAIL_SHOP: format(output, len, "Retail Shop");
-        case ENTERPRISE_GAS_STATION: format(output, len, "Gas Station");
-        case ENTERPRISE_CHOP_SHOP:      format(output, len, "Chop Shop");
-        case ENTERPRISE_WORKBENCH_CHEM: format(output, len, "Chemical Lab");
-        default:                        format(output, len, "Enterprise");
+        case ENTERPRISE_MINE_ORE:    format(output, len, "Рудний кар'єр");
+        case ENTERPRISE_OIL_RIG:     format(output, len, "Нафтове родовище");
+        case ENTERPRISE_SAWMILL:     format(output, len, "Лісопилка");
+        case ENTERPRISE_FARM:        format(output, len, "Фермерське господарство");
+        case ENTERPRISE_REFINERY:    format(output, len, "Нафтопереробний завод");
+        case ENTERPRISE_METALLURGY:  format(output, len, "Металургійний завод");
+        case ENTERPRISE_FACTORY:     format(output, len, "Складальний завод");
+        case ENTERPRISE_RETAIL_SHOP: format(output, len, "Роздрібний магазин");
+        case ENTERPRISE_GAS_STATION: format(output, len, "АЗС");
+        case ENTERPRISE_CHOP_SHOP:      format(output, len, "Авторозбірка");
+        case ENTERPRISE_WORKBENCH_CHEM: format(output, len, "Хімічна лабораторія");
+        default:                        format(output, len, "Підприємство");
     }
     return 1;
 }
@@ -735,10 +735,10 @@ static stock Internal_GetOwnershipTitleRu(E_ENTERPRISE_OWNERSHIP:ownership, outp
 {
     switch (ownership)
     {
-        case ENTERPRISE_OWN_STATE:     format(output, len, "State");
-        case ENTERPRISE_OWN_PRIVATE:   format(output, len, "Private");
-        case ENTERPRISE_OWN_ORG_OWNED: format(output, len, "Organization");
-        default:                       format(output, len, "Unowned");
+        case ENTERPRISE_OWN_STATE:     format(output, len, "Державне");
+        case ENTERPRISE_OWN_PRIVATE:   format(output, len, "Приватне");
+        case ENTERPRISE_OWN_ORG_OWNED: format(output, len, "Організація");
+        default:                       format(output, len, "Без власника");
     }
     return 1;
 }
@@ -747,13 +747,13 @@ static stock Internal_GetStationTitleRu(E_CRAFT_STATION:station, output[], len =
 {
     switch (station)
     {
-        case CRAFT_STATION_HAND:                format(output, len, "Handmade");
-        case CRAFT_STATION_WORKBENCH_WEAPON:    format(output, len, "Weapon workbench");
-        case CRAFT_STATION_WORKBENCH_CHEM:      format(output, len, "Chemical workbench");
-        case CRAFT_STATION_FACTORY_REFINERY:    format(output, len, "Oil refining");
-        case CRAFT_STATION_FACTORY_METALLURGY:  format(output, len, "Metallurgical shop");
-        case CRAFT_STATION_FACTORY_ASSEMBLY:    format(output, len, "Assembly shop");
-        default:                                format(output, len, "Workbench");
+        case CRAFT_STATION_HAND:                format(output, len, "Вручну");
+        case CRAFT_STATION_WORKBENCH_WEAPON:    format(output, len, "Збройовий верстат");
+        case CRAFT_STATION_WORKBENCH_CHEM:      format(output, len, "Хімічний верстат");
+        case CRAFT_STATION_FACTORY_REFINERY:    format(output, len, "Нафтопереробка");
+        case CRAFT_STATION_FACTORY_METALLURGY:  format(output, len, "Металургійний цех");
+        case CRAFT_STATION_FACTORY_ASSEMBLY:    format(output, len, "Складальний цех");
+        default:                                format(output, len, "Верстат");
     }
     return 1;
 }
@@ -991,15 +991,15 @@ static stock Internal_RefreshWorkPointVisuals(wp_slot)
         }
         else
         {
-            format(itemName, sizeof(itemName), "Raw Material");
+            format(itemName, sizeof(itemName), "Сировина");
         }
         yieldMin = sEnterprises[entSlot][E_ENT_YIELD_MIN_G];
         yieldMax = sEnterprises[entSlot][E_ENT_YIELD_MAX_G];
     }
     else
     {
-        format(entName, sizeof(entName), "Enterprise #%d", sEnterpriseWorkPoints[wp_slot][E_EWP_ENTERPRISE_DB_ID]);
-        format(itemName, sizeof(itemName), "Raw Material");
+        format(entName, sizeof(entName), "Підприємство #%d", sEnterpriseWorkPoints[wp_slot][E_EWP_ENTERPRISE_DB_ID]);
+        format(itemName, sizeof(itemName), "Сировина");
     }
 
     new pickupModel = sEnterpriseWorkPoints[wp_slot][E_EWP_OBJECT_MODEL];
@@ -1025,7 +1025,7 @@ static stock Internal_RefreshWorkPointVisuals(wp_slot)
     if (availAt > nowUnix)
     {
         format(labelText, sizeof(labelText),
-            "{FFC800}%s {FFFFFF}| Node #%d\nOutput: %s (%d..%d units) | Cooldown: %ds\n{FF6666}Depleted (%ds)",
+            "{FFC800}%s {FFFFFF}| Точка #%d\nВидобуток: %s (%d..%d од.) | КД: %d с\n{FF6666}Виснажено (%d с)",
             entName,
             sEnterpriseWorkPoints[wp_slot][E_EWP_NODE_INDEX],
             itemName,
@@ -1037,7 +1037,7 @@ static stock Internal_RefreshWorkPointVisuals(wp_slot)
     else
     {
         format(labelText, sizeof(labelText),
-            "{FFC800}%s {FFFFFF}| Node #%d\nOutput: %s (%d..%d units) | Cooldown: %ds\n{66CC66}Ready: Press [Y] (/act) or /mine",
+            "{FFC800}%s {FFFFFF}| Точка #%d\nВидобуток: %s (%d..%d од.) | КД: %d с\n{66CC66}Готово: натисніть [Y] (/act) або /mine",
             entName,
             sEnterpriseWorkPoints[wp_slot][E_EWP_NODE_INDEX],
             itemName,
@@ -1107,15 +1107,15 @@ static stock Internal_UpdateWorkPointLabelText(wp_slot)
         }
         else
         {
-            format(itemName, sizeof(itemName), "Raw Material");
+            format(itemName, sizeof(itemName), "Сировина");
         }
         yieldMin = sEnterprises[entSlot][E_ENT_YIELD_MIN_G];
         yieldMax = sEnterprises[entSlot][E_ENT_YIELD_MAX_G];
     }
     else
     {
-        format(entName, sizeof(entName), "Enterprise #%d", targetEntDbId);
-        format(itemName, sizeof(itemName), "Raw Material");
+        format(entName, sizeof(entName), "Підприємство #%d", targetEntDbId);
+        format(itemName, sizeof(itemName), "Сировина");
     }
 
     new labelText[256];
@@ -1124,7 +1124,7 @@ static stock Internal_UpdateWorkPointLabelText(wp_slot)
     if (availAt > nowUnix)
     {
         format(labelText, sizeof(labelText),
-            "{FFC800}%s {FFFFFF}| Node #%d\nOutput: %s (%d..%d units) | Cooldown: %ds\n{FF6666}Depleted (%ds)",
+            "{FFC800}%s {FFFFFF}| Точка #%d\nВидобуток: %s (%d..%d од.) | КД: %d с\n{FF6666}Виснажено (%d с)",
             entName,
             sEnterpriseWorkPoints[wp_slot][E_EWP_NODE_INDEX],
             itemName,
@@ -1136,7 +1136,7 @@ static stock Internal_UpdateWorkPointLabelText(wp_slot)
     else
     {
         format(labelText, sizeof(labelText),
-            "{FFC800}%s {FFFFFF}| Node #%d\nOutput: %s (%d..%d units) | Cooldown: %ds\n{66CC66}Ready: Press [Y] (/act) or /mine",
+            "{FFC800}%s {FFFFFF}| Точка #%d\nВидобуток: %s (%d..%d од.) | КД: %d с\n{66CC66}Готово: натисніть [Y] (/act) або /mine",
             entName,
             sEnterpriseWorkPoints[wp_slot][E_EWP_NODE_INDEX],
             itemName,
@@ -1198,13 +1198,13 @@ static stock Internal_RefreshEnterpriseLabel(enterprise_id)
 
     format(labelText, sizeof(labelText),
         hasWork
-            ? ("{FFC800}%s {FFFFFF}(#%d)\n%s | %s | %s\nWage: $%d/kg | Reserve: $%d\nCommands: /mine /deliver /worktool /market /biz /editbiz")
-            : ("{FFC800}%s {FFFFFF}(#%d)\n%s | %s | %s\nWage: $%d/kg | Reserve: $%d\nCommands: /craft /market /biz /editbiz"),
+            ? ("{FFC800}%s {FFFFFF}(#%d)\n%s | %s | %s\nОплата: $%d/кг | Резерв: $%d\nКоманди: /mine /deliver /worktool /market /biz /editbiz")
+            : ("{FFC800}%s {FFFFFF}(#%d)\n%s | %s | %s\nОплата: $%d/кг | Резерв: $%d\nКоманди: /craft /market /biz /editbiz"),
         sEnterprises[enterprise_id][E_ENT_NAME],
         sEnterprises[enterprise_id][E_ENT_DB_ID],
         typeTitle,
         ownerTitle,
-        isReg ? ("{66CC66}State-Registered{88CCFF}") : ("{FF6666}Clandestine / Unregistered{88CCFF}"),
+        isReg ? ("{66CC66}Зареєстровано{88CCFF}") : ("{FF6666}Підпільне / Без реєстрації{88CCFF}"),
         sEnterprises[enterprise_id][E_ENT_WAGE_PER_KG_USD],
         sEnterprises[enterprise_id][E_ENT_RESERVE_USD]);
 
@@ -1212,7 +1212,7 @@ static stock Internal_RefreshEnterpriseLabel(enterprise_id)
         sEnterprises[enterprise_id][E_ENT_AUCTION_PRICE_USD] > 0)
     {
         new auctionLine[64];
-        format(auctionLine, sizeof(auctionLine), "\n{66CC66}Auction: /auction ($%d)",
+        format(auctionLine, sizeof(auctionLine), "\n{66CC66}Аукціон: /auction ($%d)",
             sEnterprises[enterprise_id][E_ENT_AUCTION_PRICE_USD]);
         strcat(labelText, auctionLine, sizeof(labelText));
     }
@@ -2273,9 +2273,9 @@ stock Enterprise_GetWorkModeTitle(E_ENTERPRISE_WORK_MODE:mode, output[], len = s
 {
     switch (mode)
     {
-        case ENT_WORK_INVENTORY:  format(output, len, "INVENTORY (Harvest into Layer 1)");
-        case ENT_WORK_CARRY_PROP: format(output, len, "CARRY_PROP (3D Carry to Warehouse)");
-        default:                  format(output, len, "NONE (No Manual Extraction)");
+        case ENT_WORK_INVENTORY:  format(output, len, "INVENTORY (Видобуток у Шар 1)");
+        case ENT_WORK_CARRY_PROP: format(output, len, "CARRY_PROP (Перенесення на склад)");
+        default:                  format(output, len, "NONE (Без ручного видобутку)");
     }
     return 1;
 }
@@ -2284,12 +2284,12 @@ stock Enterprise_GetVisualPresetTitle(preset, output[], len = sizeof(output))
 {
     switch (preset)
     {
-        case ENT_VISUAL_PRESET_ORE:    format(output, len, "1: Ore / Rock (Pickaxe Anim)");
-        case ENT_VISUAL_PRESET_TIMBER: format(output, len, "2: Timber / Log (Logging Anim)");
-        case ENT_VISUAL_PRESET_HAY:    format(output, len, "3: Hay / Crop (Harvest Anim)");
-        case ENT_VISUAL_PRESET_OIL:    format(output, len, "4: Oil Barrel / Canister (Pump Anim)");
-        case ENT_VISUAL_PRESET_CRATE:  format(output, len, "5: Industrial Crate / Parts");
-        default:                       format(output, len, "1: Ore / Rock");
+        case ENT_VISUAL_PRESET_ORE:    format(output, len, "1: Руда / Камінь (Кайло)");
+        case ENT_VISUAL_PRESET_TIMBER: format(output, len, "2: Ліс / Колода (Лісоруб)");
+        case ENT_VISUAL_PRESET_HAY:    format(output, len, "3: Сіно / Врожай (Збір)");
+        case ENT_VISUAL_PRESET_OIL:    format(output, len, "4: Нафта / Бочка (Насос)");
+        case ENT_VISUAL_PRESET_CRATE:  format(output, len, "5: Пром. ящик / Деталі");
+        default:                       format(output, len, "1: Руда / Камінь");
     }
     return 1;
 }
@@ -2533,22 +2533,22 @@ stock bool:Enterprise_IssueWorkTool(playerid, enterprise_id = INVALID_ENTERPRISE
 {
     if (playerid < 0 || playerid >= MAX_PLAYERS || !Character_IsLoaded(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Work Tool]: Your character has not been loaded yet.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Інструмент]: Ваш персонаж ще не завантажений.");
         return false;
     }
     if (!Character_IsAlive(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Work Tool]: A dead character cannot obtain work tools.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Інструмент]: Мертвий персонаж не може отримати робочий інструмент.");
         return false;
     }
     if (IsPlayerInAnyVehicle(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Work Tool]: Exit your vehicle to obtain a work tool.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Інструмент]: Вийдіть із транспорту, щоб отримати інструмент.");
         return false;
     }
     if (Survival_IsCuffed(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Work Tool]: You cannot obtain a tool while handcuffed.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Інструмент]: Не можна отримати інструмент у кайданках.");
         return false;
     }
 
@@ -2568,7 +2568,7 @@ stock bool:Enterprise_IssueWorkTool(playerid, enterprise_id = INVALID_ENTERPRISE
     if (!Enterprise_IsValid(enterprise_id))
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Work Tool]: Stand at an extraction enterprise (Quarry, Oil Rig, Sawmill, or Farm) to obtain a work tool.");
+            "[Інструмент]: Станьте біля видобувного підприємства (Кар'єр, Нафта, Лісопилка або Ферма).");
         return false;
     }
 
@@ -2577,7 +2577,7 @@ stock bool:Enterprise_IssueWorkTool(playerid, enterprise_id = INVALID_ENTERPRISE
     if (!Internal_IsPrimaryEnterpriseType(entType) && workMode == ENT_WORK_NONE)
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Work Tool]: On-site extraction tools are only issued at primary extraction enterprises (Quarry, Oil Rig, Sawmill, Farm).");
+            "[Інструмент]: Інструменти видаються лише на первинних видобувних підприємствах (Кар'єр, Нафта, Лісопилка, Ферма).");
         return false;
     }
 
@@ -2590,7 +2590,7 @@ stock bool:Enterprise_IssueWorkTool(playerid, enterprise_id = INVALID_ENTERPRISE
     new const layer1Slot = Character_GetLayer1Slot(playerid);
     if (!Storage_IsValidSlot(layer1Slot) || !Storage_AreItemsReady(layer1Slot))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Work Tool]: Your Layer 1 inventory is not ready yet.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Інструмент]: Ваш інвентар Шару 1 ще не готовий.");
         return false;
     }
 
@@ -2602,7 +2602,7 @@ stock bool:Enterprise_IssueWorkTool(playerid, enterprise_id = INVALID_ENTERPRISE
     {
         new msg[160];
         format(msg, sizeof(msg),
-            "[Work Tool]: You already have a %s (#%d) in your Layer 1 inventory.",
+            "[Інструмент]: У вас уже є %s (#%d) в інвентарі Шару 1.",
             toolName, toolDefId);
         SendClientMessage(playerid, COLOR_UI_INFO, msg);
         return false;
@@ -2615,7 +2615,7 @@ stock bool:Enterprise_IssueWorkTool(playerid, enterprise_id = INVALID_ENTERPRISE
     {
         new msg[192];
         format(msg, sizeof(msg),
-            "[Work Tool]: Not enough free space in Layer 1 for %s (%d.%02d kg, %d.%02d L). Free up capacity first.",
+            "[Інструмент]: Недостатньо місця в Шарі 1 для %s (%d.%02d кг, %d.%02d л). Спочатку звільніть інвентар.",
             toolName,
             toolWeightG / 1000, (toolWeightG % 1000) / 10,
             toolVolumeMl / 1000, (toolVolumeMl % 1000) / 10);
@@ -2632,14 +2632,14 @@ stock bool:Enterprise_IssueWorkTool(playerid, enterprise_id = INVALID_ENTERPRISE
         {
             new msg[192];
             format(msg, sizeof(msg),
-                "[Work Tool]: You have already used your free starter tool claim. Issuing a replacement %s costs $%d USD cash.",
+                "[Інструмент]: Ви вже використали безкоштовний стартовий інструмент. Заміна %s коштує $%d USD готівкою.",
                 toolName, toolPriceUsd);
             SendClientMessage(playerid, COLOR_UI_ERROR, msg);
             return false;
         }
         if (!Character_RemovePhysicalCashUsd(playerid, toolPriceUsd))
         {
-            SendClientMessage(playerid, COLOR_UI_ERROR, "[Work Tool]: Failed to debit $50 USD cash from your inventory.");
+            SendClientMessage(playerid, COLOR_UI_ERROR, "[Інструмент]: Не вдалося списати $50 USD готівкою з вашого інвентарю.");
             return false;
         }
     }
@@ -2662,7 +2662,7 @@ stock bool:Enterprise_IssueWorkTool(playerid, enterprise_id = INVALID_ENTERPRISE
         {
             Character_AddPhysicalCashUsd(playerid, toolPriceUsd, CASH_FLAG_CLEAN);
         }
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Work Tool]: Failed to place the tool into your Layer 1 inventory.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Інструмент]: Не вдалося покласти інструмент в інвентар Шару 1.");
         return false;
     }
 
@@ -2675,7 +2675,7 @@ stock bool:Enterprise_IssueWorkTool(playerid, enterprise_id = INVALID_ENTERPRISE
 
         new msg[224], auditDetails[192];
         format(msg, sizeof(msg),
-            "[Work Tool]: Issued %s (#%d) at %s for $0 (Free First-Time Starter Tool). Subsequent tools cost $50 USD.",
+            "[Інструмент]: Видано %s (#%d) на %s за $0 (безкоштовний стартовий інструмент). Наступні коштують $50 USD.",
             toolName, toolDefId, entName);
         SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
 
@@ -2698,7 +2698,7 @@ stock bool:Enterprise_IssueWorkTool(playerid, enterprise_id = INVALID_ENTERPRISE
 
         new msg[224], auditDetails[192];
         format(msg, sizeof(msg),
-            "[Work Tool]: Purchased %s (#%d) at %s for $%d USD (deposited into enterprise reserve).",
+            "[Інструмент]: Придбано %s (#%d) на %s за $%d USD (зараховано до резерву підприємства).",
             toolName, toolDefId, entName, toolPriceUsd);
         SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
 
@@ -3224,7 +3224,7 @@ stock WorkPoint_CancelPlayerWork(playerid, bool:notify = false)
         if (notify && wasActive)
         {
             SendClientMessage(playerid, COLOR_UI_WARNING,
-                "[Work]: Your active work/carry cycle was interrupted and the cargo was dropped.");
+                "[Робота]: Ваш робочий цикл перервано, вантаж втрачено.");
         }
     }
 
@@ -3680,7 +3680,7 @@ static stock Internal_DropItemsToWorld(
     if (playerid >= 0 && playerid < MAX_PLAYERS && IsPlayerConnected(playerid))
     {
         SendClientMessage(playerid, COLOR_UI_WARNING,
-            "Items have been returned to the ground near you: continue working or pick them up.");
+            "Предмети повернено на землю поруч із вами: продовжуйте роботу або підберіть їх.");
     }
     return droppedCount;
 }
@@ -3811,14 +3811,14 @@ public OnCraftingJobComplete(playerid, token)
     if (delivered)
     {
         new msg[160];
-        format(msg, sizeof(msg), "[Production]: Ready: %s (Quantity: %d). The item has been added to inventory.",
+        format(msg, sizeof(msg), "[Виробництво]: Готово: %s (к-сть: %d). Предмет додано в інвентар.",
             itemName, outputItemAmount);
         SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
     }
     else
     {
         new msg[160];
-        format(msg, sizeof(msg), "[Production]: Ready: %s (Quantity: %d). The inventory is full, the item is thrown to the ground.",
+        format(msg, sizeof(msg), "[Виробництво]: Готово: %s (к-сть: %d). Інвентар переповнений, предмет покладено на землю.",
             itemName, outputItemAmount);
         SendClientMessage(playerid, COLOR_UI_WARNING, msg);
     }
@@ -3883,7 +3883,7 @@ static stock Internal_CompleteCarryDropoff(playerid)
 
     if (!Enterprise_IsValid(entSlot) || itemDefId <= 0 || yieldAmount <= 0)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Warehouse]: The target enterprise is no longer available.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Склад]: Цільове підприємство більше недоступне.");
         return 0;
     }
 
@@ -3891,7 +3891,7 @@ static stock Internal_CompleteCarryDropoff(playerid)
     if (!Storage_IsValidSlot(warehouseSlot) || !Storage_AreItemsReady(warehouseSlot))
     {
         SendClientMessage(playerid, COLOR_UI_WARNING,
-            "[Warehouse]: Enterprise warehouse is still initializing. Please try again in a moment.");
+            "[Склад]: Склад підприємства ще ініціалізується. Спробуйте за мить.");
         return 0;
     }
 
@@ -3910,7 +3910,7 @@ static stock Internal_CompleteCarryDropoff(playerid)
     if (whRes != STORAGE_RES_OK)
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Warehouse]: The enterprise warehouse is full and cannot accept more cargo.");
+            "[Склад]: Склад підприємства переповнений і не може прийняти вантаж.");
         return 0;
     }
 
@@ -3931,9 +3931,9 @@ static stock Internal_CompleteCarryDropoff(playerid)
     new const currentReserve = Enterprise_GetReserve(entSlot);
     if (currentReserve < payoutUsd)
     {
-        GameTextForPlayer(playerid, "~y~CARGO STORED (NO FUNDS)", 3000, 3);
+        GameTextForPlayer(playerid, "~y~ВАНТАЖ НА СКЛАДІ (НЕМА КОШТІВ)", 3000, 3);
         format(msg, sizeof(msg),
-            "[Warehouse]: Delivered %s (%d units, %s) to warehouse, but wage payout ($%d) was blocked: enterprise treasury lacks funds ($%d available).",
+            "[Склад]: Доставлено %s (%d од., %s) на склад, але виплату ($%d) заблоковано: у касі підприємства бракує коштів (доступно $%d).",
             itemName, yieldAmount, weightStr, payoutUsd, currentReserve);
         SendClientMessage(playerid, COLOR_UI_WARNING, msg);
 
@@ -3965,12 +3965,12 @@ static stock Internal_CompleteCarryDropoff(playerid)
             GetPlayerInterior(playerid), GetPlayerVirtualWorld(playerid),
             "wage payout in cash");
         SendClientMessage(playerid, COLOR_UI_WARNING,
-            "[Warehouse]: Your pockets were full, so your cash wage was placed at your feet.");
+            "[Склад]: Ваші кишені переповнені, тому зарплату готівкою покладено біля ваших ніг.");
     }
 
-    GameTextForPlayer(playerid, "~g~CARGO DELIVERED!", 2500, 3);
+    GameTextForPlayer(playerid, "~g~ВАНТАЖ ДОСТАВЛЕНО!", 2500, 3);
     format(msg, sizeof(msg),
-        "[Warehouse]: Delivered %s: %d units (%s). Paid $%d from the enterprise reserve. Skill: %d.",
+        "[Склад]: Доставлено %s: %d од. (%s). Виплачено $%d з резерву підприємства. Навичка: %d.",
         itemName, yieldAmount, weightStr, payoutUsd, Skills_Get(playerid, SKILL_MINING_LOGGING));
     SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
 
@@ -4106,7 +4106,7 @@ stock Crafting_CalculateDynamicNodeYield(
     totalModPermille += skillPermille;
     if (skillPermille >= 10 && breakdown_len > 0)
     {
-        format(tagBuf, sizeof(tagBuf), "Skill +%d%%", skillPermille / 10);
+        format(tagBuf, sizeof(tagBuf), "Навичка +%d%%", skillPermille / 10);
         Internal_AppendYieldTag(breakdown, breakdown_len, tagBuf);
     }
 
@@ -4126,7 +4126,7 @@ stock Crafting_CalculateDynamicNodeYield(
                 totalModPermille += 150; // +15%
                 if (breakdown_len > 0)
                 {
-                    Internal_AppendYieldTag(breakdown, breakdown_len, "Pristine Tool +15%");
+                    Internal_AppendYieldTag(breakdown, breakdown_len, "Ідеальний інструмент +15%");
                 }
             }
             else if (toolDura < 30.0)
@@ -4134,7 +4134,7 @@ stock Crafting_CalculateDynamicNodeYield(
                 totalModPermille -= 250; // -25%
                 if (breakdown_len > 0)
                 {
-                    Internal_AppendYieldTag(breakdown, breakdown_len, "Worn Tool -25%");
+                    Internal_AppendYieldTag(breakdown, breakdown_len, "Зношений інструмент -25%");
                 }
             }
 
@@ -4155,7 +4155,7 @@ stock Crafting_CalculateDynamicNodeYield(
         totalModPermille += 100; // +10%
         if (breakdown_len > 0)
         {
-            Internal_AppendYieldTag(breakdown, breakdown_len, "Well-Fed +10%");
+            Internal_AppendYieldTag(breakdown, breakdown_len, "Ситий +10%");
         }
     }
     else if (hunger < 25.0 || thirst < 25.0)
@@ -4163,7 +4163,7 @@ stock Crafting_CalculateDynamicNodeYield(
         totalModPermille -= 200; // -20%
         if (breakdown_len > 0)
         {
-            Internal_AppendYieldTag(breakdown, breakdown_len, "Exhausted -20%");
+            Internal_AppendYieldTag(breakdown, breakdown_len, "Виснажений -20%");
         }
     }
 
@@ -4172,7 +4172,7 @@ stock Crafting_CalculateDynamicNodeYield(
         totalModPermille -= 250; // -25%
         if (breakdown_len > 0)
         {
-            Internal_AppendYieldTag(breakdown, breakdown_len, "Overencumbered -25%");
+            Internal_AppendYieldTag(breakdown, breakdown_len, "Перевантажений -25%");
         }
     }
 
@@ -4186,7 +4186,7 @@ stock Crafting_CalculateDynamicNodeYield(
         totalModPermille += 350; // +35%
         if (breakdown_len > 0)
         {
-            Internal_AppendYieldTag(breakdown, breakdown_len, "Coal Miner +35%");
+            Internal_AppendYieldTag(breakdown, breakdown_len, "Шахтар +35%");
         }
     }
 
@@ -4197,7 +4197,7 @@ stock Crafting_CalculateDynamicNodeYield(
         totalModPermille += 400; // +40%
         if (breakdown_len > 0)
         {
-            Internal_AppendYieldTag(breakdown, breakdown_len, "Chemist +40%");
+            Internal_AppendYieldTag(breakdown, breakdown_len, "Хімік +40%");
         }
     }
 
@@ -4208,7 +4208,7 @@ stock Crafting_CalculateDynamicNodeYield(
         totalModPermille += 200; // +20%
         if (breakdown_len > 0)
         {
-            Internal_AppendYieldTag(breakdown, breakdown_len, "Swamp Redneck +20%");
+            Internal_AppendYieldTag(breakdown, breakdown_len, "Болотний житель +20%");
         }
     }
 
@@ -4223,7 +4223,7 @@ stock Crafting_CalculateDynamicNodeYield(
         totalModPermille -= 150; // -15%
         if (breakdown_len > 0)
         {
-            Internal_AppendYieldTag(breakdown, breakdown_len, isStorm ? ("Storm Weather -15%") : ("Night Hours -15%"));
+            Internal_AppendYieldTag(breakdown, breakdown_len, isStorm ? ("Шторм -15%") : ("Нічний час -15%"));
         }
     }
     else if (!isReg && (entInt > 0 || entVw > 0) && isNight)
@@ -4231,7 +4231,7 @@ stock Crafting_CalculateDynamicNodeYield(
         totalModPermille += 100; // +10%
         if (breakdown_len > 0)
         {
-            Internal_AppendYieldTag(breakdown, breakdown_len, "Night Stealth +10%");
+            Internal_AppendYieldTag(breakdown, breakdown_len, "Нічна скритність +10%");
         }
     }
 
@@ -4254,7 +4254,7 @@ stock Crafting_CalculateDynamicNodeYield(
         if (breakdown_len > 0)
         {
             Internal_AppendYieldTag(breakdown, breakdown_len,
-                (entType == ENTERPRISE_FARM) ? ("Bumper Crop x1.5") : ("Rich Vein x1.5"));
+                (entType == ENTERPRISE_FARM) ? ("Щедрий врожай x1.5") : ("Багата жила x1.5"));
         }
     }
     else if (critRoll < 20)
@@ -4263,7 +4263,7 @@ stock Crafting_CalculateDynamicNodeYield(
         if (breakdown_len > 0)
         {
             Internal_AppendYieldTag(breakdown, breakdown_len,
-                (!isReg) ? ("Low Purity x0.7") : ("Poor Seam x0.7"));
+                (!isReg) ? ("Низька чистота x0.7") : ("Бідний пласт x0.7"));
         }
     }
 
@@ -4295,14 +4295,14 @@ stock Crafting_CalculateDynamicNodeYield(
             yieldUnits = maxFit;
             if (breakdown_len > 0)
             {
-                Internal_AppendYieldTag(breakdown, breakdown_len, "Capped by Layer 1");
+                Internal_AppendYieldTag(breakdown, breakdown_len, "Ліміт Шару 1");
             }
         }
     }
 
     if (breakdown_len > 0 && breakdown[0] == EOS)
     {
-        format(breakdown, breakdown_len, "Standard Conditions");
+        format(breakdown, breakdown_len, "Стандартні умови");
     }
     return yieldUnits;
 }
@@ -4341,7 +4341,7 @@ public OnPlayerHarvestComplete(playerid, token)
     {
         WorkPoint_CancelPlayerWork(playerid, false);
         SendClientMessage(playerid, COLOR_UI_WARNING,
-            "[Work]: Extraction cancelled because you moved away from the work point.");
+            "[Робота]: Видобуток скасовано, оскільки ви відійшли від робочої точки.");
         return 0;
     }
 
@@ -4379,7 +4379,7 @@ public OnPlayerHarvestComplete(playerid, token)
     format(breakdown, sizeof(breakdown), "%s", sPlayerWorkState[playerid][E_PWS_BREAKDOWN]);
     if (breakdown[0] == EOS)
     {
-        format(breakdown, sizeof(breakdown), "Standard Conditions");
+        format(breakdown, sizeof(breakdown), "Стандартні умови");
     }
 
     if (workMode == ENT_WORK_CARRY_PROP)
@@ -4400,9 +4400,9 @@ public OnPlayerHarvestComplete(playerid, token)
         Enterprise_GetPos(entSlot, wx, wy, wz);
         SetPlayerCheckpoint(playerid, wx, wy, wz, ENTERPRISE_DELIVERY_RADIUS);
 
-        GameTextForPlayer(playerid, "~y~CARRY CARGO TO WAREHOUSE", 3000, 3);
+        GameTextForPlayer(playerid, "~y~НЕСІТЬ ВАНТАЖ НА СКЛАД", 3000, 3);
         format(msg, sizeof(msg),
-            "[Work]: Harvested %d units of %s (%s). Carry to warehouse (/deliver).",
+            "[Робота]: Видобуто %d од. %s (%s). Віднесіть на склад (/deliver).",
             yieldAmount, itemName, breakdown);
         SendClientMessage(playerid, COLOR_UI_INFO, msg);
         return 1;
@@ -4414,7 +4414,7 @@ public OnPlayerHarvestComplete(playerid, token)
     new const layer1Slot = Character_GetLayer1Slot(playerid);
     if (!Storage_IsValidSlot(layer1Slot))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Work]: Layer 1 inventory is unavailable.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Робота]: Інвентар Шару 1 недоступний.");
         return 0;
     }
 
@@ -4433,7 +4433,7 @@ public OnPlayerHarvestComplete(playerid, token)
     if (addRes != STORAGE_RES_OK)
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Work]: Your Layer 1 inventory cannot hold that much weight/volume. Deliver existing materials via /deliver first.");
+            "[Робота]: Ваш інвентар Шару 1 не вмістить стільки ваги/об'єму. Спочатку здайте сировину через /deliver.");
         return 0;
     }
 
@@ -4441,7 +4441,7 @@ public OnPlayerHarvestComplete(playerid, token)
     Skills_Add(playerid, SKILL_MINING_LOGGING, 4);
 
     format(msg, sizeof(msg),
-        "[Work]: Harvested %d units of %s (%s) [%s]. Carry to warehouse (/deliver).",
+        "[Робота]: Видобуто %d од. %s (%s) [%s]. Здайте на склад (/deliver).",
         yieldAmount, itemName, breakdown, weightStr);
     SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
     return 1;
@@ -4457,45 +4457,45 @@ CMD:mine(playerid, params[])
 
     if (!Character_IsLoaded(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Work]: Your character has not been loaded yet.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Робота]: Ваш персонаж ще не завантажений.");
         return 1;
     }
     if (!Character_IsAlive(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Work]: A dead character cannot perform extraction work.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Робота]: Мертвий персонаж не може виконувати видобувні роботи.");
         return 1;
     }
     if (IsPlayerInAnyVehicle(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Work]: Exit your vehicle to harvest resources.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Робота]: Вийдіть із транспорту для видобутку ресурсів.");
         return 1;
     }
     if (Survival_IsCuffed(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Work]: You cannot work while handcuffed.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Робота]: Ви не можете працювати в кайданках.");
         return 1;
     }
     if (Character_GetRoleId(playerid) == 25 ||
         Roles_HasPerk(Character_GetRoleId(playerid), PERK_FINE_WANTED_HALF))
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Work]: Your background (The Trust-Fund Kid) refuses manual extraction labor.");
+            "[Робота]: Ваша передісторія (Мажор) відмовляється від важкої фізичної праці.");
         return 1;
     }
     if (sPlayerWorkState[playerid][E_PWS_IS_HARVESTING])
     {
-        SendClientMessage(playerid, COLOR_UI_WARNING, "[Work]: You are already harvesting at this node.");
+        SendClientMessage(playerid, COLOR_UI_WARNING, "[Робота]: Ви вже видобуваєте ресурси на цій точці.");
         return 1;
     }
     if (sPlayerWorkState[playerid][E_PWS_IS_CARRYING])
     {
         SendClientMessage(playerid, COLOR_UI_WARNING,
-            "[Work]: Deliver the cargo you are currently carrying to the warehouse checkpoint first (/deliver).");
+            "[Робота]: Спочатку віднесіть вантаж, який ви несете, на склад (/deliver).");
         return 1;
     }
     if (sCraftJob[playerid][E_JOB_ACTIVE])
     {
-        SendClientMessage(playerid, COLOR_UI_WARNING, "[Work]: You cannot harvest while a crafting order is active.");
+        SendClientMessage(playerid, COLOR_UI_WARNING, "[Робота]: Не можна видобувати ресурси під час активного замовлення на крафт.");
         return 1;
     }
 
@@ -4516,7 +4516,7 @@ CMD:mine(playerid, params[])
             Internal_UpdateWorkPointLabelText(wpSlot);
             new msg[160];
             format(msg, sizeof(msg),
-                "[Work]: Node #%d is Depleted (%ds remaining). Wait for the node cooldown to expire.",
+                "[Робота]: Точка #%d виснажена (залишилось %d с). Дочекайтеся відновлення.",
                 sEnterpriseWorkPoints[wpSlot][E_EWP_NODE_INDEX],
                 sEnterpriseWorkPoints[wpSlot][E_EWP_AVAILABLE_AT_UNIX] - nowUnix);
             SendClientMessage(playerid, COLOR_UI_WARNING, msg);
@@ -4529,7 +4529,7 @@ CMD:mine(playerid, params[])
                 sPlayerWorkState[otherPlayer][E_PWS_WP_SLOT] == wpSlot)
             {
                 SendClientMessage(playerid, COLOR_UI_WARNING,
-                    "[Work]: Another worker is currently harvesting this node.");
+                    "[Робота]: На цій точці зараз працює інший працівник.");
                 return 1;
             }
         }
@@ -4544,12 +4544,12 @@ CMD:mine(playerid, params[])
             if (WorkPoint_CountForEnterprise(entDbId) > 0)
             {
                 SendClientMessage(playerid, COLOR_UI_INFO,
-                    "[Work]: Move within 4.0m of a marked Work Node pickup (Node #1..#N) and press [Y] (/act) or type /mine.");
+                    "[Робота]: Підійдіть на 4.0м до робочої точки (Точка #1..#N) і натисніть [Y] (/act) або введіть /mine.");
                 return 1;
             }
             if ((nowTick - sLastMiningTick[playerid]) < CRAFT_MINING_COOLDOWN_MS)
             {
-                SendClientMessage(playerid, COLOR_UI_WARNING, "[Work]: Your tool is cooling down. Wait a few seconds.");
+                SendClientMessage(playerid, COLOR_UI_WARNING, "[Робота]: Інструмент ще відновлюється. Зачекайте кілька секунд.");
                 return 1;
             }
         }
@@ -4558,7 +4558,7 @@ CMD:mine(playerid, params[])
     if (enterpriseId == INVALID_ENTERPRISE_ID)
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Work]: You are not near any extraction work node, quarry, oil rig, sawmill, or farm.");
+            "[Робота]: Поруч немає робочої точки, кар'єру, нафтовишки, лісопилки чи ферми.");
         return 1;
     }
 
@@ -4573,7 +4573,7 @@ CMD:mine(playerid, params[])
         else
         {
             SendClientMessage(playerid, COLOR_UI_ERROR,
-                "[Work]: Manual resource extraction is not enabled at this enterprise.");
+                "[Робота]: На цьому підприємстві ручний видобуток ресурсів вимкнено.");
             return 1;
         }
     }
@@ -4581,7 +4581,7 @@ CMD:mine(playerid, params[])
     new const layer1Slot = Character_GetLayer1Slot(playerid);
     if (!Storage_IsValidSlot(layer1Slot))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Work]: Inventory unavailable.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Робота]: Інвентар недоступний.");
         return 1;
     }
 
@@ -4594,9 +4594,9 @@ CMD:mine(playerid, params[])
             new toolName[64], msg[224];
             Item_GetName(requiredTool, toolName, sizeof(toolName));
             format(msg, sizeof(msg),
-                "[Work]: This work zone requires %s (#%d) in Layer 1. Use /worktool (or press [Y] -> Obtain Work Tool) to get one on-site (%s).",
+                "[Робота]: Для цієї зони потрібен %s (#%d) у Шарі 1. Введіть /worktool (або [Y] -> Інструмент), щоб отримати його (%s).",
                 toolName, requiredTool,
-                Character_HasClaimedFreeTool(playerid) ? ("$50 USD") : ("FREE 1st-time starter issue"));
+                Character_HasClaimedFreeTool(playerid) ? ("$50 USD") : ("безкоштовно вперше"));
             SendClientMessage(playerid, COLOR_UI_ERROR, msg);
             return 1;
         }
@@ -4613,7 +4613,7 @@ CMD:mine(playerid, params[])
     }
     if (resourceItemId <= 0 || !Item_IsValid(resourceItemId))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Work]: No valid output item is configured for this enterprise.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Робота]: Для цього підприємства не налаштовано ресурс видобутку.");
         return 1;
     }
 
@@ -4625,7 +4625,7 @@ CMD:mine(playerid, params[])
             (Storage_GetCurrentVolume(layer1Slot) + oneUnitVolumeMl) > Storage_GetMaxVolume(layer1Slot))
         {
             SendClientMessage(playerid, COLOR_UI_ERROR,
-                "[Work]: Not enough free capacity in Layer 1. Deliver your current load at the warehouse (/deliver) first.");
+                "[Робота]: Недостатньо місця в Шарі 1. Спочатку здайте поточний вантаж на склад (/deliver).");
             return 1;
         }
     }
@@ -4646,7 +4646,7 @@ CMD:mine(playerid, params[])
             (Storage_GetCurrentVolume(layer1Slot) + addVolumeMl) > Storage_GetMaxVolume(layer1Slot))
         {
             SendClientMessage(playerid, COLOR_UI_ERROR,
-                "[Work]: Not enough free capacity in Layer 1. Deliver your current load at the warehouse (/deliver) first.");
+                "[Робота]: Недостатньо місця в Шарі 1. Спочатку здайте поточний вантаж на склад (/deliver).");
             return 1;
         }
     }
@@ -4682,13 +4682,13 @@ CMD:mine(playerid, params[])
         sPlayerWorkState[playerid][E_PWS_START_Z]);
 
     Internal_PlayWorkAnimation(playerid, preset, durationSec);
-    GameTextForPlayer(playerid, "~y~WORKING...", durationSec * 1000, 3);
+    GameTextForPlayer(playerid, "~y~РОБОТА...", durationSec * 1000, 3);
     SetTimerEx("OnPlayerHarvestComplete", durationSec * 1000, false, "dd", playerid, token);
 
     new itemName[64], msg[192];
     Item_GetName(resourceItemId, itemName, sizeof(itemName));
     format(msg, sizeof(msg),
-        "[Work]: Harvesting %s (%d sec)... Stay at the work node until completion.",
+        "[Робота]: Видобуток %s (%d с)... Залишайтеся на робочій точці до завершення.",
         itemName, durationSec);
     SendClientMessage(playerid, COLOR_UI_INFO, msg);
     return 1;
@@ -4709,12 +4709,12 @@ CMD:deliver(playerid, params[])
 
     if (!Character_IsLoaded(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Warehouse]: Your character has not been loaded yet.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Склад]: Ваш персонаж ще не завантажений.");
         return 1;
     }
     if (!Character_IsAlive(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Warehouse]: A dead character cannot deliver raw materials.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Склад]: Мертвий персонаж не може здавати сировину.");
         return 1;
     }
 
@@ -4724,7 +4724,7 @@ CMD:deliver(playerid, params[])
         if (!Enterprise_IsValid(carryEntSlot) || !Enterprise_IsPlayerNearWarehouse(playerid, carryEntSlot))
         {
             SendClientMessage(playerid, COLOR_UI_ERROR,
-                "[Warehouse]: Walk into the red warehouse delivery checkpoint to drop off your carried cargo.");
+                "[Склад]: Зайдіть у червоний чекпоінт складу, щоб здати вантаж.");
             return 1;
         }
         Internal_CompleteCarryDropoff(playerid);
@@ -4735,7 +4735,7 @@ CMD:deliver(playerid, params[])
     if (enterpriseId == INVALID_ENTERPRISE_ID)
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Warehouse]: Stand within 3.5m of the enterprise warehouse delivery point.");
+            "[Склад]: Підійдіть на 3.5м до точки здачі на складі підприємства.");
         return 1;
     }
 
@@ -4744,21 +4744,21 @@ CMD:deliver(playerid, params[])
     if (!Internal_IsPrimaryEnterpriseType(type) && resourceItemId <= 0)
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Warehouse]: This enterprise does not accept raw material deliveries on a piece-rate basis.");
+            "[Склад]: Це підприємство не приймає сировину за відрядною оплатою.");
         return 1;
     }
 
     new const warehouseSlot = Enterprise_GetWarehouseSlot(enterpriseId);
     if (!Storage_IsValidSlot(warehouseSlot) || !Storage_AreItemsReady(warehouseSlot))
     {
-        SendClientMessage(playerid, COLOR_UI_WARNING, "[Warehouse]: The enterprise warehouse is still loading. Try again in a second.");
+        SendClientMessage(playerid, COLOR_UI_WARNING, "[Склад]: Склад підприємства ще завантажується. Спробуйте за секунду.");
         return 1;
     }
 
     new const layer1Slot = Character_GetLayer1Slot(playerid);
     if (!Storage_IsValidSlot(layer1Slot))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Warehouse]: Inventory unavailable.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Склад]: Інвентар недоступний.");
         return 1;
     }
 
@@ -4768,7 +4768,7 @@ CMD:deliver(playerid, params[])
         new itemName[64];
         Item_GetName(resourceItemId, itemName);
         new msg[160];
-        format(msg, sizeof(msg), "[Warehouse]: You do not have any %s in your inventory to deliver.", itemName);
+        format(msg, sizeof(msg), "[Склад]: У вашому інвентарі немає %s для здачі.", itemName);
         SendClientMessage(playerid, COLOR_UI_ERROR, msg);
         return 1;
     }
@@ -4783,7 +4783,7 @@ CMD:deliver(playerid, params[])
     if (movedAmount <= 0)
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Warehouse]: Failed to transfer raw materials into the enterprise warehouse (warehouse may be full).");
+            "[Склад]: Не вдалося передати сировину на склад підприємства (можливо, склад переповнений).");
         return 1;
     }
 
@@ -4805,7 +4805,7 @@ CMD:deliver(playerid, params[])
     if (Enterprise_GetReserve(enterpriseId) < actualPayoutUsd)
     {
         format(msg, sizeof(msg),
-            "[Warehouse]: Accepted %s: %d pcs. (%s), but cash payout ($%d) was blocked: the enterprise treasury lacks funds ($%d available).",
+            "[Склад]: Прийнято %s: %d од. (%s), але виплату ($%d) заблоковано: у касі підприємства бракує коштів (доступно $%d).",
             itemName, movedAmount, weightStr, actualPayoutUsd, Enterprise_GetReserve(enterpriseId));
         SendClientMessage(playerid, COLOR_UI_WARNING, msg);
 
@@ -4838,11 +4838,11 @@ CMD:deliver(playerid, params[])
             GetPlayerInterior(playerid), GetPlayerVirtualWorld(playerid),
             "salary payment in cash");
         SendClientMessage(playerid, COLOR_UI_WARNING,
-            "[Warehouse]: Cash did not fit into inventory and was placed in a separate bundle on the ground.");
+            "[Склад]: Готівка не помістилася в інвентар і була покладена окремою пачкою на землю.");
     }
 
     format(msg, sizeof(msg),
-        "[Warehouse]: Accepted %s: %d pcs. (%s). Paid $%d from the enterprise treasury.",
+        "[Склад]: Прийнято %s: %d од. (%s). Виплачено $%d з каси підприємства.",
         itemName, movedAmount, weightStr, actualPayoutUsd);
     SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
 
@@ -4867,29 +4867,29 @@ CMD:craft(playerid, params[])
 
     if (!Character_IsLoaded(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Crafting]: Your character has not yet been loaded.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Крафт]: Ваш персонаж ще не завантажений.");
         return 1;
     }
     if (!Character_IsAlive(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Crafting]: A dead character cannot work at a workbench.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Крафт]: Мертвий персонаж не може працювати за верстатом.");
         return 1;
     }
     if (IsPlayerInAnyVehicle(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Crafting]: Get out of the vehicle to work at the workbench.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Крафт]: Вийдіть із транспорту, щоб працювати за верстатом.");
         return 1;
     }
     if (sCraftJob[playerid][E_JOB_ACTIVE])
     {
-        SendClientMessage(playerid, COLOR_UI_WARNING, "[Crafting]: You are already completing a production order.");
+        SendClientMessage(playerid, COLOR_UI_WARNING, "[Крафт]: Ви вже виконуєте виробниче замовлення.");
         return 1;
     }
 
     new const nowTick = GetTickCount();
     if ((nowTick - sLastCraftCommandTick[playerid]) < CRAFT_COMMAND_COOLDOWN_MS)
     {
-        SendClientMessage(playerid, COLOR_UI_WARNING, "[Craft]: Not so fast. Wait a moment.");
+        SendClientMessage(playerid, COLOR_UI_WARNING, "[Крафт]: Не так швидко. Зачекайте мить.");
         return 1;
     }
     sLastCraftCommandTick[playerid] = nowTick;
@@ -4904,7 +4904,7 @@ CMD:craft(playerid, params[])
         if (Internal_IsPrimaryEnterpriseType(enterpriseType))
         {
             SendClientMessage(playerid, COLOR_UI_ERROR,
-                "Primary extraction sites do not have manufacturing equipment. Deliver raw materials to a refinery or factory.");
+                "На первинних видобувних об'єктах немає виробничого обладнання. Везіть сировину на НПЗ або завод.");
             return 1;
         }
         if (enterpriseType != ENTERPRISE_REFINERY &&
@@ -4913,7 +4913,7 @@ CMD:craft(playerid, params[])
             enterpriseType != ENTERPRISE_CHOP_SHOP)
         {
             SendClientMessage(playerid, COLOR_UI_ERROR,
-                "[Crafting]: This commercial enterprise does not have industrial manufacturing equipment.");
+                "[Крафт]: Це комерційне підприємство не має виробничого обладнання.");
             return 1;
         }
     }
@@ -4957,7 +4957,7 @@ CMD:craft(playerid, params[])
         }
         else
         {
-            format(skillName, sizeof(skillName), "Without skill");
+            format(skillName, sizeof(skillName), "Без навички");
         }
 
         Item_GetName(sRecipes[recipeSlot][E_RECIPE_OUTPUT_ITEM_ID], outputName);
@@ -4983,8 +4983,8 @@ CMD:craft(playerid, params[])
         }
 
         format(rowLine, sizeof(rowLine),
-            "%s%s | %s | %d sec | %s %d/%d | raw material: %s",
-            skillOk ? ("") : ("[UNAVAILABLE]"),
+            "%s%s | %s | %d с | %s %d/%d | сировина: %s",
+            skillOk ? ("") : ("[НЕДОСТУПНО]"),
             outputName,
             stationTitle,
             timeSec,
@@ -5001,7 +5001,7 @@ CMD:craft(playerid, params[])
     if (sCraftDialogRecipeCount[playerid] <= 0)
     {
         SendClientMessage(playerid, COLOR_UI_WARNING,
-            "[Crafting]: There are no recipes available for this craft.");
+            "[Крафт]: Для цього верстата немає доступних рецептів.");
         return 1;
     }
 
@@ -5010,15 +5010,15 @@ CMD:craft(playerid, params[])
     {
         new enterpriseName[64];
         Enterprise_GetName(enterpriseId, enterpriseName);
-        format(title, sizeof(title), "Production: %s", enterpriseName);
+        format(title, sizeof(title), "Виробництво: %s", enterpriseName);
     }
     else if (personalStation == CRAFT_STATION_WORKBENCH_WEAPON)
     {
-        format(title, sizeof(title), "Property Workbench & Personal Crafting");
+        format(title, sizeof(title), "Верстат нерухомості та особистий крафт");
     }
     else
     {
-        format(title, sizeof(title), "Personal Field Crafting (Handmade)");
+        format(title, sizeof(title), "Особистий польовий крафт (Вручну)");
     }
     ShowPlayerDialog(
         playerid,
@@ -5026,8 +5026,8 @@ CMD:craft(playerid, params[])
         DIALOG_STYLE_LIST,
         title,
         sCraftDialogBuffer,
-        "Make",
-        "Close");
+        "Створити",
+        "Закрити");
     return 1;
 }
 
@@ -5054,20 +5054,20 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
     }
     if (!Character_IsLoaded(playerid) || IsPlayerInAnyVehicle(playerid))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Crafting]: Action not available.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Крафт]: Дія недоступна.");
         return Y_HOOKS_BREAK_RETURN_1;
     }
     if (listitem < 0 || listitem >= sCraftDialogRecipeCount[playerid] ||
         listitem >= MAX_VISIBLE_CRAFT_RECIPES)
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Crafting]: Incorrect recipe selection.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Крафт]: Некоректний вибір рецепта.");
         return Y_HOOKS_BREAK_RETURN_1;
     }
 
     new const recipeSlot = sCraftDialogRecipeMap[playerid][listitem];
     if (recipeSlot < 0 || recipeSlot >= MAX_CRAFT_RECIPES || !sRecipes[recipeSlot][E_RECIPE_VALID])
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Craft]: Recipe not found.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Крафт]: Рецепт не знайдено.");
         return Y_HOOKS_BREAK_RETURN_1;
     }
 
@@ -5079,26 +5079,26 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
     if (enterpriseId != INVALID_ENTERPRISE_ID && Internal_IsPrimaryEnterpriseType(enterpriseType))
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "Primary extraction sites do not have manufacturing equipment. Deliver raw materials to a refinery or factory.");
+            "На первинних видобувних об'єктах немає виробничого обладнання. Везіть сировину на НПЗ або завод.");
         return Y_HOOKS_BREAK_RETURN_1;
     }
     if (!Internal_IsRecipeAllowedInContext(enterpriseType, personalStation, sRecipes[recipeSlot][E_RECIPE_STATION]))
     {
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Crafting]: You have moved away from the workbench or this facility does not support the selected recipe.");
+            "[Крафт]: Ви відійшли від верстата або цей об'єкт не підтримує вибраний рецепт.");
         return Y_HOOKS_BREAK_RETURN_1;
     }
 
     if (sCraftJob[playerid][E_JOB_ACTIVE])
     {
-        SendClientMessage(playerid, COLOR_UI_WARNING, "[Crafting]: You are already completing a production order.");
+        SendClientMessage(playerid, COLOR_UI_WARNING, "[Крафт]: Ви вже виконуєте виробниче замовлення.");
         return Y_HOOKS_BREAK_RETURN_1;
     }
 
     new const layer1Slot = Character_GetLayer1Slot(playerid);
     if (!Storage_IsValidSlot(layer1Slot))
     {
-        SendClientMessage(playerid, COLOR_UI_ERROR, "[Crafting]: Inventory not available.");
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Крафт]: Інвентар недоступний.");
         return Y_HOOKS_BREAK_RETURN_1;
     }
 
@@ -5111,7 +5111,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
     {
         new msg[192];
         format(msg, sizeof(msg),
-            "[Crafting]: Insufficient skill: required %d, you have %d.",
+            "[Крафт]: Недостатній рівень навички: потрібно %d, у вас %d.",
             sRecipes[recipeSlot][E_RECIPE_MIN_SKILL_LEVEL], skillValue);
         SendClientMessage(playerid, COLOR_UI_ERROR, msg);
         return Y_HOOKS_BREAK_RETURN_1;
@@ -5142,7 +5142,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             Item_GetName(sRecipes[recipeSlot][E_RECIPE_INPUT_ITEM_ID][i], itemName);
             new msg[192];
             format(msg, sizeof(msg),
-                "[Crafting]: Not enough raw materials: %s (need %d, have %d).",
+                "[Крафт]: Недостатньо сировини: %s (потрібно %d, є %d).",
                 itemName, needed, haveAmount);
             SendClientMessage(playerid, COLOR_UI_ERROR, msg);
             return Y_HOOKS_BREAK_RETURN_1;
@@ -5153,7 +5153,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
     if (!Storage_AcquireMutex(layer1Slot, playerid))
     {
         SendClientMessage(playerid, COLOR_UI_WARNING,
-            "[Crafting]: Inventory is occupied by another action. Close the inventory window and repeat.");
+            "[Крафт]: Інвентар зайнятий іншою дією. Закрийте вікно інвентарю та повторіть.");
         return Y_HOOKS_BREAK_RETURN_1;
     }
 
@@ -5194,7 +5194,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             Storage_ReleaseMutex(layer1Slot);
         }
         SendClientMessage(playerid, COLOR_UI_ERROR,
-            "[Craft]: Failed to write off raw materials. The operation was cancelled, the ingredients were returned.");
+            "[Крафт]: Не вдалося списати сировину. Операцію скасовано, інгредієнти повернено.");
         return Y_HOOKS_BREAK_RETURN_1;
     }
 
@@ -5253,7 +5253,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
     new outputName[64], msg[192];
     Item_GetName(sRecipes[recipeSlot][E_RECIPE_OUTPUT_ITEM_ID], outputName);
     format(msg, sizeof(msg),
-        "[Crafting]: Order started: %s (quantity: %d). Production time: %d sec.",
+        "[Крафт]: Замовлення запущено: %s (к-сть: %d). Час виробництва: %d с.",
         outputName, outputAmount, craftTimeSec);
     SendClientMessage(playerid, COLOR_UI_INFO, msg);
     return Y_HOOKS_BREAK_RETURN_1;
@@ -5387,7 +5387,7 @@ hook OnPlayerKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys)
         {
             sLastCarrySprintWarnTick[playerid] = nowTick;
             SendClientMessage(playerid, COLOR_UI_WARNING,
-                "[Carry]: You cannot sprint or jump while carrying cargo to the enterprise warehouse.");
+                "[Перенесення]: Не можна бігти чи стрибати, несучи вантаж на склад підприємства.");
         }
     }
     return 1;
