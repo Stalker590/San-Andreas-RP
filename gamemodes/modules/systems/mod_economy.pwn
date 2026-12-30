@@ -4380,7 +4380,7 @@ static stock const Float:sSensitiveCivPoints[15][3] =
     { -1981.5,   137.3, 27.7 }, // Bank of San Fierro
     { 2134.2,   1990.1, 10.8 }, // Bank of Las Venturas
     { 2746.1,  -2437.2, 13.6 }, // Port of Los Santos (Ocean Docks)
-    { -1510.0,   490.0,  7.1 }, // Port of San Fierro (Easter Basin)
+    { -1704.5,   136.0,  3.55 }, // Port of San Fierro (Dockside Terminal)
     { 2115.2,    920.1, 10.8 }  // Las Venturas Freight Terminal
 };
 

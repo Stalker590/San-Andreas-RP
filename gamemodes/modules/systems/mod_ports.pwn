@@ -22,7 +22,9 @@
 #define MAX_PORT_QUOTES                         (MAX_PORT_TERMINALS * MAX_ITEM_DEFS)
 #define MAX_PORT_DIALOG_ROWS                    (96)
 #define PORT_DIALOG_BUFFER_LEN                  (8192)
-#define PORT_INTERACT_RADIUS                    (25.0)
+#define PORT_TERMINAL_AREA_RADIUS               (8.0)
+#define PORT_INTERACT_RADIUS                    (8.0)
+#define PORT_TERMINAL_PICKUP_MODEL              (1274)
 #define PORT_COMMAND_COOLDOWN_MS                (400)
 #define PORT_LABEL_DRAW_DISTANCE                (60.0)
 #define PORT_LABEL_STREAM_DISTANCE              (180.0)
@@ -73,13 +75,18 @@ static stock sPortPendingPort[MAX_PLAYERS];
 static stock sPortPendingItem[MAX_PLAYERS];
 static stock sLastPortCommandTick[MAX_PLAYERS];
 static stock STREAMER_TAG_3D_TEXT_LABEL:sPortLabel[MAX_PORT_TERMINALS];
+static stock STREAMER_TAG_PICKUP:sPortPickup[MAX_PORT_TERMINALS];
+static stock STREAMER_TAG_AREA:sPortArea[MAX_PORT_TERMINALS];
+static stock sPortInteriorIds[MAX_PORT_TERMINALS] = { 0, 0, 0 };
+static stock sPortVirtualWorlds[MAX_PORT_TERMINALS] = { 0, 0, 0 };
+static stock sPortAreaNoticeTick[MAX_PLAYERS];
 static stock sPortDialogBuffer[PORT_DIALOG_BUFFER_LEN];
 
-static stock const Float:sPortPositions[MAX_PORT_TERMINALS][3] =
+static stock Float:sPortPositions[MAX_PORT_TERMINALS][3] =
 {
-    { 2746.1, -2437.2, 13.6 }, // Порт Лос-Сантоса (Ocean Docks)
-    { -1510.0, 490.0, 7.1 },   // Порт Сан-Фиерро (Easter Basin)
-    { 2115.2, 920.1, 10.8 }    // Железнодорожный хаб Лас-Вентураса
+    { 2746.1, -2437.2, 13.60 }, // Порт Лос-Сантоса (Ocean Docks)
+    { -1704.5, 136.0,  3.55  }, // Порт Сан-Фієрро (набережний вантажний термінал доків)
+    { 2115.2,  920.1,  10.80 }  // Залізничний вантажний хаб Лас-Вентураса
 };
 
 static stock const sBuiltinPortQuotes[TOTAL_BUILTIN_PORT_QUOTES][E_PORT_QUOTE_DATA] =
@@ -180,9 +187,19 @@ stock Ports_FindNearestPort(playerid, Float:radius)
     {
         return 0;
     }
-    if (GetPlayerInterior(playerid) != 0 || GetPlayerVirtualWorld(playerid) != 0)
+
+    new const pInt = GetPlayerInterior(playerid);
+    new const pVw = GetPlayerVirtualWorld(playerid);
+
+    for (new idx = 0; idx < MAX_PORT_TERMINALS; idx++)
     {
-        return 0;
+        if (pInt == sPortInteriorIds[idx] &&
+            pVw == sPortVirtualWorlds[idx] &&
+            sPortArea[idx] != STREAMER_TAG_AREA:0 &&
+            IsPlayerInDynamicArea(playerid, sPortArea[idx]))
+        {
+            return idx + 1;
+        }
     }
 
     new Float:px, Float:py, Float:pz;
@@ -193,12 +210,18 @@ stock Ports_FindNearestPort(playerid, Float:radius)
 
     for (new portId = 1; portId <= MAX_PORT_TERMINALS; portId++)
     {
-        new const Float:dx = px - sPortPositions[portId - 1][0];
-        new const Float:dy = py - sPortPositions[portId - 1][1];
-        new const Float:dz = pz - sPortPositions[portId - 1][2];
-        new const Float:distance = floatsqroot((dx * dx) + (dy * dy));
+        new const pIdx = portId - 1;
+        if (pInt != sPortInteriorIds[pIdx] || pVw != sPortVirtualWorlds[pIdx])
+        {
+            continue;
+        }
+        new const Float:distance = Utils_GetDistance3D(
+            px, py, pz,
+            sPortPositions[pIdx][0],
+            sPortPositions[pIdx][1],
+            sPortPositions[pIdx][2]);
 
-        if (distance <= bestDistance && dz > -25.0 && dz < 25.0)
+        if (distance <= bestDistance)
         {
             bestDistance = distance;
             bestPort = portId;
@@ -339,6 +362,23 @@ static stock Internal_LoadPortQuotesSync()
         new const currentStock = Bridge_RespArrayGetInt("quotes", row, "current_stock");
         new const targetStock = Bridge_RespArrayGetInt("quotes", row, "target_stock");
         new const Float:spread = Bridge_RespArrayGetFloat("quotes", row, "spread_percent", 0.12);
+
+        if (portId >= 1 && portId <= MAX_PORT_TERMINALS)
+        {
+            new const Float:anchorX = Bridge_RespArrayGetFloat("quotes", row, "anchor_x", 0.0);
+            new const Float:anchorY = Bridge_RespArrayGetFloat("quotes", row, "anchor_y", 0.0);
+            new const Float:anchorZ = Bridge_RespArrayGetFloat("quotes", row, "anchor_z", 0.0);
+            if (anchorX != 0.0 || anchorY != 0.0)
+            {
+                new intCode[48];
+                Bridge_RespArrayGetString("quotes", row, "interior_code", intCode, sizeof(intCode));
+                sPortPositions[portId - 1][0] = anchorX;
+                sPortPositions[portId - 1][1] = anchorY;
+                sPortPositions[portId - 1][2] = anchorZ;
+                sPortInteriorIds[portId - 1] = (intCode[0] != EOS) ? Bridge_ResolveInteriorId(intCode) : 0;
+                sPortVirtualWorlds[portId - 1] = Bridge_RespArrayGetInt("quotes", row, "dimension_id", 0);
+            }
+        }
 
         if (Internal_AddPortQuote(portId, itemDefId, refPrice, currentStock, targetStock, spread) >= 0)
         {
@@ -1081,22 +1121,68 @@ static stock Internal_CreatePortLabels()
     {
         Ports_GetPortNameRu(portIndex + 1, portName, sizeof(portName));
         format(labelText, sizeof(labelText),
-            "%s\nТермінал імпорту та експорту\nВведіть /port, щоб відкрити",
+            "{FFC800}%s{FFFFFF}\nТермінал імпорту та експорту\nВведіть {88CCFF}/port{FFFFFF} або натисніть {88CCFF}Y (/act)",
             portName);
+
+        sPortPickup[portIndex] = CreateDynamicPickup(
+            PORT_TERMINAL_PICKUP_MODEL,
+            1,
+            sPortPositions[portIndex][0],
+            sPortPositions[portIndex][1],
+            sPortPositions[portIndex][2],
+            sPortVirtualWorlds[portIndex],
+            sPortInteriorIds[portIndex]);
+
+        sPortArea[portIndex] = CreateDynamicSphere(
+            sPortPositions[portIndex][0],
+            sPortPositions[portIndex][1],
+            sPortPositions[portIndex][2],
+            PORT_TERMINAL_AREA_RADIUS,
+            sPortVirtualWorlds[portIndex],
+            sPortInteriorIds[portIndex]);
 
         sPortLabel[portIndex] = CreateDynamic3DTextLabel(
             labelText,
             COLOR_UI_INFO,
             sPortPositions[portIndex][0],
             sPortPositions[portIndex][1],
-            sPortPositions[portIndex][2] + 2.0,
+            sPortPositions[portIndex][2] + 1.45,
             PORT_LABEL_DRAW_DISTANCE,
             INVALID_PLAYER_ID,
             INVALID_VEHICLE_ID,
             0,
-            0, 0, -1,
+            sPortVirtualWorlds[portIndex],
+            sPortInteriorIds[portIndex],
+            -1,
             PORT_LABEL_STREAM_DISTANCE);
     }
+}
+
+hook OnPlayerEnterDynamicArea(playerid, STREAMER_TAG_AREA:areaid)
+{
+    if (!Character_IsLoaded(playerid))
+    {
+        return 1;
+    }
+    for (new portIndex = 0; portIndex < MAX_PORT_TERMINALS; portIndex++)
+    {
+        if (sPortArea[portIndex] != STREAMER_TAG_AREA:0 && areaid == sPortArea[portIndex])
+        {
+            new const nowTick = GetTickCount();
+            if ((nowTick - sPortAreaNoticeTick[playerid]) >= 8000)
+            {
+                sPortAreaNoticeTick[playerid] = nowTick;
+                new portName[48], msg[192];
+                Ports_GetPortNameRu(portIndex + 1, portName, sizeof(portName));
+                format(msg, sizeof(msg),
+                    "[Порт]: Ви прибули на вантажний термінал \"%s\". Використовуйте /port для імпорту та експорту.",
+                    portName);
+                SendClientMessage(playerid, COLOR_UI_INFO, msg);
+            }
+            break;
+        }
+    }
+    return 1;
 }
 
 hook OnGameModeInit()
@@ -1110,9 +1196,10 @@ hook OnGameModeInit()
         sPortPendingPort[i] = 0;
         sPortPendingItem[i] = 0;
         sLastPortCommandTick[i] = 0;
+        sPortAreaNoticeTick[i] = 0;
     }
 
-    printf("%s [Systems/Ports] The ports module is running (quotes: %d).",
+    printf("%s [Systems/Ports] The ports module is running (quotes: %d, SF dockside=-1704.5,136.0,3.55).",
         SERVER_LOG_PREFIX, loadedQuotes);
     return 1;
 }
@@ -1125,5 +1212,6 @@ hook OnPlayerDisconnect(playerid, reason)
     sPortPendingPort[playerid] = 0;
     sPortPendingItem[playerid] = 0;
     sLastPortCommandTick[playerid] = 0;
+    sPortAreaNoticeTick[playerid] = 0;
     return 1;
 }

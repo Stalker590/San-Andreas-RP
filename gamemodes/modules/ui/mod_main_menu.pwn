@@ -111,7 +111,7 @@ static stock const sGpsCatalog[MAX_GPS_POINTS][E_GPS_POINT_DATA] =
 
     // 3. Торговые порты и логистические терминалы (GPS_CAT_PORTS_TRADE)
     { GPS_CAT_PORTS_TRADE,    "Порт Лос-Сантоса (Ocean Docks)",       "/port /contracts",2746.1,  -2437.2, 13.6 },
-    { GPS_CAT_PORTS_TRADE,    "Порт Сан-Фієрро (Easter Basin)",      "/port /contracts",-1510.0,   490.0,  7.1 },
+    { GPS_CAT_PORTS_TRADE,    "Порт Сан-Фієрро (Термінал Доків)",    "/port /contracts",-1704.5,   136.0,  3.55 },
     { GPS_CAT_PORTS_TRADE,    "Вантажний термінал Лас-Вентураса",          "/port /contracts",2115.2,    920.1, 10.8 },
 
     // 4. Первичная добыча сырья: шахта, нефтевышка, лесопилка, ферма (GPS_CAT_PRIMARY_JOBS)
@@ -701,8 +701,8 @@ static stock Internal_ShowHelpCategoryPage(playerid, categoryIdx)
                 "- {88CCFF}/frisk [id]{FFFFFF} — Огляд Шару 1 | {88CCFF}/search [id]{FFFFFF} — Повний обшук Шару 1 + Шару 2 з вилученням\n" \
                 "- {88CCFF}/warrant [id] [рівень] [причина]{FFFFFF} — Оголосити в розшук (шкала 1..100)\n" \
                 "- {88CCFF}/clearwanted [id]{FFFFFF} — Зняти рівень розшуку\n" \
-                "- {88CCFF}/arrest [id]{FFFFFF} — Заарештувати: ІТТ (1-5), в'язниця штату (6-25) або суворий режим (26-100)\n" \
-                "- {88CCFF}/sentence [id] [хв]{FFFFFF} — Вирок суду | {88CCFF}/labor{FFFFFF} — Виправні роботи у в'язниці (-строк)\n" \
+                "- {88CCFF}/arrest [id]{FFFFFF} — Етап 1: помістити затриманого в кайданках до СІЗО біля камер відділку\n" \
+                "- {88CCFF}/sentence [id] [state|supermax] [хв]{FFFFFF} — Етап 2: вирок суду (СІЗО -> в'язниця) | {88CCFF}/labor{FFFFFF} — Роботи\n" \
                 "- {88CCFF}/raidbiz{FFFFFF} — Рейд та ліквідація підпільної лабораторії чи плантації (LSPD/SFPD/LVPD/SASD/FBI)\n" \
                 "- {88CCFF}/evidence{FFFFFF} ({88CCFF}/ev{FFFFFF}) — Сканувати місце злочину на гільзи, ДНК крові, скло та сліди зламу\n" \
                 "- {88CCFF}/wiretap [номер]{FFFFFF} та {88CCFF}/radioscan{FFFFFF} — Перехоплення зв'язку ФБР / ЦРУ\n" \

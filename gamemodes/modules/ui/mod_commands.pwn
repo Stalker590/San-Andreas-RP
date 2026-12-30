@@ -24,6 +24,7 @@
 #define RP_RADIUS_SHOUT                         (32.0)
 #define RP_INTERACT_DISTANCE                    (3.0)
 #define PICKPOCKET_COOLDOWN_SEC                 (45)
+#define PURSUIT_CUFFS_AUTO_RELEASE_SEC          (900)
 
 #define COLOR_RP_TALK                           (0xECEFF1FF)
 #define COLOR_RP_SHOUT                          (0xFFF59DFF)
@@ -35,6 +36,18 @@
 // =============================================================================
 
 static stock sLastPickpocketTime[MAX_PLAYERS];
+static stock sPursuitCuffsExpireUnix[MAX_PLAYERS];
+
+forward Commands_ClearPursuitCuffs(playerid);
+public Commands_ClearPursuitCuffs(playerid)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS)
+    {
+        return 0;
+    }
+    sPursuitCuffsExpireUnix[playerid] = 0;
+    return 1;
+}
 
 /*
  * Извлекает непустую текстовую строку без ведущих пробелов.
@@ -501,6 +514,11 @@ alias:whisper("w");
 CMD:cuff(playerid, params[])
 {
     if (!Character_IsLoaded(playerid)) return 1;
+    if (Survival_IsCuffed(playerid) || Character_GetJailSecondsLeft(playerid) > 0)
+    {
+        SendClientMessage(playerid, COLOR_ERROR, "[Помилка]: Ви під вартою або в кайданках і не можете використовувати кайданки.");
+        return 1;
+    }
 
     new targetid = INVALID_PLAYER_ID;
     if (!Internal_ParseSingleInt(params, targetid) || targetid < 0 || targetid >= MAX_PLAYERS || !Character_IsLoaded(targetid))
@@ -527,6 +545,7 @@ CMD:cuff(playerid, params[])
             return 1;
         }
         Survival_SetCuffed(targetid, true);
+        sPursuitCuffsExpireUnix[targetid] = gettime() + PURSUIT_CUFFS_AUTO_RELEASE_SEC;
 
         new actorName[MAX_PLAYER_NAME + 8];
         new targetName[MAX_PLAYER_NAME + 8];
@@ -539,6 +558,7 @@ CMD:cuff(playerid, params[])
     }
     else
     {
+        sPursuitCuffsExpireUnix[targetid] = 0;
         Survival_SetCuffed(targetid, false);
 
         new actorName[MAX_PLAYER_NAME + 8];
@@ -977,7 +997,7 @@ static stock bool:Internal_HasItemInAnyLayer(playerid, def_id)
 CMD:uncuff(playerid, params[])
 {
     if (!Character_IsLoaded(playerid)) return 1;
-    if (Survival_IsCuffed(playerid))
+    if (Survival_IsCuffed(playerid) || Character_GetJailSecondsLeft(playerid) > 0)
     {
         SendClientMessage(playerid, COLOR_ERROR, "[Помилка]: Ви в кайданках і не можете знімати кайданки.");
         return 1;
@@ -1005,6 +1025,7 @@ CMD:uncuff(playerid, params[])
         return 1;
     }
 
+    sPursuitCuffsExpireUnix[targetid] = 0;
     Survival_SetCuffed(targetid, false);
 
     new actorName[MAX_PLAYER_NAME + 8];
@@ -1155,9 +1176,52 @@ alias:showlic("lic", "licenses");
 //  7. ПЕРЕХВАТ ОБЫЧНОГО ПРОСТРАНСТВЕННОГО RP-ЧАТА (y_hooks)
 // =============================================================================
 
+task Commands_PursuitCuffsWatchdog[5000]()
+{
+    if (Main_IsServerShuttingDown())
+    {
+        return;
+    }
+    new const nowUnix = gettime();
+    foreach (new p : Player)
+    {
+        if (sPursuitCuffsExpireUnix[p] <= 0 || nowUnix < sPursuitCuffsExpireUnix[p])
+        {
+            continue;
+        }
+        sPursuitCuffsExpireUnix[p] = 0;
+        if (Character_IsLoaded(p) && Character_GetJailSecondsLeft(p) <= 0 && Survival_IsCuffed(p))
+        {
+            Survival_SetCuffed(p, false);
+            SendClientMessage(p, COLOR_INFO,
+                "[Затримання]: Час тимчасового затримання в кайданках без доправлення до СІЗО сплив.");
+        }
+    }
+}
+
+hook OnPlayerConnect(playerid)
+{
+    sLastPickpocketTime[playerid] = 0;
+    sPursuitCuffsExpireUnix[playerid] = 0;
+    return 1;
+}
+
+hook OnPlayerDisconnect(playerid, reason)
+{
+    #pragma unused reason
+    sLastPickpocketTime[playerid] = 0;
+    sPursuitCuffsExpireUnix[playerid] = 0;
+    return 1;
+}
+
 hook OnGameModeInit()
 {
-    printf("%s [UI/Commands] Registered role, inventory & enterprise commands (/inv, /i, /me, /do, /try, /todo, /b, /s, /w, /frisk, /search, /pickpocket, /pay, /give, /foundbiz, /editbiz, /raidbiz, /biz).",
+    for (new i = 0; i < MAX_PLAYERS; i++)
+    {
+        sLastPickpocketTime[i] = 0;
+        sPursuitCuffsExpireUnix[i] = 0;
+    }
+    printf("%s [UI/Commands] Registered role, inventory, KPZ pursuit-cuff & enterprise commands (/inv, /i, /me, /do, /try, /todo, /b, /s, /w, /cuff, /uncuff, /arrest, /sentence, /frisk, /search, /pickpocket, /pay, /give, /foundbiz, /editbiz, /raidbiz, /biz).",
         SERVER_LOG_PREFIX);
     return 1;
 }

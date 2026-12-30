@@ -45,9 +45,9 @@ forward Medical_ApplyExplosionTrauma(playerid, attackerid, Float:distance_m, Flo
 #define MED_SURGERY_SKILL_REQUIRED              (300)
 #define MED_INJURY_SAVE_INTERVAL_SEC            (5)
 
-#define HOSPITAL_LS_X                           (1172.5)
-#define HOSPITAL_LS_Y                           (-1323.5)
-#define HOSPITAL_LS_Z                           (13.5)
+#define HOSPITAL_LS_X                           (1177.3)
+#define HOSPITAL_LS_Y                           (-1323.9)
+#define HOSPITAL_LS_Z                           (14.1)
 #define HOSPITAL_LS_A                           (270.0)
 
 #if !defined ITEM_ID_FIRST_AID_KIT
@@ -1179,6 +1179,14 @@ hook OnPlayerTakeDamage(playerid, issuerid, Float:amount, WEAPON:weaponid, bodyp
         return 1;
     }
 
+    // Захист ув'язнених у СІЗО/в'язниці від летальної шкоди при провалі крізь підлогу інтер'єру
+    if ((_:weaponid == 54 || issuerid == INVALID_PLAYER_ID) &&
+        Character_GetJailSecondsLeft(playerid) > 0 &&
+        CallLocalFunction("Justice_GuardJailedVoidOrFall", "d", playerid) != 0)
+    {
+        return ~0;
+    }
+
     Medical_EnsureInjuriesLoaded(playerid);
 
     new const wid = _:weaponid;
@@ -1520,25 +1528,38 @@ hook OnPlayerTakeDamage(playerid, issuerid, Float:amount, WEAPON:weaponid, bodyp
     return ~0;
 }
 
-// Мгновенная смерть (PK): тело превращается в контейнер CORPSE_LOOT
-hook OnPlayerDeath(playerid, killerid, reason)
+// Обробка смерті гравця (PK): створення CORPSE_LOOT, перенесення 100% PLAYER_LAYER1 та примусовий спавн у лікарні All Saints
+stock Medical_HandlePlayerKill(playerid, killerid = INVALID_PLAYER_ID, reason = 0)
 {
-    #pragma unused killerid, reason
+    #pragma unused killerid
 
-    if (!Character_IsLoaded(playerid))
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !Character_IsLoaded(playerid))
     {
-        return 1;
+        return 0;
     }
     if (sDeathHandled[playerid])
     {
-        return 1;
+        return 0;
     }
-    sDeathHandled[playerid] = true;
-
-    Medical_EnsureInjuriesLoaded(playerid);
 
     new Float:x = 0.0, Float:y = 0.0, Float:z = 0.0;
     GetPlayerPos(playerid, x, y, z);
+
+    // Якщо ув'язнений провалився крізь підлогу камери (Z < -15.0 або нижче камери) — повертаємо в камеру без PK/CK
+    if (Character_GetJailSecondsLeft(playerid) > 0 &&
+        (reason == 54 || z < -15.0 || (z > 100.0 && z < 980.0)))
+    {
+        Internal_ResetInjuries(playerid);
+        sInjuries[playerid][E_INJ_LOADED] = true;
+        Internal_SaveInjuries(playerid);
+        sPainShockApplied[playerid] = false;
+        SetPlayerDrunkLevel(playerid, 0);
+        defer Medical_HospitalRespawn(playerid, Config_GetPlayerSessionToken(playerid));
+        return 1;
+    }
+
+    sDeathHandled[playerid] = true;
+    Medical_EnsureInjuriesLoaded(playerid);
 
     new victimName[MAX_PLAYER_NAME + 1];
     Character_GetRpName(playerid, victimName, sizeof(victimName));
@@ -1551,13 +1572,14 @@ hook OnPlayerDeath(playerid, killerid, reason)
         GetPlayerVirtualWorld(playerid),
         TTL_CORPSE_LOOT_SECONDS);
 
+    new movedItems = 0;
     if (Storage_IsValidSlot(corpseSlot))
     {
         new const layer1Slot = Character_GetLayer1Slot(playerid);
         if (Storage_IsValidSlot(layer1Slot))
         {
-            new const moved = Storage_TransferAllItems(layer1Slot, corpseSlot, Character_GetId(playerid));
-            if (moved <= 0)
+            movedItems = Storage_TransferAllItems(layer1Slot, corpseSlot, Character_GetId(playerid));
+            if (movedItems <= 0)
             {
                 SendClientMessage(playerid, COLOR_UI_WARNING,
                     "[Смерть]: Зовнішній шар вашого інвентарю був порожнім.");
@@ -1576,16 +1598,32 @@ hook OnPlayerDeath(playerid, killerid, reason)
     sInjuries[playerid][E_INJ_LOADED] = true;
     Internal_SaveInjuries(playerid);
     sPainShockApplied[playerid] = false;
+    sPlayerArmorClass[playerid] = ARMOR_CLASS_NONE;
+    sPlayerHelmetDurability[playerid] = 0.0;
     SetPlayerDrunkLevel(playerid, 0);
 
-    Character_MarkDirty(playerid);
+    // Гарантуємо спавн у лікарні All Saints (1177.3, -1323.9, 14.1, interior=0, vw=0) у hook OnPlayerSpawn
+    Character_SetRespawnAtHospital(playerid, true);
+
+    new pkDetails[192];
+    format(pkDetails, sizeof(pkDetails),
+        "Player Kill (PK): moved %d items from PLAYER_LAYER1 to CORPSE_LOOT; respawn set to All Saints Hospital",
+        movedItems);
+    Audit_Log(Character_GetId(playerid), "PLAYER_KILL", "PLAYER_LAYER1", "CORPSE_LOOT",
+        0, movedItems, pkDetails);
 
     SendClientMessage(playerid, COLOR_UI_ERROR,
-        "[Смерть]: Ви загинули. Усі предмети зовнішнього шару залишаться в тілі на 20 хвилин.");
+        "[Смерть]: Ви загинули (PK). Усі предмети зовнішнього шару залишаться в тілі на 20 хвилин.");
     SendClientMessage(playerid, COLOR_UI_INFO,
-        "[Смерть]: Документи, телефон, банківська картка та таємний шар збережені. Ви опритомнієте в лікарні Лос-Сантоса.");
+        "[Смерть]: Документи, телефон, банківська картка та одяг у Шарі 2 збережені. Ви опритомнієте біля лікарні All Saints.");
 
     defer Medical_HospitalRespawn(playerid, Config_GetPlayerSessionToken(playerid));
+    return 1;
+}
+
+hook OnPlayerDeath(playerid, killerid, reason)
+{
+    Medical_HandlePlayerKill(playerid, killerid, reason);
     return 1;
 }
 
@@ -1602,7 +1640,7 @@ timer Medical_CkKickTimer[2000](playerid, expectedToken)
     Kick(playerid);
 }
 
-timer Medical_HospitalRespawn[4000](playerid, expectedToken)
+timer Medical_HospitalRespawn[3500](playerid, expectedToken)
 {
     if (!Config_ValidatePlayerToken(playerid, expectedToken))
     {
@@ -1612,41 +1650,10 @@ timer Medical_HospitalRespawn[4000](playerid, expectedToken)
     {
         return;
     }
-    if (GetPlayerState(playerid) != PLAYER_STATE_WASTED)
+    if (GetPlayerState(playerid) == PLAYER_STATE_WASTED)
     {
-        sDeathHandled[playerid] = false;
-        return;
+        SpawnPlayer(playerid);
     }
-
-    SpawnPlayer(playerid);
-    defer Medical_HospitalRelocate(playerid, expectedToken);
-}
-
-timer Medical_HospitalRelocate[750](playerid, expectedToken)
-{
-    if (!Config_ValidatePlayerToken(playerid, expectedToken))
-    {
-        return;
-    }
-    if (!Character_IsLoaded(playerid) || GetPlayerState(playerid) == PLAYER_STATE_WASTED)
-    {
-        return;
-    }
-
-    Utils_SetPlayerPos(playerid, HOSPITAL_LS_X, HOSPITAL_LS_Y, HOSPITAL_LS_Z);
-    SetPlayerFacingAngle(playerid, HOSPITAL_LS_A);
-    SetPlayerInterior(playerid, 0);
-    SetPlayerVirtualWorld(playerid, 0);
-    SetPlayerCameraPos(playerid, HOSPITAL_LS_X - 3.0, HOSPITAL_LS_Y - 3.0, HOSPITAL_LS_Z + 2.0);
-    SetPlayerCameraLookAt(playerid, HOSPITAL_LS_X, HOSPITAL_LS_Y, HOSPITAL_LS_Z, CAMERA_CUT);
-    SetPlayerHealth(playerid, 100.0);
-    SetPlayerArmour(playerid, 0.0);
-    SetCameraBehindPlayer(playerid);
-    ClearAnimations(playerid, SYNC_ALL);
-    Character_MarkDirty(playerid);
-
-    SendClientMessage(playerid, COLOR_UI_INFO,
-        "[Лікарня]: Ваш стан стабілізовано. Здоров'я відновлено, зовнішній шар інвентарю втрачено.");
     Internal_NotifyHud(playerid);
 }
 

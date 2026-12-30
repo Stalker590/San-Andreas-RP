@@ -2093,8 +2093,8 @@ static stock AdminPanel_ShowPlayerActions(playerid)
         AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_SET_STAMINA, "¬становити витривал≥сть");
         AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_SET_STRESS, "¬становити стрес");
     }
-    if (Admin_HasPermission(playerid, ADMIN_PERM_PLAYER_SET_SKIN))
-        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_SET_SKIN, "«м≥нити ск≥н");
+    if (Admin_HasPermission(playerid, ADMIN_PERM_PLAYER_SET_SKIN) || Admin_HasPermission(playerid, ADMIN_PERM_INV_GIVE_ITEM))
+        AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_SET_SKIN, "¬идати комплект од€гу (ск≥н)");
     if (Admin_HasPermission(playerid, ADMIN_PERM_PLAYER_KICK))
     {
         AdminPanel_AddAction(playerid, body, sizeof(body), _:AP_KICK, " ≥к ≥з причиною");
@@ -2955,7 +2955,7 @@ static stock AdminPanel_ShowHelp(playerid)
     if (Admin_HasPermission(playerid, ADMIN_PERM_PLAYER_FREEZE)) strcat(body, "/freeze [id] | /unfreeze [id] - заморожуванн€\n", sizeof(body));
     if (Admin_HasPermission(playerid, ADMIN_PERM_PLAYER_SLAP)) strcat(body, "/slap [id] - л€пас (slap)\n", sizeof(body));
     if (Admin_HasPermission(playerid, ADMIN_PERM_PLAYER_SET_STATS)) strcat(body, "/setstat [id] [hp|armour|hunger|thirst|stamina|stress] [значенн€]\n", sizeof(body));
-    if (Admin_HasPermission(playerid, ADMIN_PERM_PLAYER_SET_SKIN)) strcat(body, "/setskin [id] [ск≥н]\n", sizeof(body));
+    if (Admin_HasPermission(playerid, ADMIN_PERM_PLAYER_SET_SKIN) || Admin_HasPermission(playerid, ADMIN_PERM_INV_GIVE_ITEM)) strcat(body, "/setskin [id] [ск≥н] (видача предмета од€гу ID 91)\n", sizeof(body));
     if (Admin_HasPermission(playerid, ADMIN_PERM_PLAYER_KICK)) strcat(body, "/kick [id] [причина] | /quietkick [id]\n", sizeof(body));
     if (Admin_HasPermission(playerid, ADMIN_PERM_PLAYER_BAN)) strcat(body, "/ban [id] [хв] [причина] (0 = назавжди) | /banoff nick|ip|hwid [значенн€] [хв] [причина]\n", sizeof(body));
     if (Admin_HasPermission(playerid, ADMIN_PERM_PLAYER_UNBAN)) strcat(body, "/unban [account_id|н≥к]\n", sizeof(body));
@@ -3076,7 +3076,7 @@ static stock AdminPanel_HandlePlayerAction(playerid, E_ADMIN_PLAYER_ACTION:actio
         case AP_SET_THIRST: return AdminPanel_ShowInput(playerid, AI_INPUT_THIRST, "—прага гравц€", "¬вед≥ть значенн€ спраги (0-100):");
         case AP_SET_STAMINA: return AdminPanel_ShowInput(playerid, AI_INPUT_STAMINA, "¬итривал≥сть гравц€", "¬вед≥ть значенн€ витривалост≥ (0-100):");
         case AP_SET_STRESS: return AdminPanel_ShowInput(playerid, AI_INPUT_STRESS, "—трес гравц€", "¬вед≥ть значенн€ стресу (0-100):");
-        case AP_SET_SKIN: return AdminPanel_ShowInput(playerid, AI_INPUT_SKIN, "—к≥н гравц€", "¬вед≥ть ID ск≥на (1-311, кр≥м 74):");
+        case AP_SET_SKIN: return AdminPanel_ShowInput(playerid, AI_INPUT_SKIN, "¬идача комплекту од€гу", "¬вед≥ть ID ск≥на (1-311, окр≥м 74) дл€ видач≥ предмета од€гу до ≥нвентарю:");
         case AP_KICK:
         {
             if (!AdminPanel_Require(playerid, ADMIN_PERM_PLAYER_KICK, "ADMIN_KICK")) return 0;
@@ -3750,17 +3750,9 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 }
                 case AI_INPUT_SKIN:
                 {
-                    if (!AdminPanel_Require(playerid, ADMIN_PERM_PLAYER_SET_SKIN, "ADMIN_SET_SKIN")) return Y_HOOKS_BREAK_RETURN_1;
                     if (!AdminPanel_ValidTarget(playerid, target)) return Y_HOOKS_BREAK_RETURN_1;
                     new const skin = strval(inputtext);
-                    if (skin < 1 || skin > 311 || skin == 74)
-                    {
-                        SendClientMessage(playerid, COLOR_UI_ERROR, "Ќекоректний ID ск≥на.");
-                        return Y_HOOKS_BREAK_RETURN_1;
-                    }
-                    Character_AdminSetSkin(target, skin);
-                    SendClientMessage(playerid, COLOR_UI_SUCCESS, "—к≥н гравц€ зм≥нено.");
-                    AdminPanel_SendAudit(playerid, target, "ADMIN_SET_SKIN", 0, skin, "«м≥нити ск≥н");
+                    Admin_GiveOutfitItem(playerid, target, skin);
                 }
                 case AI_INPUT_BAN_TEMP:
                 {
@@ -4642,18 +4634,22 @@ CMD:setstat(playerid, params[])
 
 CMD:setskin(playerid, params[])
 {
-    if (!AdminPanel_Require(playerid, ADMIN_PERM_PLAYER_SET_SKIN, "ADMIN_SET_SKIN")) return 1;
     if (!Internal_CommandCooldown(playerid)) return 1;
     new pos = 0, tok[24];
-    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) { SendClientMessage(playerid, COLOR_UI_ERROR, "¬икористанн€: /setskin [id] [ск≥н]"); return 1; }
+    if (!Internal_NextToken(params, pos, tok, sizeof(tok)))
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "¬икористанн€: /setskin [id] [ск≥н 1..311]");
+        return 1;
+    }
     new const target = strval(tok);
     if (!AdminPanel_ValidTarget(playerid, target)) return 1;
-    if (!Internal_NextToken(params, pos, tok, sizeof(tok))) return 1;
+    if (!Internal_NextToken(params, pos, tok, sizeof(tok)))
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "¬икористанн€: /setskin [id] [ск≥н 1..311]");
+        return 1;
+    }
     new const skin = strval(tok);
-    if (skin < 1 || skin > 311 || skin == 74) { SendClientMessage(playerid, COLOR_UI_ERROR, "Ќекоректний ID ск≥на."); return 1; }
-    Character_AdminSetSkin(target, skin);
-    SendClientMessage(playerid, COLOR_UI_SUCCESS, "—к≥н гравц€ зм≥нено.");
-    AdminPanel_SendAudit(playerid, target, "ADMIN_SET_SKIN", 0, skin, "«м≥нити ск≥н");
+    Admin_GiveOutfitItem(playerid, target, skin);
     return 1;
 }
 

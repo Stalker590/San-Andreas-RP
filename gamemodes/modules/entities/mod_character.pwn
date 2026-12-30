@@ -92,6 +92,9 @@ enum E_CHARACTER_DATA
     E_CHAR_WANTED_LEVEL,
     E_CHAR_ACTIVE_PLAY_SECONDS,
     E_CHAR_JAIL_SECONDS_LEFT,
+    E_CHAR_KPZ_SECONDS_LEFT,
+    E_CHAR_KPZ_FACILITY_ID,
+    bool:E_CHAR_COURT_PENDING,
     E_JAIL_TYPE:E_CHAR_JAIL_KIND,
     bool:E_CHAR_WEAPON_LIC_BANNED,
     bool:E_CHAR_IS_CK_DEAD,
@@ -130,7 +133,13 @@ enum E_CHARACTER_DATA
     bool:E_CHAR_SPAWN_APPLIED
 };
 
+#define CHAR_HOSPITAL_ALL_SAINTS_X              (1177.3)
+#define CHAR_HOSPITAL_ALL_SAINTS_Y              (-1323.9)
+#define CHAR_HOSPITAL_ALL_SAINTS_Z              (14.1)
+#define CHAR_HOSPITAL_ALL_SAINTS_A              (270.0)
+
 static stock sCharacters[MAX_PLAYERS][E_CHARACTER_DATA];
+static stock bool:sPlayerRespawnAtHospital[MAX_PLAYERS];
 static stock sSyntheticCharDbIdSeq = 0;
 static stock sSyntheticBankAccDbIdSeq = 0;
 static stock sCharSqlBuffer[2048];
@@ -191,7 +200,11 @@ static stock Internal_ResetCharacterSlot(playerid)
     sCharacters[playerid][E_CHAR_WANTED_LEVEL] = 0;
     sCharacters[playerid][E_CHAR_ACTIVE_PLAY_SECONDS] = 0;
     sCharacters[playerid][E_CHAR_JAIL_SECONDS_LEFT] = 0;
+    sCharacters[playerid][E_CHAR_KPZ_SECONDS_LEFT] = 0;
+    sCharacters[playerid][E_CHAR_KPZ_FACILITY_ID] = 0;
+    sCharacters[playerid][E_CHAR_COURT_PENDING] = false;
     sCharacters[playerid][E_CHAR_JAIL_KIND] = JAIL_TYPE_NONE;
+    sPlayerRespawnAtHospital[playerid] = false;
     sCharacters[playerid][E_CHAR_WEAPON_LIC_BANNED] = false;
     sCharacters[playerid][E_CHAR_IS_CK_DEAD] = false;
     sCharacters[playerid][E_CHAR_HAS_CLAIMED_FREE_TOOL] = false;
@@ -304,7 +317,7 @@ static stock Internal_BuildCharDirtyUpdateQuery(playerid, output[], len = sizeof
     Bridge_EncodeInteriorCode(sCharacters[playerid][E_CHAR_INTERIOR], intCode, sizeof(intCode));
 
     format(output, len,
-        "{\"char_id\":%d,\"level\":%d,\"exp_seconds\":%d,\"outfit_code\":\"%s\",\"fighting_style_code\":\"%s\",\"hp\":%.2f,\"armour\":%.2f,\"hunger\":%.2f,\"thirst\":%.2f,\"stamina\":%.2f,\"stress\":%.2f,\"addiction_level\":%.2f,\"last_drug_at\":%d,\"wanted_level\":%d,\"active_play_seconds\":%d,\"jail_seconds_left\":%d,\"jail_type\":\"%s\",\"weapon_license_banned\":%s,\"has_claimed_free_tool\":%s,\"org_id\":%d,\"org_rank_id\":%d,\"bank_debt_usd\":%d,\"pos_x\":%.3f,\"pos_y\":%.3f,\"pos_z\":%.3f,\"pos_a\":%.3f,\"interior_code\":\"%s\",\"dimension_id\":%d}",
+        "{\"char_id\":%d,\"level\":%d,\"exp_seconds\":%d,\"outfit_code\":\"%s\",\"fighting_style_code\":\"%s\",\"hp\":%.2f,\"armour\":%.2f,\"hunger\":%.2f,\"thirst\":%.2f,\"stamina\":%.2f,\"stress\":%.2f,\"addiction_level\":%.2f,\"last_drug_at\":%d,\"wanted_level\":%d,\"active_play_seconds\":%d,\"jail_seconds_left\":%d,\"kpz_seconds_left\":%d,\"kpz_facility_id\":%d,\"court_pending\":%s,\"jail_type\":\"%s\",\"weapon_license_banned\":%s,\"has_claimed_free_tool\":%s,\"org_id\":%d,\"org_rank_id\":%d,\"bank_debt_usd\":%d,\"pos_x\":%.3f,\"pos_y\":%.3f,\"pos_z\":%.3f,\"pos_a\":%.3f,\"interior_code\":\"%s\",\"dimension_id\":%d}",
         charDbId,
         sCharacters[playerid][E_CHAR_LEVEL],
         sCharacters[playerid][E_CHAR_EXP_SECONDS],
@@ -321,6 +334,9 @@ static stock Internal_BuildCharDirtyUpdateQuery(playerid, output[], len = sizeof
         sCharacters[playerid][E_CHAR_WANTED_LEVEL],
         sCharacters[playerid][E_CHAR_ACTIVE_PLAY_SECONDS],
         sCharacters[playerid][E_CHAR_JAIL_SECONDS_LEFT],
+        sCharacters[playerid][E_CHAR_KPZ_SECONDS_LEFT],
+        sCharacters[playerid][E_CHAR_KPZ_FACILITY_ID],
+        sCharacters[playerid][E_CHAR_COURT_PENDING] ? ("true") : ("false"),
         jailStr,
         sCharacters[playerid][E_CHAR_WEAPON_LIC_BANNED] ? ("true") : ("false"),
         sCharacters[playerid][E_CHAR_HAS_CLAIMED_FREE_TOOL] ? ("true") : ("false"),
@@ -535,6 +551,9 @@ static stock Internal_FinalizeCharacterCreation(playerid)
     sCharacters[playerid][E_CHAR_WANTED_LEVEL] = Roles_GetStartWanted(roleId);
     sCharacters[playerid][E_CHAR_ACTIVE_PLAY_SECONDS] = 0;
     sCharacters[playerid][E_CHAR_JAIL_SECONDS_LEFT] = 0;
+    sCharacters[playerid][E_CHAR_KPZ_SECONDS_LEFT] = 0;
+    sCharacters[playerid][E_CHAR_KPZ_FACILITY_ID] = 0;
+    sCharacters[playerid][E_CHAR_COURT_PENDING] = false;
     sCharacters[playerid][E_CHAR_JAIL_KIND] = JAIL_TYPE_NONE;
     sCharacters[playerid][E_CHAR_WEAPON_LIC_BANNED] = Roles_HasPerk(roleId, PERK_NO_WEAPON_LIC);
     sCharacters[playerid][E_CHAR_IS_CK_DEAD] = false;
@@ -767,7 +786,10 @@ public OnCharacterQueryLoaded(playerid, sessionToken)
 
     new const wantedLevel = Bridge_RespArrayGetInt("rows", 0, "wanted_level", 0);
     new const activePlaySec = Bridge_RespArrayGetInt("rows", 0, "active_play_seconds", 0);
-    new const jailSecLeft = Bridge_RespArrayGetInt("rows", 0, "jail_seconds_left", 0);
+    new jailSecLeft = Bridge_RespArrayGetInt("rows", 0, "jail_seconds_left", 0);
+    new kpzSecLeft = Bridge_RespArrayGetInt("rows", 0, "kpz_seconds_left", 0);
+    new const kpzFacilityId = Bridge_RespArrayGetInt("rows", 0, "kpz_facility_id", 0);
+    new const courtPendingInt = Bridge_RespArrayGetInt("rows", 0, "court_pending", 0);
     Bridge_RespArrayGetString("rows", 0, "jail_type", jailTypeStr, sizeof(jailTypeStr));
     new const wepLicBannedInt = Bridge_RespArrayGetInt("rows", 0, "weapon_license_banned", 0);
     new const claimedToolInt = Bridge_RespArrayGetInt("rows", 0, "has_claimed_free_tool", 0);
@@ -799,8 +821,17 @@ public OnCharacterQueryLoaded(playerid, sessionToken)
     sCharacters[playerid][E_CHAR_LAST_DRUG_AT] = lastDrugAt;
     sCharacters[playerid][E_CHAR_WANTED_LEVEL] = wantedLevel;
     sCharacters[playerid][E_CHAR_ACTIVE_PLAY_SECONDS] = activePlaySec;
+    new const E_JAIL_TYPE:parsedJailKind = Internal_ParseJailType(jailTypeStr);
+    if (parsedJailKind == JAIL_TYPE_KPZ)
+    {
+        if (jailSecLeft <= 0 && kpzSecLeft > 0) jailSecLeft = kpzSecLeft;
+        if (kpzSecLeft <= 0 && jailSecLeft > 0) kpzSecLeft = jailSecLeft;
+    }
     sCharacters[playerid][E_CHAR_JAIL_SECONDS_LEFT] = jailSecLeft;
-    sCharacters[playerid][E_CHAR_JAIL_KIND] = Internal_ParseJailType(jailTypeStr);
+    sCharacters[playerid][E_CHAR_KPZ_SECONDS_LEFT] = kpzSecLeft;
+    sCharacters[playerid][E_CHAR_KPZ_FACILITY_ID] = kpzFacilityId;
+    sCharacters[playerid][E_CHAR_COURT_PENDING] = (courtPendingInt != 0);
+    sCharacters[playerid][E_CHAR_JAIL_KIND] = parsedJailKind;
     sCharacters[playerid][E_CHAR_WEAPON_LIC_BANNED] = (wepLicBannedInt != 0);
     sCharacters[playerid][E_CHAR_HAS_CLAIMED_FREE_TOOL] = (claimedToolInt != 0);
     sCharacters[playerid][E_CHAR_LAYER1_DB_ID] = layer1DbId;
@@ -1071,6 +1102,50 @@ stock Character_GetUnderwearSkin(playerid)
 static stock bool:Internal_IsValidOutfitSkin(skinId)
 {
     return (skinId >= 1 && skinId <= 311 && skinId != 74);
+}
+
+stock bool:Character_IsValidOutfitSkin(skinId)
+{
+    return Internal_IsValidOutfitSkin(skinId);
+}
+
+stock bool:Character_IsRespawnAtHospital(playerid)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS)
+    {
+        return false;
+    }
+    return sPlayerRespawnAtHospital[playerid];
+}
+
+stock Character_SetRespawnAtHospital(playerid, bool:respawn)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS)
+    {
+        return 0;
+    }
+    sPlayerRespawnAtHospital[playerid] = respawn;
+    if (respawn && sCharacters[playerid][E_CHAR_LOADED])
+    {
+        sCharacters[playerid][E_CHAR_POS_X] = CHAR_HOSPITAL_ALL_SAINTS_X;
+        sCharacters[playerid][E_CHAR_POS_Y] = CHAR_HOSPITAL_ALL_SAINTS_Y;
+        sCharacters[playerid][E_CHAR_POS_Z] = CHAR_HOSPITAL_ALL_SAINTS_Z;
+        sCharacters[playerid][E_CHAR_POS_A] = CHAR_HOSPITAL_ALL_SAINTS_A;
+        sCharacters[playerid][E_CHAR_INTERIOR] = 0;
+        sCharacters[playerid][E_CHAR_VW] = 0;
+        sCharacters[playerid][E_CHAR_HP] = 100.0;
+        sCharacters[playerid][E_CHAR_ARMOUR] = 0.0;
+        SetSpawnInfo(
+            playerid,
+            NO_TEAM,
+            sCharacters[playerid][E_CHAR_SKIN_ID],
+            CHAR_HOSPITAL_ALL_SAINTS_X,
+            CHAR_HOSPITAL_ALL_SAINTS_Y,
+            CHAR_HOSPITAL_ALL_SAINTS_Z,
+            CHAR_HOSPITAL_ALL_SAINTS_A);
+        Character_MarkDirty(playerid);
+    }
+    return 1;
 }
 
 // Проверяет, входит ли хранилище (включая вложенные сумки) во владение игрока.
@@ -1816,6 +1891,69 @@ stock E_JAIL_TYPE:Character_GetJailType(playerid)
     return sCharacters[playerid][E_CHAR_JAIL_KIND];
 }
 
+stock Character_GetKpzSecondsLeft(playerid)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !Character_IsLoaded(playerid))
+    {
+        return 0;
+    }
+    return sCharacters[playerid][E_CHAR_KPZ_SECONDS_LEFT];
+}
+
+stock Character_GetKpzFacilityId(playerid)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !Character_IsLoaded(playerid))
+    {
+        return 0;
+    }
+    return sCharacters[playerid][E_CHAR_KPZ_FACILITY_ID];
+}
+
+stock bool:Character_IsCourtPending(playerid)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !Character_IsLoaded(playerid))
+    {
+        return false;
+    }
+    return sCharacters[playerid][E_CHAR_COURT_PENDING];
+}
+
+stock Character_SetKpzBookingState(playerid, kpz_seconds, facility_id, bool:court_pending, bool:persist = true)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !Character_IsLoaded(playerid))
+    {
+        return 0;
+    }
+    if (kpz_seconds < 0) kpz_seconds = 0;
+    if (facility_id < 0) facility_id = 0;
+
+    sCharacters[playerid][E_CHAR_KPZ_SECONDS_LEFT] = kpz_seconds;
+    sCharacters[playerid][E_CHAR_KPZ_FACILITY_ID] = facility_id;
+    sCharacters[playerid][E_CHAR_COURT_PENDING] = court_pending;
+    if (kpz_seconds > 0)
+    {
+        sCharacters[playerid][E_CHAR_JAIL_SECONDS_LEFT] = kpz_seconds;
+        sCharacters[playerid][E_CHAR_JAIL_KIND] = JAIL_TYPE_KPZ;
+    }
+
+    if (persist && DB_IsConnected() && sCharacters[playerid][E_CHAR_DB_ID] > 0)
+    {
+        new jailStr[24];
+        new payload[256];
+        Internal_JailTypeToString(sCharacters[playerid][E_CHAR_JAIL_KIND], jailStr, sizeof(jailStr));
+        format(payload, sizeof(payload),
+            "{\"char_id\":%d,\"jail_seconds_left\":%d,\"kpz_seconds_left\":%d,\"kpz_facility_id\":%d,\"court_pending\":%s,\"jail_type\":\"%s\"}",
+            sCharacters[playerid][E_CHAR_DB_ID],
+            sCharacters[playerid][E_CHAR_JAIL_SECONDS_LEFT],
+            kpz_seconds,
+            facility_id,
+            court_pending ? ("true") : ("false"),
+            jailStr);
+        Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/characters/save", payload);
+    }
+    return 1;
+}
+
 // Установка срока и учреждения заключения с немедленной синхронизацией в БД
 stock Character_SetJailState(playerid, seconds, E_JAIL_TYPE:jail_type, bool:persist = true)
 {
@@ -1834,16 +1972,29 @@ stock Character_SetJailState(playerid, seconds, E_JAIL_TYPE:jail_type, bool:pers
 
     sCharacters[playerid][E_CHAR_JAIL_SECONDS_LEFT] = seconds;
     sCharacters[playerid][E_CHAR_JAIL_KIND] = jail_type;
+    if (jail_type == JAIL_TYPE_KPZ)
+    {
+        sCharacters[playerid][E_CHAR_KPZ_SECONDS_LEFT] = seconds;
+    }
+    else
+    {
+        sCharacters[playerid][E_CHAR_KPZ_SECONDS_LEFT] = 0;
+        sCharacters[playerid][E_CHAR_KPZ_FACILITY_ID] = 0;
+        sCharacters[playerid][E_CHAR_COURT_PENDING] = false;
+    }
 
     if (persist && DB_IsConnected() && sCharacters[playerid][E_CHAR_DB_ID] > 0)
     {
         new jailStr[24];
-        new payload[160];
+        new payload[256];
         Internal_JailTypeToString(jail_type, jailStr, sizeof(jailStr));
         format(payload, sizeof(payload),
-            "{\"char_id\":%d,\"jail_seconds_left\":%d,\"jail_type\":\"%s\"}",
+            "{\"char_id\":%d,\"jail_seconds_left\":%d,\"kpz_seconds_left\":%d,\"kpz_facility_id\":%d,\"court_pending\":%s,\"jail_type\":\"%s\"}",
             sCharacters[playerid][E_CHAR_DB_ID],
             seconds,
+            sCharacters[playerid][E_CHAR_KPZ_SECONDS_LEFT],
+            sCharacters[playerid][E_CHAR_KPZ_FACILITY_ID],
+            sCharacters[playerid][E_CHAR_COURT_PENDING] ? ("true") : ("false"),
             jailStr);
         Engine_RequestAsync(INVALID_PLAYER_ID, 0, "POST", "/characters/save", payload);
     }
@@ -2197,8 +2348,43 @@ stock Character_SetClaimedFreeTool(playerid, bool:claimed)
 
 stock Character_AdminSetSkin(playerid, skinId)
 {
-    if (playerid < 0 || playerid >= MAX_PLAYERS || !sCharacters[playerid][E_CHAR_LOADED]) return 0;
-    return Internal_ApplyPlayerSkin(playerid, skinId, true);
+    if (playerid < 0 || playerid >= MAX_PLAYERS || !sCharacters[playerid][E_CHAR_LOADED])
+    {
+        return 0;
+    }
+    if (!Internal_IsValidOutfitSkin(skinId))
+    {
+        return 0;
+    }
+
+    new const layer1Slot = sCharacters[playerid][E_CHAR_LAYER1_SLOT];
+    if (!Storage_IsValidSlot(layer1Slot))
+    {
+        return 0;
+    }
+
+    new outfitCode[48];
+    Bridge_EncodeSkinCode(skinId, outfitCode, sizeof(outfitCode));
+
+    new outItemSlot = INVALID_STORAGE_ITEM_SLOT;
+    new const E_STORAGE_RESULT:giveRes = Storage_GiveItem(
+        layer1Slot,
+        ITEM_ID_CLOTHING_OUTFIT,
+        1,
+        0,
+        100.0,
+        skinId,
+        CLOTHING_STATE_BAG,
+        outfitCode,
+        outItemSlot,
+        playerid);
+    if (giveRes != STORAGE_RES_OK)
+    {
+        return 0;
+    }
+
+    Character_SyncInventorySkin(playerid);
+    return outItemSlot;
 }
 
 // Синхронизация оружия в руках игрока с предметами и калибровыми патронами в Слое 1 (Phase 14)
@@ -2633,23 +2819,58 @@ hook OnPlayerSpawn(playerid)
     }
 
     sCharacters[playerid][E_CHAR_SPAWN_APPLIED] = true;
+    new const bool:hospitalPkRespawn = sPlayerRespawnAtHospital[playerid];
+    if (hospitalPkRespawn)
+    {
+        sPlayerRespawnAtHospital[playerid] = false;
+        sCharacters[playerid][E_CHAR_POS_X] = CHAR_HOSPITAL_ALL_SAINTS_X;
+        sCharacters[playerid][E_CHAR_POS_Y] = CHAR_HOSPITAL_ALL_SAINTS_Y;
+        sCharacters[playerid][E_CHAR_POS_Z] = CHAR_HOSPITAL_ALL_SAINTS_Z;
+        sCharacters[playerid][E_CHAR_POS_A] = CHAR_HOSPITAL_ALL_SAINTS_A;
+        sCharacters[playerid][E_CHAR_INTERIOR] = 0;
+        sCharacters[playerid][E_CHAR_VW] = 0;
+        sCharacters[playerid][E_CHAR_HP] = 100.0;
+        sCharacters[playerid][E_CHAR_ARMOUR] = 0.0;
+
+        SetPlayerVirtualWorld(playerid, 0);
+        SetPlayerInterior(playerid, 0);
+        Utils_SetPlayerPos(
+            playerid,
+            CHAR_HOSPITAL_ALL_SAINTS_X,
+            CHAR_HOSPITAL_ALL_SAINTS_Y,
+            CHAR_HOSPITAL_ALL_SAINTS_Z);
+        SetPlayerFacingAngle(playerid, CHAR_HOSPITAL_ALL_SAINTS_A);
+        Character_MarkDirty(playerid);
+    }
+
     if (sCharacters[playerid][E_CHAR_HP] < 10.0)
     {
         sCharacters[playerid][E_CHAR_HP] = 100.0;
     }
 
-    // При каждом респавне применяется актуальный надетый скин, а не стартовый.
+    // При каждом респавне применяется актуальный надетый скин (252/140 при отсутствии одежды).
     Character_SyncInventorySkin(playerid);
     SetPlayerSkin(playerid, sCharacters[playerid][E_CHAR_SKIN_ID]);
-    SetPlayerInterior(playerid, sCharacters[playerid][E_CHAR_INTERIOR]);
-    SetPlayerVirtualWorld(playerid, sCharacters[playerid][E_CHAR_VW]);
-    Utils_SetPlayerPos(
-        playerid,
-        sCharacters[playerid][E_CHAR_POS_X],
-        sCharacters[playerid][E_CHAR_POS_Y],
-        sCharacters[playerid][E_CHAR_POS_Z]);
-    SetPlayerFacingAngle(playerid, sCharacters[playerid][E_CHAR_POS_A]);
+
+    if (!hospitalPkRespawn)
+    {
+        SetPlayerVirtualWorld(playerid, sCharacters[playerid][E_CHAR_VW]);
+        SetPlayerInterior(playerid, sCharacters[playerid][E_CHAR_INTERIOR]);
+        Utils_SetPlayerPos(
+            playerid,
+            sCharacters[playerid][E_CHAR_POS_X],
+            sCharacters[playerid][E_CHAR_POS_Y],
+            sCharacters[playerid][E_CHAR_POS_Z]);
+        SetPlayerFacingAngle(playerid, sCharacters[playerid][E_CHAR_POS_A]);
+    }
     SetCameraBehindPlayer(playerid);
+    ClearAnimations(playerid, SYNC_ALL);
+
+    if (hospitalPkRespawn && sCharacters[playerid][E_CHAR_JAIL_SECONDS_LEFT] <= 0)
+    {
+        SendClientMessage(playerid, COLOR_UI_INFO,
+            "[Лікарня All Saints]: Лікарі стабілізували ваш стан. Здоров'я відновлено, зовнішній шар інвентарю втрачено.");
+    }
 
     SetPlayerHealth(playerid, sCharacters[playerid][E_CHAR_HP]);
     SetPlayerArmour(playerid, sCharacters[playerid][E_CHAR_ARMOUR]);

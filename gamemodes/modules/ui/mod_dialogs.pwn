@@ -888,7 +888,7 @@ static stock Internal_ShowActPlayerCard(playerid, targetid)
     }
 
     sPlayerActPlayerOpMap[playerid][sPlayerActPlayerOpCount[playerid]++] = ACT_PL_ARREST;
-    strcat(body, "11. Заарештувати підозрюваного\t/arrest [id]\n", sizeof(body));
+    strcat(body, "11. Помістити затриманого в СІЗО\t/arrest [id]\n", sizeof(body));
 
     new targetName[MAX_PLAYER_NAME + 1];
     Character_GetRpName(targetid, targetName, sizeof(targetName));
@@ -1305,7 +1305,7 @@ stock Dialogs_OpenActMenu(playerid)
     }
 
     // 6. Портовые терминалы LS / SF / LV
-    new const nearPort = Ports_FindNearestPort(playerid, 25.0);
+    new const nearPort = Ports_FindNearestPort(playerid, PORT_INTERACT_RADIUS);
     if (nearPort > 0)
     {
         new portName[48];

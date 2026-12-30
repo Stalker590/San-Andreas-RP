@@ -352,6 +352,10 @@ task Tick_Fast[250]()
     {
         return;
     }
+
+    #if defined _mod_justice_included
+        Justice_TickFast();
+    #endif
 }
 
 task Tick_Second[1000]()

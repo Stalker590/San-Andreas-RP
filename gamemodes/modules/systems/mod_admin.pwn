@@ -144,7 +144,7 @@ static stock const sAdminPermMeta[ADMIN_PERM_TOTAL][E_ADMIN_PERM_META] =
     { "PLAYER_FREEZE", "Заморожування та розморожування гравця", "Гравці" },
     { "PLAYER_SLAP", "Ляпас гравцю (slap)", "Гравці" },
     { "PLAYER_SET_STATS", "Зміна HP, броні та фізіології", "Гравці" },
-    { "PLAYER_SET_SKIN", "Зміна скіна гравця", "Гравці" },
+    { "PLAYER_SET_SKIN", "Видача комплекту одягу (скін-предмет)", "Гравці" },
     { "PLAYER_KICK", "Кік та тихий кік", "Гравці" },
     { "PLAYER_BAN", "Тимчасовий та перманентний бан", "Гравці" },
     { "PLAYER_UNBAN", "Розбан акаунта", "Гравці" },
@@ -1215,6 +1215,148 @@ forward bool:Admin_HasEntManageOverride(playerid);
 public bool:Admin_HasEntManageOverride(playerid)
 {
     return Admin_HasPermission(playerid, ADMIN_PERM_ENT_EDIT);
+}
+
+forward bool:Admin_HasJailOverride(playerid);
+public bool:Admin_HasJailOverride(playerid)
+{
+    return Admin_HasPermission(playerid, ADMIN_PERM_PLAYER_JAIL);
+}
+
+forward OnAdminGiveOutfitResponse(playerid, sessionToken);
+public OnAdminGiveOutfitResponse(playerid, sessionToken)
+{
+    if (!IsPlayerConnected(playerid) || gPlayerSessionToken[playerid] != sessionToken)
+    {
+        return 0;
+    }
+    return 1;
+}
+
+// Фаза 17.2: Видача скіна через /apanel та /setskin виключно як фізичного предмета одягу (ID 91) у PLAYER_LAYER1
+stock bool:Admin_GiveOutfitItem(playerid, target_playerid, skin_id)
+{
+    if (!Admin_HasPermission(playerid, ADMIN_PERM_PLAYER_SET_SKIN) &&
+        !Admin_HasPermission(playerid, ADMIN_PERM_INV_GIVE_ITEM))
+    {
+        Admin_LogDenied(playerid, "ADMIN_GIVE_OUTFIT_ITEM",
+            "Відмова RBAC: потрібне право PLAYER_SET_SKIN або INV_GIVE_ITEM");
+        SendClientMessage(playerid, COLOR_UI_ERROR,
+            "[Адмін-панель]: Недостатньо прав для видачі комплекту одягу.");
+        return false;
+    }
+
+    if (target_playerid < 0 || target_playerid >= MAX_PLAYERS ||
+        !IsPlayerConnected(target_playerid) || !Character_IsLoaded(target_playerid))
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Адмін-панель]: Цільового гравця не знайдено або персонажа не завантажено.");
+        return false;
+    }
+
+    if (!Character_IsValidOutfitSkin(skin_id))
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR,
+            "[Адмін-панель]: Некоректний ID скіна (допустимий діапазон: 1..311, окрім 74).");
+        return false;
+    }
+
+    new const layer1Slot = Character_GetLayer1Slot(target_playerid);
+    if (!Storage_IsValidSlot(layer1Slot))
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR,
+            "[Адмін-панель]: Зовнішній інвентар (Шар 1) цілі ще не готовий.");
+        return false;
+    }
+
+    new outfitCode[48];
+    Bridge_EncodeSkinCode(skin_id, outfitCode, sizeof(outfitCode));
+
+    new outItemSlot = INVALID_STORAGE_ITEM_SLOT;
+    new const E_STORAGE_RESULT:giveRes = Storage_GiveItem(
+        layer1Slot,
+        ITEM_ID_CLOTHING_OUTFIT,
+        1,
+        0,
+        100.0,
+        skin_id,
+        CLOTHING_STATE_BAG,
+        outfitCode,
+        outItemSlot,
+        playerid);
+
+    if (giveRes != STORAGE_RES_OK || !Storage_IsValidItemSlot(outItemSlot))
+    {
+        if (giveRes == STORAGE_RES_WEIGHT_EXCEEDED || giveRes == STORAGE_RES_VOLUME_EXCEEDED)
+        {
+            SendClientMessage(playerid, COLOR_UI_ERROR,
+                "[Адмін-панель]: У зовнішньому інвентарі (Шар 1) гравця недостатньо місця (потрібно 3000 г / 3000 мл).");
+        }
+        else if (giveRes == STORAGE_RES_LOCKED)
+        {
+            SendClientMessage(playerid, COLOR_UI_WARNING,
+                "[Адмін-панель]: Інвентар гравця зараз зайнятий іншою транзакцією. Спробуйте ще раз.");
+        }
+        else
+        {
+            SendClientMessage(playerid, COLOR_UI_ERROR,
+                "[Адмін-панель]: Не вдалося видати комплект одягу до інвентарю гравця.");
+        }
+        return false;
+    }
+
+    new const itemInstanceId = Storage_GetItemDbId(outItemSlot);
+    new const adminAccountId = Account_IsLogged(playerid) ? Account_GetId(playerid) : 0;
+    new const actorCharId = Character_IsLoaded(playerid) ? Character_GetId(playerid) : 0;
+    new const targetAccountId = Account_GetId(target_playerid);
+    new const targetCharId = Character_GetId(target_playerid);
+
+    if (DB_IsConnected() && targetCharId > 0)
+    {
+        new escCode[64];
+        Bridge_EscapeJson(outfitCode, escCode, sizeof(escCode));
+        format(sAdminSqlBuffer, sizeof(sAdminSqlBuffer),
+            "{\"admin_account_id\":%d,\"actor_char_id\":%d,\"target_char_id\":%d,\"force_id\":%d,\"outfit_code\":\"%s\",\"meta_int1\":%d,\"meta_int2\":0,\"skip_audit\":true}",
+            adminAccountId,
+            actorCharId,
+            targetCharId,
+            itemInstanceId,
+            escCode,
+            skin_id);
+        Engine_RequestAsync(
+            playerid,
+            Config_GetPlayerSessionToken(playerid),
+            "POST",
+            "/admin/give-outfit-item",
+            sAdminSqlBuffer,
+            "OnAdminGiveOutfitResponse",
+            "dd",
+            playerid,
+            Config_GetPlayerSessionToken(playerid));
+    }
+
+    Character_SyncInventorySkin(target_playerid);
+    Survival_RecalculateEncumbrance(target_playerid);
+
+    new auditDetails[192];
+    format(auditDetails, sizeof(auditDetails),
+        "Issued GEAR_CLOTHING_OUTFIT (item_def_id=91, meta_int1=%d, meta_int2=0, code=%s, instance=%d) to char=%d",
+        skin_id, outfitCode, itemInstanceId, targetCharId);
+    Admin_Audit(playerid, targetAccountId, targetCharId, "ADMIN_GIVE_OUTFIT_ITEM",
+        ITEM_ID_CLOTHING_OUTFIT, skin_id, auditDetails);
+
+    new targetName[MAX_PLAYER_NAME + 1], msg[224];
+    Character_GetRpName(target_playerid, targetName, sizeof(targetName));
+
+    format(msg, sizeof(msg),
+        "[Адмін-панель]: Комплект одягу (скін #%d, 3.0 кг) видано до інвентарю %s [ID %d].",
+        skin_id, targetName, target_playerid);
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
+
+    format(msg, sizeof(msg),
+        "[Гардероб]: Адміністратор видав вам комплект одягу (скін #%d) у зовнішній інвентар (/inv -> Використати).",
+        skin_id);
+    SendClientMessage(target_playerid, COLOR_UI_INFO, msg);
+    return true;
 }
 
 // =============================================================================
