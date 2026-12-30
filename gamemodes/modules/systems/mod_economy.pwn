@@ -3995,8 +3995,8 @@ static stock Internal_HandleEntBuilderDialog(playerid, dialogid, response, listi
                         playerid,
                         DIALOG_ENT_BUILDER_OWNER_ID,
                         DIALOG_STYLE_INPUT,
-                        "{FFC800}Призначити приватного власника (Char DB ID)",
-                        "Введіть DB ID персонажа (characters.id) приватного власника:",
+                        "{FFC800}Призначити приватного власника (ID гравця)",
+                        "Введіть ID гравця в мережі (від 0), якому передається бізнес:",
                         "Призначити",
                         "Назад");
                 }
@@ -4038,16 +4038,48 @@ static stock Internal_HandleEntBuilderDialog(playerid, dialogid, response, listi
                 }
                 else
                 {
-                    if (targetId <= 0)
+                    new bool:isNumeric = (inputtext[0] != '\0');
+                    for (new cIdx = 0; inputtext[cIdx] != '\0'; cIdx++)
                     {
-                        SendClientMessage(playerid, COLOR_UI_ERROR, "DB ID персонажа має бути додатним цілим числом.");
+                        if (inputtext[cIdx] < '0' || inputtext[cIdx] > '9')
+                        {
+                            isNumeric = false;
+                            break;
+                        }
+                    }
+                    if (!isNumeric || targetId < 0 || targetId >= MAX_PLAYERS || !IsPlayerConnected(targetId) || !Character_IsLoaded(targetId))
+                    {
+                        SendClientMessage(playerid, COLOR_UI_ERROR, "Помилка: вкажіть коректний ID гравця в мережі (від 0).");
+                        Audit_Log(
+                            Character_GetId(playerid),
+                            "PROP_OWNER_DENIED",
+                            "ADMIN",
+                            "ENTERPRISE_OWNER",
+                            sAdminEntEditor[playerid][E_AEE_ENT_DB_ID],
+                            targetId,
+                            "Rejected invalid/offline private owner ID in /editent");
                         sAdminEntEditor[playerid][E_AEE_OWNERSHIP] = ENTERPRISE_OWN_STATE;
                     }
                     else
                     {
-                        sAdminEntEditor[playerid][E_AEE_OWNER_CHAR_ID] = targetId;
+                        new const resolvedCharId = Character_GetId(targetId);
+                        sAdminEntEditor[playerid][E_AEE_OWNER_CHAR_ID] = resolvedCharId;
                         sAdminEntEditor[playerid][E_AEE_OWNER_ORG_ID] = 0;
                         Internal_SyncEditSessionToEnterprise(playerid);
+                        Audit_Log(
+                            Character_GetId(playerid),
+                            "PROP_SET_OWNER",
+                            "ADMIN",
+                            "ENTERPRISE_OWNER",
+                            sAdminEntEditor[playerid][E_AEE_ENT_DB_ID],
+                            resolvedCharId,
+                            "Assigned private enterprise owner via /editent");
+                        new okMsg[144], targetName[MAX_PLAYER_NAME];
+                        GetPlayerName(targetId, targetName, sizeof(targetName));
+                        format(okMsg, sizeof(okMsg),
+                            "[Конструктор підприємств]: Приватним власником призначено %s [ID %d, Перс #%d].",
+                            targetName, targetId, resolvedCharId);
+                        SendClientMessage(playerid, COLOR_UI_SUCCESS, okMsg);
                     }
                 }
             }

@@ -2823,12 +2823,52 @@ CMD:trunk(playerid, params[])
     {
         return 1;
     }
+    if (!Internal_CommandAllowed(playerid))
+    {
+        return 1;
+    }
+    if (IsPlayerInAnyVehicle(playerid))
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Вийдіть із авто, щоб відкрити багажник.");
+        return 1;
+    }
     new runtimeVehicle, slot;
-    if (!Internal_GetNearestVehicle(playerid, 5.0, runtimeVehicle, slot))
+    if (!Internal_GetNearestVehicle(playerid, 6.0, runtimeVehicle, slot))
     {
         SendClientMessage(playerid, COLOR_UI_ERROR, "Поруч немає транспорту.");
         return 1;
     }
+    if (GetVehicleVirtualWorld(runtimeVehicle) != GetPlayerVirtualWorld(playerid) ||
+        GetVehicleInterior(runtimeVehicle) != GetPlayerInterior(playerid))
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Підійдіть до багажника ззаду авто.");
+        return 1;
+    }
+
+    new Float:vx = 0.0, Float:vy = 0.0, Float:vz = 0.0, Float:va = 0.0;
+    GetVehiclePos(runtimeVehicle, vx, vy, vz);
+    GetVehicleZAngle(runtimeVehicle, va);
+
+    new Float:sizeX = 0.0, Float:sizeY = 4.2, Float:sizeZ = 0.0;
+    GetVehicleModelInfo(GetVehicleModel(runtimeVehicle), VEHICLE_MODEL_INFO_SIZE, sizeX, sizeY, sizeZ);
+    if (sizeY < 1.2)
+    {
+        sizeY = 4.2;
+    }
+
+    new const Float:rearOffset = (sizeY * 0.5) + 0.35;
+    new const Float:rearX = vx + (rearOffset * floatsin(va, degrees));
+    new const Float:rearY = vy - (rearOffset * floatcos(va, degrees));
+    new const Float:rearZ = vz;
+
+    new Float:px = 0.0, Float:py = 0.0, Float:pz = 0.0;
+    GetPlayerPos(playerid, px, py, pz);
+    if (Utils_GetDistance3D(px, py, pz, rearX, rearY, rearZ) > 2.2)
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Підійдіть до багажника ззаду авто.");
+        return 1;
+    }
+
     if (sVehicles[slot][E_VEH_LOCKED] && !Internal_PlayerHasVehicleKey(playerid, slot))
     {
         SendClientMessage(playerid, COLOR_UI_ERROR, "Багажник замкнено. Потрібен ключ або злам.");
@@ -2840,6 +2880,17 @@ CMD:trunk(playerid, params[])
         SendClientMessage(playerid, COLOR_UI_ERROR, "Багажник недоступний.");
         return 1;
     }
+    if (!Storage_AcquireMutex(trunk, playerid))
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Багажник зараз використовується іншим гравцем.");
+        return 1;
+    }
+
+    new engine, lights, alarm, doors, bonnet, boot, objective;
+    GetVehicleParamsEx(runtimeVehicle, engine, lights, alarm, doors, bonnet, boot, objective);
+    SetVehicleParamsEx(runtimeVehicle, engine, lights, alarm, doors, bonnet, (boot == 1) ? 0 : 1, objective);
+    Storage_ReleaseMutex(trunk);
+
     Dialogs_OpenExternalContainer(playerid, trunk);
     return 1;
 }
@@ -3216,5 +3267,5 @@ CMD:vunpark(playerid, params[])
 alias:vlock("lock");
 alias:vengine("engine", "en");
 alias:chop("chopshop");
-alias:vunpark("garage");
+// /garage handled by standalone garage system in mod_properties.pwn
 

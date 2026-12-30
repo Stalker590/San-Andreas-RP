@@ -29,6 +29,8 @@
 #define DIALOG_INV_FIREARM_SUBMENU              (1108)
 #define DIALOG_INV_FIREARM_ATTACH_LIST          (1109)
 #define DIALOG_INV_FIREARM_DETACH_LIST          (1110)
+#define DIALOG_ACT_ROOT_CAT                     (1111)
+#define DIALOG_ACT_SUBMENU                      (1112)
 
 #define MAX_DIALOG_INV_ROWS                     (64)
 #define MAX_ACT_MENU_ROWS                       (48)
@@ -47,7 +49,15 @@ forward pc_cmd_uncuff(playerid, params[]);
 forward pc_cmd_pay(playerid, params[]);
 forward pc_cmd_mm(playerid, params[]);
 forward pc_cmd_worktool(playerid, params[]);
-forward pc_cmd_foundbiz(playerid, params[]);
+forward pc_cmd_apanel(playerid, params[]);
+forward pc_cmd_clearjam(playerid, params[]);
+forward pc_cmd_scope(playerid, params[]);
+forward pc_cmd_unload(playerid, params[]);
+forward pc_cmd_combine(playerid, params[]);
+forward pc_cmd_plant(playerid, params[]);
+forward pc_cmd_detonate(playerid, params[]);
+forward pc_cmd_garage(playerid, params[]);
+forward pc_cmd_editgarage(playerid, params[]);
 forward pc_cmd_editbiz(playerid, params[]);
 forward pc_cmd_raidbiz(playerid, params[]);
 
@@ -81,7 +91,25 @@ enum E_ACT_ENTRY_TYPE
     ACT_ENTRY_ENT_BIZ,
     ACT_ENTRY_ENT_EDITBIZ,
     ACT_ENTRY_ENT_RAIDBIZ,
-    ACT_ENTRY_ENT_FOUNDBIZ,
+    ACT_ENTRY_SELF_ANIM_SIT,
+    ACT_ENTRY_SELF_ANIM_SLEEP,
+    ACT_ENTRY_SELF_ANIM_HANDSUP,
+    ACT_ENTRY_SELF_ANIM_CLEAR,
+    ACT_ENTRY_SELF_STATUS,
+    ACT_ENTRY_SELF_DOCS,
+    ACT_ENTRY_VEH_LIGHTS,
+    ACT_ENTRY_VEH_HOOD,
+    ACT_ENTRY_WEAP_SYNC,
+    ACT_ENTRY_WEAP_CLEARJAM,
+    ACT_ENTRY_WEAP_SCOPE,
+    ACT_ENTRY_WEAP_UNLOAD,
+    ACT_ENTRY_WEAP_COMBINE,
+    ACT_ENTRY_WEAP_PLANT,
+    ACT_ENTRY_WEAP_DETONATE,
+    ACT_ENTRY_PROP_GARAGE_ENTER,
+    ACT_ENTRY_PROP_GARAGE_EDIT,
+    ACT_ENTRY_PROP_GARAGE_PLACE,
+    ACT_ENTRY_ADMIN_PANEL,
     ACT_ENTRY_ENT_MARKET,
     ACT_ENTRY_PORT_MENU,
     ACT_ENTRY_CONTRACTS,
@@ -156,6 +184,8 @@ static stock sPlayerSearchStorageMap[MAX_PLAYERS][MAX_DIALOG_INV_ROWS];
 
 // Серверный маппинг контекстного меню /act (защита от подмены listitem)
 static stock E_ACT_ENTRY_TYPE:sPlayerActTypeMap[MAX_PLAYERS][MAX_ACT_MENU_ROWS];
+static stock sPlayerActCatMap[MAX_PLAYERS][10];
+static stock sPlayerActCatCount[MAX_PLAYERS];
 static stock sPlayerActTargetMap[MAX_PLAYERS][MAX_ACT_MENU_ROWS];
 static stock sPlayerActRowCount[MAX_PLAYERS];
 static stock sPlayerActSelectedPlayer[MAX_PLAYERS];
@@ -914,7 +944,125 @@ static stock Internal_ShowActPlayerCard(playerid, targetid)
  * мировые контейнеры (CORPSE_LOOT, WORLD_DROP), двери недвижимости, предприятия,
  * портовые терминалы, банки, сейфы организаций и физические улики.
  */
+static stock Internal_OpenActCategorySubmenu(playerid, cat_id)
+{
+    sPlayerActRowCount[playerid] = 0;
+    static body[3072];
+    body[0] = '\0';
+    strcat(body, "Категорія\tДія\tОпис / Команда\n", sizeof(body));
+
+    switch (cat_id)
+    {
+        case 1: // Взаємодія з собою
+        {
+            Internal_AddActRow(playerid, body, sizeof(body), ACT_ENTRY_SELF_STATUS, 0, "{81D4FA}[Стан]", "Статистика та вітальні показники", "Перевірити здоров'я, голод, роль (/mm)");
+            Internal_AddActRow(playerid, body, sizeof(body), ACT_ENTRY_SELF_DOCS, 0, "{81D4FA}[Документи]", "Показати свій паспорт", "Перевірити паспорт та ID (/showpass)");
+            Internal_AddActRow(playerid, body, sizeof(body), ACT_ENTRY_SELF_INV, 0, "{81D4FA}[Речі]", "Одяг, їжа, напої, предмети", "Відкрити інвентар (/inv)");
+            Internal_AddActRow(playerid, body, sizeof(body), ACT_ENTRY_SELF_ANIM_SIT, 0, "{A5D6A7}[Анімація]", "Сісти на землю", "Анімація сидіння");
+            Internal_AddActRow(playerid, body, sizeof(body), ACT_ENTRY_SELF_ANIM_SLEEP, 0, "{A5D6A7}[Анімація]", "Лягти відпочити / спати", "Анімація сну");
+            Internal_AddActRow(playerid, body, sizeof(body), ACT_ENTRY_SELF_ANIM_HANDSUP, 0, "{A5D6A7}[Анімація]", "Підняти руки вгору", "Анімація здачі");
+            Internal_AddActRow(playerid, body, sizeof(body), ACT_ENTRY_SELF_ANIM_CLEAR, 0, "{FFCC80}[Анімація]", "Зупинити поточну анімацію", "Скинути анімацію");
+            ShowPlayerDialog(playerid, DIALOG_INV_CONTEXT_MENU_Y, DIALOG_STYLE_TABLIST_HEADERS,
+                "{FFC800}Взаємодія з собою", body, "Виконати", "Назад");
+        }
+        case 2: // Взаємодія з транспортом
+        {
+            Internal_AddActRow(playerid, body, sizeof(body), ACT_ENTRY_VEH_ENGINE, 0, "{81D4FA}[Двигун]", "Завести / заглушити двигун", "/vengine");
+            Internal_AddActRow(playerid, body, sizeof(body), ACT_ENTRY_VEH_LOCK, 0, "{81D4FA}[Замок]", "Замкнути / відімкнути двері", "/vlock");
+            Internal_AddActRow(playerid, body, sizeof(body), ACT_ENTRY_VEH_LIGHTS, 0, "{FFF176}[Фари]", "Увімкнути / вимкнути фари", "Керування світлом");
+            Internal_AddActRow(playerid, body, sizeof(body), ACT_ENTRY_VEH_HOOD, 0, "{FFF176}[Капот]", "Відкрити / закрити капот", "Огляд двигуна");
+            Internal_AddActRow(playerid, body, sizeof(body), ACT_ENTRY_VEH_TRUNK, 0, "{A5D6A7}[Багажник]", "Відкрити багажник (лише ззаду)", "/trunk");
+            Internal_AddActRow(playerid, body, sizeof(body), ACT_ENTRY_VEH_GLOVEBOX, 0, "{A5D6A7}[Бардачок]", "Відкрити бардачок", "/glovebox");
+            Internal_AddActRow(playerid, body, sizeof(body), ACT_ENTRY_VEH_REFUEL, 0, "{FFCC80}[Пальне]", "Заправити транспорт", "/refuel");
+            Internal_AddActRow(playerid, body, sizeof(body), ACT_ENTRY_VEH_REPAIR, 0, "{FFCC80}[Ремонт]", "Полагодити транспорт", "/repair");
+            Internal_AddActRow(playerid, body, sizeof(body), ACT_ENTRY_VEH_PARK, 0, "{CE93D8}[Гараж]", "Припаркувати авто в гаражі", "/vpark");
+            Internal_AddActRow(playerid, body, sizeof(body), ACT_ENTRY_VEH_UNPARK, 0, "{CE93D8}[Гараж]", "Вигнати авто з гаража", "/vunpark");
+            Internal_AddActRow(playerid, body, sizeof(body), ACT_ENTRY_VEH_HOTWIRE, 0, "{EF9A9A}[Викрадення]", "Замкнути дроти запалювання", "/hotwire");
+            ShowPlayerDialog(playerid, DIALOG_INV_CONTEXT_MENU_Y, DIALOG_STYLE_TABLIST_HEADERS,
+                "{FFC800}Взаємодія з транспортом", body, "Виконати", "Назад");
+        }
+        case 3: // Взаємодія зі зброєю
+        {
+            Internal_AddActRow(playerid, body, sizeof(body), ACT_ENTRY_WEAP_SYNC, 0, "{81D4FA}[Зброя]", "Дістати / синхронізувати зброю", "Оновити зброю з Шару 1");
+            Internal_AddActRow(playerid, body, sizeof(body), ACT_ENTRY_WEAP_CLEARJAM, 0, "{FFCC80}[Затвор]", "Усунути заклинювання затвора", "/clearjam");
+            Internal_AddActRow(playerid, body, sizeof(body), ACT_ENTRY_WEAP_SCOPE, 0, "{A5D6A7}[Обвіси]", "Увімкнути / вимкнути 4x приціл", "/scope");
+            Internal_AddActRow(playerid, body, sizeof(body), ACT_ENTRY_WEAP_UNLOAD, 0, "{FFF176}[Набої]", "Розрядити зброю в інвентар", "/unload");
+            Internal_AddActRow(playerid, body, sizeof(body), ACT_ENTRY_WEAP_COMBINE, 0, "{FFF176}[Набої]", "Об'єднати та синхронізувати набої", "/combine");
+            Internal_AddActRow(playerid, body, sizeof(body), ACT_ENTRY_WEAP_PLANT, 0, "{EF9A9A}[Вибухівка]", "Закласти заряд C4", "/plant");
+            Internal_AddActRow(playerid, body, sizeof(body), ACT_ENTRY_WEAP_DETONATE, 0, "{FF5252}[Вибухівка]", "Підірвати закладений кластер", "/detonate");
+            Internal_AddActRow(playerid, body, sizeof(body), ACT_ENTRY_SELF_INV, 0, "{CE93D8}[Модифікації]", "Обвіси, чищення, серійний номер", "Відкрити інвентар (/inv)");
+            ShowPlayerDialog(playerid, DIALOG_INV_CONTEXT_MENU_Y, DIALOG_STYLE_TABLIST_HEADERS,
+                "{FFC800}Взаємодія зі зброєю", body, "Виконати", "Назад");
+        }
+        case 4: // Нерухомість та гараж
+        {
+            Internal_AddActRow(playerid, body, sizeof(body), ACT_ENTRY_PROPERTY_MENU, 0, "{81D4FA}[Нерухомість]", "Меню нерухомості (вхід/вихід/сховище)", "/property");
+            Internal_AddActRow(playerid, body, sizeof(body), ACT_ENTRY_PROPERTY_LOCK, 0, "{FFF176}[Замок]", "Замкнути / відімкнути двері", "/plock");
+            Internal_AddActRow(playerid, body, sizeof(body), ACT_ENTRY_PROPERTY_PAYBILLS, 0, "{A5D6A7}[Комунальні]", "Сплатити комунальні послуги", "/payutils");
+            Internal_AddActRow(playerid, body, sizeof(body), ACT_ENTRY_PROP_GARAGE_ENTER, 0, "{80DEEA}[Гараж]", "Увійти / вийти з гаража", "/garage");
+            Internal_AddActRow(playerid, body, sizeof(body), ACT_ENTRY_PROP_GARAGE_EDIT, 0, "{FFCC80}[Гараж]", "Редагувати параметри гаража", "/editgarage");
+            Internal_AddActRow(playerid, body, sizeof(body), ACT_ENTRY_PROP_GARAGE_PLACE, 0, "{A5D6A7}[Гараж]", "Режим вибору точки гаража", "Вибір точки + /setgarage");
+            Internal_AddActRow(playerid, body, sizeof(body), ACT_ENTRY_PROPERTY_LOCKPICK, 0, "{EF9A9A}[Злам]", "Зламати замок відмичкою", "/lockpick");
+            Internal_AddActRow(playerid, body, sizeof(body), ACT_ENTRY_PROPERTY_KICKDOOR, 0, "{EF9A9A}[Штурм]", "Вибити двері (SWAT)", "/kickdoor");
+            ShowPlayerDialog(playerid, DIALOG_INV_CONTEXT_MENU_Y, DIALOG_STYLE_TABLIST_HEADERS,
+                "{FFC800}Нерухомість та гараж", body, "Виконати", "Назад");
+        }
+        default:
+        {
+            Dialogs_OpenActContextMenu(playerid);
+        }
+    }
+    return 1;
+}
+
 stock Dialogs_OpenActMenu(playerid)
+{
+    if (!Character_IsLoaded(playerid))
+    {
+        SendClientMessage(playerid, COLOR_ERROR, "[Взаємодія]: Ваш персонаж ще не завантажений.");
+        return 0;
+    }
+    if (Economy_IsAdminPlacingWorkNodes(playerid))
+    {
+        Economy_PlaceWorkNodeAtPlayer(playerid);
+        return 1;
+    }
+    if (Survival_IsCuffed(playerid))
+    {
+        SendClientMessage(playerid, COLOR_ERROR, "[Взаємодія]: Ваші руки в кайданках!");
+        return 0;
+    }
+
+    new body[512];
+    body[0] = '\0';
+    new count = 0;
+
+    strcat(body, "1. Взаємодія з собою\n", sizeof(body));
+    sPlayerActCatMap[playerid][count++] = 1;
+    strcat(body, "2. Взаємодія з транспортом\n", sizeof(body));
+    sPlayerActCatMap[playerid][count++] = 2;
+    strcat(body, "3. Взаємодія зі зброєю\n", sizeof(body));
+    sPlayerActCatMap[playerid][count++] = 3;
+    strcat(body, "4. Нерухомість та гараж\n", sizeof(body));
+    sPlayerActCatMap[playerid][count++] = 4;
+    strcat(body, "5. Соціальні та RP-дії (гравці й оточення поруч)\n", sizeof(body));
+    sPlayerActCatMap[playerid][count++] = 5;
+    strcat(body, "6. Інвентар (/inv)\n", sizeof(body));
+    sPlayerActCatMap[playerid][count++] = 6;
+
+    if (Admin_HasPermission(playerid, ADMIN_PERM_PANEL_ACCESS) || Admin_IsRoot(playerid))
+    {
+        strcat(body, "7. {FF5252}Адмін-панель (/apanel)\n", sizeof(body));
+        sPlayerActCatMap[playerid][count++] = 7;
+    }
+
+    sPlayerActCatCount[playerid] = count;
+    ShowPlayerDialog(playerid, DIALOG_ACT_ROOT_CAT, DIALOG_STYLE_LIST,
+        "{FFC800}Меню дій персонажа (/act | клавіша Y)", body, "Обрати", "Закрити");
+    return 1;
+}
+
+stock Dialogs_OpenActContextMenu(playerid)
 {
     if (!Character_IsLoaded(playerid))
     {
@@ -1390,13 +1538,6 @@ stock Dialogs_OpenActMenu(playerid)
     }
 
     // 10. Базовые быстрые действия персонажа (всегда доступны)
-    Internal_AddActRow(
-        playerid, body, sizeof(body),
-        ACT_ENTRY_ENT_FOUNDBIZ, 0,
-        "{AED581}[Підприємець]",
-        "Заснувати підприємство / лабораторію",
-        "Конструктор підприємств (/foundbiz)"
-    );
     Internal_AddActRow(
         playerid, body, sizeof(body),
         ACT_ENTRY_SELF_INV, 0,
@@ -1955,6 +2096,32 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 {
     switch (dialogid)
     {
+        case DIALOG_ACT_ROOT_CAT:
+        {
+            if (!response || listitem < 0 || listitem >= sPlayerActCatCount[playerid])
+            {
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+            new const catId = sPlayerActCatMap[playerid][listitem];
+            switch (catId)
+            {
+                case 1, 2, 3, 4: Internal_OpenActCategorySubmenu(playerid, catId);
+                case 5: Dialogs_OpenActContextMenu(playerid);
+                case 6: pc_cmd_inv(playerid, sDialogEmptyCmdParams);
+                case 7:
+                {
+                    if (Admin_HasPermission(playerid, ADMIN_PERM_PANEL_ACCESS) || Admin_IsRoot(playerid))
+                    {
+                        pc_cmd_apanel(playerid, sDialogEmptyCmdParams);
+                    }
+                    else
+                    {
+                        SendClientMessage(playerid, COLOR_ERROR, "[Адмін]: Недостатньо прав для відкриття адмін-панелі.");
+                    }
+                }
+            }
+            return Y_HOOKS_BREAK_RETURN_1;
+        }
         case DIALOG_INV_CONTEXT_MENU_Y:
         {
             if (!response) return Y_HOOKS_BREAK_RETURN_1;
@@ -2014,7 +2181,81 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 case ACT_ENTRY_ENT_BIZ:           pc_cmd_enterprise(playerid, sDialogEmptyCmdParams);
                 case ACT_ENTRY_ENT_EDITBIZ:       pc_cmd_editbiz(playerid, sDialogEmptyCmdParams);
                 case ACT_ENTRY_ENT_RAIDBIZ:       pc_cmd_raidbiz(playerid, sDialogEmptyCmdParams);
-                case ACT_ENTRY_ENT_FOUNDBIZ:      pc_cmd_foundbiz(playerid, sDialogEmptyCmdParams);
+                case ACT_ENTRY_SELF_ANIM_SIT:     ApplyAnimation(playerid, "BEACH", "ParkSit_M_loop", 4.0, true, false, false, false, 0);
+                case ACT_ENTRY_SELF_ANIM_SLEEP:   ApplyAnimation(playerid, "CRACK", "crckidle2", 4.0, true, false, false, false, 0);
+                case ACT_ENTRY_SELF_ANIM_HANDSUP: SetPlayerSpecialAction(playerid, SPECIAL_ACTION_HANDSUP);
+                case ACT_ENTRY_SELF_ANIM_CLEAR:
+                {
+                    ClearAnimations(playerid);
+                    SetPlayerSpecialAction(playerid, SPECIAL_ACTION_NONE);
+                }
+                case ACT_ENTRY_SELF_STATUS:       pc_cmd_mm(playerid, sDialogEmptyCmdParams);
+                case ACT_ENTRY_SELF_DOCS:
+                {
+                    new selfIdStr[12];
+                    format(selfIdStr, sizeof(selfIdStr), "%d", playerid);
+                    pc_cmd_showpass(playerid, selfIdStr);
+                }
+                case ACT_ENTRY_VEH_LIGHTS:
+                {
+                    new const vid = GetPlayerVehicleID(playerid);
+                    if (vid != 0)
+                    {
+                        new eng, lgt, alm, drs, bnt, bot, obj;
+                        GetVehicleParamsEx(vid, eng, lgt, alm, drs, bnt, bot, obj);
+                        SetVehicleParamsEx(vid, eng, (lgt == 1) ? 0 : 1, alm, drs, bnt, bot, obj);
+                        SendClientMessage(playerid, COLOR_INFO, (lgt == 1) ? ("[Транспорт]: Фари вимкнено.") : ("[Транспорт]: Фари увімкнено."));
+                    }
+                    else
+                    {
+                        SendClientMessage(playerid, COLOR_ERROR, "[Транспорт]: Сядьте в авто, щоб керувати фарами.");
+                    }
+                }
+                case ACT_ENTRY_VEH_HOOD:
+                {
+                    new const vid = GetPlayerVehicleID(playerid);
+                    if (vid != 0)
+                    {
+                        new eng, lgt, alm, drs, bnt, bot, obj;
+                        GetVehicleParamsEx(vid, eng, lgt, alm, drs, bnt, bot, obj);
+                        SetVehicleParamsEx(vid, eng, lgt, alm, drs, (bnt == 1) ? 0 : 1, bot, obj);
+                        SendClientMessage(playerid, COLOR_INFO, (bnt == 1) ? ("[Транспорт]: Капот закрито.") : ("[Транспорт]: Капот відкрито."));
+                    }
+                    else
+                    {
+                        SendClientMessage(playerid, COLOR_ERROR, "[Транспорт]: Сядьте в авто, щоб відкрити капот.");
+                    }
+                }
+                case ACT_ENTRY_WEAP_SYNC:
+                {
+                    Character_SyncLayer1Weapons(playerid);
+                    SendClientMessage(playerid, COLOR_SUCCESS, "[Зброя]: Зброю в руках синхронізовано з інвентарем.");
+                }
+                case ACT_ENTRY_WEAP_CLEARJAM:     pc_cmd_clearjam(playerid, sDialogEmptyCmdParams);
+                case ACT_ENTRY_WEAP_SCOPE:        pc_cmd_scope(playerid, sDialogEmptyCmdParams);
+                case ACT_ENTRY_WEAP_UNLOAD:       pc_cmd_unload(playerid, sDialogEmptyCmdParams);
+                case ACT_ENTRY_WEAP_COMBINE:      pc_cmd_combine(playerid, sDialogEmptyCmdParams);
+                case ACT_ENTRY_WEAP_PLANT:        pc_cmd_plant(playerid, sDialogEmptyCmdParams);
+                case ACT_ENTRY_WEAP_DETONATE:     pc_cmd_detonate(playerid, sDialogEmptyCmdParams);
+                case ACT_ENTRY_PROP_GARAGE_ENTER: pc_cmd_garage(playerid, sDialogEmptyCmdParams);
+                case ACT_ENTRY_PROP_GARAGE_EDIT:  pc_cmd_editgarage(playerid, sDialogEmptyCmdParams);
+                case ACT_ENTRY_PROP_GARAGE_PLACE:
+                {
+                    new propId = Properties_GetInsideDbId(playerid);
+                    if (propId <= 0)
+                    {
+                        Properties_GetNearestProperty(playerid, 6.0, propId);
+                    }
+                    if (propId > 0)
+                    {
+                        Properties_StartGaragePlacement(playerid, propId);
+                    }
+                    else
+                    {
+                        SendClientMessage(playerid, COLOR_ERROR, "[Гараж]: Підійдіть до вашої нерухомості або увійдіть у неї, щоб вибрати точку гаража.");
+                    }
+                }
+                case ACT_ENTRY_ADMIN_PANEL:       pc_cmd_apanel(playerid, sDialogEmptyCmdParams);
                 case ACT_ENTRY_ENT_MARKET:        pc_cmd_market(playerid, sDialogEmptyCmdParams);
                 case ACT_ENTRY_PORT_MENU:         pc_cmd_port(playerid, sDialogEmptyCmdParams);
                 case ACT_ENTRY_CONTRACTS:         pc_cmd_contracts(playerid, sDialogEmptyCmdParams);

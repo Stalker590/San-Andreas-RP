@@ -36,6 +36,19 @@
 #define DIALOG_PROP_CREATE_GARAGE               (1812)
 #define DIALOG_PROP_EDIT_MAIN                   (1813)
 #define DIALOG_PROP_DELETE_CONFIRM              (1814)
+#define DIALOG_PROP_PRESET_CAT                  (1815)
+#define DIALOG_PROP_PRESET_PAGE                 (1816)
+#define DIALOG_GARAGE_EDIT_MAIN                 (1817)
+#define DIALOG_GARAGE_EDIT_VW                   (1818)
+#define DIALOG_GARAGE_EDIT_CAP                  (1819)
+#define DIALOG_GARAGE_DELETE_CONFIRM            (1820)
+#define DIALOG_GARAGE_PRESET_LIST               (1821)
+
+#define INVALID_PROPERTY_ID                     (0)
+#define PROPERTY_GARAGE_PLACE_MAX_DIST          (75.0)
+#define PROPERTY_GARAGE_PICKUP_MODEL            (3096)
+#define PROPERTY_GARAGE_VW_BASE                 (20000)
+#define PROPERTY_PRESETS_PER_PAGE               (12)
 
 #define PROPERTY_TYPE_NAME_LEN                  (48)
 #define PROPERTY_ADDRESS_LEN                    (64)
@@ -78,7 +91,7 @@
 #define PROPERTY_VIRTUAL_WORLD_BASE             (10000)
 #define PROPERTY_PREVIEW_VW_BASE                (19000)
 
-#define MAX_INTERIOR_PRESETS                    (22)
+#define MAX_INTERIOR_PRESETS                    (68)
 
 #define ROLE_ID_EX_SWAT                         (24)
 #define PROPERTY_MAX_LIST_ROWS                  (32)
@@ -92,6 +105,7 @@ forward Dialogs_OpenExternalContainer(playerid, ext_storage_slot);
 forward Forensics_CreateLockpickScratch(suspect_char_id, Float:x, Float:y, Float:z, interior, virtual_world);
 forward bool:Admin_CheckPropCreatePerm(playerid, const action[]);
 forward bool:Admin_CheckPropEditPerm(playerid, const action[]);
+forward bool:Admin_HasPropEditPermSilent(playerid);
 forward Admin_AuditPropertyAction(playerid, prop_db_id, const action[], amount, const details[]);
 forward bool:Organizations_IsValidId(org_db_id);
 forward Organizations_CopyName(org_db_id, output[], len);
@@ -133,7 +147,18 @@ enum E_PROPERTY_MENU_ACTION
     PROPERTY_MENU_STORAGE,
     PROPERTY_MENU_PAY_UTILS,
     PROPERTY_MENU_LOCK,
-    PROPERTY_MENU_GARAGE
+    PROPERTY_MENU_GARAGE,
+    PROPERTY_MENU_GARAGE_PLACE
+};
+
+enum E_INTERIOR_CATEGORY
+{
+    INT_CAT_RESIDENTIAL = 0,
+    INT_CAT_COMMERCIAL,
+    INT_CAT_INDUSTRIAL,
+    INT_CAT_GARAGE,
+    INT_CAT_GOVERNMENT,
+    INT_CAT_SPECIAL
 };
 
 enum E_PROPERTY_CONFIRM_ACTION
@@ -151,7 +176,10 @@ enum E_INTERIOR_PRESET
     E_IP_INTERIOR_ID,
     Float:E_IP_INT_X,
     Float:E_IP_INT_Y,
-    Float:E_IP_INT_Z
+    Float:E_IP_INT_Z,
+    E_INTERIOR_CATEGORY:E_IP_CATEGORY,
+    E_IP_CODE[40],
+    Float:E_IP_ANGLE
 };
 
 enum E_PROPERTY_DATA
@@ -188,7 +216,16 @@ enum E_PROPERTY_DATA
     Float:E_PROP_GARAGE_A,
     STREAMER_TAG_3D_TEXT_LABEL:E_PROP_LABEL,
     STREAMER_TAG_PICKUP:E_PROP_PICKUP,
-    bool:E_PROP_IS_RENTED
+    bool:E_PROP_IS_RENTED,
+    bool:E_PROP_GARAGE_ENABLED,
+    E_PROP_GARAGE_PRESET_ID,
+    E_PROP_GARAGE_VW,
+    bool:E_PROP_GARAGE_LOCKED,
+    Float:E_PROP_GARAGE_EXIT_X,
+    Float:E_PROP_GARAGE_EXIT_Y,
+    Float:E_PROP_GARAGE_EXIT_Z,
+    STREAMER_TAG_3D_TEXT_LABEL:E_PROP_GARAGE_LABEL,
+    STREAMER_TAG_PICKUP:E_PROP_GARAGE_PICKUP
 };
 
 enum E_PROP_BUILDER_STATE
@@ -239,28 +276,80 @@ enum E_BUILTIN_PROPERTY
 
 static stock const gInteriorPresets[MAX_INTERIOR_PRESETS][E_INTERIOR_PRESET] =
 {
-    { 1,  "Сільський трейлер",         PROPERTY_TYPE_TRAILER,    1,  244.41,   305.03,   999.14  },
-    { 2,  "Компактний номер мотелю",             PROPERTY_TYPE_TRAILER,    12, 446.32,   509.96,   1001.41 },
-    { 3,  "Економ-студія",       PROPERTY_TYPE_APARTMENT,  2,  225.75,   1022.50,  1084.00 },
-    { 4,  "Недорога квартира в Гентоні",           PROPERTY_TYPE_APARTMENT,  4,  260.98,   1284.29,  1080.25 },
-    { 5,  "Сучасний лофт у Сан-Фієрро",         PROPERTY_TYPE_APARTMENT,  10, 2262.83,  -1137.71, 1050.63 },
-    { 6,  "Апартаменти в центрі міста",       PROPERTY_TYPE_APARTMENT,  9,  2317.82,  -1026.75, 1050.21 },
-    { 7,  "Двоповерховий приміський будинок",       PROPERTY_TYPE_HOUSE,      1,  223.04,   1287.26,  1082.14 },
-    { 8,  "Бунгало Райдера в Гентоні",        PROPERTY_TYPE_HOUSE,      2,  2468.84,  -1698.38, 1013.50 },
-    { 9,  "Сімейний дім Світа",       PROPERTY_TYPE_HOUSE,      1,  2526.45,  -1679.08, 1015.49 },
-    { 10, "Будинок полковника Фюрбергера",     PROPERTY_TYPE_HOUSE,      8,  2807.61,  -1174.09, 1025.57 },
-    { 11, "Сімейний будинок у Паломіно-Крік",     PROPERTY_TYPE_HOUSE,      5,  2233.69,  -1115.26, 1050.88 },
-    { 12, "Розкішна вілла у Вайнвуді",          PROPERTY_TYPE_MANSION,    5,  140.17,   1366.58,  1083.86 },
-    { 13, "Особняк Медд Догга у Вайнвуді",   PROPERTY_TYPE_MANSION,    5,  1261.11,  -785.38,  1091.90 },
-    { 14, "Маєток у Вердант-Блаффс",PROPERTY_TYPE_MANSION,    3,  235.50,   1186.68,  1080.25 },
-    { 15, "Магазин 24/7",         PROPERTY_TYPE_COMMERCIAL, 17, -25.88,   -187.82,  1003.54 },
-    { 16, "Корпоративний офіс",     PROPERTY_TYPE_COMMERCIAL, 3,  389.87,   173.80,   1008.38 },
-    { 17, "Промисловий вантажний склад",   PROPERTY_TYPE_WAREHOUSE,  1,  1412.63,  -1.78,    1000.92 },
-    { 18, "Сервісний гараж у Доерті",     PROPERTY_TYPE_GARAGE,     18, 1302.51,  -1.78,    1001.02 },
-    { 19, "Штаб-квартира LSPD",     PROPERTY_TYPE_ORG_HQ,     6,  246.78,   63.90,    1003.64 },
-    { 20, "Штаб-квартира SFPD",     PROPERTY_TYPE_ORG_HQ,     10, 246.37,   109.24,   1003.21 },
-    { 21, "Штаб-квартира LVPD",     PROPERTY_TYPE_ORG_HQ,     3,  288.74,   169.35,   1007.17 },
-    { 22, "Командний центр FBI",   PROPERTY_TYPE_ORG_HQ,     3,  384.80,   173.80,   1008.38 }
+    // Житлові (1..25)
+    { 1,  "Сільський трейлер",                 PROPERTY_TYPE_TRAILER,    1,   244.41,   305.03,   999.14, INT_CAT_RESIDENTIAL, "INT_TRAILER_BASIC",         270.0 },
+    { 2,  "Оновлений мобільний дім",           PROPERTY_TYPE_TRAILER,    2,   226.30,  1240.00,  1082.14, INT_CAT_RESIDENTIAL, "INT_TRAILER_CLEAN",          90.0 },
+    { 3,  "Економ-студія",                     PROPERTY_TYPE_APARTMENT,  5,  2233.69, -1115.26,  1050.88, INT_CAT_RESIDENTIAL, "INT_APT_STUDIO",              0.0 },
+    { 4,  "Недорога квартира в Гентоні",       PROPERTY_TYPE_APARTMENT,  8,  2365.22, -1135.59,  1050.88, INT_CAT_RESIDENTIAL, "INT_APT_LOW",                 0.0 },
+    { 5,  "Двокімнатна квартира в центрі",     PROPERTY_TYPE_APARTMENT, 10,  2260.76, -1210.45,  1049.02, INT_CAT_RESIDENTIAL, "INT_APT_MEDIUM",             90.0 },
+    { 6,  "Пентхаус у Темпл",                  PROPERTY_TYPE_APARTMENT,  6,  2317.82, -1026.75,  1050.21, INT_CAT_RESIDENTIAL, "INT_APT_LUXURY",              0.0 },
+    { 7,  "Приміський сімейний будинок",       PROPERTY_TYPE_HOUSE,      6,  2196.79, -1204.35,  1049.02, INT_CAT_RESIDENTIAL, "INT_HOUSE_SUBURBAN",         90.0 },
+    { 8,  "Бунгало Райдера в Гентоні",         PROPERTY_TYPE_HOUSE,      2,  2468.84, -1698.36,  1013.51, INT_CAT_RESIDENTIAL, "INT_HOUSE_RYDER",            90.0 },
+    { 9,  "Сімейний дім Світа",                PROPERTY_TYPE_HOUSE,      1,  2527.02, -1679.21,  1015.50, INT_CAT_RESIDENTIAL, "INT_HOUSE_SWEET",           270.0 },
+    { 10, "Будинок полковника Фюрбергера",     PROPERTY_TYPE_HOUSE,      8,  2807.62, -1174.10,  1025.57, INT_CAT_RESIDENTIAL, "INT_HOUSE_COLONEL",           0.0 },
+    { 11, "Вікторіанський будинок СФ",         PROPERTY_TYPE_HOUSE,      5,  2308.79, -1212.88,  1049.02, INT_CAT_RESIDENTIAL, "INT_HOUSE_VICTORIAN",         0.0 },
+    { 12, "Будинок сім'ї Джонсонів (CJ)",      PROPERTY_TYPE_HOUSE,      3,  2496.05, -1692.92,  1014.74, INT_CAT_RESIDENTIAL, "INT_HOUSE_CJ",              180.0 },
+    { 13, "Особняк Медд Догга у Вайнвуді",     PROPERTY_TYPE_MANSION,    5,  1261.11,  -785.40,  1091.91, INT_CAT_RESIDENTIAL, "INT_MANSION_MADD_DOGG",     270.0 },
+    { 14, "Маєток у Малхолланді",              PROPERTY_TYPE_MANSION,   12,  2324.42, -1149.55,  1050.71, INT_CAT_RESIDENTIAL, "INT_MANSION_EXECUTIVE",       0.0 },
+    { 15, "Магазин 24/7 (#1)",                 PROPERTY_TYPE_COMMERCIAL,18,   -25.88,  -185.87,  1003.55, INT_CAT_COMMERCIAL,  "INT_COMM_247_STORE",          0.0 },
+    { 16, "Корпоративний офіс",                PROPERTY_TYPE_COMMERCIAL, 3,  1494.33,  1304.94,  1093.29, INT_CAT_COMMERCIAL,  "INT_COMM_OFFICE_SUITE",     270.0 },
+    { 17, "Малий вантажний склад",             PROPERTY_TYPE_WAREHOUSE,  1,  1412.64,    -1.79,  1000.92, INT_CAT_INDUSTRIAL,  "INT_WAREHOUSE_SMALL",        90.0 },
+    { 18, "Сервісний ангар у Доерті",          PROPERTY_TYPE_GARAGE,    18,  1302.51,    -1.78,  1001.02, INT_CAT_GARAGE,      "INT_GARAGE_DOHERTY",         90.0 },
+    { 19, "Штаб-квартира LSPD",                PROPERTY_TYPE_ORG_HQ,     6,   246.78,    63.90,  1003.64, INT_CAT_GOVERNMENT,  "INT_LSPD_HQ",                 0.0 },
+    { 20, "Штаб-квартира SFPD",                PROPERTY_TYPE_ORG_HQ,    10,   246.37,   109.25,  1003.22, INT_CAT_GOVERNMENT,  "INT_SFPD_HQ",                 0.0 },
+    { 21, "Штаб-квартира LVPD",                PROPERTY_TYPE_ORG_HQ,     3,   288.74,   169.35,  1007.17, INT_CAT_GOVERNMENT,  "INT_LVPD_HQ",                 0.0 },
+    { 22, "Командний центр FBI",               PROPERTY_TYPE_ORG_HQ,     3,   238.66,   139.35,  1003.02, INT_CAT_GOVERNMENT,  "INT_FBI_COMMAND",             0.0 },
+    // Додаткові житлові інтер'єри (23..33)
+    { 23, "Сейфхаус у Гешбері",                PROPERTY_TYPE_HOUSE,      1,   223.04,  1287.08,  1082.14, INT_CAT_RESIDENTIAL, "INT_HOUSE_SAFEHOUSE_1",       0.0 },
+    { 24, "Сейфхаус у Редсендс-Вест",          PROPERTY_TYPE_HOUSE,      4,   260.98,  1284.30,  1080.26, INT_CAT_RESIDENTIAL, "INT_HOUSE_SAFEHOUSE_2",       0.0 },
+    { 25, "Сейфхаус у Прікл-Пайн",             PROPERTY_TYPE_HOUSE,      5,   226.78,  1114.29,  1080.99, INT_CAT_RESIDENTIAL, "INT_HOUSE_SAFEHOUSE_3",     270.0 },
+    { 26, "Сейфхаус у Вердант-Блаффс",         PROPERTY_TYPE_HOUSE,     15,   295.14,  1472.26,  1080.26, INT_CAT_RESIDENTIAL, "INT_HOUSE_SAFEHOUSE_4",       0.0 },
+    { 27, "Сейфхаус в Ель-Короні",             PROPERTY_TYPE_HOUSE,     15,   328.05,  1477.73,  1084.44, INT_CAT_RESIDENTIAL, "INT_HOUSE_SAFEHOUSE_5",       0.0 },
+    { 28, "Сейфхаус у Віллоуфілді",            PROPERTY_TYPE_HOUSE,     15,   387.22,  1471.73,  1080.19, INT_CAT_RESIDENTIAL, "INT_HOUSE_SAFEHOUSE_6",      90.0 },
+    { 29, "Кімната Деніз",                     PROPERTY_TYPE_HOUSE,      1,   245.23,   304.76,   999.15, INT_CAT_RESIDENTIAL, "INT_HOUSE_DENISE",          270.0 },
+    { 30, "Люкс Міллі",                        PROPERTY_TYPE_HOUSE,      6,   346.87,   309.26,   999.16, INT_CAT_RESIDENTIAL, "INT_HOUSE_MILLIE",          270.0 },
+    { 31, "Будинок Кеті в СФ",                 PROPERTY_TYPE_HOUSE,      2,   266.50,   305.00,   999.15, INT_CAT_RESIDENTIAL, "INT_HOUSE_KATIE",           270.0 },
+    { 32, "Мотель Джефферсон",                 PROPERTY_TYPE_APARTMENT, 15,  2216.12, -1150.51,  1025.80, INT_CAT_RESIDENTIAL, "INT_HOUSE_JEFFERSON_MOTEL", 270.0 },
+    { 33, "Люкс готелю V-Rock",                PROPERTY_TYPE_MANSION,    1,  2233.80,  1712.23,  1011.76, INT_CAT_RESIDENTIAL, "INT_MANSION_HOTEL_SUITE",   180.0 },
+    // Комерційні (34..54)
+    { 34, "Супермаркет 24/7 (#2)",             PROPERTY_TYPE_COMMERCIAL,17,   -25.13,  -139.07,  1003.55, INT_CAT_COMMERCIAL,  "INT_COMM_247_SUPER",          0.0 },
+    { 35, "Міні-маркет 24/7 (#3)",             PROPERTY_TYPE_COMMERCIAL,16,   -25.88,  -139.07,  1003.55, INT_CAT_COMMERCIAL,  "INT_COMM_247_MINI",           0.0 },
+    { 36, "Гіпермаркет 24/7 (#4)",             PROPERTY_TYPE_COMMERCIAL,10,     6.09,   -29.27,  1003.55, INT_CAT_COMMERCIAL,  "INT_COMM_247_LARGE",          0.0 },
+    { 37, "Бар Ten Green Bottles",             PROPERTY_TYPE_COMMERCIAL,11,   501.98,   -69.15,   998.76, INT_CAT_COMMERCIAL,  "INT_COMM_BAR_LOUNGE",       180.0 },
+    { 38, "Нічний клуб Альгамбра",             PROPERTY_TYPE_COMMERCIAL,17,   493.39,   -22.72,  1000.68, INT_CAT_COMMERCIAL,  "INT_COMM_ALHAMBRA_CLUB",      0.0 },
+    { 39, "Стрип-клуб Pig Pen",                PROPERTY_TYPE_COMMERCIAL, 2,  1204.81,   -11.59,  1000.92, INT_CAT_COMMERCIAL,  "INT_COMM_PIG_PEN",            0.0 },
+    { 40, "Клуб Джіззі (Pleasure Domes)",      PROPERTY_TYPE_COMMERCIAL, 3, -2636.69,  1402.42,   906.46, INT_CAT_COMMERCIAL,  "INT_COMM_JIZZY_CLUB",         0.0 },
+    { 41, "Закусочна Burger Shot",             PROPERTY_TYPE_COMMERCIAL,10,   363.41,   -74.57,  1001.51, INT_CAT_COMMERCIAL,  "INT_COMM_BURGER_SHOT",      315.0 },
+    { 42, "Ресторан Cluckin' Bell",            PROPERTY_TYPE_COMMERCIAL, 9,   365.67,   -11.61,  1001.85, INT_CAT_COMMERCIAL,  "INT_COMM_CLUCKIN_BELL",       0.0 },
+    { 43, "Піцерія Well Stacked Pizza",        PROPERTY_TYPE_COMMERCIAL, 5,   372.35,  -133.55,  1001.49, INT_CAT_COMMERCIAL,  "INT_COMM_PIZZA_STACK",        0.0 },
+    { 44, "Пончикова Rusty Brown's",           PROPERTY_TYPE_COMMERCIAL,17,   377.15,  -193.30,  1000.64, INT_CAT_COMMERCIAL,  "INT_COMM_DONUT_SHOP",         0.0 },
+    { 45, "Магазин одягу Binco",               PROPERTY_TYPE_COMMERCIAL,15,   207.74,  -109.02,  1005.13, INT_CAT_COMMERCIAL,  "INT_COMM_BINCO",              0.0 },
+    { 46, "Магазин одягу SubUrban",            PROPERTY_TYPE_COMMERCIAL, 1,   203.78,   -48.49,  1001.80, INT_CAT_COMMERCIAL,  "INT_COMM_SUBURBAN",           0.0 },
+    { 47, "Магазин одягу ZIP",                 PROPERTY_TYPE_COMMERCIAL,18,   161.39,   -93.16,  1001.80, INT_CAT_COMMERCIAL,  "INT_COMM_ZIP",                0.0 },
+    { 48, "Бутик Didier Sachs",                PROPERTY_TYPE_COMMERCIAL,14,   204.33,  -166.69,  1000.52, INT_CAT_COMMERCIAL,  "INT_COMM_DIDIER_SACHS",       0.0 },
+    { 49, "Магазин одягу Victim",              PROPERTY_TYPE_COMMERCIAL, 5,   226.29,    -7.43,  1002.21, INT_CAT_COMMERCIAL,  "INT_COMM_VICTIM",            90.0 },
+    { 50, "Спорттовари ProLaps",               PROPERTY_TYPE_COMMERCIAL, 3,   207.06,  -138.80,  1003.51, INT_CAT_COMMERCIAL,  "INT_COMM_PROLAPS",            0.0 },
+    { 51, "Збройовий Ammu-Nation #1",          PROPERTY_TYPE_COMMERCIAL, 1,   286.15,   -40.64,  1001.52, INT_CAT_COMMERCIAL,  "INT_COMM_AMMUNATION_1",       0.0 },
+    { 52, "Тир Ammu-Nation #2",                PROPERTY_TYPE_COMMERCIAL, 4,   285.80,   -84.55,  1001.52, INT_CAT_COMMERCIAL,  "INT_COMM_AMMUNATION_2",       0.0 },
+    { 53, "Перукарня Old Reece",               PROPERTY_TYPE_COMMERCIAL, 2,   411.63,   -21.43,  1001.80, INT_CAT_COMMERCIAL,  "INT_COMM_BARBER",             0.0 },
+    { 54, "Казино Four Dragons",               PROPERTY_TYPE_COMMERCIAL,10,  2016.27,  1017.78,   996.88, INT_CAT_COMMERCIAL,  "INT_COMM_CASINO_DRAGONS",    90.0 },
+    // Промислові (55..58)
+    { 55, "Великий вантажний склад",           PROPERTY_TYPE_WAREHOUSE, 18,  1302.52,    -1.79,  1001.03, INT_CAT_INDUSTRIAL,  "INT_WAREHOUSE_INDUSTRIAL",   90.0 },
+    { 56, "М'ясокомбінат Сіндакко",            PROPERTY_TYPE_WAREHOUSE,  1,   965.00,  2160.00,  1011.03, INT_CAT_INDUSTRIAL,  "INT_IND_MEAT_FACTORY",       90.0 },
+    { 57, "Палац креку Біг Смоука",            PROPERTY_TYPE_WAREHOUSE,  2,  2543.46, -1308.38,  1026.73, INT_CAT_INDUSTRIAL,  "INT_IND_CRACK_PALACE",        0.0 },
+    { 58, "Лабораторія електроніки Zero RC",   PROPERTY_TYPE_WAREHOUSE,  6, -2240.47,   137.06,  1035.41, INT_CAT_INDUSTRIAL,  "INT_IND_RC_SHOP",           270.0 },
+    // Гаражі (59..62)
+    { 59, "Приватний гараж (2-4 авто)",        PROPERTY_TYPE_GARAGE,     3,   617.53,  -124.21,   997.99, INT_CAT_GARAGE,      "INT_GARAGE_SMALL",           90.0 },
+    { 60, "Автомайстерня TransFender",         PROPERTY_TYPE_GARAGE,     1,   617.54,    -1.99,  1000.68, INT_CAT_GARAGE,      "INT_GARAGE_TRANSFENDER",     90.0 },
+    { 61, "Тюнінг-бокс Loco Low Co",           PROPERTY_TYPE_GARAGE,     2,   615.28,   -74.29,   997.99, INT_CAT_GARAGE,      "INT_GARAGE_LOCO_LOW",        90.0 },
+    { 62, "Тюнінг-бокс Wheel Arch Angels",     PROPERTY_TYPE_GARAGE,     1,   616.78,  -124.40,   997.99, INT_CAT_GARAGE,      "INT_GARAGE_WHEEL_ARCH",      90.0 },
+    // Державні та Спеціальні (63..68)
+    { 63, "Департамент планування мерії",      PROPERTY_TYPE_ORG_HQ,     3,   384.81,   173.80,  1008.38, INT_CAT_GOVERNMENT,  "INT_GOV_PLANNING",           90.0 },
+    { 64, "Автошкола Сан-Фієрро",              PROPERTY_TYPE_ORG_HQ,     3, -2029.80,  -106.68,  1035.17, INT_CAT_GOVERNMENT,  "INT_GOV_DRIVING_SCHOOL",      0.0 },
+    { 65, "Бункер Зони 69",                    PROPERTY_TYPE_ORG_HQ,     0,   268.57,  1883.99,   -30.09, INT_CAT_GOVERNMENT,  "INT_GOV_AREA69",            270.0 },
+    { 66, "Спортзал у Гентоні (LS Gym)",       PROPERTY_TYPE_COMMERCIAL, 5,   772.11,    -3.89,  1000.73, INT_CAT_SPECIAL,     "INT_SPEC_GYM_LS",             0.0 },
+    { 67, "Салон приватного літака Shamal",    PROPERTY_TYPE_MANSION,    1,     1.81,    32.38,  1199.59, INT_CAT_SPECIAL,     "INT_SPEC_SHAMAL_CABIN",       0.0 },
+    { 68, "Арена Bloodbowl Stadium",           PROPERTY_TYPE_COMMERCIAL,15, -1394.20,   987.62,  1023.96, INT_CAT_SPECIAL,     "INT_SPEC_BLOODBOWL",          0.0 }
 };
 
 static stock sProperties[MAX_PROPERTIES][E_PROPERTY_DATA];
@@ -273,6 +362,64 @@ static stock sPropertyPendingDbId[MAX_PLAYERS];
 static stock E_PROPERTY_CONFIRM_ACTION:sPropertyConfirmAction[MAX_PLAYERS];
 static stock sPropertyInsideDbId[MAX_PLAYERS];
 static stock sPropertyLastCommandTick[MAX_PLAYERS];
+static stock sPlayerGaragePlacementProp[MAX_PLAYERS];
+static stock sPlayerGarageEditProp[MAX_PLAYERS];
+static stock sPlayerInGarageProp[MAX_PLAYERS];
+static stock sPlayerGarageDialogMap[MAX_PLAYERS][12];
+static stock E_INTERIOR_CATEGORY:sPlayerPresetCat[MAX_PLAYERS];
+static stock sPlayerPresetPage[MAX_PLAYERS];
+static stock sPlayerPresetListMap[MAX_PLAYERS][PROPERTY_PRESETS_PER_PAGE + 4];
+static stock sPlayerPresetListCount[MAX_PLAYERS];
+static stock bool:sPlayerPresetForGarage[MAX_PLAYERS];
+
+forward OnPropInteriorUnfreeze(playerid, session_token);
+public OnPropInteriorUnfreeze(playerid, session_token)
+{
+    if (!IsPlayerConnected(playerid) || gPlayerSessionToken[playerid] != session_token)
+    {
+        return 0;
+    }
+    TogglePlayerControllable(playerid, true);
+    return 1;
+}
+
+static stock Internal_TeleportWithFreezeGuard(playerid, interior_id, virtual_world, Float:x, Float:y, Float:z, Float:angle)
+{
+    SetPlayerVirtualWorld(playerid, virtual_world);
+    SetPlayerInterior(playerid, interior_id);
+    TogglePlayerControllable(playerid, false);
+    Utils_SetPlayerPos(playerid, x, y, z);
+    SetPlayerFacingAngle(playerid, angle);
+    SetCameraBehindPlayer(playerid);
+    SetTimerEx("OnPropInteriorUnfreeze", 1000, false, "dd", playerid, gPlayerSessionToken[playerid]);
+    return 1;
+}
+
+static stock Internal_GetPresetCodeById(preset_id, output[], len = sizeof(output))
+{
+    for (new i = 0; i < MAX_INTERIOR_PRESETS; i++)
+    {
+        if (gInteriorPresets[i][E_IP_ID] == preset_id)
+        {
+            format(output, len, "%s", gInteriorPresets[i][E_IP_CODE]);
+            return 1;
+        }
+    }
+    format(output, len, "INT_GARAGE_SMALL");
+    return 0;
+}
+
+static stock Internal_FindPresetIndexByCode(const code[])
+{
+    for (new i = 0; i < MAX_INTERIOR_PRESETS; i++)
+    {
+        if (!strcmp(gInteriorPresets[i][E_IP_CODE], code, true))
+        {
+            return i;
+        }
+    }
+    return 58; // INT_GARAGE_SMALL
+}
 static stock sPropertyBillingCounter = 0;
 static stock sPropBuilder[MAX_PLAYERS][E_PROP_BUILDER_STATE];
 
@@ -518,6 +665,48 @@ static stock Internal_RefreshVisuals(property_db_id)
         0,
         -1,
         PROPERTY_LABEL_STREAM_DISTANCE);
+
+    // Standalone garage pickup & 3D text label
+    if (sProperties[slot][E_PROP_GARAGE_LABEL] != STREAMER_TAG_3D_TEXT_LABEL:INVALID_STREAMER_ID)
+    {
+        DestroyDynamic3DTextLabel(sProperties[slot][E_PROP_GARAGE_LABEL]);
+        sProperties[slot][E_PROP_GARAGE_LABEL] = STREAMER_TAG_3D_TEXT_LABEL:INVALID_STREAMER_ID;
+    }
+    if (sProperties[slot][E_PROP_GARAGE_PICKUP] != STREAMER_TAG_PICKUP:INVALID_STREAMER_ID)
+    {
+        DestroyDynamicPickup(sProperties[slot][E_PROP_GARAGE_PICKUP]);
+        sProperties[slot][E_PROP_GARAGE_PICKUP] = STREAMER_TAG_PICKUP:INVALID_STREAMER_ID;
+    }
+    if (sProperties[slot][E_PROP_GARAGE_ENABLED] &&
+        (sProperties[slot][E_PROP_GARAGE_X] != 0.0 || sProperties[slot][E_PROP_GARAGE_Y] != 0.0))
+    {
+        new gText[160];
+        format(gText, sizeof(gText),
+            "{FFC800}Гараж #%d{FFFFFF}\nМісткість: %d авто | %s\nВведіть /garage або [Y]",
+            property_db_id,
+            sProperties[slot][E_PROP_GARAGE_CAPACITY],
+            sProperties[slot][E_PROP_GARAGE_LOCKED] ? ("{FF6666}Замкнено") : ("{66FF66}Відчинено"));
+        sProperties[slot][E_PROP_GARAGE_LABEL] = CreateDynamic3DTextLabel(
+            gText,
+            COLOR_UI_INFO,
+            sProperties[slot][E_PROP_GARAGE_X],
+            sProperties[slot][E_PROP_GARAGE_Y],
+            sProperties[slot][E_PROP_GARAGE_Z] + 0.85,
+            PROPERTY_LABEL_DRAW_DISTANCE,
+            INVALID_PLAYER_ID,
+            INVALID_VEHICLE_ID,
+            0,
+            0, 0, -1,
+            PROPERTY_LABEL_STREAM_DISTANCE);
+        sProperties[slot][E_PROP_GARAGE_PICKUP] = CreateDynamicPickup(
+            PROPERTY_GARAGE_PICKUP_MODEL,
+            1,
+            sProperties[slot][E_PROP_GARAGE_X],
+            sProperties[slot][E_PROP_GARAGE_Y],
+            sProperties[slot][E_PROP_GARAGE_Z] + 0.2,
+            0, 0, -1,
+            PROPERTY_LABEL_STREAM_DISTANCE);
+    }
     return 1;
 }
 
@@ -1055,10 +1244,30 @@ static stock Internal_LoadPropertiesSync()
             sProperties[slot][E_PROP_INT_Y] = intY;
             sProperties[slot][E_PROP_INT_Z] = intZ;
             sProperties[slot][E_PROP_INTERIOR_ID] = interiorId;
+            new const gEnabled = Bridge_RespArrayGetInt("properties", r, "garage_enabled", 0);
+            new const Float:gAngle = Bridge_RespArrayGetFloat("properties", r, "garage_angle", ga);
+            new gIntCode[48];
+            Bridge_RespArrayGetString("properties", r, "garage_interior_code", gIntCode, sizeof(gIntCode));
+            new const gDim = Bridge_RespArrayGetInt("properties", r, "garage_dimension_id", PROPERTY_GARAGE_VW_BASE + dbId);
+            new const gLocked = Bridge_RespArrayGetInt("properties", r, "garage_is_locked", 1);
+            new const Float:gEx = Bridge_RespArrayGetFloat("properties", r, "garage_exit_x", gx);
+            new const Float:gEy = Bridge_RespArrayGetFloat("properties", r, "garage_exit_y", gy);
+            new const Float:gEz = Bridge_RespArrayGetFloat("properties", r, "garage_exit_z", gz);
+
             sProperties[slot][E_PROP_GARAGE_X] = gx;
             sProperties[slot][E_PROP_GARAGE_Y] = gy;
             sProperties[slot][E_PROP_GARAGE_Z] = gz;
-            sProperties[slot][E_PROP_GARAGE_A] = ga;
+            sProperties[slot][E_PROP_GARAGE_A] = gAngle;
+            sProperties[slot][E_PROP_GARAGE_ENABLED] = (gEnabled != 0);
+            new const gPresetIdx = Internal_FindPresetIndexByCode(gIntCode);
+            sProperties[slot][E_PROP_GARAGE_PRESET_ID] = gInteriorPresets[gPresetIdx][E_IP_ID];
+            sProperties[slot][E_PROP_GARAGE_VW] = (gDim > 0) ? gDim : (PROPERTY_GARAGE_VW_BASE + dbId);
+            sProperties[slot][E_PROP_GARAGE_LOCKED] = (gLocked != 0);
+            sProperties[slot][E_PROP_GARAGE_EXIT_X] = gEx;
+            sProperties[slot][E_PROP_GARAGE_EXIT_Y] = gEy;
+            sProperties[slot][E_PROP_GARAGE_EXIT_Z] = gEz;
+            sProperties[slot][E_PROP_GARAGE_LABEL] = STREAMER_TAG_3D_TEXT_LABEL:INVALID_STREAMER_ID;
+            sProperties[slot][E_PROP_GARAGE_PICKUP] = STREAMER_TAG_PICKUP:INVALID_STREAMER_ID;
             Internal_RefreshVisuals(dbId);
         }
     }
@@ -1424,10 +1633,16 @@ static stock Internal_OpenPropertyMenu(playerid, property_db_id)
         sPropertyMenuAction[playerid][count++] = PROPERTY_MENU_PAY_UTILS;
         strcat(body, "Замкнути / Відімкнути двері\n", sizeof(body));
         sPropertyMenuAction[playerid][count++] = PROPERTY_MENU_LOCK;
-        if (sProperties[slot][E_PROP_GARAGE_CAPACITY] > 0)
+        if (sProperties[slot][E_PROP_GARAGE_CAPACITY] > 0 || sProperties[slot][E_PROP_GARAGE_ENABLED])
         {
-            strcat(body, "Керування гаражем (/vpark, /vunpark)\n", sizeof(body));
+            strcat(body, "Керування гаражем (/garage, /editgarage, /vpark)\n", sizeof(body));
             sPropertyMenuAction[playerid][count++] = PROPERTY_MENU_GARAGE;
+        }
+        if (Internal_PlayerHasPropertyKeyOrOwner(playerid, property_db_id) ||
+            Admin_HasPropEditPermSilent(playerid))
+        {
+            strcat(body, "Режим вибору точки гаража\n", sizeof(body));
+            sPropertyMenuAction[playerid][count++] = PROPERTY_MENU_GARAGE_PLACE;
         }
         strcat(body, "Вийти на вулицю\n", sizeof(body));
         sPropertyMenuAction[playerid][count++] = PROPERTY_MENU_EXIT;
@@ -1642,13 +1857,14 @@ static stock Internal_EnterProperty(playerid, property_db_id)
     }
 
     sPropertyInsideDbId[playerid] = property_db_id;
-    SetPlayerInterior(playerid, sProperties[slot][E_PROP_INTERIOR_ID]);
-    SetPlayerVirtualWorld(playerid, sProperties[slot][E_PROP_VIRTUAL_WORLD]);
-    Utils_SetPlayerPos(playerid,
+    Internal_TeleportWithFreezeGuard(
+        playerid,
+        sProperties[slot][E_PROP_INTERIOR_ID],
+        sProperties[slot][E_PROP_VIRTUAL_WORLD],
         sProperties[slot][E_PROP_INT_X],
         sProperties[slot][E_PROP_INT_Y],
-        sProperties[slot][E_PROP_INT_Z]);
-    SetCameraBehindPlayer(playerid);
+        sProperties[slot][E_PROP_INT_Z],
+        0.0);
 
     new typeName[PROPERTY_TYPE_NAME_LEN], msg[192];
     Properties_GetTypeTitleRu(sProperties[slot][E_PROP_TYPE], typeName, sizeof(typeName));
@@ -2139,26 +2355,115 @@ static stock Internal_ShowBuilderDialog(playerid)
     return 1;
 }
 
-static stock Internal_ShowPresetSelector(playerid)
+static stock Internal_ShowPresetPage(playerid, E_INTERIOR_CATEGORY:cat, page)
 {
-    new body[1792];
-    body[0] = '\0';
-    strcat(body, "#\tНазва пресету\tРекомендований тип\tID інтер'єру\n", sizeof(body));
-
+    new matchedIdx[MAX_INTERIOR_PRESETS];
+    new matchCount = 0;
     for (new i = 0; i < MAX_INTERIOR_PRESETS; i++)
     {
-        new recType[32], row[128];
-        Properties_GetTypeTitleRu(gInteriorPresets[i][E_IP_REC_TYPE], recType, sizeof(recType));
-        format(row, sizeof(row), "%d\t%s\t%s\tInt %d\n",
-            gInteriorPresets[i][E_IP_ID],
-            gInteriorPresets[i][E_IP_NAME],
-            recType,
-            gInteriorPresets[i][E_IP_INTERIOR_ID]);
-        strcat(body, row, sizeof(body));
+        if (gInteriorPresets[i][E_IP_CATEGORY] == cat)
+        {
+            matchedIdx[matchCount++] = i;
+        }
     }
+    new totalPages = (matchCount + PROPERTY_PRESETS_PER_PAGE - 1) / PROPERTY_PRESETS_PER_PAGE;
+    if (totalPages < 1) totalPages = 1;
+    if (page < 0) page = 0;
+    if (page >= totalPages) page = totalPages - 1;
 
-    ShowPlayerDialog(playerid, DIALOG_PROP_CREATE_PRESET, DIALOG_STYLE_TABLIST_HEADERS,
-        "{FFC800}Вибір пресету інтер'єру GTA SA (1..22)", body, "Обрати", "Назад");
+    sPlayerPresetCat[playerid] = cat;
+    sPlayerPresetPage[playerid] = page;
+
+    new body[2048];
+    body[0] = '\0';
+    strcat(body, "#\tНазва інтер'єру\tТип\tInt ID\n", sizeof(body));
+
+    new rowIdx = 0;
+    new const startIdx = page * PROPERTY_PRESETS_PER_PAGE;
+    new const endIdx = ((startIdx + PROPERTY_PRESETS_PER_PAGE) < matchCount) ? (startIdx + PROPERTY_PRESETS_PER_PAGE) : matchCount;
+    for (new m = startIdx; m < endIdx; m++)
+    {
+        new const idx = matchedIdx[m];
+        new recType[32], row[128];
+        Properties_GetTypeTitleRu(gInteriorPresets[idx][E_IP_REC_TYPE], recType, sizeof(recType));
+        format(row, sizeof(row), "%d\t%s\t%s\tInt %d\n",
+            gInteriorPresets[idx][E_IP_ID],
+            gInteriorPresets[idx][E_IP_NAME],
+            recType,
+            gInteriorPresets[idx][E_IP_INTERIOR_ID]);
+        strcat(body, row, sizeof(body));
+        sPlayerPresetListMap[playerid][rowIdx++] = gInteriorPresets[idx][E_IP_ID];
+    }
+    if (page + 1 < totalPages)
+    {
+        strcat(body, ">>\tНаступна сторінка\t-\t-\n", sizeof(body));
+        sPlayerPresetListMap[playerid][rowIdx++] = -1;
+    }
+    if (page > 0)
+    {
+        strcat(body, "<<\tПопередня сторінка\t-\t-\n", sizeof(body));
+        sPlayerPresetListMap[playerid][rowIdx++] = -2;
+    }
+    sPlayerPresetListCount[playerid] = rowIdx;
+
+    new title[96];
+    format(title, sizeof(title), "{FFC800}Каталог інтер'єрів GTA SA (стор. %d/%d)", page + 1, totalPages);
+    ShowPlayerDialog(playerid, DIALOG_PROP_PRESET_PAGE, DIALOG_STYLE_TABLIST_HEADERS,
+        title, body, "Обрати", "Назад");
+    return 1;
+}
+
+static stock Internal_ShowPresetSelector(playerid, bool:for_garage = false)
+{
+    sPlayerPresetForGarage[playerid] = for_garage;
+    if (for_garage)
+    {
+        return Internal_ShowPresetPage(playerid, INT_CAT_GARAGE, 0);
+    }
+    ShowPlayerDialog(playerid, DIALOG_PROP_PRESET_CAT, DIALOG_STYLE_LIST,
+        "{FFC800}Каталог інтер'єрів GTA SA — Категорії (68 пресетів)",
+        "1. Житлові (трейлери, квартири, будинки, маєтки)\n" \
+        "2. Комерційні (24/7, бари, клуби, ресторани, магазини, казино, офіси)\n" \
+        "3. Промислові (склади, заводи, лабораторії)\n" \
+        "4. Гаражі та автомайстерні\n" \
+        "5. Державні та силові (LSPD, SFPD, LVPD, FBI, мерія, автошкола, Зона 69)\n" \
+        "6. Спеціальні (спортзали, приватний літак, стадіон)",
+        "Обрати", "Назад");
+    return 1;
+}
+
+static stock Internal_ShowGarageEditor(playerid, prop_db_id)
+{
+    new const slot = Properties_FindByDbId(prop_db_id);
+    if (slot < 0)
+    {
+        return 0;
+    }
+    sPlayerGarageEditProp[playerid] = prop_db_id;
+    new presetName[48];
+    Internal_GetPresetName(sProperties[slot][E_PROP_GARAGE_PRESET_ID], presetName, sizeof(presetName));
+
+    new body[768], idx = 0;
+    body[0] = '\0';
+    format(body, sizeof(body),
+        "1. Перемістити точку гаража (режим вибору)\n" \
+        "2. Обрати інтер'єр гаража [%s]\n" \
+        "3. Змінити Virtual World [%d]\n" \
+        "4. Змінити місткість гаража [%d/10]\n" \
+        "5. Стан замка гаража [%s]\n" \
+        "6. Задати точку виходу тут (поточна позиція)\n" \
+        "7. {FF5555}Видалити гараж",
+        presetName,
+        sProperties[slot][E_PROP_GARAGE_VW],
+        sProperties[slot][E_PROP_GARAGE_CAPACITY],
+        sProperties[slot][E_PROP_GARAGE_LOCKED] ? ("Замкнено") : ("Відчинено"));
+    for (new i = 0; i < 7; i++)
+    {
+        sPlayerGarageDialogMap[playerid][idx++] = i + 1;
+    }
+    new title[96];
+    format(title, sizeof(title), "{FFC800}Редактор гаража #%d (%s)", prop_db_id, sProperties[slot][E_PROP_NAME]);
+    ShowPlayerDialog(playerid, DIALOG_GARAGE_EDIT_MAIN, DIALOG_STYLE_LIST, title, body, "Обрати", "Закрити");
     return 1;
 }
 
@@ -2573,8 +2878,32 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 }
                 case PROPERTY_MENU_GARAGE:
                 {
-                    SendClientMessage(playerid, COLOR_UI_INFO,
-                        "Команди гаража: /vpark — поставити авто, /vunpark (/garage) — вигнати авто.");
+                    new const gSlot = Properties_FindByDbId(propertyDbId);
+                    if (gSlot >= 0 && sProperties[gSlot][E_PROP_GARAGE_ENABLED])
+                    {
+                        Internal_ShowGarageEditor(playerid, propertyDbId);
+                    }
+                    else
+                    {
+                        SendClientMessage(playerid, COLOR_UI_INFO,
+                            "Гараж ще не встановлено. Оберіть «Режим вибору точки гаража» та введіть /setgarage.");
+                    }
+                }
+                case PROPERTY_MENU_GARAGE_PLACE:
+                {
+                    if (!Internal_PlayerHasPropertyKeyOrOwner(playerid, propertyDbId) &&
+                        !Admin_HasPropEditPermSilent(playerid))
+                    {
+                        SendClientMessage(playerid, COLOR_UI_ERROR, "Недостатньо прав для налаштування гаража цієї нерухомості.");
+                        return Y_HOOKS_BREAK_RETURN_1;
+                    }
+                    sPlayerGaragePlacementProp[playerid] = propertyDbId;
+                    if (sPropertyInsideDbId[playerid] == propertyDbId)
+                    {
+                        Internal_ExitProperty(playerid);
+                    }
+                    SendClientMessage(playerid, COLOR_UI_SUCCESS,
+                        "Режим вибору гаража увімкнено. Добіжіть до потрібної точки та введіть /setgarage (/cancelgarage для скасування).");
                 }
             }
             return Y_HOOKS_BREAK_RETURN_1;
@@ -2960,8 +3289,8 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 {
                     sPropBuilder[playerid][E_PB_OWNERSHIP] = PROPERTY_OWN_PRIVATE;
                     ShowPlayerDialog(playerid, DIALOG_PROP_CREATE_OWNER_ID, DIALOG_STYLE_INPUT,
-                        "{FFC800}Призначити власника (ID персонажа)",
-                        "Введіть ID персонажа в базі даних (characters.id):",
+                        "{FFC800}Призначити власника (ID гравця в мережі)",
+                        "Введіть ID гравця в мережі (від 0):",
                         "Призначити", "Назад");
                 }
                 case 3:
@@ -2997,16 +3326,52 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 }
                 else
                 {
-                    if (targetId <= 0)
+                    new bool:isNumeric = (inputtext[0] != '\0');
+                    for (new cIdx = 0; inputtext[cIdx] != '\0'; cIdx++)
                     {
-                        SendClientMessage(playerid, COLOR_UI_ERROR, "ID персонажа має бути додатним цілим числом.");
+                        if (inputtext[cIdx] < '0' || inputtext[cIdx] > '9')
+                        {
+                            isNumeric = false;
+                            break;
+                        }
+                    }
+                    if (!isNumeric || targetId < 0 || targetId >= MAX_PLAYERS || !IsPlayerConnected(targetId) || !Character_IsLoaded(targetId))
+                    {
+                        SendClientMessage(playerid, COLOR_UI_ERROR, "Помилка: вкажіть коректний ID гравця в мережі (від 0).");
+                        Audit_Log(
+                            Character_GetId(playerid),
+                            "PROP_OWNER_DENIED",
+                            "ADMIN",
+                            "PROPERTY_OWNER",
+                            sPropBuilder[playerid][E_PB_EDIT_DB_ID],
+                            targetId,
+                            "Rejected invalid/offline target player ID for property owner");
                         sPropBuilder[playerid][E_PB_OWNERSHIP] = PROPERTY_OWN_STATE_FOR_SALE;
                     }
                     else
                     {
-                        sPropBuilder[playerid][E_PB_OWNER_CHAR_ID] = targetId;
+                        new const resolvedCharId = Character_GetId(targetId);
+                        sPropBuilder[playerid][E_PB_OWNER_CHAR_ID] = resolvedCharId;
                         sPropBuilder[playerid][E_PB_OWNER_ORG_ID] = 0;
                         Internal_SyncEditBuilderToSlot(playerid);
+                        if (sPropBuilder[playerid][E_PB_EDIT_MODE] && sPropBuilder[playerid][E_PB_EDIT_DB_ID] > 0)
+                        {
+                            Bridge_AssignPropertyOwnerAsync(
+                                playerid,
+                                sPropBuilder[playerid][E_PB_EDIT_DB_ID],
+                                "PRIVATE",
+                                targetId,
+                                resolvedCharId,
+                                0);
+                        }
+                        Audit_Log(
+                            Character_GetId(playerid),
+                            "PROP_SET_OWNER",
+                            "ADMIN",
+                            "PROPERTY_OWNER",
+                            sPropBuilder[playerid][E_PB_EDIT_DB_ID],
+                            resolvedCharId,
+                            "Assigned private property owner");
                     }
                 }
             }
@@ -3022,6 +3387,273 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 Internal_SyncEditBuilderToSlot(playerid);
             }
             Internal_ShowBuilderDialog(playerid);
+            return Y_HOOKS_BREAK_RETURN_1;
+        }
+
+        case DIALOG_PROP_PRESET_CAT:
+        {
+            if (!response)
+            {
+                Internal_ShowBuilderDialog(playerid);
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+            if (listitem >= 0 && listitem <= 5)
+            {
+                Internal_ShowPresetPage(playerid, E_INTERIOR_CATEGORY:listitem, 0);
+            }
+            return Y_HOOKS_BREAK_RETURN_1;
+        }
+
+        case DIALOG_PROP_PRESET_PAGE:
+        {
+            if (!response)
+            {
+                if (sPlayerPresetForGarage[playerid])
+                {
+                    Internal_ShowGarageEditor(playerid, sPlayerGarageEditProp[playerid]);
+                }
+                else
+                {
+                    Internal_ShowPresetSelector(playerid, false);
+                }
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+            if (listitem >= 0 && listitem < sPlayerPresetListCount[playerid])
+            {
+                new const mappedId = sPlayerPresetListMap[playerid][listitem];
+                if (mappedId == -1)
+                {
+                    Internal_ShowPresetPage(playerid, sPlayerPresetCat[playerid], sPlayerPresetPage[playerid] + 1);
+                    return Y_HOOKS_BREAK_RETURN_1;
+                }
+                if (mappedId == -2)
+                {
+                    Internal_ShowPresetPage(playerid, sPlayerPresetCat[playerid], sPlayerPresetPage[playerid] - 1);
+                    return Y_HOOKS_BREAK_RETURN_1;
+                }
+                if (mappedId > 0)
+                {
+                    if (sPlayerPresetForGarage[playerid])
+                    {
+                        new const gPropId = sPlayerGarageEditProp[playerid];
+                        new const gSlot = Properties_FindByDbId(gPropId);
+                        if (gSlot >= 0)
+                        {
+                            sProperties[gSlot][E_PROP_GARAGE_PRESET_ID] = mappedId;
+                            new gCode[40];
+                            Internal_GetPresetCodeById(mappedId, gCode, sizeof(gCode));
+                            Bridge_SavePropertyGarageAsync(
+                                playerid, gPropId, "update",
+                                sProperties[gSlot][E_PROP_GARAGE_X], sProperties[gSlot][E_PROP_GARAGE_Y],
+                                sProperties[gSlot][E_PROP_GARAGE_Z], sProperties[gSlot][E_PROP_GARAGE_A],
+                                gCode, sProperties[gSlot][E_PROP_GARAGE_VW], sProperties[gSlot][E_PROP_GARAGE_CAPACITY],
+                                sProperties[gSlot][E_PROP_GARAGE_LOCKED],
+                                sProperties[gSlot][E_PROP_GARAGE_EXIT_X], sProperties[gSlot][E_PROP_GARAGE_EXIT_Y],
+                                sProperties[gSlot][E_PROP_GARAGE_EXIT_Z]);
+                            SendClientMessage(playerid, COLOR_UI_SUCCESS, "[Гараж]: Інтер'єр гаража оновлено.");
+                            Internal_ShowGarageEditor(playerid, gPropId);
+                        }
+                    }
+                    else
+                    {
+                        sPropBuilder[playerid][E_PB_PRESET_ID] = mappedId;
+                        Internal_SyncEditBuilderToSlot(playerid);
+                        Internal_ShowBuilderDialog(playerid);
+                    }
+                }
+            }
+            return Y_HOOKS_BREAK_RETURN_1;
+        }
+
+        case DIALOG_GARAGE_EDIT_MAIN:
+        {
+            if (!response || listitem < 0 || listitem >= 12)
+            {
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+            new const gPropId = sPlayerGarageEditProp[playerid];
+            new const gSlot = Properties_FindByDbId(gPropId);
+            if (gSlot < 0)
+            {
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+            if (!Internal_PlayerHasPropertyKeyOrOwner(playerid, gPropId) &&
+                !Admin_HasPropEditPermSilent(playerid))
+            {
+                SendClientMessage(playerid, COLOR_UI_ERROR, "Недостатньо прав для редагування цього гаража.");
+                return Y_HOOKS_BREAK_RETURN_1;
+            }
+            new const action = sPlayerGarageDialogMap[playerid][listitem];
+            switch (action)
+            {
+                case 1:
+                {
+                    sPlayerGaragePlacementProp[playerid] = gPropId;
+                    SendClientMessage(playerid, COLOR_UI_SUCCESS,
+                        "Режим вибору гаража увімкнено. Добіжіть до потрібної точки та введіть /setgarage (/cancelgarage для скасування).");
+                }
+                case 2:
+                {
+                    Internal_ShowPresetSelector(playerid, true);
+                }
+                case 3:
+                {
+                    ShowPlayerDialog(playerid, DIALOG_GARAGE_EDIT_VW, DIALOG_STYLE_INPUT,
+                        "{FFC800}Virtual World гаража",
+                        "Введіть новий Virtual World (рекомендовано > 20000):",
+                        "Зберегти", "Назад");
+                }
+                case 4:
+                {
+                    ShowPlayerDialog(playerid, DIALOG_GARAGE_EDIT_CAP, DIALOG_STYLE_INPUT,
+                        "{FFC800}Місткість гаража (1..10)",
+                        "Введіть кількість паркомісць (від 1 до 10):",
+                        "Зберегти", "Назад");
+                }
+                case 5:
+                {
+                    sProperties[gSlot][E_PROP_GARAGE_LOCKED] = !sProperties[gSlot][E_PROP_GARAGE_LOCKED];
+                    new gCode[40];
+                    Internal_GetPresetCodeById(sProperties[gSlot][E_PROP_GARAGE_PRESET_ID], gCode, sizeof(gCode));
+                    Bridge_SavePropertyGarageAsync(
+                        playerid, gPropId, "update",
+                        sProperties[gSlot][E_PROP_GARAGE_X], sProperties[gSlot][E_PROP_GARAGE_Y],
+                        sProperties[gSlot][E_PROP_GARAGE_Z], sProperties[gSlot][E_PROP_GARAGE_A],
+                        gCode, sProperties[gSlot][E_PROP_GARAGE_VW], sProperties[gSlot][E_PROP_GARAGE_CAPACITY],
+                        sProperties[gSlot][E_PROP_GARAGE_LOCKED],
+                        sProperties[gSlot][E_PROP_GARAGE_EXIT_X], sProperties[gSlot][E_PROP_GARAGE_EXIT_Y],
+                        sProperties[gSlot][E_PROP_GARAGE_EXIT_Z]);
+                    Internal_RefreshVisuals(gPropId);
+                    SendClientMessage(playerid, COLOR_UI_SUCCESS,
+                        sProperties[gSlot][E_PROP_GARAGE_LOCKED] ? ("[Гараж]: Гараж замкнено.") : ("[Гараж]: Гараж відімкнено."));
+                    Internal_ShowGarageEditor(playerid, gPropId);
+                }
+                case 6:
+                {
+                    GetPlayerPos(playerid,
+                        sProperties[gSlot][E_PROP_GARAGE_EXIT_X],
+                        sProperties[gSlot][E_PROP_GARAGE_EXIT_Y],
+                        sProperties[gSlot][E_PROP_GARAGE_EXIT_Z]);
+                    new gCode[40];
+                    Internal_GetPresetCodeById(sProperties[gSlot][E_PROP_GARAGE_PRESET_ID], gCode, sizeof(gCode));
+                    Bridge_SavePropertyGarageAsync(
+                        playerid, gPropId, "update",
+                        sProperties[gSlot][E_PROP_GARAGE_X], sProperties[gSlot][E_PROP_GARAGE_Y],
+                        sProperties[gSlot][E_PROP_GARAGE_Z], sProperties[gSlot][E_PROP_GARAGE_A],
+                        gCode, sProperties[gSlot][E_PROP_GARAGE_VW], sProperties[gSlot][E_PROP_GARAGE_CAPACITY],
+                        sProperties[gSlot][E_PROP_GARAGE_LOCKED],
+                        sProperties[gSlot][E_PROP_GARAGE_EXIT_X], sProperties[gSlot][E_PROP_GARAGE_EXIT_Y],
+                        sProperties[gSlot][E_PROP_GARAGE_EXIT_Z]);
+                    SendClientMessage(playerid, COLOR_UI_SUCCESS, "[Гараж]: Точку виходу з гаража оновлено.");
+                    Internal_ShowGarageEditor(playerid, gPropId);
+                }
+                case 7:
+                {
+                    ShowPlayerDialog(playerid, DIALOG_GARAGE_DELETE_CONFIRM, DIALOG_STYLE_MSGBOX,
+                        "{FF4444}Видалення гаража",
+                        "Ви впевнені, що хочете видалити точку гаража?\nПрипаркований транспорт буде переміщено на вулицю без втрати багажників/бардачків.",
+                        "Видалити", "Скасувати");
+                }
+            }
+            return Y_HOOKS_BREAK_RETURN_1;
+        }
+
+        case DIALOG_GARAGE_EDIT_VW:
+        {
+            new const gPropId = sPlayerGarageEditProp[playerid];
+            new const gSlot = Properties_FindByDbId(gPropId);
+            if (response && gSlot >= 0)
+            {
+                new const newVw = strval(inputtext);
+                if (newVw <= 0)
+                {
+                    SendClientMessage(playerid, COLOR_UI_ERROR, "[Гараж]: Virtual World має бути додатним числом.");
+                }
+                else
+                {
+                    sProperties[gSlot][E_PROP_GARAGE_VW] = newVw;
+                    new gCode[40];
+                    Internal_GetPresetCodeById(sProperties[gSlot][E_PROP_GARAGE_PRESET_ID], gCode, sizeof(gCode));
+                    Bridge_SavePropertyGarageAsync(
+                        playerid, gPropId, "update",
+                        sProperties[gSlot][E_PROP_GARAGE_X], sProperties[gSlot][E_PROP_GARAGE_Y],
+                        sProperties[gSlot][E_PROP_GARAGE_Z], sProperties[gSlot][E_PROP_GARAGE_A],
+                        gCode, sProperties[gSlot][E_PROP_GARAGE_VW], sProperties[gSlot][E_PROP_GARAGE_CAPACITY],
+                        sProperties[gSlot][E_PROP_GARAGE_LOCKED],
+                        sProperties[gSlot][E_PROP_GARAGE_EXIT_X], sProperties[gSlot][E_PROP_GARAGE_EXIT_Y],
+                        sProperties[gSlot][E_PROP_GARAGE_EXIT_Z]);
+                    SendClientMessage(playerid, COLOR_UI_SUCCESS, "[Гараж]: Virtual World гаража оновлено.");
+                }
+            }
+            if (gSlot >= 0) Internal_ShowGarageEditor(playerid, gPropId);
+            return Y_HOOKS_BREAK_RETURN_1;
+        }
+
+        case DIALOG_GARAGE_EDIT_CAP:
+        {
+            new const gPropId = sPlayerGarageEditProp[playerid];
+            new const gSlot = Properties_FindByDbId(gPropId);
+            if (response && gSlot >= 0)
+            {
+                new const newCap = strval(inputtext);
+                if (newCap < 1 || newCap > 10)
+                {
+                    SendClientMessage(playerid, COLOR_UI_ERROR, "[Гараж]: Місткість гаража має бути від 1 до 10.");
+                }
+                else
+                {
+                    sProperties[gSlot][E_PROP_GARAGE_CAPACITY] = newCap;
+                    new gCode[40];
+                    Internal_GetPresetCodeById(sProperties[gSlot][E_PROP_GARAGE_PRESET_ID], gCode, sizeof(gCode));
+                    Bridge_SavePropertyGarageAsync(
+                        playerid, gPropId, "update",
+                        sProperties[gSlot][E_PROP_GARAGE_X], sProperties[gSlot][E_PROP_GARAGE_Y],
+                        sProperties[gSlot][E_PROP_GARAGE_Z], sProperties[gSlot][E_PROP_GARAGE_A],
+                        gCode, sProperties[gSlot][E_PROP_GARAGE_VW], sProperties[gSlot][E_PROP_GARAGE_CAPACITY],
+                        sProperties[gSlot][E_PROP_GARAGE_LOCKED],
+                        sProperties[gSlot][E_PROP_GARAGE_EXIT_X], sProperties[gSlot][E_PROP_GARAGE_EXIT_Y],
+                        sProperties[gSlot][E_PROP_GARAGE_EXIT_Z]);
+                    Internal_RefreshVisuals(gPropId);
+                    SendClientMessage(playerid, COLOR_UI_SUCCESS, "[Гараж]: Місткість гаража оновлено.");
+                }
+            }
+            if (gSlot >= 0) Internal_ShowGarageEditor(playerid, gPropId);
+            return Y_HOOKS_BREAK_RETURN_1;
+        }
+
+        case DIALOG_GARAGE_DELETE_CONFIRM:
+        {
+            new const gPropId = sPlayerGarageEditProp[playerid];
+            new const gSlot = Properties_FindByDbId(gPropId);
+            if (response && gSlot >= 0)
+            {
+                new const Float:fallbackX = (sProperties[gSlot][E_PROP_GARAGE_EXIT_X] != 0.0) ? sProperties[gSlot][E_PROP_GARAGE_EXIT_X] : sProperties[gSlot][E_PROP_EXT_X];
+                new const Float:fallbackY = (sProperties[gSlot][E_PROP_GARAGE_EXIT_Y] != 0.0) ? sProperties[gSlot][E_PROP_GARAGE_EXIT_Y] : sProperties[gSlot][E_PROP_EXT_Y];
+                new const Float:fallbackZ = (sProperties[gSlot][E_PROP_GARAGE_EXIT_Z] != 0.0) ? sProperties[gSlot][E_PROP_GARAGE_EXIT_Z] : sProperties[gSlot][E_PROP_EXT_Z];
+                Vehicle_ReleaseGarage(gPropId, fallbackX, fallbackY, fallbackZ, 0.0);
+
+                // Evict any players currently inside this garage
+                foreach (new p : Player)
+                {
+                    if (sPlayerInGarageProp[p] == gPropId)
+                    {
+                        sPlayerInGarageProp[p] = INVALID_PROPERTY_ID;
+                        Internal_TeleportWithFreezeGuard(p, 0, 0, fallbackX, fallbackY, fallbackZ, 0.0);
+                    }
+                }
+
+                sProperties[gSlot][E_PROP_GARAGE_ENABLED] = false;
+                sProperties[gSlot][E_PROP_GARAGE_X] = 0.0;
+                sProperties[gSlot][E_PROP_GARAGE_Y] = 0.0;
+                sProperties[gSlot][E_PROP_GARAGE_Z] = 0.0;
+                sProperties[gSlot][E_PROP_GARAGE_A] = 0.0;
+                Bridge_SavePropertyGarageAsync(
+                    playerid, gPropId, "delete",
+                    0.0, 0.0, 0.0, 0.0, "INT_GARAGE_SMALL", 0, 0, true, 0.0, 0.0, 0.0);
+                Internal_RefreshVisuals(gPropId);
+                Audit_Log(Character_GetId(playerid), "PROP_GARAGE_DELETE", "PROPERTY", "GARAGE", gPropId, 0, "Deleted standalone garage anchor");
+                SendClientMessage(playerid, COLOR_UI_SUCCESS, "[Гараж]: Точку гаража видалено, транспорт переміщено на вулицю.");
+            }
             return Y_HOOKS_BREAK_RETURN_1;
         }
 
@@ -3141,6 +3773,10 @@ hook OnPlayerConnect(playerid)
     sPropertyConfirmAction[playerid] = PROPERTY_CONFIRM_NONE;
     sPropertyInsideDbId[playerid] = 0;
     sPropertyLastCommandTick[playerid] = 0;
+    sPlayerGaragePlacementProp[playerid] = INVALID_PROPERTY_ID;
+    sPlayerGarageEditProp[playerid] = INVALID_PROPERTY_ID;
+    sPlayerInGarageProp[playerid] = INVALID_PROPERTY_ID;
+    sPlayerPresetForGarage[playerid] = false;
     Internal_ResetBuilder(playerid);
     return 1;
 }
@@ -3151,6 +3787,10 @@ hook OnPlayerDisconnect(playerid, reason)
     sPropertyMenuActionCount[playerid] = 0;
     sPropertyPendingDbId[playerid] = 0;
     sPropertyInsideDbId[playerid] = 0;
+    sPlayerGaragePlacementProp[playerid] = INVALID_PROPERTY_ID;
+    sPlayerGarageEditProp[playerid] = INVALID_PROPERTY_ID;
+    sPlayerInGarageProp[playerid] = INVALID_PROPERTY_ID;
+    sPlayerPresetForGarage[playerid] = false;
     Internal_ResetBuilder(playerid);
     return 1;
 }
@@ -3661,4 +4301,281 @@ stock Properties_GetInsideDbId(playerid)
         return 0;
     }
     return sPropertyInsideDbId[playerid];
+}
+
+stock Properties_StartGaragePlacement(playerid, prop_db_id)
+{
+    new const slot = Properties_FindByDbId(prop_db_id);
+    if (slot < 0)
+    {
+        return 0;
+    }
+    if (!Internal_PlayerHasPropertyKeyOrOwner(playerid, prop_db_id) &&
+        !Admin_HasPropEditPermSilent(playerid))
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "Недостатньо прав для вибору точки гаража цієї нерухомості.");
+        return 0;
+    }
+    sPlayerGaragePlacementProp[playerid] = prop_db_id;
+    if (sPropertyInsideDbId[playerid] == prop_db_id)
+    {
+        Internal_ExitProperty(playerid);
+    }
+    SendClientMessage(playerid, COLOR_UI_SUCCESS,
+        "Режим вибору гаража увімкнено. Добіжіть до потрібної точки та введіть /setgarage (/cancelgarage для скасування).");
+    return 1;
+}
+
+CMD:setgarage(playerid, params[])
+{
+    #pragma unused params
+    if (!Character_IsLoaded(playerid))
+    {
+        return 1;
+    }
+    if (!Internal_CommandAllowed(playerid))
+    {
+        return 1;
+    }
+    new const propDbId = sPlayerGaragePlacementProp[playerid];
+    if (propDbId == INVALID_PROPERTY_ID)
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR,
+            "[Гараж]: Спочатку увімкніть «Режим вибору точки гаража» у меню вашої нерухомості (/prop або [Y]).");
+        return 1;
+    }
+    new const slot = Properties_FindByDbId(propDbId);
+    if (slot < 0)
+    {
+        sPlayerGaragePlacementProp[playerid] = INVALID_PROPERTY_ID;
+        return 1;
+    }
+    new const bool:isAdmin = Admin_HasPropEditPermSilent(playerid);
+    if (!Internal_PlayerHasPropertyKeyOrOwner(playerid, propDbId) && !isAdmin)
+    {
+        sPlayerGaragePlacementProp[playerid] = INVALID_PROPERTY_ID;
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Гараж]: Недостатньо прав для розміщення гаража.");
+        return 1;
+    }
+    if (GetPlayerInterior(playerid) != 0 || GetPlayerVirtualWorld(playerid) != 0)
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Гараж]: Точку гаража можна встановити лише на вулиці (зовнішній світ).");
+        return 1;
+    }
+
+    new Float:px = 0.0, Float:py = 0.0, Float:pz = 0.0, Float:pa = 0.0;
+    GetPlayerPos(playerid, px, py, pz);
+    GetPlayerFacingAngle(playerid, pa);
+
+    new const Float:dist = Utils_GetDistance3D(
+        px, py, pz,
+        sProperties[slot][E_PROP_EXT_X],
+        sProperties[slot][E_PROP_EXT_Y],
+        sProperties[slot][E_PROP_EXT_Z]);
+    if (!isAdmin && dist > PROPERTY_GARAGE_PLACE_MAX_DIST)
+    {
+        new errMsg[144];
+        format(errMsg, sizeof(errMsg),
+            "[Гараж]: Точка надто далеко від нерухомості (%.1f м, ліміт %.0f м).",
+            dist, PROPERTY_GARAGE_PLACE_MAX_DIST);
+        SendClientMessage(playerid, COLOR_UI_ERROR, errMsg);
+        return 1;
+    }
+
+    sProperties[slot][E_PROP_GARAGE_ENABLED] = true;
+    sProperties[slot][E_PROP_GARAGE_X] = px;
+    sProperties[slot][E_PROP_GARAGE_Y] = py;
+    sProperties[slot][E_PROP_GARAGE_Z] = pz;
+    sProperties[slot][E_PROP_GARAGE_A] = pa;
+    sProperties[slot][E_PROP_GARAGE_EXIT_X] = px;
+    sProperties[slot][E_PROP_GARAGE_EXIT_Y] = py;
+    sProperties[slot][E_PROP_GARAGE_EXIT_Z] = pz;
+    if (sProperties[slot][E_PROP_GARAGE_PRESET_ID] <= 0)
+    {
+        sProperties[slot][E_PROP_GARAGE_PRESET_ID] = 59; // INT_GARAGE_SMALL
+    }
+    if (sProperties[slot][E_PROP_GARAGE_VW] <= 0)
+    {
+        sProperties[slot][E_PROP_GARAGE_VW] = PROPERTY_GARAGE_VW_BASE + propDbId;
+    }
+    if (sProperties[slot][E_PROP_GARAGE_CAPACITY] < 1)
+    {
+        sProperties[slot][E_PROP_GARAGE_CAPACITY] = 2;
+    }
+
+    new gCode[40];
+    Internal_GetPresetCodeById(sProperties[slot][E_PROP_GARAGE_PRESET_ID], gCode, sizeof(gCode));
+    Bridge_SavePropertyGarageAsync(
+        playerid, propDbId, "set",
+        px, py, pz, pa,
+        gCode, sProperties[slot][E_PROP_GARAGE_VW], sProperties[slot][E_PROP_GARAGE_CAPACITY],
+        sProperties[slot][E_PROP_GARAGE_LOCKED],
+        px, py, pz);
+    Internal_RefreshVisuals(propDbId);
+    sPlayerGaragePlacementProp[playerid] = INVALID_PROPERTY_ID;
+
+    Audit_Log(Character_GetId(playerid), "PROP_GARAGE_SET", "PROPERTY", "GARAGE", propDbId, sProperties[slot][E_PROP_GARAGE_CAPACITY], "Placed standalone garage anchor");
+
+    new okMsg[160];
+    format(okMsg, sizeof(okMsg),
+        "[Гараж]: Точку гаража #%d встановлено (%.1f, %.1f, %.1f). Використовуйте /garage для входу або /editgarage %d для налаштування.",
+        propDbId, px, py, pz, propDbId);
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, okMsg);
+    return 1;
+}
+
+CMD:cancelgarage(playerid, params[])
+{
+    #pragma unused params
+    if (sPlayerGaragePlacementProp[playerid] == INVALID_PROPERTY_ID)
+    {
+        SendClientMessage(playerid, COLOR_UI_INFO, "[Гараж]: Режим вибору точки гаража не активний.");
+        return 1;
+    }
+    sPlayerGaragePlacementProp[playerid] = INVALID_PROPERTY_ID;
+    SendClientMessage(playerid, COLOR_UI_WARNING, "[Гараж]: Режим вибору точки гаража скасовано.");
+    return 1;
+}
+
+CMD:editgarage(playerid, params[])
+{
+    if (!Character_IsLoaded(playerid))
+    {
+        return 1;
+    }
+    if (!Internal_CommandAllowed(playerid))
+    {
+        return 1;
+    }
+    new propDbId = strval(params);
+    if (propDbId <= 0 && sPlayerInGarageProp[playerid] != INVALID_PROPERTY_ID)
+    {
+        propDbId = sPlayerInGarageProp[playerid];
+    }
+    if (propDbId <= 0 && sPropertyInsideDbId[playerid] > 0)
+    {
+        propDbId = sPropertyInsideDbId[playerid];
+    }
+    if (propDbId <= 0)
+    {
+        new Float:px = 0.0, Float:py = 0.0, Float:pz = 0.0;
+        GetPlayerPos(playerid, px, py, pz);
+        new Float:bestDist = 15.0;
+        foreach (new s : PropertyIter)
+        {
+            if (!sProperties[s][E_PROP_GARAGE_ENABLED]) continue;
+            new const Float:d = Utils_GetDistance3D(px, py, pz, sProperties[s][E_PROP_GARAGE_X], sProperties[s][E_PROP_GARAGE_Y], sProperties[s][E_PROP_GARAGE_Z]);
+            if (d < bestDist)
+            {
+                bestDist = d;
+                propDbId = sProperties[s][E_PROP_DB_ID];
+            }
+        }
+    }
+    if (propDbId <= 0)
+    {
+        Properties_GetNearestProperty(playerid, 12.0, propDbId);
+    }
+    new const slot = Properties_FindByDbId(propDbId);
+    if (slot < 0)
+    {
+        SendClientMessage(playerid, COLOR_UI_INFO, "Використання: /editgarage [ID нерухомості] (або підійдіть до гаража).");
+        return 1;
+    }
+    if (!Internal_PlayerHasPropertyKeyOrOwner(playerid, propDbId) &&
+        !Admin_HasPropEditPermSilent(playerid))
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Гараж]: Недостатньо прав для редагування цього гаража.");
+        return 1;
+    }
+    Internal_ShowGarageEditor(playerid, propDbId);
+    return 1;
+}
+
+CMD:garage(playerid, params[])
+{
+    #pragma unused params
+    if (!Character_IsLoaded(playerid))
+    {
+        return 1;
+    }
+    if (!Internal_CommandAllowed(playerid))
+    {
+        return 1;
+    }
+
+    // Exit garage if currently inside one
+    if (sPlayerInGarageProp[playerid] != INVALID_PROPERTY_ID)
+    {
+        new const gPropId = sPlayerInGarageProp[playerid];
+        new const gSlot = Properties_FindByDbId(gPropId);
+        sPlayerInGarageProp[playerid] = INVALID_PROPERTY_ID;
+        if (gSlot >= 0)
+        {
+            new const Float:ex = (sProperties[gSlot][E_PROP_GARAGE_EXIT_X] != 0.0) ? sProperties[gSlot][E_PROP_GARAGE_EXIT_X] : sProperties[gSlot][E_PROP_GARAGE_X];
+            new const Float:ey = (sProperties[gSlot][E_PROP_GARAGE_EXIT_Y] != 0.0) ? sProperties[gSlot][E_PROP_GARAGE_EXIT_Y] : sProperties[gSlot][E_PROP_GARAGE_Y];
+            new const Float:ez = (sProperties[gSlot][E_PROP_GARAGE_EXIT_Z] != 0.0) ? sProperties[gSlot][E_PROP_GARAGE_EXIT_Z] : sProperties[gSlot][E_PROP_GARAGE_Z];
+            Internal_TeleportWithFreezeGuard(playerid, 0, 0, ex, ey, ez, sProperties[gSlot][E_PROP_GARAGE_A]);
+        }
+        else
+        {
+            SetPlayerInterior(playerid, 0);
+            SetPlayerVirtualWorld(playerid, 0);
+        }
+        SendClientMessage(playerid, COLOR_UI_INFO, "[Гараж]: Ви вийшли з гаража на вулицю.");
+        return 1;
+    }
+
+    // Find nearest standalone garage anchor
+    new Float:px = 0.0, Float:py = 0.0, Float:pz = 0.0;
+    GetPlayerPos(playerid, px, py, pz);
+    new bestSlot = -1;
+    new Float:bestDist = 6.0;
+    foreach (new s : PropertyIter)
+    {
+        if (!sProperties[s][E_PROP_GARAGE_ENABLED]) continue;
+        new const Float:d = Utils_GetDistance3D(px, py, pz, sProperties[s][E_PROP_GARAGE_X], sProperties[s][E_PROP_GARAGE_Y], sProperties[s][E_PROP_GARAGE_Z]);
+        if (d < bestDist)
+        {
+            bestDist = d;
+            bestSlot = s;
+        }
+    }
+    if (bestSlot < 0)
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Гараж]: Поруч немає точки гаража. Використовуйте /vpark або /vunpark для авто.");
+        return 1;
+    }
+    new const propDbId = sProperties[bestSlot][E_PROP_DB_ID];
+    if (sProperties[bestSlot][E_PROP_GARAGE_LOCKED] &&
+        !Internal_PlayerHasPropertyKeyOrOwner(playerid, propDbId) &&
+        !Admin_HasPropEditPermSilent(playerid))
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Гараж]: Ворота гаража замкнено.");
+        return 1;
+    }
+
+    new presetIdx = 58; // default INT_GARAGE_SMALL
+    for (new i = 0; i < MAX_INTERIOR_PRESETS; i++)
+    {
+        if (gInteriorPresets[i][E_IP_ID] == sProperties[bestSlot][E_PROP_GARAGE_PRESET_ID])
+        {
+            presetIdx = i;
+            break;
+        }
+    }
+    sPlayerInGarageProp[playerid] = propDbId;
+    Internal_TeleportWithFreezeGuard(
+        playerid,
+        gInteriorPresets[presetIdx][E_IP_INTERIOR_ID],
+        sProperties[bestSlot][E_PROP_GARAGE_VW],
+        gInteriorPresets[presetIdx][E_IP_INT_X],
+        gInteriorPresets[presetIdx][E_IP_INT_Y],
+        gInteriorPresets[presetIdx][E_IP_INT_Z],
+        gInteriorPresets[presetIdx][E_IP_ANGLE]);
+
+    new msg[144];
+    format(msg, sizeof(msg), "[Гараж]: Ви увійшли в гараж #%d. Введіть /garage знову, щоб вийти, або /editgarage %d для редагування.", propDbId, propDbId);
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
+    return 1;
 }

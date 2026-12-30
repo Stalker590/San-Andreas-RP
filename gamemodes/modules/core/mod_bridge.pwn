@@ -302,6 +302,59 @@ stock Bridge_EncodePropCode(prop_id, dest[], max_len = sizeof(dest))
     return SarpBridge_EncodePropCode(prop_id, dest, max_len);
 }
 
+stock Bridge_SavePropertyGarageAsync(
+    playerid,
+    property_id,
+    const action[],
+    Float:gx,
+    Float:gy,
+    Float:gz,
+    Float:ga,
+    const interior_code[],
+    dimension_id,
+    capacity,
+    bool:is_locked,
+    Float:exit_x,
+    Float:exit_y,
+    Float:exit_z)
+{
+    new payload[768];
+    format(payload, sizeof(payload),
+        "{\"property_id\":%d,\"action\":\"%s\",\"garage_x\":%.3f,\"garage_y\":%.3f,\"garage_z\":%.3f,\"garage_angle\":%.3f,\"garage_interior_code\":\"%s\",\"garage_dimension_id\":%d,\"garage_capacity\":%d,\"garage_is_locked\":%s,\"garage_exit_x\":%.3f,\"garage_exit_y\":%.3f,\"garage_exit_z\":%.3f}",
+        property_id, action, gx, gy, gz, ga, interior_code, dimension_id, capacity,
+        is_locked ? ("true") : ("false"), exit_x, exit_y, exit_z);
+    return Engine_RequestAsync(playerid, gPlayerSessionToken[playerid], "POST", "/properties/garage", payload, "OnEngineBridgeResponse");
+}
+
+stock Bridge_AssignPropertyOwnerAsync(
+    playerid,
+    property_id,
+    const ownership[],
+    owner_player_id,
+    owner_char_id,
+    owner_org_id)
+{
+    new payload[384];
+    format(payload, sizeof(payload),
+        "{\"property_id\":%d,\"ownership\":\"%s\",\"owner_player_id\":%d,\"owner_char_id\":%d,\"owner_org_id\":%d}",
+        property_id, ownership, owner_player_id, owner_char_id, owner_org_id);
+    return Engine_RequestAsync(playerid, gPlayerSessionToken[playerid], "PATCH", "/properties/owner", payload, "OnEngineBridgeResponse");
+}
+
+stock Bridge_FetchInteriorsAsync(playerid, const category[], const callback[] = "OnEngineBridgeResponse")
+{
+    new endpoint[128];
+    if (category[0] != '\0')
+    {
+        format(endpoint, sizeof(endpoint), "/properties/interiors?category=%s", category);
+    }
+    else
+    {
+        format(endpoint, sizeof(endpoint), "/properties/interiors");
+    }
+    return Engine_RequestAsync(playerid, gPlayerSessionToken[playerid], "GET", endpoint, "", callback);
+}
+
 // =============================================================================
 //  5. ASYNCHRONOUS BRIDGE CALLBACKS
 // =============================================================================

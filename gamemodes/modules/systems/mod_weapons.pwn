@@ -57,6 +57,39 @@ static stock sLastJamNoticeTick[MAX_PLAYERS];
 // Антифлуд команд оружейного модуля
 static stock sLastWeaponCommandTick[MAX_PLAYERS];
 
+// Кластерна система вибухівки (Phase 17.3)
+#if !defined ITEM_ID_SATCHEL_CHARGE
+    #define ITEM_ID_SATCHEL_CHARGE              (29)
+#endif
+#define MAX_PLANTED_EXPLOSIVES                  (64)
+#define MAX_EXPLOSION_FX_OBJECTS                (32)
+#define EXPLOSIVE_CLUSTER_RADIUS_M              (15.0)
+#define EXPLOSIVE_MAX_CLUSTER_COUNT             (25)
+#define EXPLOSIVE_TRIGGER_COOLDOWN_MS           (300)
+#define EXPLOSIVE_MAX_VISUAL_CALLS              (24)
+
+enum E_PLANTED_EXPLOSIVE
+{
+    bool:E_PE_ACTIVE,
+    E_PE_OWNER_CHAR_ID,
+    E_PE_OWNER_PLAYERID,
+    Float:E_PE_X,
+    Float:E_PE_Y,
+    Float:E_PE_Z,
+    E_PE_VW,
+    E_PE_INTERIOR,
+    E_PE_MASS_G,
+    E_PE_OBJECT_ID,
+    Text3D:E_PE_LABEL,
+    E_PE_PLANTED_TICK
+};
+
+static stock sPlantedExplosives[MAX_PLANTED_EXPLOSIVES][E_PLANTED_EXPLOSIVE];
+static stock sExplosiveFxObjects[MAX_EXPLOSION_FX_OBJECTS];
+static stock sLastExplosiveTriggerTick[MAX_PLAYERS];
+
+forward OnExplosiveFxCleanup(fx_slot);
+
 // =============================================================================
 //  3. ВНУТРЕННИЕ ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ (static stock)
 // =============================================================================
@@ -1182,59 +1215,145 @@ stock bool:Weapons_DisassembleFirearm(playerid, weapon_item_slot)
  * - Заряд C4 / Satchel Charge (2 кг .. 50+ кг): летальный радиус до 100-150 м,
  *   осколочно-контузионный радиус до 250-300 м.
  */
-stock Weapons_DetonateExplosive(
+static stock Internal_ClearPlantedExplosive(slot)
+{
+    if (slot < 0 || slot >= MAX_PLANTED_EXPLOSIVES)
+    {
+        return 0;
+    }
+    if (sPlantedExplosives[slot][E_PE_OBJECT_ID] != INVALID_OBJECT_ID)
+    {
+        DestroyObject(sPlantedExplosives[slot][E_PE_OBJECT_ID]);
+        sPlantedExplosives[slot][E_PE_OBJECT_ID] = INVALID_OBJECT_ID;
+    }
+    if (sPlantedExplosives[slot][E_PE_LABEL] != Text3D:INVALID_3DTEXT_ID)
+    {
+        Delete3DTextLabel(sPlantedExplosives[slot][E_PE_LABEL]);
+        sPlantedExplosives[slot][E_PE_LABEL] = Text3D:INVALID_3DTEXT_ID;
+    }
+    sPlantedExplosives[slot][E_PE_ACTIVE] = false;
+    sPlantedExplosives[slot][E_PE_OWNER_CHAR_ID] = 0;
+    sPlantedExplosives[slot][E_PE_OWNER_PLAYERID] = INVALID_PLAYER_ID;
+    sPlantedExplosives[slot][E_PE_MASS_G] = 0;
+    return 1;
+}
+
+static stock Internal_SpawnTempExplosionFx(model_id, Float:x, Float:y, Float:z)
+{
+    for (new i = 0; i < MAX_EXPLOSION_FX_OBJECTS; i++)
+    {
+        if (sExplosiveFxObjects[i] == INVALID_OBJECT_ID)
+        {
+            sExplosiveFxObjects[i] = CreateObject(model_id, x, y, z, 0.0, 0.0, 0.0, 250.0);
+            SetTimerEx("OnExplosiveFxCleanup", 12000, false, "d", i);
+            return 1;
+        }
+    }
+    return 0;
+}
+
+public OnExplosiveFxCleanup(fx_slot)
+{
+    if (fx_slot < 0 || fx_slot >= MAX_EXPLOSION_FX_OBJECTS)
+    {
+        return 0;
+    }
+    if (sExplosiveFxObjects[fx_slot] != INVALID_OBJECT_ID)
+    {
+        DestroyObject(sExplosiveFxObjects[fx_slot]);
+        sExplosiveFxObjects[fx_slot] = INVALID_OBJECT_ID;
+    }
+    return 1;
+}
+
+stock Weapons_CountClusterNear(Float:x, Float:y, Float:z, virtual_world, interior)
+{
+    new count = 0;
+    for (new i = 0; i < MAX_PLANTED_EXPLOSIVES; i++)
+    {
+        if (!sPlantedExplosives[i][E_PE_ACTIVE])
+        {
+            continue;
+        }
+        if (sPlantedExplosives[i][E_PE_VW] != virtual_world ||
+            sPlantedExplosives[i][E_PE_INTERIOR] != interior)
+        {
+            continue;
+        }
+        if (Utils_GetDistance3D(x, y, z, sPlantedExplosives[i][E_PE_X], sPlantedExplosives[i][E_PE_Y], sPlantedExplosives[i][E_PE_Z]) <= EXPLOSIVE_CLUSTER_RADIUS_M)
+        {
+            count++;
+        }
+    }
+    return count;
+}
+
+stock Weapons_DetonateCluster(
     Float:x,
     Float:y,
     Float:z,
     virtual_world,
     interior,
-    explosive_mass_g,
+    cluster_count,
+    total_mass_g,
     attackerid = INVALID_PLAYER_ID)
 {
-    if (explosive_mass_g < 100)
+    if (cluster_count < 1)
     {
-        explosive_mass_g = 400;
+        cluster_count = 1;
+    }
+    if (cluster_count > EXPLOSIVE_MAX_CLUSTER_COUNT)
+    {
+        cluster_count = EXPLOSIVE_MAX_CLUSTER_COUNT;
+    }
+    if (total_mass_g < 400)
+    {
+        total_mass_g = cluster_count * 3000;
     }
 
-    // Визуальный каскад взрывов GTA SA
-    CreateExplosion(x, y, z, 7, 10.0);
-    if (explosive_mass_g >= 2000)
-    {
-        CreateExplosion(x + 2.5, y - 2.0, z + 0.5, 6, 12.0);
-        CreateExplosion(x - 2.5, y + 2.0, z + 0.5, 6, 12.0);
-    }
-    if (explosive_mass_g >= 10000)
-    {
-        CreateExplosion(x + 5.0, y + 4.0, z + 1.0, 7, 15.0);
-        CreateExplosion(x - 5.0, y - 4.0, z + 1.0, 7, 15.0);
-    }
+    // Integer blast math: 1 charge = 10m, 5 charges = 50m, 20 charges = 200m
+    new const blastRadiusM = cluster_count * 10;
+    new const lethalRadiusM = (blastRadiusM * 75) / 100;
+    new const Float:blastRadiusF = float(blastRadiusM);
+    new const Float:lethalRadiusF = float(lethalRadiusM);
+    new const Float:soundRadiusF = float(blastRadiusM * 3);
 
-    // Расчет радиусов поражения (в метрах) от массы взрывчатого вещества
-    new Float:lethalRadiusM = 8.0;
-    new Float:shrapnelRadiusM = 35.0;
+    // Scaled visual cascade: center blast + radial rings (capped at 24 calls)
+    new visualCalls = 0;
+    CreateExplosion(x, y, z, 7, (blastRadiusF > 15.0) ? 15.0 : blastRadiusF);
+    visualCalls++;
 
-    if (explosive_mass_g <= 500)
+    if (cluster_count >= 2)
     {
-        // Осколочная граната (0.4 кг -> 35 м осколки)
-        lethalRadiusM = 9.0;
-        shrapnelRadiusM = 35.0;
-    }
-    else
-    {
-        // Заряды 2 кг .. 50 кг+: масштабирование до 150 м летального и 300 м осколочного радиуса
-        new const Float:massKg = float(explosive_mass_g) / 1000.0;
-        lethalRadiusM = 18.0 + (massKg * 2.65);
-        if (lethalRadiusM > 150.0)
+        new const rings = (cluster_count >= 10) ? 3 : ((cluster_count >= 4) ? 2 : 1);
+        for (new r = 1; r <= rings && visualCalls < EXPLOSIVE_MAX_VISUAL_CALLS; r++)
         {
-            lethalRadiusM = 150.0;
-        }
-        shrapnelRadiusM = 65.0 + (massKg * 4.70);
-        if (shrapnelRadiusM > 300.0)
-        {
-            shrapnelRadiusM = 300.0;
+            new const Float:ringDist = (blastRadiusF * float(r)) / float(rings + 1);
+            new const points = (r == 1) ? 6 : 8;
+            for (new p = 0; p < points && visualCalls < EXPLOSIVE_MAX_VISUAL_CALLS; p++)
+            {
+                new const Float:ang = (360.0 / float(points)) * float(p);
+                new const Float:rx = x + (ringDist * floatcos(ang, degrees));
+                new const Float:ry = y + (ringDist * floatsin(ang, degrees));
+                CreateExplosion(rx, ry, z + 0.5, (r == 1) ? 7 : 6, 12.0);
+                visualCalls++;
+            }
         }
     }
 
+    // Temporary smoke & fire objects for large clusters (>= 3 charges)
+    if (cluster_count >= 3)
+    {
+        Internal_SpawnTempExplosionFx(18688, x, y, z - 0.5);
+        Internal_SpawnTempExplosionFx(18726, x, y, z + 1.0);
+        if (cluster_count >= 6)
+        {
+            Internal_SpawnTempExplosionFx(18688, x + 5.0, y - 4.0, z - 0.5);
+            Internal_SpawnTempExplosionFx(18726, x - 5.0, y + 4.0, z + 1.0);
+        }
+    }
+
+    // Player blast/trauma damage + long-range audio (3x blast_radius_m)
     new affectedPlayers = 0;
     foreach (new targetid : Player)
     {
@@ -1251,7 +1370,12 @@ stock Weapons_DetonateExplosive(
         new Float:tx = 0.0, Float:ty = 0.0, Float:tz = 0.0;
         GetPlayerPos(targetid, tx, ty, tz);
         new const Float:dist = Utils_GetDistance3D(x, y, z, tx, ty, tz);
-        if (dist > shrapnelRadiusM)
+
+        if (dist <= soundRadiusF)
+        {
+            PlayerPlaySound(targetid, 1159, x, y, z);
+        }
+        if (dist > blastRadiusF)
         {
             continue;
         }
@@ -1262,25 +1386,96 @@ stock Weapons_DetonateExplosive(
             targetid,
             attackerid,
             dist,
-            lethalRadiusM,
-            shrapnelRadiusM,
-            explosive_mass_g);
+            lethalRadiusF,
+            blastRadiusF,
+            total_mass_g);
         affectedPlayers++;
     }
 
-    new details[192];
+    // Distance-attenuated vehicle damage in same virtual world
+    for (new vid = 1; vid <= MAX_VEHICLES; vid++)
+    {
+        if (!IsValidVehicle(vid) || GetVehicleVirtualWorld(vid) != virtual_world)
+        {
+            continue;
+        }
+        new Float:vx = 0.0, Float:vy = 0.0, Float:vz = 0.0;
+        GetVehiclePos(vid, vx, vy, vz);
+        new const Float:vdist = Utils_GetDistance3D(x, y, z, vx, vy, vz);
+        if (vdist > blastRadiusF)
+        {
+            continue;
+        }
+        new Float:vhp = 1000.0;
+        GetVehicleHealth(vid, vhp);
+        if (vdist <= lethalRadiusF)
+        {
+            SetVehicleHealth(vid, 240.0);
+        }
+        else
+        {
+            new const Float:ratio = 1.0 - (vdist / blastRadiusF);
+            new Float:newHp = vhp - (750.0 * ratio);
+            if (newHp < 245.0)
+            {
+                newHp = 245.0;
+            }
+            SetVehicleHealth(vid, newHp);
+        }
+    }
+
+    new details[224];
     format(details, sizeof(details),
-        "Explosive detonation (%d g) at (%.1f, %.1f, %.1f) | Lethal: %.0fm | Shrapnel: %.0fm | Hit: %d",
-        explosive_mass_g, x, y, z, lethalRadiusM, shrapnelRadiusM, affectedPlayers);
+        "Cluster explosive detonation | cluster_count=%d | blast_radius_m=%d | lethal_m=%d | mass_g=%d | hit=%d | pos=(%.1f,%.1f,%.1f)",
+        cluster_count, blastRadiusM, lethalRadiusM, total_mass_g, affectedPlayers, x, y, z);
     Audit_Log(
         (attackerid != INVALID_PLAYER_ID && Character_IsLoaded(attackerid)) ? Character_GetId(attackerid) : 0,
         "EXPLOSIVE_DETONATE",
         "WORLD",
         "BLAST_WAVE",
-        0,
-        explosive_mass_g,
+        cluster_count,
+        blastRadiusM,
         details);
     return affectedPlayers;
+}
+
+stock Weapons_DetonateExplosive(
+    Float:x,
+    Float:y,
+    Float:z,
+    virtual_world,
+    interior,
+    explosive_mass_g,
+    attackerid = INVALID_PLAYER_ID)
+{
+    if (explosive_mass_g < 100)
+    {
+        explosive_mass_g = 400;
+    }
+
+    // Atomically gather and remove any planted charges within 15.0 m to prevent double-trigger
+    new clusterCount = 1;
+    new totalMassG = explosive_mass_g;
+    for (new i = 0; i < MAX_PLANTED_EXPLOSIVES; i++)
+    {
+        if (!sPlantedExplosives[i][E_PE_ACTIVE])
+        {
+            continue;
+        }
+        if (sPlantedExplosives[i][E_PE_VW] != virtual_world ||
+            sPlantedExplosives[i][E_PE_INTERIOR] != interior)
+        {
+            continue;
+        }
+        if (Utils_GetDistance3D(x, y, z, sPlantedExplosives[i][E_PE_X], sPlantedExplosives[i][E_PE_Y], sPlantedExplosives[i][E_PE_Z]) <= EXPLOSIVE_CLUSTER_RADIUS_M)
+        {
+            clusterCount++;
+            totalMassG += sPlantedExplosives[i][E_PE_MASS_G];
+            Internal_ClearPlantedExplosive(i);
+        }
+    }
+
+    return Weapons_DetonateCluster(x, y, z, virtual_world, interior, clusterCount, totalMassG, attackerid);
 }
 
 // =============================================================================
@@ -1614,6 +1809,181 @@ CMD:combine(playerid, params[])
     return 1;
 }
 
+CMD:plant(playerid, params[])
+{
+    #pragma unused params
+    if (!Character_IsLoaded(playerid))
+    {
+        return 1;
+    }
+    if (IsPlayerInAnyVehicle(playerid))
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Вибухівка]: Вийдіть із транспорту, щоб закласти заряд.");
+        return 1;
+    }
+    new const nowTick = GetTickCount();
+    if ((nowTick - sLastExplosiveTriggerTick[playerid]) < EXPLOSIVE_TRIGGER_COOLDOWN_MS)
+    {
+        SendClientMessage(playerid, COLOR_UI_WARNING, "[Вибухівка]: Зачекайте мить перед наступною дією.");
+        return 1;
+    }
+    sLastExplosiveTriggerTick[playerid] = nowTick;
+
+    new const layer1Slot = Character_GetLayer1Slot(playerid);
+    if (!Storage_IsValidSlot(layer1Slot))
+    {
+        return 1;
+    }
+
+    new satchelItemSlot = INVALID_STORAGE_ITEM_SLOT;
+    new curItem = Storage_GetFirstItemSlot(layer1Slot);
+    while (curItem != INVALID_STORAGE_ITEM_SLOT)
+    {
+        if (Storage_GetItemDefId(curItem) == ITEM_ID_SATCHEL_CHARGE && Storage_GetItemAmount(curItem) > 0)
+        {
+            satchelItemSlot = curItem;
+            break;
+        }
+        curItem = Storage_GetNextItemSlot(curItem);
+    }
+    if (satchelItemSlot == INVALID_STORAGE_ITEM_SLOT)
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Вибухівка]: У вас у Шарі 1 немає заряду вибухівки (C4 / Satchel).");
+        return 1;
+    }
+
+    new freeSlot = -1;
+    for (new i = 0; i < MAX_PLANTED_EXPLOSIVES; i++)
+    {
+        if (!sPlantedExplosives[i][E_PE_ACTIVE])
+        {
+            freeSlot = i;
+            break;
+        }
+    }
+    if (freeSlot == -1)
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Вибухівка]: Досягнуто ліміт активних зарядів на сервері.");
+        return 1;
+    }
+
+    if (!Storage_RemoveItem(layer1Slot, satchelItemSlot, 1))
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Вибухівка]: Не вдалося використати заряд із інвентарю.");
+        return 1;
+    }
+
+    new Float:px = 0.0, Float:py = 0.0, Float:pz = 0.0;
+    GetPlayerPos(playerid, px, py, pz);
+    new const vw = GetPlayerVirtualWorld(playerid);
+    new const interior = GetPlayerInterior(playerid);
+
+    sPlantedExplosives[freeSlot][E_PE_ACTIVE] = true;
+    sPlantedExplosives[freeSlot][E_PE_OWNER_CHAR_ID] = Character_GetId(playerid);
+    sPlantedExplosives[freeSlot][E_PE_OWNER_PLAYERID] = playerid;
+    sPlantedExplosives[freeSlot][E_PE_X] = px;
+    sPlantedExplosives[freeSlot][E_PE_Y] = py;
+    sPlantedExplosives[freeSlot][E_PE_Z] = pz - 0.85;
+    sPlantedExplosives[freeSlot][E_PE_VW] = vw;
+    sPlantedExplosives[freeSlot][E_PE_INTERIOR] = interior;
+    sPlantedExplosives[freeSlot][E_PE_MASS_G] = 3000;
+    sPlantedExplosives[freeSlot][E_PE_OBJECT_ID] = CreateObject(1252, px, py, pz - 0.85, 0.0, 0.0, 0.0, 120.0);
+    sPlantedExplosives[freeSlot][E_PE_LABEL] = Create3DTextLabel(
+        "{FF4444}[ЗАРЯД C4]{FFFFFF}\nВикористовуйте /detonate",
+        0xFF4444FF, px, py, pz - 0.45, 12.0, vw, true);
+    sPlantedExplosives[freeSlot][E_PE_PLANTED_TICK] = nowTick;
+
+    Character_SyncLayer1Weapons(playerid);
+    Survival_RecalculateEncumbrance(playerid);
+
+    new const clusterCount = Weapons_CountClusterNear(px, py, pz - 0.85, vw, interior);
+    new const clampedCount = (clusterCount > EXPLOSIVE_MAX_CLUSTER_COUNT) ? EXPLOSIVE_MAX_CLUSTER_COUNT : clusterCount;
+    new msg[160];
+    format(msg, sizeof(msg),
+        "[Вибухівка]: Заряд закладено! У кластері (<= 15 м): %d шт. Очікуваний радіус ураження: %d м. Введіть /detonate.",
+        clusterCount, clampedCount * 10);
+    SendClientMessage(playerid, COLOR_UI_WARNING, msg);
+
+    Audit_Log(Character_GetId(playerid), "EXPLOSIVE_PLANT", "WORLD", "SATCHEL_C4", clusterCount, clampedCount * 10, "Planted satchel explosive charge");
+    return 1;
+}
+alias:plant("plantc4", "c4");
+
+CMD:detonate(playerid, params[])
+{
+    #pragma unused params
+    if (!Character_IsLoaded(playerid))
+    {
+        return 1;
+    }
+    new const nowTick = GetTickCount();
+    if ((nowTick - sLastExplosiveTriggerTick[playerid]) < EXPLOSIVE_TRIGGER_COOLDOWN_MS)
+    {
+        SendClientMessage(playerid, COLOR_UI_WARNING, "[Вибухівка]: Зачекайте мить перед активацією детонатора.");
+        return 1;
+    }
+    sLastExplosiveTriggerTick[playerid] = nowTick;
+
+    new const charId = Character_GetId(playerid);
+    new anchorSlot = -1;
+    for (new i = 0; i < MAX_PLANTED_EXPLOSIVES; i++)
+    {
+        if (sPlantedExplosives[i][E_PE_ACTIVE] && sPlantedExplosives[i][E_PE_OWNER_CHAR_ID] == charId)
+        {
+            anchorSlot = i;
+            break;
+        }
+    }
+    if (anchorSlot == -1)
+    {
+        SendClientMessage(playerid, COLOR_UI_ERROR, "[Вибухівка]: У вас немає закладених зарядів. Використайте /plant.");
+        return 1;
+    }
+
+    new const Float:ax = sPlantedExplosives[anchorSlot][E_PE_X];
+    new const Float:ay = sPlantedExplosives[anchorSlot][E_PE_Y];
+    new const Float:az = sPlantedExplosives[anchorSlot][E_PE_Z];
+    new const avw = sPlantedExplosives[anchorSlot][E_PE_VW];
+    new const aint = sPlantedExplosives[anchorSlot][E_PE_INTERIOR];
+
+    // Atomically collect & clear ALL charges within 15.0 m (same interior & VW) before detonation
+    new clusterCount = 0;
+    new totalMassG = 0;
+    for (new i = 0; i < MAX_PLANTED_EXPLOSIVES; i++)
+    {
+        if (!sPlantedExplosives[i][E_PE_ACTIVE])
+        {
+            continue;
+        }
+        if (sPlantedExplosives[i][E_PE_VW] != avw || sPlantedExplosives[i][E_PE_INTERIOR] != aint)
+        {
+            continue;
+        }
+        if (Utils_GetDistance3D(ax, ay, az, sPlantedExplosives[i][E_PE_X], sPlantedExplosives[i][E_PE_Y], sPlantedExplosives[i][E_PE_Z]) <= EXPLOSIVE_CLUSTER_RADIUS_M)
+        {
+            clusterCount++;
+            totalMassG += sPlantedExplosives[i][E_PE_MASS_G];
+            Internal_ClearPlantedExplosive(i);
+        }
+    }
+
+    if (clusterCount <= 0)
+    {
+        return 1;
+    }
+
+    new const clampedCount = (clusterCount > EXPLOSIVE_MAX_CLUSTER_COUNT) ? EXPLOSIVE_MAX_CLUSTER_COUNT : clusterCount;
+    Weapons_DetonateCluster(ax, ay, az, avw, aint, clampedCount, totalMassG, playerid);
+
+    new msg[160];
+    format(msg, sizeof(msg),
+        "[Вибухівка]: Детонація кластера (%d зарядів)! Радіус ураження: %d м (летальна зона: %d м).",
+        clampedCount, clampedCount * 10, (clampedCount * 10 * 75) / 100);
+    SendClientMessage(playerid, COLOR_UI_SUCCESS, msg);
+    return 1;
+}
+alias:detonate("det", "boom");
+
 // =============================================================================
 //  7. ИНИЦИАЛИЗАЦИЯ И САМОПРОВЕРКА (hook OnGameModeInit)
 // =============================================================================
@@ -1632,6 +2002,17 @@ hook OnGameModeInit()
         sWeaponJamUntil[playerid] = 0;
         sLastJamNoticeTick[playerid] = 0;
         sLastWeaponCommandTick[playerid] = 0;
+        sLastExplosiveTriggerTick[playerid] = 0;
+    }
+    for (new i = 0; i < MAX_PLANTED_EXPLOSIVES; i++)
+    {
+        sPlantedExplosives[i][E_PE_ACTIVE] = false;
+        sPlantedExplosives[i][E_PE_OBJECT_ID] = INVALID_OBJECT_ID;
+        sPlantedExplosives[i][E_PE_LABEL] = Text3D:INVALID_3DTEXT_ID;
+    }
+    for (new i = 0; i < MAX_EXPLOSION_FX_OBJECTS; i++)
+    {
+        sExplosiveFxObjects[i] = INVALID_OBJECT_ID;
     }
 
     // Контрольная формула DoD 5.1 & Phase 14: 200 патронов 5.56x45mm NATO (ID 97, 12 г) = 2400 г (2.4 кг)

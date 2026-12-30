@@ -1173,6 +1173,12 @@ public bool:Admin_CheckPropEditPerm(playerid, const action[])
     return false;
 }
 
+forward bool:Admin_HasPropEditPermSilent(playerid);
+public bool:Admin_HasPropEditPermSilent(playerid)
+{
+    return Admin_HasPermission(playerid, ADMIN_PERM_PROP_EDIT);
+}
+
 forward Admin_AuditPropertyAction(playerid, prop_db_id, const action[], amount, const details[]);
 public Admin_AuditPropertyAction(playerid, prop_db_id, const action[], amount, const details[])
 {

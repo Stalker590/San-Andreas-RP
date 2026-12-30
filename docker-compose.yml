@@ -37,6 +37,7 @@ services:
     volumes:
       - ./scriptfiles:/opt/omp-server/scriptfiles
       - ./sql/011_fixes_kpz_sfport.sql:/opt/omp-server/sql/011_fixes_kpz_sfport.sql:ro
+      - ./sql/012_fixes_stage2_3.sql:/opt/omp-server/sql/012_fixes_stage2_3.sql:ro
       - ./logs:/opt/omp-server/logs
       - ./backups:/backups
     networks:
